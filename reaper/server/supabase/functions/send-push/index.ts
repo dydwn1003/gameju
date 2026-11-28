@@ -44,13 +44,14 @@ async function apnsJwt(pem: string, kid: string, team: string) {
 }
 
 type Tok = { token: string; platform: string };
+let lastErr = '';   // 실패 이유 (결과에 같이 돌려줌: 원인 찾기용)
 type Msg = { title: string; body: string; kind: string };
 // 한 기기에 보내기 → 'ok' · 'gone'(지운 앱 · 만료된 토큰: 지우기) · 'fail'
 async function sendOne(t: Tok, m: Msg): Promise<string> {
   try {
     if (t.platform === 'ios') {
       const pem = Deno.env.get('APNS_KEY'), kid = Deno.env.get('APNS_KEY_ID'), team = Deno.env.get('APNS_TEAM_ID');
-      if (!pem || !kid || !team) return 'fail';
+      if (!pem || !kid || !team) { lastErr = 'ios: APNS_KEY · APNS_KEY_ID · APNS_TEAM_ID 비밀값이 없어요'; return 'fail'; }
       const bid = Deno.env.get('IOS_BUNDLE_ID') || 'com.jeoseungsaja.idle', jwt = await apnsJwt(pem, kid, team);
       const payload = JSON.stringify({ aps: { alert: { title: m.title, body: m.body }, sound: 'default' }, kind: m.kind });
       for (const host of ['https://api.push.apple.com', 'https://api.sandbox.push.apple.com']) {   // 앱스토어 · TestFlight → 실서버, Xcode 설치 → 샌드박스
@@ -58,19 +59,22 @@ async function sendOne(t: Tok, m: Msg): Promise<string> {
         if (r.ok) return 'ok';
         const e = await r.json().catch(() => ({})) as { reason?: string };
         if (r.status === 410 || e.reason === 'Unregistered') return 'gone';
-        if (e.reason !== 'BadDeviceToken') return 'fail';   // BadDeviceToken 이면 다른 서버(샌드박스)로 한 번 더
+        if (e.reason !== 'BadDeviceToken') { lastErr = 'apns ' + r.status + ' ' + (e.reason || ''); return 'fail'; }   // BadDeviceToken 이면 다른 서버(샌드박스)로 한 번 더
       }
       return 'gone';
     }
-    const sa = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') || '{}'); if (!sa.project_id) return 'fail';
+    let sa: { project_id?: string; client_email: string; private_key: string };
+    try { sa = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') || '{}'); } catch (_e) { lastErr = 'FCM_SERVICE_ACCOUNT 가 JSON 형식이 아니에요 (파일 내용 전체를 그대로 붙여 넣어야 해요)'; return 'fail'; }
+    if (!sa.project_id) { lastErr = 'FCM_SERVICE_ACCOUNT 비밀값이 없거나 project_id 가 없어요'; return 'fail'; }
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST', headers: { authorization: `Bearer ${await fcmToken(sa)}`, 'content-type': 'application/json' },
       body: JSON.stringify({ message: { token: t.token, notification: { title: m.title, body: m.body }, data: { kind: m.kind },
         android: { priority: 'high', notification: { icon: 'ic_stat_reaper', color: '#E8424F', sound: 'default' } } } }) });
     if (r.ok) return 'ok';
     const e = await r.text();
-    return r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(e) ? 'gone' : 'fail';
-  } catch (_e) { return 'fail'; }
+    if (r.status === 404 || /UNREGISTERED/.test(e) || (/INVALID_ARGUMENT/.test(e) && /token/i.test(e))) return 'gone';
+    lastErr = 'fcm ' + r.status + ' ' + e.slice(0, 300); return 'fail';
+  } catch (e) { lastErr = 'error ' + String(e).slice(0, 300); return 'fail'; }
 }
 
 Deno.serve(async (req) => {
@@ -100,11 +104,11 @@ Deno.serve(async (req) => {
     const { data } = await q; toks = data || [];
   } else return json({ error: 'nothing to send' }, 400);
 
-  let ok = 0, fail = 0; const gone: string[] = [];
+  let ok = 0, fail = 0; const gone: string[] = []; lastErr = '';
   for (let i = 0; i < toks.length; i += 20) {   // 20개씩 동시에
     const rs = await Promise.all(toks.slice(i, i + 20).map((t) => sendOne(t, msg)));
     rs.forEach((r, j) => { if (r === 'ok') ok++; else if (r === 'gone') gone.push(toks[i + j].token); else fail++; });
   }
   if (gone.length) await admin.from('push_tokens').delete().in('token', gone);
-  return json({ sent: ok, failed: fail, removed: gone.length, total: toks.length });
+  return json({ sent: ok, failed: fail, removed: gone.length, total: toks.length, error: fail ? lastErr : undefined });
 });
