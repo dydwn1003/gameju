@@ -18,7 +18,8 @@ const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'content-type': 'application/json' } });
 const b64url = (buf: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64urlStr = (s: string) => b64url(new TextEncoder().encode(s));
-const pemToDer = (pem: string) => Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+// 비밀값을 붙여 넣을 때 줄바꿈이 글자 \n 으로 남거나 따옴표 · 공백이 섞여도 읽히게
+const pemToDer = (pem: string) => Uint8Array.from(atob(pem.replace(/\\r/g, '').replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/[^A-Za-z0-9+/=]/g, '')), (c) => c.charCodeAt(0));
 
 // ---------- FCM: 서비스 계정 → 접근 토큰 ----------
 let fTok = { v: '', exp: 0 };
