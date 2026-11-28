@@ -143,4 +143,8 @@ const NewYear = mkEvent(NEWYEAR);
 // 지금 열린 이벤트 (없으면 겨울 이벤트 — 창 · 보상 정리용)
 const EvNow = () => (NewYear.active() ? NewYear : Winter);
 // 저승사자 그림 꾸미기 글자: 지난 이벤트 것까지 모두 (s 목도리 · a 사슴뿔 · b 복주머니)
+// 이벤트 영물 · 소품 · 혼령은 이벤트가 시작된 뒤부터 도감 · 상점에 보임 (끝난 뒤에도 계속) · 이미 가진 것은 언제나
+const evSeen = ev => (ev === 'w26' ? Winter.started() || NewYear.started() : ev === 'n27' ? NewYear.started() : true);
+const PET_EV = { seollok: 'w26', jeongmi: 'n27' };
+const petSeen = p => !PET_EV[p.id] || evSeen(PET_EV[p.id]) || !!(Game.S.pets || {})[p.id];
 const evDeco = () => Winter.deco() + NewYear.deco();
