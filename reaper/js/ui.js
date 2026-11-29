@@ -1242,7 +1242,7 @@ const UI = (() => {
   }
   const rankIcon = (kind, rank, dc) => { const k = 'rk' + kind + rank + (dc || ''); return urls[k] || (urls[k] = toURL(SP.tinyReaper(kind || 'm', rank || 0, 'down', 'idle', 0, dc || ''), 2)); };
   function rankRow(r, place, by) {
-    const t = Board.tierOf(place); return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b class="${rbCls(r.rb)}">${esc(r.name)}${r.me && r.name !== '나' ? ' <em>나</em>' : ''}</b>${r.rb ? `<small class="rk-t ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}<small>${RANKS[Math.min(8, r.rank || 0)].name}${r.pt != null && by !== 'pt' ? ` · ⏱ ${fmtPlay(r.pt)}` : ''}</small></div><span class="rklv">${by === 'pt' ? '⏱ ' + (r.pt != null ? fmtPlay(r.pt) : '-') : 'Lv.' + r.lv}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : ''}</div>`;
+    const t = Board.tierOf(place); return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b><span class="${rbCls(r.rb)}">${esc(r.name)}</span>${r.me && r.name !== '나' ? ' <em>나</em>' : ''}</b>${r.rb ? `<small class="rk-t ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}<small>${RANKS[Math.min(8, r.rank || 0)].name}${r.pt != null && by !== 'pt' ? ` · ⏱ ${fmtPlay(r.pt)}` : ''}</small></div><span class="rklv">${by === 'pt' ? '⏱ ' + (r.pt != null ? fmtPlay(r.pt) : '-') : 'Lv.' + r.lv}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : ''}</div>`;
   }
   // 실제 접속 시간 표기
   const fmtPlay = sec => { sec = sec || 0; const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`; };
@@ -1250,7 +1250,7 @@ const UI = (() => {
   function profileModal(r, place) {
     const R = RANKS[Math.min(8, r.rank || 0)], pet = r.pet ? PETS.find(p => p.id === r.pet) : null;
     const row = (k, v) => `<div class="st-row"><span>${k}</span><b>${v}</b></div>`;
-    const box = modal(`<div class="pf"><canvas id="pf-cv" width="120" height="84"></canvas><h2 class="${rbCls(r.rb)}">${esc(r.me ? (S().name || r.name) : r.name)}${r.me && (S().name || r.name) !== '나' ? ' <em>나</em>' : ''}</h2>${r.rb ? `<small class="rk-t pf-rbt ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}<span class="badge">${R.name}</span>
+    const box = modal(`<div class="pf"><canvas id="pf-cv" width="120" height="84"></canvas><h2><span class="${rbCls(r.rb)}">${esc(r.me ? (S().name || r.name) : r.name)}</span>${r.me && (S().name || r.name) !== '나' ? ' <em>나</em>' : ''}</h2>${r.rb ? `<small class="rk-t pf-rbt ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}<span class="badge">${R.name}</span>
       <div class="pf-rows">${row('순위', place ? place + '위' : '-')}${row('레벨', 'Lv.' + (r.lv || 1))}${row('플레이 시간', r.pt != null ? fmtPlay(r.pt) : '-')}${row('함께하는 영물', pet ? `${pet.name} ★${r.ps || 1} <small>(${pet.g})</small>` : '없음')}</div></div>
       <div class="acts">${r.id && !r.me ? `<button class="btn red" id="pf-visit">🏘️ 집무실 놀러 가기</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     previews.push({ c: box.querySelector('#pf-cv'), prof: { kind: r.kind || 'm', rank: r.rank || 0, pet, star: r.ps || 1, me: !!r.me, dc: r.dc || '' } });

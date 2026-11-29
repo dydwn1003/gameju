@@ -1322,6 +1322,9 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .me-rbt { font-size: 9px; font-weight: 700; line-height: 1.2; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf .pf-rbt { margin: -4px 0 6px; font-size: 12px; }
 /* 5환 무지개 글자: 글자 폭에만 무지개가 깔리게 (블록 전체 폭에 깔리면 가운데 색만 보였음) · 그림자 없이 */
-.rbc5 { text-shadow: none !important; }
+/* 빨주노초파남보 7색을 글자 폭에 딱 맞춰 한 번만 깔기 → 이름 길이와 상관없이 모두 같은 무늬 */
+.rbc5 { background: linear-gradient(90deg, #ff4b4b 0%, #ff9a2e 16.66%, #ffe23a 33.33%, #3ee06a 50%, #3aa8ff 66.66%, #6b74ff 83.33%, #b46bff 100%) 0 0 / 100% 100% no-repeat !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; -webkit-text-fill-color: transparent; text-shadow: none !important; width: fit-content !important; max-width: 100%; }
+span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: bottom; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-t.rbc5, h2.rbc5, .pr-rank.rbc5 { display: block; }
 .rk-t, .me-rbt, h2.rbc1, h2.rbc2, h2.rbc3, h2.rbc4, h2.rbc5 { width: fit-content; max-width: 100%; }
 .pf h2[class*="rbc"], .pf .pf-rbt { margin-left: auto; margin-right: auto; }
