@@ -587,7 +587,7 @@ const UI = (() => {
   function upRow(U) {
     return `<div class="row pbox" id="row-${U.id}">
       <div class="ic"><img class="px" src="${IC(U.icon, 3)}"></div>
-      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
+      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small><small class="lvb">⭐ 레벨업 지름길</small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
       <button class="btn" data-buy="${U.id}"><span class="c"><img class="px" src="${IC('soul', 2)}"><span id="co-${U.id}"></span></span><span class="l" id="bl-${U.id}"></span></button>
     </div>`;
   }
@@ -663,7 +663,7 @@ const UI = (() => {
     const P = $('#panel'); previews = previews.filter(p => p.keep && document.body.contains(p.c));
     const seg = `<div class="seg">${[1, 10, 'max'].map(m => `<button data-mult="${m}" class="${mult === m ? 'on' : ''}">${m === 'max' ? 'MAX' : '×' + m}</button>`).join('')}</div>`;
     if (tab === 'grow') {
-      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
+      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 한 가지만 올리지 말고 <b>⭐ 표시가 붙은 강화</b>부터 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
     } else if (tab === 'minion') {
       const n = Game.minions();
       P.innerHTML = `<div class="ph"><h3>졸개 차사 <span class="sub">${n}/${Game.minionCap()}명</span></h3>${seg}</div>
@@ -743,7 +743,7 @@ const UI = (() => {
       let n = mult === 'max' ? Math.max(1, Game.maxBuy(U.id).n) : Math.min(mult, um - L);
       const c = maxed ? 0 : Game.cost(U.id, n);
       const X = Game.uxp(U.id); $(`#lv-${U.id}`).textContent = `Lv.${X.lv}`;
-      const xt = $(`#xt-${U.id}`); if (xt) xt.textContent = X.need ? `경험치 ${Math.floor(X.cur / X.need * 100)}%` : '최대 레벨';
+      const xt = $(`#xt-${U.id}`); if (xt) xt.textContent = X.need ? `레벨업까지 ${X.need - X.cur}번` : '최대 레벨';
       const xb = $(`#xp-${U.id}`); if (xb) xb.style.width = (X.need ? Math.round(X.cur / X.need * 100) : 100) + '%';
       const de = $(`#de-${U.id}`), dt = U.cap && L >= U.cap && ['step', 'call', 'hand', 'luck'].includes(U.id) ? '숙련: 강화마다 혼 가치 +1%' : U.desc; if (de && de.textContent !== dt && de.dataset.k !== dt) { de.dataset.k = dt; de.textContent = dt; }
       $(`#ef-${U.id}`).textContent = maxed ? Game.eff(U.id, L) + ' (최대)' : `${Game.eff(U.id, L)} → ${Game.eff(U.id, L + n)}`;
@@ -752,6 +752,9 @@ const UI = (() => {
       btn.disabled = maxed; if (!maxed && c > s.souls) btn.dataset.short = 'souls'; else btn.removeAttribute('data-short');
       $(`#row-${U.id}`).classList.toggle('maxed', maxed);
     });
+    { let best = null, bc = Infinity;   // 레벨 +1 이 가장 싸게 되는 강화 하나에 ⭐ (처음 두 계급 동안 · 레벨이 한 가지 강화에만 몰려 승진이 늦어지는 것 막기)
+      if (s.rank <= 1 && !s.reborn) UPGRADES.forEach(U => { if (!document.querySelector(`[data-buy="${U.id}"]`)) return; const X = Game.uxp(U.id); if (!X.need) return; const k = Math.min(X.need - X.cur, Game.umax(U.id) - Game.lv(U.id)); if (k <= 0) return; const c = Game.cost(U.id, k); if (c < bc) { bc = c; best = U.id; } });
+      UPGRADES.forEach(U => { const r = $(`#row-${U.id}`); if (r) r.classList.toggle('lvbest', U.id === best); }); }
     if (tab === 'rank' && !force) {
       const bar = document.querySelector('.prog i'), N = Game.nextRank();
       if (bar && N) { const b = document.querySelector('[data-act="test"]'); const ok = Game.canTest(); if (b && b.disabled === ok) renderRank($('#panel')); }

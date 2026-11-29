@@ -1302,3 +1302,9 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 /* 접속 선물 버튼 */
 .sbtn.tgift .emo { background: linear-gradient(180deg, #ffb84a, #c86a10); border-color: #ffe08a; animation: tgPulse 1.4s ease-in-out infinite; }
 @keyframes tgPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+/* 처음 승진 안내: 레벨이 가장 싸게 오르는 강화 */
+.lv-tip { margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 211, 74, 0.1); border: 1px solid rgba(255, 211, 74, 0.35); font-size: 11px; line-height: 1.5; color: #ffe9a8; }
+.row.lvbest { box-shadow: 0 0 0 2px #ffd34a, 0 0 12px rgba(255, 211, 74, 0.35); }
+.row .lvb { display: none; margin-left: 6px; font-size: 10px; color: #ffd34a; font-weight: 700; }
+.row.lvbest .lvb { display: inline; }
