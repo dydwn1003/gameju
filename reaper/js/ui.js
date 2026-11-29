@@ -517,7 +517,8 @@ const UI = (() => {
     $('#v-jade').textContent = fmt(S().jade);
     // (초당 혼 표시는 없앰 — 실제 수확량은 혼령을 거둘 때마다 들어와 예상치와 차이가 나서)
     const R = RANKS[S().rank], badge = $('#rank-badge');
-    badge.textContent = R.name; badge.classList.toggle('reborn', S().reborn > 0); badge.dataset.r = S().reborn ? `윤회${S().reborn}` : '';
+    badge.textContent = R.name; badge.classList.remove('reborn'); badge.dataset.r = '';
+    { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
     $('#region').textContent = REGIONS[R.region].name;
     const b = Game.boosting();
     const bo = $('#boost-on'); if (bo) bo.classList.toggle('on', b);
@@ -587,7 +588,7 @@ const UI = (() => {
   function upRow(U) {
     return `<div class="row pbox" id="row-${U.id}">
       <div class="ic"><img class="px" src="${IC(U.icon, 3)}"></div>
-      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small><small class="lvb">⭐ 레벨업 지름길</small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
+      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
       <button class="btn" data-buy="${U.id}"><span class="c"><img class="px" src="${IC('soul', 2)}"><span id="co-${U.id}"></span></span><span class="l" id="bl-${U.id}"></span></button>
     </div>`;
   }
@@ -663,7 +664,7 @@ const UI = (() => {
     const P = $('#panel'); previews = previews.filter(p => p.keep && document.body.contains(p.c));
     const seg = `<div class="seg">${[1, 10, 'max'].map(m => `<button data-mult="${m}" class="${mult === m ? 'on' : ''}">${m === 'max' ? 'MAX' : '×' + m}</button>`).join('')}</div>`;
     if (tab === 'grow') {
-      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 한 가지만 올리지 말고 <b>⭐ 표시가 붙은 강화</b>부터 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
+      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 명부 필력만 올리지 말고 축지법 · 혼불 부르기 · 거둠의 손길도 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
     } else if (tab === 'minion') {
       const n = Game.minions();
       P.innerHTML = `<div class="ph"><h3>졸개 차사 <span class="sub">${n}/${Game.minionCap()}명</span></h3>${seg}</div>
@@ -752,9 +753,7 @@ const UI = (() => {
       btn.disabled = maxed; if (!maxed && c > s.souls) btn.dataset.short = 'souls'; else btn.removeAttribute('data-short');
       $(`#row-${U.id}`).classList.toggle('maxed', maxed);
     });
-    { let best = null, bc = Infinity;   // 레벨 +1 이 가장 싸게 되는 강화 하나에 ⭐ (처음 두 계급 동안 · 레벨이 한 가지 강화에만 몰려 승진이 늦어지는 것 막기)
-      if (s.rank <= 1 && !s.reborn) UPGRADES.forEach(U => { if (!document.querySelector(`[data-buy="${U.id}"]`)) return; const X = Game.uxp(U.id); if (!X.need) return; const k = Math.min(X.need - X.cur, Game.umax(U.id) - Game.lv(U.id)); if (k <= 0) return; const c = Game.cost(U.id, k); if (c < bc) { bc = c; best = U.id; } });
-      UPGRADES.forEach(U => { const r = $(`#row-${U.id}`); if (r) r.classList.toggle('lvbest', U.id === best); }); }
+
 
     if (tab === 'rank' && !force) {
       const bar = document.querySelector('.prog i'), N = Game.nextRank();
@@ -1243,7 +1242,7 @@ const UI = (() => {
   }
   const rankIcon = (kind, rank, dc) => { const k = 'rk' + kind + rank + (dc || ''); return urls[k] || (urls[k] = toURL(SP.tinyReaper(kind || 'm', rank || 0, 'down', 'idle', 0, dc || ''), 2)); };
   function rankRow(r, place, by) {
-    const t = Board.tierOf(place); return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b class="${rbCls(r.rb)}">${esc(r.name)}${r.me && r.name !== '나' ? ' <em>나</em>' : ''}</b><small>${RANKS[Math.min(8, r.rank || 0)].name}${r.rb ? ` · ${rbTitle(r.rb)}` : ''}${r.pt != null && by !== 'pt' ? ` · ⏱ ${fmtPlay(r.pt)}` : ''}</small></div><span class="rklv">${by === 'pt' ? '⏱ ' + (r.pt != null ? fmtPlay(r.pt) : '-') : 'Lv.' + r.lv}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : ''}</div>`;
+    const t = Board.tierOf(place); return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b class="${rbCls(r.rb)}">${esc(r.name)}${r.me && r.name !== '나' ? ' <em>나</em>' : ''}</b>${r.rb ? `<small class="rk-t ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}<small>${RANKS[Math.min(8, r.rank || 0)].name}${r.pt != null && by !== 'pt' ? ` · ⏱ ${fmtPlay(r.pt)}` : ''}</small></div><span class="rklv">${by === 'pt' ? '⏱ ' + (r.pt != null ? fmtPlay(r.pt) : '-') : 'Lv.' + r.lv}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : ''}</div>`;
   }
   // 실제 접속 시간 표기
   const fmtPlay = sec => { sec = sec || 0; const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`; };
