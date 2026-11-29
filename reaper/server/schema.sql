@@ -369,6 +369,34 @@ begin
 end $$;
 revoke all on function public.set_maintenance(boolean, text, integer) from public, anon, authenticated;
 
+-- ===== 필수 업데이트 (업데이트 벽) =====
+--   select force_update(203, 173, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요');
+--     · 이 빌드보다 낮은 앱은 닫을 수 없는 '필수 업데이트' 화면 (홈에 내려 뒀다 돌아와도 1분 안에 막힘)
+--     · 1.0.4 이하 옛 앱은 이 기능을 몰라서 '점검 화면'에 위 문구가 뜸 → 그래서 문구에 "업데이트해 주세요"를 꼭 넣기
+--     · 두 스토어 모두 새 버전이 출시된 다음에 켜기 (옛 앱은 기기 종류를 가리지 않고 막힘)
+--     · 운영자 계정은 통과
+--   select set_maintenance(false);   -- 벽 끄기 (config/version 의 min 은 그대로 남아 새 앱 기준으로는 계속 필수)
+--   select set_app_version('android', 203, 0); select set_app_version('ios', 173, 0);  -- min 까지 풀기
+create or replace function public.force_update(p_android integer, p_ios integer, p_msg text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000)::bigint; cur jsonb; m jsonb;
+  v_msg text := coalesce(p_msg, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요');
+begin
+  if p_android is null or p_ios is null then raise exception '안드로이드 · 아이폰 빌드 번호를 둘 다 넣어 주세요 (두 스토어 모두 출시된 다음에 켜요)'; end if;
+  select data into cur from public.docs where path = 'config/version';
+  cur := coalesce(cur, '{}'::jsonb)
+    || jsonb_build_object('android', jsonb_build_object('latest', p_android, 'min', p_android))
+    || jsonb_build_object('ios', jsonb_build_object('latest', p_ios, 'min', p_ios))
+    || jsonb_build_object('msg', v_msg);
+  insert into public.docs (path, col, doc_id, data) values ('config/version', 'config', 'version', cur)
+  on conflict (path) do update set data = excluded.data, updated_at = now();
+  m := jsonb_build_object('on', true, 'msg', v_msg, 'at', v_now, 'below', jsonb_build_object('android', p_android, 'ios', p_ios));
+  insert into public.docs (path, col, doc_id, data) values ('config/maintenance', 'config', 'maintenance', m)
+  on conflict (path) do update set data = excluded.data, updated_at = now();
+  return jsonb_build_object('version', cur, 'maintenance', m);
+end $$;
+revoke all on function public.force_update(integer, integer, text) from public, anon, authenticated;
+
 -- ===== 운영자 예약 알림 (휴대폰 알림) =====
 -- 정한 시각에 휴대폰 알림으로 보내요. 게임을 켜 둔 사람에게는 그 시각에 게임 안 알림으로 떠요.
 -- ⚠️ 서버에서 바로 쏘는 푸시가 아니라, 게임이 미리 받아 두었다가 휴대폰에 예약하는 방식이에요.

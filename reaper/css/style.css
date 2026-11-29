@@ -1328,3 +1328,17 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .rk-t.rbc5, h2.rbc5, .pr-rank.rbc5 { display: block; }
 .rk-t, .me-rbt, h2.rbc1, h2.rbc2, h2.rbc3, h2.rbc4, h2.rbc5 { width: fit-content; max-width: 100%; }
 .pf h2[class*="rbc"], .pf .pf-rbt { margin-left: auto; margin-right: auto; }
+/* 점검 · 필수 업데이트 화면 (#maint 안, 닫기 없음) */
+#maint .gt-box { width: min(340px, 100%); max-height: 92dvh; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding-bottom: 16px; text-align: center; border-radius: 20px; background: linear-gradient(180deg, #2c2556, #19152f); border: 1.5px solid rgba(255, 210, 110, 0.3); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); animation: popr .22s cubic-bezier(.3, 1.6, .5, 1); }
+#maint .gt-mt .up-hd { background: radial-gradient(120% 90% at 50% 0%, #2f4f8a 0%, #18244a 55%, rgba(20, 14, 40, 0) 100%); }
+#maint .gt-mt .up-ring { background: radial-gradient(closest-side, rgba(120, 190, 255, 0.5), rgba(184, 138, 255, 0.2) 60%, transparent); }
+#maint .gt-mt-tag { color: #d6ecff; background: rgba(90, 160, 255, 0.18); box-shadow: inset 0 0 0 1px rgba(120, 180, 255, 0.5); }
+#maint .gt-hd h2 { color: #fff; }
+.gt-tools { position: absolute; inset: 0; pointer-events: none; }
+.gt-tools i { position: absolute; font-style: normal; font-size: 16px; animation: gtBob 1.6s ease-in-out infinite; }
+.gt-tools i:nth-child(1) { left: 0; top: 30px; } .gt-tools i:nth-child(2) { right: 0; top: 18px; animation-delay: -.5s; } .gt-tools i:nth-child(3) { right: 6px; top: 62px; animation-delay: -1s; }
+@keyframes gtBob { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-6px) rotate(8deg); } }
+.gt-time { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; width: calc(100% - 32px); margin: 10px 16px 0; }
+.gt-time span { flex: 1; min-width: 120px; padding: 8px 6px; border-radius: 10px; font-size: 11px; color: var(--mute); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--line); }
+.gt-time b { display: block; margin-top: 2px; font-size: 14px; color: var(--gold); }
+.gt-tip { margin: 10px 16px 0; font-size: 10.5px; color: var(--mute); }

@@ -101,7 +101,7 @@ const UI = (() => {
   // ---------- 서버 점검: 서버 config/maintenance 가 켜지면 게임 위에 점검 화면 (운영자는 그대로 이용) ----------
   // 켜기: SQL select set_maintenance(true, '안내 문구', 60);  끄기: select set_maintenance(false);
   // 점검 중에는 서버로 저장을 올리지 않음 (이 기기에는 그대로 저장). 1분마다 · 앱으로 돌아올 때 다시 확인
-  let maintOn = false, maintAdminToast = false;
+  let maintAdminToast = false;
   // ---------- 결제 검증: 서버(config/iap.verify)가 켜져 있으면 구글 · 애플에 진짜 결제인지 확인한 뒤에만 지급 ----------
   // 켜기: SQL select set_iap_verify(true);  끄기: select set_iap_verify(false);
   const IAPV = 'reaper_iapv';
@@ -159,7 +159,7 @@ const UI = (() => {
     const r = await Cloud.myBan();
     if (r === null) { try { const c = JSON.parse(localStorage.getItem(BANK) || 'null'); if (c && c.uid === Cloud.uid()) showBan(c.reason); } catch (e) {} return; } // 서버 확인 실패 → 기억해 둔 정지 그대로
     try { if (r) localStorage.setItem(BANK, JSON.stringify({ uid: Cloud.uid(), reason: r })); else localStorage.removeItem(BANK); } catch (e) {}
-    if (r) showBan(r); else if (banned) { banned = false; Cloud.hold(false); const el = $('#banned'); if (el) el.classList.remove('on'); }
+    if (r) showBan(r); else if (banned) { banned = false; Cloud.hold(!!(gMaint || gWall || gForce)); const el = $('#banned'); if (el) el.classList.remove('on'); }
   }
   function showBan(reason) {
     banned = true; Cloud.hold(true);
@@ -167,28 +167,54 @@ const UI = (() => {
     el.innerHTML = `<div class="mt-box"><div class="mt-ic">⛔</div><h2>이용이 제한된 계정이에요</h2><p>${esc(reason || '운영 정책 위반')}</p>${Cloud.uid() ? `<p class="mt-t">회원 코드 <b>${esc(Cloud.uid().replace(/-/g, '').slice(0, 8).toUpperCase())}</b></p>` : ''}<p class="mute" style="font-size:11px">문의는 설정 → 1:1 문의 또는 스토어의 개발자 이메일로 보내 주세요.</p></div>`;
     el.classList.add('on');
   }
+  // 업데이트 벽(SQL force_update): config/maintenance 에 below:{android,ios} 가 같이 들어감
+  //  - 옛 버전(1.0.4 이하)은 below 를 몰라서 그냥 '점검 화면'이 뜸 → 안내 문구로 업데이트하라고 알림
+  //  - 이 코드가 있는 버전은 내 빌드가 below 이상이면 통과, 낮으면 '필수 업데이트' 화면
+  let gMaint = null, gWall = null, gForce = null, gTimer = 0, myBuild = 0;
+  const buildNo = async () => myBuild || (myBuild = Native.isApp() ? (+(await Native.appBuild()) || 0) : 0);
   async function maintCheck() {
     if (!Cloud.ready()) return;
     let d = null; try { const doc = await Cloud.db.doc('config/maintenance').get(); d = doc.exists ? doc.data() : null; } catch (e) { return; } // 서버에 못 닿으면 그대로 (게임은 이 기기에서 계속)
-    const on = !!(d && d.on);
-    if (on && Cloud.signedIn() && await Board.checkOwner()) { // 운영자는 통과
-      if (!maintAdminToast) { maintAdminToast = true; toast('🔧 점검 중이에요 (운영자라 계속 이용할 수 있어요)', 3000); }
-      Cloud.hold(false); hideMaint(false); return;
+    let on = !!(d && d.on), wall = null;
+    if (on && d.below) { on = false; const need = +(d.below[Native.platform()] || 0), b = await buildNo(); if (Native.isApp() && need && b && b < need) wall = d; }
+    if ((on || wall) && Cloud.signedIn() && await Board.checkOwner()) { // 운영자는 통과
+      if (!maintAdminToast) { maintAdminToast = true; toast(on ? '🔧 점검 중이에요 (운영자라 계속 이용할 수 있어요)' : '🔒 업데이트 벽이 켜져 있어요 (운영자라 통과)', 3000); }
+      on = false; wall = null;
     }
-    if (on) showMaint(d); else hideMaint(true);
+    const was = !!gMaint; gMaint = on ? d : null; gWall = wall;
+    renderGate();
+    if (was && !gMaint && !gWall && !gForce) { toast('🎉 점검이 끝났어요! 다시 근무를 시작해 볼까요?', 3000); if (S().kind) Cloud.pushSave(S(), true); }
   }
-  function showMaint(d) {
-    maintOn = true; Cloud.hold(true);
-    let el = $('#maint'); if (!el) { el = document.createElement('div'); el.id = 'maint'; document.body.appendChild(el); }
-    const until = d.until ? new Date(d.until) : null;
-    el.innerHTML = `<div class="mt-box"><div class="mt-ic">🔧</div><h2>서버 점검 중이에요</h2><p>${d.msg ? esc(d.msg) : '더 좋은 저승을 만들고 있어요. 잠시만 기다려 주세요!'}</p>${until ? `<p class="mt-t">예상 종료 <b>${until.getMonth() + 1}/${until.getDate()} ${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}</b></p>` : ''}<p class="mute">점검이 끝나면 자동으로 다시 열려요 · 진행은 이 기기에 그대로 저장돼요</p><button class="btn red" id="mt-re">다시 확인</button></div>`;
-    el.querySelector('#mt-re').onclick = () => { Sound.play('open'); maintCheck(); };
+  // 점검 · 필수 업데이트 화면 (둘 다 닫을 수 없음, 업데이트가 점검보다 먼저)
+  function renderGate() {
+    const up = gWall || gForce, kind = up ? 'up' : gMaint ? 'mt' : null;
+    let el = $('#maint');
+    Cloud.hold(!!kind || banned);
+    if (!kind) { if (el) { el.classList.remove('on'); el.dataset.k = ''; } clearInterval(gTimer); gTimer = 0; return; }
+    if (!el) { el = document.createElement('div'); el.id = 'maint'; document.body.appendChild(el); }
+    const d = up || gMaint, sig = kind + '|' + (d.msg || '') + '|' + (d.until || '');
+    if (el.dataset.k === sig && el.classList.contains('on')) return;
+    el.dataset.k = sig;
+    const lines = String(d.msg || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const head = lines[0] || (kind === 'up' ? '더 나아진 저승사자 키우기를 만나 보세요!' : '더 좋은 저승을 만들고 있어요. 잠시만 기다려 주세요!'), notes = lines.slice(1).map(x => x.replace(/^[-•·]\s*/, ''));
+    const plat = Native.platform(), until = kind === 'mt' && d.until ? new Date(+d.until) : null;
+    const hh = t => `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    el.innerHTML = `<div class="gt-box gt-${kind}">
+      <div class="up-hd gt-hd"><div class="up-sn">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 13) % 6}s;animation-duration:${4 + (i % 4)}s"></i>`).join('')}</div>
+        <span class="up-tag ${kind === 'up' ? 'must' : 'gt-mt-tag'}">${kind === 'up' ? '🔒 필수 업데이트' : '🔧 서버 점검'}</span>
+        <div class="up-stage">${kind === 'mt' ? '<div class="gt-tools"><i>🔨</i><i>🪛</i><i>🏮</i></div>' : ''}<div class="up-ring"></div><canvas id="gt-cv" width="44" height="51"></canvas></div>
+        <h2>${kind === 'up' ? '새 버전으로 업데이트해 주세요' : '서버 점검 중이에요'}</h2><p>${esc(head)}</p></div>
+      ${notes.length ? `<div class="up-notes"><h4>${kind === 'up' ? '새로워진 점' : '점검 내용'}</h4><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+      ${until ? `<div class="gt-time"><span>예상 종료 <b>${hh(until)}</b></span><span>남은 시간 <b id="gt-left">-</b></span></div>` : ''}
+      <p class="up-sub">${kind === 'up' ? '이 버전은 더 이상 이용할 수 없어요.<br>업데이트하면 저장된 기록 그대로 이어서 할 수 있어요.' : '점검이 끝나면 자동으로 다시 열려요.<br>진행은 이 기기에 그대로 저장돼요.'}</p>
+      <button class="up-go" id="gt-go"><span>${kind === 'up' ? `${plat === 'ios' ? 'App Store' : 'Google Play'}에서 업데이트` : '다시 확인'}</span></button>
+      ${kind === 'up' ? '<p class="gt-tip">업데이트 버튼이 안 보이면 스토어 앱을 껐다 켜 주세요.</p>' : ''}</div>`;
+    el.querySelector('#gt-go').onclick = () => { Sound.play('open'); if (kind === 'up') Native.openStore(); else maintCheck(); };
+    previews = previews.filter(p => p.c.id !== 'gt-cv');
+    previews.push({ c: el.querySelector('#gt-cv'), kind: S().kind || 'm', rank: S().rank || 0, pose: kind === 'up' ? 'reap' : 'idle', dc: 1, keep: 1 });
+    clearInterval(gTimer); gTimer = 0;
+    if (until) { const tickT = () => { const l = $('#gt-left'); if (!l) return; const ms = until - Date.now(); l.textContent = ms <= 0 ? '곧 열려요' : ms >= 3600e3 ? `${Math.floor(ms / 3600e3)}시간 ${Math.floor(ms % 3600e3 / 60e3)}분` : `${Math.ceil(ms / 60e3)}분`; }; tickT(); gTimer = setInterval(tickT, 1000); }
     el.classList.add('on');
-  }
-  function hideMaint(announce) {
-    const el = $('#maint'); const was = maintOn; maintOn = false; Cloud.hold(false);
-    if (el) el.classList.remove('on');
-    if (was && announce) { toast('🎉 점검이 끝났어요! 다시 근무를 시작해 볼까요?', 3000); if (S().kind) Cloud.pushSave(S(), true); }
   }
   // 운영자가 보낸 예약 알림: 게임을 켜 둔 사람에게는 그 시각에 게임 안에서 보여 줌
   // 원격 푸시: 알림이 허용돼 있으면 토큰을 서버에 올려 둠 (운영자 우편 · 이벤트 소식이 폰으로 옴)
@@ -200,26 +226,31 @@ const UI = (() => {
   }
   function opNotices() { Push.dueNow().forEach(x => got(`<b>${esc(x.title)}</b>${x.body ? `<br>${esc(x.body)}` : ''}`, { emo: '📣', soft: true })); }
   // ---------- 새 버전 안내: 서버의 config/version 과 내 앱 빌드 번호를 비교 ----------
-  // data: { android: { latest, min }, ios: { latest, min }, msg } — latest 보다 낮으면 안내(닫기 가능), min 보다 낮으면 닫기 없이
+  // data: { android: { latest, min }, ios: { latest, min }, msg } — latest 보다 낮으면 안내(닫기 가능), min 보다 낮으면 '필수 업데이트' 화면(닫기 없음)
+  // 게임을 켤 때 + 홈에서 돌아올 때 + 1분마다 확인 (홈에 내려 둔 옛 버전도 바로 막힘). 닫기 가능한 안내는 12시간에 한 번만
+  let upSoftAt = 0;
   async function updateCheck() {
     if (!Native.isApp() || !Cloud.ready()) return;
     try {
-      const plat = Native.platform(), mine = await Native.appBuild(); if (!mine) return;
+      const plat = Native.platform(), mine = await buildNo(); if (!mine) return;
       const doc = await Cloud.db.doc('config/version').get(); if (!doc.exists) return;
       const d = doc.data() || {}, v = d[plat] || {}, latest = +v.latest || 0, min = +v.min || 0;
-      if (mine >= latest && mine >= min) return;
-      const force = mine < min;
-      // 서버 msg: 첫 줄은 소개 문구, 다음 줄부터(- 로 시작해도 됨)는 '새로워진 점' 목록
+      const force = mine < min, wasF = !!gForce;
+      gForce = force ? { msg: d.msg } : null;
+      if (force || wasF) { renderGate(); return; }
+      if (mine >= latest) return;
+      if (Date.now() - upSoftAt < 12 * 3600e3 || $('#modal').classList.contains('on')) return;
+      upSoftAt = Date.now();
       const lines = String(d.msg || '').split('\n').map(x => x.trim()).filter(Boolean), head = lines.length ? lines[0] : '더 나아진 저승사자 키우기를 만나 보세요!', notes = lines.slice(1).map(x => x.replace(/^[-•·]\s*/, ''));
       const box = modal(`<div class="up">
         <div class="up-hd"><div class="up-sn">${Array.from({ length: 12 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:-${(i * 13) % 6}s;animation-duration:${4 + (i % 4)}s"></i>`).join('')}</div>
-          <span class="up-tag ${force ? 'must' : ''}">${force ? '🔒 필수 업데이트' : '✨ 새 버전'}</span>
+          <span class="up-tag">✨ 새 버전</span>
           <div class="up-stage"><div class="up-ring"></div><canvas id="up-cv" width="44" height="51"></canvas></div>
           <h2>새 버전이 나왔어요</h2><p>${esc(head)}</p></div>
         ${notes.length ? `<div class="up-notes"><h4>새로워진 점</h4><ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
-        <p class="up-sub">${force ? '이 버전은 더 이상 이용할 수 없어요.<br>업데이트하면 저장된 기록 그대로 이어서 할 수 있어요.' : '업데이트해도 저장된 기록은 그대로 남아요.'}</p>
+        <p class="up-sub">업데이트해도 저장된 기록은 그대로 남아요.</p>
         <button class="up-go" id="up-go"><span>${plat === 'ios' ? 'App Store' : 'Google Play'}에서 업데이트</span></button>
-        ${force ? '' : '<button class="up-later" data-act="close">나중에 할게요</button>'}</div>`, true);
+        <button class="up-later" data-act="close">나중에 할게요</button></div>`, true);
       box.classList.add('up-box');
       previews.push({ c: box.querySelector('#up-cv'), kind: S().kind || 'm', rank: S().rank || 0, pose: 'reap', dc: 1 });
       box.querySelector('#up-go').onclick = () => Native.openStore();
@@ -266,8 +297,8 @@ const UI = (() => {
     // 앱: 뒤로가기 = 열린 창 닫기, 백그라운드로 갈 때 저장, 결제 완료 → 지급
     Native.setBack(() => { if ($('#modal').classList.contains('on')) { const c = $('#modal [data-act="close"]'); if (c) c.click(); else if ($('#modal #lg-back')) langPicker(true); else if (!$('#modal .lg-list')) closeModal(); return true; } if ($('#promo').classList.contains('on')) { const c = $('#promo [data-act="close"], #promo #gs-skip:not(:disabled), #promo #ga-close'); if (c) c.click(); else closeOverlay(); return true; } return false; });
     Native.setPause(() => { Sound.pause(); Stats.send(true); if (!Native.adActive()) Game.markAway(); Game.save(); if (S().kind) Cloud.pushSave(S(), true); Push.leave(); });
-    Native.setResume(() => { Sound.resume(); eventCfg(); setTimeout(refundCheck, 3000); setTimeout(remotePush, 2000); Push.back().then(opNotices); maintCheck(); banCheck(); setTimeout(refreshMail, 800); setTimeout(checkOffline, 300); }); // 아이폰에서 '다시 보임' 신호가 늦거나 안 와도 보상
-    Push.back(); setInterval(() => { if (!document.hidden) { Push.keep().then(opNotices); maintCheck(); banCheck(); } }, 60e3); // 앱을 켜면 곧 울릴 알림은 지우고, 켜 둔 동안에도 알림을 미리 예약
+    Native.setResume(() => { Sound.resume(); eventCfg(); setTimeout(refundCheck, 3000); setTimeout(remotePush, 2000); Push.back().then(opNotices); maintCheck(); setTimeout(updateCheck, 600); banCheck(); setTimeout(refreshMail, 800); setTimeout(checkOffline, 300); }); // 아이폰에서 '다시 보임' 신호가 늦거나 안 와도 보상
+    Push.back(); setInterval(() => { if (!document.hidden) { Push.keep().then(opNotices); maintCheck(); updateCheck(); banCheck(); } }, 60e3); // 앱을 켜면 곧 울릴 알림은 지우고, 켜 둔 동안에도 알림을 미리 예약
     let retryNoteAt = 0;
     Native.setVerifier(verifyPay, () => toast('결제를 확인할 수 없어요. 문제가 있으면 1:1 문의로 알려 주세요', 3200), () => { if (Date.now() - retryNoteAt > 60e3) { retryNoteAt = Date.now(); toast('⏳ 결제를 확인하는 중이에요. 확인되면 바로 지급돼요 (인터넷 연결을 확인해 주세요)', 3600); } }, ownedVerified);
     setTimeout(refundCheck, 9000);

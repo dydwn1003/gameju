@@ -1,6 +1,8 @@
 # 1.0.5 출시 후 할 일 (사용자가 "1.0.5 출시됐어"라고 하면 이 순서로 안내)
 
-빌드: 안드로이드 203 · 아이폰 173
+빌드: 점검·필수 업데이트 화면이 들어간 새 빌드 번호로 (203/173 이후 다시 빌드 필요)
+
+## 0. (처음 한 번) Supabase SQL Editor에서 server/schema.sql 의 force_update 함수 만들기
 
 ## 1. 이벤트 설정 확인 (결과 `{}`이면 정상)
 ```sql
@@ -62,6 +64,12 @@ select set_app_version('ios', 173, 0, '새 버전이 나왔어요! 접속 선물
 select set_iap_platform('ios', true)
 ```
 안 들어오면 바로 `select set_iap_platform('ios', false)`.
+
+## 5-1. 필수 업데이트 켜기 (두 스토어 모두 출시된 다음)
+```sql
+select force_update(<안드로이드 빌드>, <아이폰 빌드>, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요')
+```
+끄기: `select set_maintenance(false)`
 
 ## 6. 확인
 - 1.0.4 폰에서 업데이트 안내 창이 뜨는지
