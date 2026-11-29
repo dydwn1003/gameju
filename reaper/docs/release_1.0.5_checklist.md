@@ -1,6 +1,6 @@
 # 1.0.5 출시 후 할 일 (사용자가 "1.0.5 출시됐어"라고 하면 이 순서로 안내)
 
-빌드: 점검·필수 업데이트 화면이 들어간 새 빌드 번호로 (203/173 이후 다시 빌드 필요)
+빌드: 안드로이드 204 · 아이폰 174
 
 ## 0. (처음 한 번) Supabase SQL Editor에서 server/schema.sql 의 force_update 함수 만들기
 
@@ -53,10 +53,10 @@ select send_mail('1.0.5 업데이트 선물 🎁', 'old', p_jade => 50, p_ticket
 
 ## 4. 업데이트 안내 (출시된 스토어만, 0 = 닫을 수 있는 안내)
 ```sql
-select set_app_version('android', 203, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
+select set_app_version('android', 204, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
 ```
 ```sql
-select set_app_version('ios', 173, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
+select set_app_version('ios', 174, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
 ```
 
 ## 5. 아이폰 결제 켜기 (새 앱 내 구입 키 3개 넣고 TestFlight 결제 통과한 뒤에만)
@@ -67,7 +67,7 @@ select set_iap_platform('ios', true)
 
 ## 5-1. 필수 업데이트 켜기 (두 스토어 모두 출시된 다음)
 ```sql
-select force_update(<안드로이드 빌드>, <아이폰 빌드>, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요')
+select force_update(204, 174, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요')
 ```
 끄기: `select set_maintenance(false)`
 
