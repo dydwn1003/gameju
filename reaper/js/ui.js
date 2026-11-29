@@ -1155,7 +1155,7 @@ const UI = (() => {
     const tag = n => `<span class="nt-cat c-${ntCat(n)}">${NT_CAT[ntCat(n)]}</span>`;
     function showList() {
       const L = list.filter(n => tabK === 'all' || ntCat(n) === tabK);
-      view.innerHTML = L.length ? `<div class="nt-rows">${L.map(n => `<button class="nt-row" data-nt="${esc(n.id)}">${tag(n)}<span class="nt-tt">${n.pin ? '📌 ' : ''}${esc(n.title)}</span>${(n.at || 0) > seen ? '<i class="new-tag">N</i>' : ''}<small>${fmtDate(n.at)}</small></button>`).join('')}</div>` : '<div class="rkload">아직 소식이 없어요</div>';
+      view.onscroll = null; view.innerHTML = L.length ? `<div class="nt-rows">${L.map(n => `<button class="nt-row" data-nt="${esc(n.id)}">${tag(n)}<span class="nt-tt">${n.pin ? '📌 ' : ''}${esc(n.title)}</span>${(n.at || 0) > seen ? '<i class="new-tag">N</i>' : ''}<small>${fmtDate(n.at)}</small></button>`).join('')}</div>` : '<div class="rkload">아직 소식이 없어요</div>';
       view.querySelectorAll('[data-nt]').forEach(r => r.onclick = () => { Sound.play('open'); showDetail(list.find(n => String(n.id) === r.dataset.nt)); });
     }
     function showDetail(n) {
@@ -1165,7 +1165,9 @@ const UI = (() => {
         <div class="nt-dh">${tag(n)}<small>${fmtDate(n.at)}</small>${admin ? `<button class="nt-del" data-ntdel="${esc(n.id)}">삭제</button>` : ''}</div>
         <h3>${n.pin ? '📌 ' : ''}${esc(n.title)}</h3>
         <div class="nt-db">${esc(n.body || '').replace(/\n/g, '<br>')}</div>
-        ${url ? `<button class="btn nt-more" data-url="${esc(url)}">자세히 보기 ›</button>` : ''}</div>`;
+        ${url ? `<button class="btn nt-more" data-url="${esc(url)}">자세히 보기 ›</button>` : ''}</div><i class="nt-more-hint"></i>`;
+      view.scrollTop = 0;
+      { const h = view.querySelector('.nt-more-hint'), upd = () => h.classList.toggle('gone', view.scrollTop + view.clientHeight >= view.scrollHeight - 4); upd(); view.onscroll = upd; }   // 아래에 글이 더 있으면 아래쪽을 살짝 흐리게
       view.querySelector('#nt-back').onclick = () => { Sound.play('open'); showList(); };
       const m = view.querySelector('.nt-more'); if (m) m.onclick = () => cafeGo(m.dataset.url);
       view.querySelectorAll('[data-ntdel]').forEach(b => b.onclick = () => { const id = b.dataset.ntdel; closeModal(); confirmBox('<h2>공지 삭제</h2><p>이 공지를 삭제할까요?</p>', async () => { try { await Board.delNotice(id); toast('공지를 삭제했어요'); } catch (e) { toast('삭제하지 못했어요'); } noticeCache = null; noticeModal(false); }, '삭제'); });
@@ -1230,7 +1232,7 @@ const UI = (() => {
   }
   function adminNotice() {
     const box = modal(`<h2>✍️ 공지 쓰기</h2><p class="mute">모든 플레이어에게 보여요</p>
-      <div class="ad-form"><input id="an-title" maxlength="40" placeholder="제목"><textarea id="an-body" maxlength="600" rows="6" placeholder="내용"></textarea><input id="an-url" maxlength="300" placeholder="카페 글 주소 (선택, https://cafe.naver.com/…)"><div class="an-cat">${Object.entries(NT_CAT).map(([k, t], i) => `<label><input type="radio" name="an-cat" value="${k}" ${i ? '' : 'checked'}> ${t}</label>`).join('')}</div><label><input type="checkbox" id="an-pin"> 📌 맨 위에 고정</label></div>
+      <div class="ad-form"><input id="an-title" maxlength="40" placeholder="제목"><textarea id="an-body" maxlength="4000" rows="8" placeholder="내용 (길어도 게임 안에서 스크롤로 다 읽을 수 있어요)"></textarea><input id="an-url" maxlength="300" placeholder="카페 글 주소 (선택, https://cafe.naver.com/…)"><div class="an-cat">${Object.entries(NT_CAT).map(([k, t], i) => `<label><input type="radio" name="an-cat" value="${k}" ${i ? '' : 'checked'}> ${t}</label>`).join('')}</div><label><input type="checkbox" id="an-pin"> 📌 맨 위에 고정</label></div>
       <div class="acts"><button class="btn red" id="an-ok">올리기</button><button class="btn dark" data-act="close">취소</button></div>`);
     box.querySelector('#an-ok').onclick = async () => { const title = box.querySelector('#an-title').value.trim(), body = box.querySelector('#an-body').value.trim(); if (!title) { toast('제목을 입력해 주세요'); return; }
       const url = safeUrl(box.querySelector('#an-url').value); if (box.querySelector('#an-url').value.trim() && !url) { toast('카페 주소는 https:// 로 시작해야 해요'); return; }

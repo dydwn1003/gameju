@@ -1359,7 +1359,10 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .nt-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); margin: 4px 0 8px; }
 .nt-tabs button { flex: 1; padding: 7px 0; border-radius: 9px; font-size: 12px; color: var(--mute); }
 .nt-tabs button.on { background: linear-gradient(180deg, #ffe58a, #ffb83a); color: #2a1600; font-weight: 700; }
-.nt-view { min-height: 180px; max-height: 52vh; overflow-y: auto; }
+.nt-view { min-height: 180px; max-height: min(60vh, 560px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 215, 106, 0.55) transparent; }
+.nt-view::-webkit-scrollbar { width: 4px; } .nt-view::-webkit-scrollbar-thumb { background: rgba(255, 215, 106, 0.55); border-radius: 4px; }
+.nt-more-hint { position: sticky; bottom: 0; display: block; margin-top: -24px; height: 24px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(25, 21, 47, 0.95)); }
+.nt-more-hint.gone { opacity: 0; }
 .nt-rows { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .nt-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 11px 10px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .nt-row:last-child { border-bottom: 0; } .nt-row:active { background: rgba(255, 255, 255, 0.06); }
