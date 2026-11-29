@@ -369,6 +369,22 @@ begin
 end $$;
 revoke all on function public.set_maintenance(boolean, text, integer) from public, anon, authenticated;
 
+-- ===== 공식 카페 링크 (게임 안 ☕ 버튼 · 공지 · 점검 화면) =====
+--   select set_cafe('https://cafe.naver.com/카페주소', 'https://cafe.naver.com/카페주소?iframe_url=/ArticleList.nhn%3Fsearch.menuid=1');  -- 카페 · 공지 게시판 주소
+--   select set_cafe(null);   -- 카페 버튼 숨기기
+create or replace function public.set_cafe(p_cafe text, p_notice text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if p_cafe is not null and p_cafe !~ '^https://' then raise exception '카페 주소는 https:// 로 시작해야 해요'; end if;
+  if p_notice is not null and p_notice !~ '^https://' then raise exception '공지 게시판 주소는 https:// 로 시작해야 해요'; end if;
+  v := jsonb_strip_nulls(jsonb_build_object('cafe', p_cafe, 'notice', p_notice, 'at', floor(extract(epoch from clock_timestamp()) * 1000)::bigint));
+  insert into public.docs (path, col, doc_id, data) values ('config/links', 'config', 'links', v)
+  on conflict (path) do update set data = excluded.data, updated_at = now();
+  return v;
+end $$;
+revoke all on function public.set_cafe(text, text) from public, anon, authenticated;
+
 -- ===== 전체 플레이어 수 (순위 화면 '전체 N명', 게스트 포함) =====
 -- stats(기기마다 하루 한 줄)에 한 번이라도 기록된 기기 수. 숫자만 돌려줌 (개인 정보 없음)
 create or replace function public.player_count()

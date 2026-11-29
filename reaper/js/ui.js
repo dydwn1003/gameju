@@ -88,7 +88,7 @@ const UI = (() => {
     await step(80, '저승 문을 여는 중…', async () => { await Native.init(); Native.hideSplash(); });
     await step(82, '저승 서버에 접속하는 중…', () => Cloud.init());
     await step(90, '명부를 펼치는 중…', () => initGame());
-    await step(93, '저승 문이 열렸는지 확인하는 중…', () => Promise.race([maintCheck(), new Promise(r => setTimeout(r, 3000))]));
+    await step(93, '저승 문이 열렸는지 확인하는 중…', () => Promise.race([Promise.all([linksLoad(), maintCheck()]), new Promise(r => setTimeout(r, 3000))]));
     if (Cloud.signedIn()) await step(96, '내 기록을 불러오는 중…', () => cloudSync());
     banCheck();
     eventCfg();
@@ -167,6 +167,18 @@ const UI = (() => {
     el.innerHTML = `<div class="mt-box"><div class="mt-ic">⛔</div><h2>이용이 제한된 계정이에요</h2><p>${esc(reason || '운영 정책 위반')}</p>${Cloud.uid() ? `<p class="mt-t">회원 코드 <b>${esc(Cloud.uid().replace(/-/g, '').slice(0, 8).toUpperCase())}</b></p>` : ''}<p class="mute" style="font-size:11px">문의는 설정 → 1:1 문의 또는 스토어의 개발자 이메일로 보내 주세요.</p></div>`;
     el.classList.add('on');
   }
+  // ---------- 공식 카페 링크: 서버 config/links { cafe, notice } (SQL select set_cafe('카페 주소', '카페 공지 게시판 주소')) ----------
+  // 앱을 다시 내지 않아도 주소를 바꿀 수 있음. 주소가 없으면 카페 버튼은 숨김
+  let LINKS = {}, linksAt = 0;
+  const safeUrl = u => (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u.trim()) ? u.trim() : '');
+  const cafeUrl = () => safeUrl(LINKS.cafe), cafeNoticeUrl = () => safeUrl(LINKS.notice) || cafeUrl();
+  function openCafe(notice) { const u = notice ? cafeNoticeUrl() : cafeUrl(); if (!u) { toast('공식 카페를 준비하고 있어요'); return; } Sound.play('open'); Native.openUrl(u); }
+  async function linksLoad() {
+    if (!Cloud.ready()) return;
+    try { const doc = await Cloud.db.doc('config/links').get(); LINKS = doc.exists ? (doc.data() || {}) : {}; linksAt = Date.now(); } catch (e) { return; }
+    const b = $('#btn-cafe'); if (b) b.hidden = !cafeUrl();
+    const g = $('#maint'); if (g && g.classList.contains('on')) { g.dataset.k = ''; renderGate(); }
+  }
   // 업데이트 벽(SQL force_update): config/maintenance 에 below:{android,ios} 가 같이 들어감
   //  - 옛 버전(1.0.4 이하)은 below 를 몰라서 그냥 '점검 화면'이 뜸 → 안내 문구로 업데이트하라고 알림
   //  - 이 코드가 있는 버전은 내 빌드가 below 이상이면 통과, 낮으면 '필수 업데이트' 화면
@@ -208,8 +220,21 @@ const UI = (() => {
       ${until ? `<div class="gt-time"><span>예상 종료 <b>${hh(until)}</b></span><span>남은 시간 <b id="gt-left">-</b></span></div>` : ''}
       <p class="up-sub">${kind === 'up' ? '이 버전은 더 이상 이용할 수 없어요.<br>업데이트하면 저장된 기록 그대로 이어서 할 수 있어요.' : '점검이 끝나면 자동으로 다시 열려요.<br>진행은 이 기기에 그대로 저장돼요.'}</p>
       <button class="up-go" id="gt-go"><span>${kind === 'up' ? `${plat === 'ios' ? 'App Store' : 'Google Play'}에서 업데이트` : '다시 확인'}</span></button>
+      <div class="gt-sub"><button class="btn dark" id="gt-news">📋 업데이트 내용 보기</button>${cafeUrl() ? '<button class="btn dark" id="gt-cafe">☕ 공식 카페</button>' : ''}</div>
+      <div class="gt-news" id="gt-nl" hidden></div>
       ${kind === 'up' ? '<p class="gt-tip">업데이트 버튼이 안 보이면 스토어 앱을 껐다 켜 주세요.</p>' : ''}</div>`;
     el.querySelector('#gt-go').onclick = () => { Sound.play('open'); if (kind === 'up') Native.openStore(); else maintCheck(); };
+    const gc = el.querySelector('#gt-cafe'); if (gc) gc.onclick = () => openCafe(false);
+    el.querySelector('#gt-news').onclick = async () => {   // 최근 공지 3개를 이 화면 안에서 펼쳐 보기 (카페 공지 게시판 링크도)
+      Sound.play('open'); const nl = el.querySelector('#gt-nl'); if (!nl) return;
+      if (!nl.hidden) { nl.hidden = true; return; }
+      nl.hidden = false; nl.innerHTML = '<p class="mute">불러오는 중…</p>';
+      const list = (await loadNotices()).slice(0, 3);
+      nl.innerHTML = (list.length ? list.map(n => `<div class="gt-n"><b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small><p>${esc(n.body || '').replace(/\n/g, '<br>')}</p>${safeUrl(n.url) ? `<button class="btn dark" data-url="${esc(safeUrl(n.url))}">☕ 카페에서 자세히 보기</button>` : ''}</div>`).join('') : '<p class="mute">아직 공지가 없어요</p>')
+        + (cafeNoticeUrl() ? '<button class="btn" id="gt-cn">☕ 카페 공지 전체 보기</button>' : '');
+      nl.querySelectorAll('[data-url]').forEach(x => x.onclick = () => { Sound.play('open'); Native.openUrl(x.dataset.url); });
+      const cn = nl.querySelector('#gt-cn'); if (cn) cn.onclick = () => openCafe(true);
+    };
     previews = previews.filter(p => p.c.id !== 'gt-cv');
     previews.push({ c: el.querySelector('#gt-cv'), kind: S().kind || 'm', rank: S().rank || 0, pose: kind === 'up' ? 'reap' : 'idle', dc: 1, keep: 1 });
     clearInterval(gTimer); gTimer = 0;
@@ -279,6 +304,7 @@ const UI = (() => {
     $('#btn-rankb').addEventListener('click', rankModal);
     $('#me-card').addEventListener('click', statsModal);
     $('#btn-notice').addEventListener('click', () => noticeModal(false));
+    $('#btn-cafe').addEventListener('click', () => openCafe(false));
     $('#btn-mail').addEventListener('click', mailHub);
     setTimeout(noticeStartup, 1500); setInterval(refreshMail, 60e3); setTimeout(refreshMail, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refreshMail, 800); }); // 새 우편 · 공지 N 표시: 1분마다 + 게임으로 돌아올 때
     Board.listen(applyPlace); Board.init();
@@ -297,8 +323,8 @@ const UI = (() => {
     // 앱: 뒤로가기 = 열린 창 닫기, 백그라운드로 갈 때 저장, 결제 완료 → 지급
     Native.setBack(() => { if ($('#modal').classList.contains('on')) { const c = $('#modal [data-act="close"]'); if (c) c.click(); else if ($('#modal #lg-back')) langPicker(true); else if (!$('#modal .lg-list')) closeModal(); return true; } if ($('#promo').classList.contains('on')) { const c = $('#promo [data-act="close"], #promo #gs-skip:not(:disabled), #promo #ga-close'); if (c) c.click(); else closeOverlay(); return true; } return false; });
     Native.setPause(() => { Sound.pause(); Stats.send(true); if (!Native.adActive()) Game.markAway(); Game.save(); if (S().kind) Cloud.pushSave(S(), true); Push.leave(); });
-    Native.setResume(() => { Sound.resume(); eventCfg(); setTimeout(refundCheck, 3000); setTimeout(remotePush, 2000); Push.back().then(opNotices); maintCheck(); setTimeout(updateCheck, 600); banCheck(); setTimeout(refreshMail, 800); setTimeout(checkOffline, 300); }); // 아이폰에서 '다시 보임' 신호가 늦거나 안 와도 보상
-    Push.back(); setInterval(() => { if (!document.hidden) { Push.keep().then(opNotices); maintCheck(); updateCheck(); banCheck(); } }, 60e3); // 앱을 켜면 곧 울릴 알림은 지우고, 켜 둔 동안에도 알림을 미리 예약
+    Native.setResume(() => { Sound.resume(); eventCfg(); setTimeout(refundCheck, 3000); setTimeout(remotePush, 2000); Push.back().then(opNotices); linksLoad(); maintCheck(); setTimeout(updateCheck, 600); banCheck(); setTimeout(refreshMail, 800); setTimeout(checkOffline, 300); }); // 아이폰에서 '다시 보임' 신호가 늦거나 안 와도 보상
+    Push.back(); setInterval(() => { if (!document.hidden) { Push.keep().then(opNotices); maintCheck(); updateCheck(); banCheck(); if (Date.now() - linksAt > 10 * 60e3) linksLoad(); } }, 60e3); // 앱을 켜면 곧 울릴 알림은 지우고, 켜 둔 동안에도 알림을 미리 예약
     let retryNoteAt = 0;
     Native.setVerifier(verifyPay, () => toast('결제를 확인할 수 없어요. 문제가 있으면 1:1 문의로 알려 주세요', 3200), () => { if (Date.now() - retryNoteAt > 60e3) { retryNoteAt = Date.now(); toast('⏳ 결제를 확인하는 중이에요. 확인되면 바로 지급돼요 (인터넷 연결을 확인해 주세요)', 3600); } }, ownedVerified);
     setTimeout(refundCheck, 9000);
@@ -897,7 +923,7 @@ const UI = (() => {
     box.querySelector('#of-b').onclick = () => { closeModal(); askBuy('큰 공양', '혼을 바치고 옥 50 + 소환권 1을 받을까요?', 0, Life.offerState().bigCost, () => { if (Life.offer('big')) { Sound.play('promote'); got('큰 공양! 옥 +50 · 소환권 +1', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
   }
   // ---------- 접속 선물: 왼쪽 위 🎁 버튼(늘 보임) → 시간별 버튼. 한국 시간 8~9시 · 12~13시 · 18~19시에만 받기 (하루 3번) ----------
-  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG_RANGE = { 8: '아침 8시 ~ 9시', 12: '낮 12시 ~ 1시', 18: '저녁 6시 ~ 7시' }, TG = { jade: 30, mins: 30, tickets: 1 };
+  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG_RANGE = { 8: '아침 8시 ~ 9시', 12: '낮 12시 ~ 1시', 18: '저녁 6시 ~ 7시' }, TG = { jade: 50, mins: 60, tickets: 3 };
   let tgShown = '';
   const tgNow = () => Date.now() + (Native.isApp() ? 0 : window.__evShift || 0);   // 미리보기(웹)에서만 시간 옮겨 시험
   const tgK = () => new Date(tgNow() + 9 * 3600e3);   // 한국 시간 (getUTC* 로 읽음)
@@ -925,7 +951,7 @@ const UI = (() => {
     const row = h => { const st = tgStat(h);
       const btn = st === 'can' ? `<button class="btn red" data-tg="${h}">받기</button>` : st === 'got' ? '<button class="btn dark" disabled>받았어요 ✓</button>' : st === 'wait' ? `<button class="btn dark" disabled>${tgWaitTxt(h)}</button>` : '<button class="btn dark" disabled>지났어요</button>';
       return `<div class="tg-row pbox ${st}"><div class="tg-i"><b>${TG_SLOTS[h]}</b><small>${TG_RANGE[h]}</small></div>${btn}</div>`; };
-    const box = modal(`<h2>🎁 접속 선물</h2><p class="mute">정해진 시간에 접속해 있으면 받을 수 있어요 (한국 시간)<br>💎 옥 ${TG.jade} · 🎫 소환권 ${TG.tickets} · 🔥 혼 ${TG.mins}분치</p>
+    const box = modal(`<h2>🎁 접속 선물</h2><p class="mute">정해진 시간에 접속해 있으면 받을 수 있어요 (한국 시간)<br>💎 옥 ${TG.jade} · 🎫 소환권 ${TG.tickets} · 🔥 혼 ${TG.mins / 60}시간치</p>
       <div class="tg-list" data-sig="${sig}">${Object.keys(TG_SLOTS).map(h => row(+h)).join('')}</div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => tgiftClaim(+b.dataset.tg));
@@ -1099,12 +1125,16 @@ const UI = (() => {
     let tries = 0; const go = () => { if (busy() && tries++ < 180) { setTimeout(go, 1000); return; } if (!busy()) noticeModal(true); }; go();
   }
   async function noticeModal(startup) {
+    if (!linksAt) await Promise.race([linksLoad(), new Promise(r => setTimeout(r, 1500))]);
     const list = noticeCache || await loadNotices(), admin = Board.online() && await Board.checkOwner();
     const seen = S().noticeSeen || 0; // 이 값보다 나중에 올라온 공지 = 새 공지
-    const box = modal(`<h2>📢 공지사항</h2><div class="nt-list">${list.length ? list.map((n, i) => `<div class="nt-item ${i === 0 ? 'open' : ''}" data-nt="${esc(n.id)}"><div class="nt-head">${n.pin ? '<em>📌</em>' : ''}${(n.at || 0) > seen ? '<span class="new-tag">N</span>' : ''}<b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small>${admin ? `<button class="nt-del" data-ntdel="${esc(n.id)}">삭제</button>` : ''}</div><div class="nt-body">${esc(n.body || '').replace(/\n/g, '<br>')}</div></div>`).join('') : '<div class="rkload">아직 공지사항이 없어요</div>'}</div>
+    const box = modal(`<h2>📢 공지사항</h2><div class="nt-list">${list.length ? list.map((n, i) => `<div class="nt-item ${i === 0 ? 'open' : ''}" data-nt="${esc(n.id)}"><div class="nt-head">${n.pin ? '<em>📌</em>' : ''}${(n.at || 0) > seen ? '<span class="new-tag">N</span>' : ''}<b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small>${admin ? `<button class="nt-del" data-ntdel="${esc(n.id)}">삭제</button>` : ''}</div><div class="nt-body">${esc(n.body || '').replace(/\n/g, '<br>')}${safeUrl(n.url) ? `<button class="btn dark nt-url" data-url="${esc(safeUrl(n.url))}">☕ 카페에서 자세히 보기</button>` : ''}</div></div>`).join('') : '<div class="rkload">아직 공지사항이 없어요</div>'}</div>
       ${admin ? '<div class="nt-adm"><button class="btn" id="nt-write">✍️ 공지 쓰기 (운영자)</button><button class="btn dark" id="nt-dash">📊 운영 대시보드</button></div>' : ''}
       <label class="nt-hide"><input type="checkbox" id="nt-today" ${S().noticeMute && Math.max(0, ...list.map(n => n.at || 0)) <= S().noticeMute ? 'checked' : ''}> 다시는 보지 않기 <small>(새 공지가 올라오면 다시 떠요)</small></label>
+      ${cafeNoticeUrl() ? '<button class="btn nt-cafe" id="nt-cafe">☕ 네이버 카페 공지 전체 보기</button>' : ''}
       <div class="acts"><button class="btn dark" id="nt-close">닫기</button></div>`);
+    box.querySelectorAll('.nt-url').forEach(x => x.onclick = e => { e.stopPropagation(); Sound.play('open'); Native.openUrl(x.dataset.url); });
+    { const c = box.querySelector('#nt-cafe'); if (c) c.onclick = () => openCafe(true); }
     S().noticeSeen = Math.max(S().noticeSeen || 0, ...list.map(n => n.at || 0)); Game.save(); $('#btn-notice .dot').classList.remove('on');
     box.querySelectorAll('.nt-head').forEach(h => h.onclick = e => { if (e.target.closest('[data-ntdel]')) return; h.parentElement.classList.toggle('open'); });
     box.querySelector('#nt-close').onclick = () => { S().noticeMute = box.querySelector('#nt-today').checked ? Math.max(0, ...list.map(n => n.at || 0)) : 0; delete S().noticeHide; Game.save(); closeModal(); };
@@ -1162,10 +1192,11 @@ const UI = (() => {
   }
   function adminNotice() {
     const box = modal(`<h2>✍️ 공지 쓰기</h2><p class="mute">모든 플레이어에게 보여요</p>
-      <div class="ad-form"><input id="an-title" maxlength="40" placeholder="제목"><textarea id="an-body" maxlength="600" rows="6" placeholder="내용"></textarea><label><input type="checkbox" id="an-pin"> 📌 맨 위에 고정</label></div>
+      <div class="ad-form"><input id="an-title" maxlength="40" placeholder="제목"><textarea id="an-body" maxlength="600" rows="6" placeholder="내용"></textarea><input id="an-url" maxlength="300" placeholder="카페 글 주소 (선택, https://cafe.naver.com/…)"><label><input type="checkbox" id="an-pin"> 📌 맨 위에 고정</label></div>
       <div class="acts"><button class="btn red" id="an-ok">올리기</button><button class="btn dark" data-act="close">취소</button></div>`);
     box.querySelector('#an-ok').onclick = async () => { const title = box.querySelector('#an-title').value.trim(), body = box.querySelector('#an-body').value.trim(); if (!title) { toast('제목을 입력해 주세요'); return; }
-      try { await Board.postNotice({ title, body, pin: box.querySelector('#an-pin').checked ? 1 : 0 }); noticeCache = null; Sound.play('promote'); toast('📢 공지를 올렸어요!', 3000); closeModal(); noticeModal(false); } catch (e) { toast(`올리지 못했어요: ${esc(e && (e.message || e.code) || '알 수 없는 오류')}`, 4000); } };
+      const url = safeUrl(box.querySelector('#an-url').value); if (box.querySelector('#an-url').value.trim() && !url) { toast('카페 주소는 https:// 로 시작해야 해요'); return; }
+      try { await Board.postNotice(Object.assign({ title, body, pin: box.querySelector('#an-pin').checked ? 1 : 0 }, url ? { url } : {})); noticeCache = null; Sound.play('promote'); toast('📢 공지를 올렸어요!', 3000); closeModal(); noticeModal(false); } catch (e) { toast(`올리지 못했어요: ${esc(e && (e.message || e.code) || '알 수 없는 오류')}`, 4000); } };
   }
   // 우편: 운영자가 보낸 우편을 한 번씩 받는다 (받은 기록은 내 저장에)
   // 받는 사람(to): all 모두 · new 보낸 뒤 새로 시작한 사람 · old 보낸 시점에 이미 하던 사람 · online 보낸 순간 게임을 켜 두고 있던 사람 · user 고른 플레이어
@@ -1959,13 +1990,14 @@ const UI = (() => {
       ${Native.isApp() ? `<div class="set-row"><span>알림 <small class="set-sub">장부 · 파견 · 꽃 · 백귀야행 · 우편 · 아침 9시 출석 (밤 11시~아침 8시는 아침에)</small><small class="set-sub" id="s-pushst">확인하는 중…</small></span><span class="set-btns">${Board.isOwner() ? '<button class="btn dark" id="s-ptest">시험</button>' : ''}<button class="btn dark" id="s-push">…</button></span></div>` : ''}
       <div class="set-row"><span>퇴치한 원귀 / 터치 수확</span><span>${s.stats.wraith} / ${s.stats.tap}</span></div>
       <div class="set-sec">고객 지원</div>
-      <div class="set-links"><button class="btn dark" id="s-ask">💬 1:1 문의</button><button class="btn dark" id="s-priv">개인정보처리방침</button>${Native.isApp() ? '<button class="btn dark" id="s-restore">구매 복원</button>' : ''}<span id="s-adm"></span></div>
+      <div class="set-links">${cafeUrl() ? '<button class="btn dark" id="s-cafe">☕ 공식 카페</button>' : ''}<button class="btn dark" id="s-ask">💬 1:1 문의</button><button class="btn dark" id="s-priv">개인정보처리방침</button>${Native.isApp() ? '<button class="btn dark" id="s-restore">구매 복원</button>' : ''}<span id="s-adm"></span></div>
       <div class="set-sec">데이터</div>
       <div class="set-links">${inn ? '<button class="btn dark" id="s-del">계정 삭제</button>' : ''}<button class="btn dark" id="s-reset">${inn ? '이 기기 기록 지우기' : '처음부터'}</button></div>
       <p class="set-ver">저승사자 키우기 v${APP.version}${inn ? ` · ID ${String(Cloud.uid()).slice(0, 8)}` : ''}</p>
       <div class="acts"><button class="btn red" data-act="close">닫기</button></div>`);
     const on = (id, f) => { const b = box.querySelector(id); if (b) b.onclick = f; };
     on('#s-nick', () => { closeModal(); nickModal(); });
+    on('#s-cafe', () => openCafe(false));
     on('#s-link', () => { closeModal(); loginScreen(true); });
     on('#s-out', () => confirmBox('<h2>로그아웃</h2><p>기록은 계정에 저장돼요.<br>다시 로그인하면 이어서 할 수 있어요.</p>', async () => {
       const out = async () => { await Cloud.signOut(); Game.reset(); location.reload(); };

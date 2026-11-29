@@ -1342,3 +1342,14 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .gt-time span { flex: 1; min-width: 120px; padding: 8px 6px; border-radius: 10px; font-size: 11px; color: var(--mute); background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--line); }
 .gt-time b { display: block; margin-top: 2px; font-size: 14px; color: var(--gold); }
 .gt-tip { margin: 10px 16px 0; font-size: 10.5px; color: var(--mute); }
+/* 공식 카페 · 점검 화면 버튼 */
+#maint .gt-sub { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; width: calc(100% - 32px); margin-top: 10px; }
+#maint .gt-sub .btn { flex: 1; min-width: 120px; margin: 0; font-size: 12px; padding: 8px 6px; }
+#maint .gt-news { width: calc(100% - 32px); margin-top: 8px; text-align: left; }
+#maint .gt-n { padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px var(--line); }
+#maint .gt-n b { display: block; font-size: 12px; color: var(--gold); } #maint .gt-n small { font-size: 10px; color: var(--mute); }
+#maint .gt-n p { margin: 4px 0 0; font-size: 11.5px; line-height: 1.5; }
+#maint .gt-n .btn, #maint .gt-news > .btn { width: 100%; margin: 6px 0 0; font-size: 11.5px; padding: 6px; min-width: 0; }
+.nt-body .nt-url { display: block; width: 100%; margin-top: 8px; font-size: 12px; }
+.nt-cafe { width: 100%; margin-top: 8px; background: linear-gradient(180deg, #2fd16b, #13a54a) !important; color: #fff !important; }
+#btn-cafe[hidden] { display: none; }

@@ -19,8 +19,10 @@ const RANKS = [
 ];
 // 강화(구매)할 때마다 능력치가 오르고 경험치 1. 경험치가 차면 업그레이드 레벨 ↑ (lmax 까지).
 // 업그레이드 레벨 합 + 1 = 전체 레벨 (만렙 99 = 모든 업그레이드 최대 = 염라대왕). sq: 비용 증가율이 강화할수록 조금씩 줄어듦
+// xtop [k0, 끝]: k0 레벨 다음부터 최대 레벨까지 필요한 강화 수를 줄임 (전체 레벨 94→99 구간 = 명부 필력 25→30). 강화는 max 까지 계속 가능
+var XTOP_PEN = 1650;
 const UPGRADES = [
-  { id: 'pen', name: '명부 필력', icon: 'pen', desc: '혼 1개당 수확량 (119번 강화마다 ×2)', base: 8, grow: 1.04, sq: -0.905e-5, pa: 0.7, pb: 22, pd: 119, max: 1699, lmax: 30 },
+  { id: 'pen', name: '명부 필력', icon: 'pen', desc: '혼 1개당 수확량 (119번 강화마다 ×2)', base: 8, grow: 1.04, sq: -0.905e-5, pa: 0.7, pb: 22, pd: 119, max: 1699, lmax: 30, xtop: [25, XTOP_PEN] },
   { id: 'step', name: '축지법', icon: 'step', desc: '저승사자 걸음 속도', base: 30, grow: 1.149, cap: 60, grow2: 1.15, max: 200, lmax: 10 },
   { id: 'call', name: '혼불 부르기', icon: 'call', desc: '혼령이 나타나는 속도', base: 40, grow: 1.166, cap: 70, grow2: 1.15, max: 200, lmax: 10 },
   { id: 'hand', name: '거둠의 손길', icon: 'hand', desc: '거두는 시간 단축 · 주변 혼령 함께 거두기', base: 40, grow: 1.158, cap: 60, grow2: 1.15, max: 200, lmax: 10 },
@@ -224,8 +226,9 @@ const Game = (() => {
   // 업그레이드 레벨: 강화 경험치(구매 횟수)가 쌓여서 오름. 뒤로 갈수록 다음 레벨까지 경험치가 더 필요 (XP_POW)
   const XP_POW = 1.3, MAX_LEVEL = 99;
   const U_ = id => UPGRADES.find(u => u.id === id);
-  const xpNeed = (id, k) => { const U = U_(id), X = U.xmax || U.max; return k <= 0 ? 0 : k >= U.lmax ? X : Math.ceil(X * Math.pow(k / U.lmax, XP_POW)); }; // k레벨까지 누적 경험치
-  function ulv(id, P = lv(id)) { const U = U_(id), X = U.xmax || U.max; if (P >= X) return U.lmax; let k = Math.floor(U.lmax * Math.pow(P / X, 1 / XP_POW)); while (k < U.lmax && xpNeed(id, k + 1) <= P) k++; while (k > 0 && xpNeed(id, k) > P) k--; return k; }
+  const xpRaw = (U, k) => { const X = U.xmax || U.max; return k <= 0 ? 0 : k >= U.lmax ? X : Math.ceil(X * Math.pow(k / U.lmax, XP_POW)); };
+  const xpNeed = (id, k) => { const U = U_(id); if (!U.xtop || k <= U.xtop[0]) return xpRaw(U, k); const a = xpRaw(U, U.xtop[0]), X = U.xmax || U.max, T = U.xtop[1]; return Math.ceil(a + (xpRaw(U, Math.min(k, U.lmax)) - a) * (T - a) / (X - a)); }; // k레벨까지 누적 경험치
+  function ulv(id, P = lv(id)) { const U = U_(id), X = U.xmax || U.max; if (P >= X || P >= xpNeed(id, U.lmax)) return U.lmax; let k = Math.floor(U.lmax * Math.pow(P / X, 1 / XP_POW)); while (k < U.lmax && xpNeed(id, k + 1) <= P) k++; while (k > 0 && xpNeed(id, k) > P) k--; return k; }
   // 현재 레벨 안에서의 경험치 진행 { lv, cur, need } (need 0 = 최대)
   const uxp = id => { const P = lv(id), k = ulv(id, P), U = U_(id); if (k >= U.lmax) return { lv: k, cur: 0, need: 0 }; const a = xpNeed(id, k), b = xpNeed(id, k + 1); return { lv: k, cur: P - a, need: b - a }; };
   const level = () => Math.min(MAX_LEVEL, 1 + UPGRADES.reduce((a, U) => a + ulv(U.id), 0));
