@@ -1278,3 +1278,9 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .ml-got > span { display: flex; gap: 8px; align-items: center; }
 .ml-got i { font-style: normal; }
 .ml-got em { font-style: normal; font-weight: 700; color: var(--gold); }
+
+/* 시간 단축: 10분 단위로 고르기 */
+.sk-step { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 2px 0; }
+.sk-step .btn { min-width: 40px; padding: 6px 0; }
+.sk-step .sk-all { min-width: 52px; font-size: 11px; }
+.sk-step #sk-amt { min-width: 110px; text-align: center; font-weight: 700; color: var(--gold); font-size: 13px; }
