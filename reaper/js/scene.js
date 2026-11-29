@@ -680,11 +680,11 @@ const Scene = (() => {
       // 나 (앉아 있거나 걸어 다님)
       if (!visit && me && me.sit && !me.sit.desk && me.sit.r && !seatSpots().some(q => q.r && q.r.x === me.sit.r.x && q.r.y === me.sit.r.y)) me.sit = seatSpots().find(q => q.atDesk || q.desk);
       if (me) { const sit = me.sit, y0 = sit ? (sit.desk ? sit.y : seatFoot(sit)) : me.y; list.push({ y: sit ? (sit.desk ? officeData.desk.y - 2 : sit.r.y + sit.r.h - 0.5) : me.y, f: () => {
-        const x = sit ? sit.x : me.x; auraUnder({ x: x + camX, y: y0 + camY }); rankFxUnder({ x: x + camX, y: y0 + camY }); if (!visit) rbUnder({ x: x + camX, y: y0 + camY }, 16, true);
+        const x = sit ? sit.x : me.x; auraUnder({ x: x + camX, y: y0 + camY }); rankFxUnder({ x: x + camX, y: y0 + camY }); if (sit) rbUnder({ x: x + camX, y: y0 + camY }, 16, true); else rbUnder({ x: x + camX, y: y0 + camY }, 20);   // 내 집무실 · 남의 집무실 어디서나 내 윤회 이펙트
         const moving = me.walk && !sit, im0 = SP.tinyReaper(kind, rank, sit ? 'down' : me.dir, moving ? 'walk' : 'idle', Math.floor((moving ? me.ft * 8 : time * 2.5)), myDeco()), im = me.dir === 'side' && me.face < 0 && !sit ? flipOf(im0) : im0;
         if (!sit) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(x - 5), Math.round(y0 - 1), 10, 2); }
         if (sit) { const sf = drawSeated(im, x, sit); rankFxOver({ x: x + camX, y: sf + camY - 6 }, im); }
-        else { g.drawImage(im, Math.round(x - im.width / 2), Math.round(y0 - im.height + 1)); rankFxOver({ x: x + camX, y: y0 + camY }, im); } } }); }
+        else { g.drawImage(im, Math.round(x - im.width / 2), Math.round(y0 - im.height + 1)); rankFxOver({ x: x + camX, y: y0 + camY }, im); rbOver({ x: x + camX, y: y0 + camY }, 20); } } }); }
       list.sort((a, b) => a.y - b.y).forEach(o => o.f());
       if (edit) { // 격자 + 놓을 자리 미리보기
         g.fillStyle = 'rgba(255,255,255,0.07)'; for (let x = 0; x <= W; x += G) g.fillRect(x, 0, 1, H); for (let y = 0; y <= H; y += G) g.fillRect(0, y, W, 1);
