@@ -315,6 +315,7 @@ const UI = (() => {
     $('#btn-office').addEventListener('click', enterOffice);
     $('#btn-rankb').addEventListener('click', rankModal);
     $('#me-card').addEventListener('click', statsModal);
+    { const ni = $('#notice-ic'); if (ni) ni.src = megaIc(3); }
     $('#btn-notice').addEventListener('click', () => noticeModal(false));
     $('#btn-cafe').addEventListener('click', () => openCafe(false));
     $('#btn-mail').addEventListener('click', mailHub);
@@ -473,6 +474,12 @@ const UI = (() => {
   const TICKET = ['.KKKKKKKKKK.', 'KRRRRRRRRRRK', 'KRYYRRRRYYRK', '.RRRRWWRRRR.', 'KRYYRRRRYYRK', 'KRRRRRRRRRRK', '.KKKKKKKKKK.'];   // 소환권 도트
   const ticketIc = sc => urls['tk' + sc] || (urls['tk' + sc] = (() => { const c = document.createElement('canvas'); c.width = 12; c.height = 7; const g = c.getContext('2d'), P = { K: '#3a1018', R: '#d8323c', Y: '#ffd76a', W: '#fff4e0' };
     TICKET.forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return toURL(c, sc); })());
+  // 공지 나팔 (빨간 도트 · 아이폰 📢 이모지는 회색이라 직접 그림)
+  const MEGA = ['..........K.', '........KKRK', '......KKRRRK', '.KKKKKRRWRRK', 'KYYKRRRWRRRK', 'KYYKRRRRRRRK', 'KYYKRRRRRRDK', '.KKKKKRRRDDK', '...KK.KKDDDK', '...KYK..KKDK', '...KKK....K.'];
+  const megaIc = sc => urls['mg' + sc] || (urls['mg' + sc] = (() => { const c = document.createElement('canvas'); c.width = 12; c.height = 11; const g = c.getContext('2d'), P = { K: '#3a1018', R: '#e8343e', D: '#a81e2a', W: '#ffd0c8', Y: '#ffd76a' };
+    MEGA.forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return toURL(c, sc); })());
+  // 옥 · 혼 · 소환권은 어디서나 게임 속 도트 아이콘으로 (이모지 💎 🔥 🎫 대신)
+  const RIC = (k, sc = 2) => `<img class="px ric" src="${k === 'tk' ? ticketIc(sc) : IC(k, sc)}" alt="">`;
   const attIc = (r, sc = 2) => r.hours ? IC('soul', sc) : r.jade ? IC('jade', sc) : r.tickets ? ticketIc(sc) : FIC(Object.keys(r.seed)[0], 0, sc);
   // 이벤트 꾸미기 아이콘: 그림이 있는 건 저승사자에 입혀서, 부적 날리기는 부적 그림으로
   // 부적 날리기 아이콘: 정면 저승사자 + 양옆으로 날아오르는 부적 · 파란 영혼 빛과 빛 꼬리 (실제 효과 그대로)
@@ -963,7 +970,7 @@ const UI = (() => {
     const row = h => { const st = tgStat(h);
       const btn = st === 'can' ? `<button class="btn red" data-tg="${h}">받기</button>` : st === 'got' ? '<button class="btn dark" disabled>받았어요 ✓</button>' : st === 'wait' ? `<button class="btn dark" disabled>${tgWaitTxt(h)}</button>` : '<button class="btn dark" disabled>지났어요</button>';
       return `<div class="tg-row pbox ${st}"><div class="tg-i"><b>${TG_SLOTS[h]}</b><small>${TG_RANGE[h]}</small></div>${btn}</div>`; };
-    const box = modal(`<h2>🎁 접속 선물</h2><p class="mute">정해진 시간에 접속해 있으면 받을 수 있어요 (한국 시간)<br>💎 옥 ${TG.jade} · 🎫 소환권 ${TG.tickets} · 🔥 혼 ${TG.mins / 60}시간치</p>
+    const box = modal(`<h2>🎁 접속 선물</h2><p class="mute">정해진 시간에 접속해 있으면 받을 수 있어요 (한국 시간)<br><span class="ric-row"><span>${RIC('jade')}옥 ${TG.jade}</span><span>${RIC('tk')}소환권 ${TG.tickets}</span><span>${RIC('soul')}혼 ${TG.mins / 60}시간치</span></span></p>
       <div class="tg-list" data-sig="${sig}">${Object.keys(TG_SLOTS).map(h => row(+h)).join('')}</div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => tgiftClaim(+b.dataset.tg));
@@ -1144,7 +1151,7 @@ const UI = (() => {
     if (!linksAt) await Promise.race([linksLoad(), new Promise(r => setTimeout(r, 1500))]);
     const list = noticeCache || await loadNotices(), admin = Board.online() && await Board.checkOwner();
     const seen = S().noticeSeen || 0; // 이 값보다 나중에 올라온 공지 = 새 공지
-    const box = modal(`<h2>📢 공지사항</h2>
+    const box = modal(`<h2><img class="px h2-ic" src="${megaIc(3)}" alt="">공지사항</h2>
       <div class="nt-tabs">${[['all', '전체'], ['notice', '공지'], ['update', '업데이트'], ['event', '이벤트']].map(([k, t]) => `<button data-ntab="${k}" class="${k === 'all' ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="nt-view" id="nt-view"></div>
       ${admin ? '<div class="nt-adm"><button class="btn" id="nt-write">✍️ 공지 쓰기 (운영자)</button><button class="btn dark" id="nt-dash">📊 운영 대시보드</button></div>' : ''}
@@ -1255,7 +1262,7 @@ const UI = (() => {
   // 예전 빌드는 영물 우편을 '받음'으로만 처리했음 → 받은 기록은 있는데 영물이 안 들어간 우편을 채워 줌
   function fixPetMail(list) { const s = S(), gotM = s.mailGot || {}; s.petMail = s.petMail || {}; let n = 0; (list || []).forEach(m => { if (m.pet && gotM[m.id] && !s.petMail[m.id] && mailFor(m)) { s.petMail[m.id] = 1; if (Pets.grant(m.pet, m.petN || 1)) n++; } }); if (n) { Game.save(); render(); got(`우편 영물 ${n}통을 받았어요!`, { emo: '🐾' }); } }
   async function refreshMail() { if (!Board.canMail()) return; try { mailCache = await Board.mails(); fixPetMail(mailCache); const gotM = S().mailGot || {}; generalNew = myMails(mailCache).some(m => !gotM[m.id]); mailWatch(); const nl = await loadNotices(); $('#btn-notice .dot').classList.toggle('on', nl.some(n => (n.at || 0) > (S().noticeSeen || 0))); } catch (e) {} }
-  const rewardChips = m => [m.jade ? `💎 옥 ${m.jade}` : '', m.souls ? `🔥 혼 ${fmt(m.souls)}` : '', m.tickets ? `🎫 소환권 ${m.tickets}` : '', m.hours ? `🔥 ${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
+  const rewardChips = m => [m.jade ? `${RIC('jade')}옥 ${m.jade}` : '', m.souls ? `${RIC('soul')}혼 ${fmt(m.souls)}` : '', m.tickets ? `${RIC('tk')}소환권 ${m.tickets}` : '', m.hours ? `${RIC('soul')}${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
   // acc: 받은 것을 모아서 '무엇을 받았는지' 창에 보여 줌 { jade, tickets, souls, hours, decor: [], pets: [] }
   function claimMail(m, acc) {
     const s = S(); s.mailGot = s.mailGot || {}; if (s.mailGot[m.id] || !mailFor(m)) return false; s.mailGot[m.id] = Date.now();
@@ -1269,7 +1276,7 @@ const UI = (() => {
     Game.save(); return true;
   }
   // 한 줄 = 아이콘 칸 + 글 칸 (번역이 한 덩어리로 되게 글 칸 안에는 태그를 넣지 않음)
-  const gainLines = a => [a.jade ? ['💎', `옥 ${fmt(a.jade)}개`] : null, a.tickets ? ['🎫', `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? ['🔥', a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
+  const gainLines = a => [a.jade ? [RIC('jade', 3), `옥 ${fmt(a.jade)}개`] : null, a.tickets ? [RIC('tk', 3), `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? [RIC('soul', 3), a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
     ...(a.decor || []).map(n => ['🏮', esc(n)]), ...(a.pets || []).map(n => ['🐾', esc(n)])].filter(Boolean).map(([i, t]) => `<i>${i}</i><em>${t}</em>`);
   async function mailModal() {
     const admin = Board.online() && await Board.checkOwner();
@@ -1293,7 +1300,7 @@ const UI = (() => {
         <input id="am-nicks" maxlength="200" placeholder="닉네임 (여러 명은 쉼표로: 갓주, 차사왕)" style="display:none">
         <p class="mute" id="am-hint" style="font-size:11px;margin:0"></p>
         <input id="am-title" maxlength="40" placeholder="제목 (예: 점검 보상)"><textarea id="am-body" maxlength="300" rows="3" placeholder="내용 (선택)"></textarea>
-        <div class="ad-grid"><label>💎 옥<input type="number" id="am-jade" min="0" value="0"></label><label>🎫 소환권<input type="number" id="am-tk" min="0" value="0"></label><label>🔥 혼(시간치)<input type="number" id="am-hr" min="0" value="0"></label><label>⏳ 받을 기간(일)<input type="number" id="am-days" min="1" value="7"></label></div>
+        <div class="ad-grid"><label>${RIC('jade')}옥<input type="number" id="am-jade" min="0" value="0"></label><label>${RIC('tk')}소환권<input type="number" id="am-tk" min="0" value="0"></label><label>${RIC('soul')}혼(시간치)<input type="number" id="am-hr" min="0" value="0"></label><label>⏳ 받을 기간(일)<input type="number" id="am-days" min="1" value="7"></label></div>
         <label class="ad-full">🏮 꾸미기 소품<select id="am-decor"><option value="">(없음)</option>${opts}</select></label></div>
       <div class="acts"><button class="btn red" id="am-ok">보내기</button><button class="btn dark" data-act="close">취소</button></div>`);
     const HINT = { all: '지금 하는 사람 + 받을 기간 안에 새로 시작하는 사람 모두', old: '보내는 지금 이미 게임을 하고 있던 사람 (오픈 기념 · 점검 보상)', new: '보낸 뒤 받을 기간 안에 새로 시작하는 사람 (신규 환영 선물)', online: '보내는 순간 게임을 켜 두고 있던 사람 (깜짝 선물)', user: '닉네임으로 찾아서 그 사람에게만 (문의 보상 · 이벤트 당첨)' };
@@ -1876,7 +1883,7 @@ const UI = (() => {
     const packs = SHOP_IAP.filter(P => Game.iapLeft(P.id) > 0 && (jadeKind ? P.jade && !P.seal && !P.noAds : (P.hours || P.boost || P.seal)));
     const row = P => `<div class="bp-row"><img class="px" src="${IC(P.icon || 'jade', 3)}"><div><b>${P.name}</b><small>${P.desc || ''}</small></div>${P.tag ? `<em>${P.tag}</em>` : ''}<button class="btn red" data-bp="${P.id}">${priceOf(P.id)}</button></div>`;
     const jadeOpts = !jadeKind ? JADE_SHOP.filter(J => J.hours || J.boost).map(J => { const c = Game.jadeCost(J.id); return c == null ? '' : `<div class="bp-row"><img class="px" src="${IC(J.hours ? 'scroll' : 'luck', 3)}"><div><b>${J.name}</b><small>${J.desc}${J.hours ? ' · +' + fmt(Game.incomePerSec(true) * 3600 * J.hours) : ''}</small></div><button class="btn jade" data-bj="${J.id}" ${s.jade >= c ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${c}</button></div>`; }).join('') : '';
-    const box = modal(`<div class="bp-head"><b>${jadeKind ? '💎 옥이 부족해요' : '🔥 혼이 부족해요'}</b><small>보유 ${jadeKind ? `옥 <i class="red">${fmt(s.jade)}</i>` : `혼 <i class="red">${fmt(s.souls)}</i>`}</small></div>
+    const box = modal(`<div class="bp-head"><b>${jadeKind ? `${RIC('jade', 3)}옥이 부족해요` : `${RIC('soul', 3)}혼이 부족해요`}</b><small>보유 ${jadeKind ? `옥 <i class="red">${fmt(s.jade)}</i>` : `혼 <i class="red">${fmt(s.souls)}</i>`}</small></div>
       ${jadeKind ? (Game.adLeft('jfree') > 0 ? `<div class="bp-ad"><span>🎁 매일 무료 옥 ${FREE_JADE}개</span><button class="btn" id="bp-free">받기<em>${Game.adLeft('jfree')}/${AD_LIMIT.jfree}</em></button></div>` : `<div class="bp-ad"><span>📺 광고 보고 옥 ${FREE_JADE}개</span><button class="btn" id="bp-ad" ${Game.adLeft('jade') > 0 ? '' : 'disabled'}>무료<em>${Game.adLeft('jade')}/${AD_LIMIT.jade}</em></button></div>`) : `<div class="bp-ad"><span>📺 광고 보고 2배 부적</span><button class="btn" id="bp-ad" ${Game.adLeft('boost') > 0 ? '' : 'disabled'}>무료<em>${Game.adLeft('boost')}/${AD_LIMIT.boost}</em></button></div>${jadeOpts}`}
       <div class="sec">${jadeKind ? '옥 충전' : '빠르게 성장하기'}</div><div class="bp-list">${packs.map(row).join('')}</div>
       ${payNote()}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
@@ -2530,7 +2537,7 @@ const UI = (() => {
     const stTxt = id => { const st = Pets.stats(id); return `수확량 +${Math.round(st[0] * 100)}% · 이동 +${Math.round(st[1] * 100)}% · 수확속도 +${Math.round(st[2] * 100)}%`; };
     let h = `<div class="petmain pbox">${eq ? `<canvas id="pet-big" ${PET_AURA[eq.g] ? 'class="pa" width="40" height="40"' : 'width="12" height="11"'}></canvas><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.pets[eq.id])}</span></div><div class="ds">${eq.desc}</div><div class="ds st">${stTxt(eq.id)}</div></div>` : '<div class="info"><div class="nm">소환한 영물이 없어요</div><div class="ds">아래에서 영물을 소환해 보세요. 소환하면 수확을 도와줘요.</div></div>'}</div>
       <div class="gacha pbox"><div class="gt">영물 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(PET_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(1)}%</b><br>SS 확정까지 ${Math.max(0, PITY - (s.pity || 0))}회 · SSS는 언제나 0.2% · 같은 영물은 여분으로 쌓여요</div>
-        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">🎫 소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>🎫 소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
+        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
         <div class="gb3"><button class="btn" data-pull="ad" ${Pets.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Pets.adLeft()}/2</em></button>
         <button class="btn jade" data-pull="1" ${s.jade >= PULL_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[1]} · 1회</button>
         <button class="btn red" data-pull="10" ${s.jade >= PULL_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1마리 확정</div></div>

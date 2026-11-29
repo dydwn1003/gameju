@@ -1391,3 +1391,12 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 #cafe-ask p { margin: 0 0 12px; font-size: 11.5px; line-height: 1.6; color: var(--mute); }
 #cafe-ask .ca-acts { display: flex; gap: 8px; } #cafe-ask .ca-acts .btn { flex: 1; }
 #cafe-ask .ca-go { background: linear-gradient(180deg, #2fd16b, #03a94c) !important; color: #fff !important; }
+/* 옥 · 혼 · 소환권 도트 아이콘 (이모지 대신) · 공지 나팔 */
+.ric { width: 14px; height: auto; vertical-align: -2px; margin-right: 3px; image-rendering: pixelated; }
+.ric-row { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; margin-top: 4px; color: var(--text); }
+.ric-row > span { display: inline-flex; align-items: center; }
+.ml-got i .ric { width: 22px; margin: 0; }
+.bp-head .ric { width: 18px; }
+.btn .ric { width: 16px; }
+.hb-ic { width: 20px; height: auto; image-rendering: pixelated; }
+.h2-ic { width: 26px; height: auto; vertical-align: -3px; margin-right: 6px; image-rendering: pixelated; }
