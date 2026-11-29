@@ -169,7 +169,9 @@ const UI = (() => {
   }
   // ---------- 공식 카페 링크: 서버 config/links { cafe, notice } (SQL select set_cafe('카페 주소', '카페 공지 게시판 주소')) ----------
   // 앱을 다시 내지 않아도 주소를 바꿀 수 있음. 주소가 없으면 카페 버튼은 숨김
-  let LINKS = {}, linksAt = 0;
+  // 기본 카페 주소 (서버 설정을 못 읽어도 cafe 버튼이 늘 보이게). SQL set_cafe 로 넣은 주소가 있으면 그걸 씀
+  const LINKS0 = { cafe: 'https://cafe.naver.com/f-e/cafes/31825127', notice: 'https://cafe.naver.com/f-e/cafes/31825127/menus/2?viewType=L', update: 'https://cafe.naver.com/f-e/cafes/31825127/menus/8', event: 'https://cafe.naver.com/f-e/cafes/31825127/menus/7' };
+  let LINKS = Object.assign({}, LINKS0), linksAt = 0;
   const safeUrl = u => (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u.trim()) ? u.trim() : '');
   // config/links { cafe: 카페 첫 화면, notice: 공지 게시판, update: 업데이트 게시판, event: 이벤트 게시판 }
   const cafeUrl = () => safeUrl(LINKS.cafe), cafeNoticeUrl = () => safeUrl(LINKS.notice) || cafeUrl();
@@ -188,7 +190,7 @@ const UI = (() => {
   }
   async function linksLoad() {
     if (!Cloud.ready()) return;
-    try { const doc = await Cloud.db.doc('config/links').get(); LINKS = doc.exists ? (doc.data() || {}) : {}; linksAt = Date.now(); } catch (e) { return; }
+    try { const doc = await Cloud.db.doc('config/links').get(); LINKS = doc.exists ? (doc.data() || {}) : Object.assign({}, LINKS0); linksAt = Date.now(); } catch (e) { return; }
     const b = $('#btn-cafe'); if (b) b.hidden = !cafeUrl();
     const g = $('#maint'); if (g && g.classList.contains('on')) { g.dataset.k = ''; renderGate(); }
   }
@@ -316,6 +318,7 @@ const UI = (() => {
     $('#btn-rankb').addEventListener('click', rankModal);
     $('#me-card').addEventListener('click', statsModal);
     { const ni = $('#notice-ic'); if (ni) ni.src = megaIc(3); }
+    { const cb = $('#btn-cafe'); if (cb) cb.hidden = !cafeUrl(); }
     $('#btn-notice').addEventListener('click', () => noticeModal(false));
     $('#btn-cafe').addEventListener('click', () => openCafe(false));
     $('#btn-mail').addEventListener('click', mailHub);
