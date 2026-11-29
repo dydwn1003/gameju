@@ -1282,6 +1282,7 @@ const UI = (() => {
     try {
       const r = await Board.top(by); if (!document.body.contains(L)) return;
       if (!r || !r.rows.length) { L.innerHTML = '<div class="rkload">아직 순위에 오른 차사가 없어요</div>'; return; }
+      { const sub = box.querySelector('p.mute'); if (sub && r.total) sub.textContent = `${by === 'pt' ? '게임을 실제로 켜 둔 시간 순위예요' : '레벨 순위 · 윤회한 차사가 먼저예요'} · 전체 ${r.total}명`; }   // 순위에 오른 전체 인원
       L.innerHTML = r.rows.map((x, i) => rankRow(x, i + 1, by)).join('') + (r.rows.some(x => x.me) ? '' : `<div class="rkgap">⋯</div>${rankRow(mine, r.my, by)}`);
       L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-visit]')) return; const k = +el.dataset.prof, x = k >= 1 && k <= r.rows.length ? r.rows[k - 1] : mine; Sound.play('open'); profileModal(x.me ? Object.assign({}, mineProf(), { id: x.id }) : x, k); }));
       box.querySelector('.rk-tabs').insertAdjacentHTML('afterend', `<div class="rkmy">내 순위 <b>${r.my ? r.my + '위' : '100위 밖'}</b></div>`);

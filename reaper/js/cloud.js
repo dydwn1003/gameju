@@ -119,6 +119,7 @@ const Cloud = (() => {
       where: (f, op, v) => query(col, filters.concat([[f, op, v]]), order, lim),
       orderBy: (f, dir) => query(col, filters, [f, dir], lim),
       limit: n => query(col, filters, order, n),
+      async count() { const { count, error } = await sb.from('docs').select('doc_id', { count: 'exact', head: true }).eq('col', col); if (error) throw error; return count || 0; },   // 전체 개수 (내용은 안 받음)
       async get() {
         let q = sb.from('docs').select('doc_id, data').eq('col', col);
         for (const [f, op, v] of filters) {
