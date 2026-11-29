@@ -587,7 +587,7 @@ const UI = (() => {
   function upRow(U) {
     return `<div class="row pbox" id="row-${U.id}">
       <div class="ic"><img class="px" src="${IC(U.icon, 3)}"></div>
-      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
+      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small><small class="lvb">⭐ 레벨업 지름길</small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
       <button class="btn" data-buy="${U.id}"><span class="c"><img class="px" src="${IC('soul', 2)}"><span id="co-${U.id}"></span></span><span class="l" id="bl-${U.id}"></span></button>
     </div>`;
   }
@@ -663,7 +663,7 @@ const UI = (() => {
     const P = $('#panel'); previews = previews.filter(p => p.keep && document.body.contains(p.c));
     const seg = `<div class="seg">${[1, 10, 'max'].map(m => `<button data-mult="${m}" class="${mult === m ? 'on' : ''}">${m === 'max' ? 'MAX' : '×' + m}</button>`).join('')}</div>`;
     if (tab === 'grow') {
-      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 명부 필력만 올리지 말고 축지법 · 혼불 부르기 · 거둠의 손길도 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
+      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 한 가지만 올리지 말고 <b>⭐ 표시가 붙은 강화</b>부터 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
     } else if (tab === 'minion') {
       const n = Game.minions();
       P.innerHTML = `<div class="ph"><h3>졸개 차사 <span class="sub">${n}/${Game.minionCap()}명</span></h3>${seg}</div>
@@ -752,6 +752,9 @@ const UI = (() => {
       btn.disabled = maxed; if (!maxed && c > s.souls) btn.dataset.short = 'souls'; else btn.removeAttribute('data-short');
       $(`#row-${U.id}`).classList.toggle('maxed', maxed);
     });
+    { let best = null, bc = Infinity;   // 레벨 +1 이 가장 싸게 되는 강화 하나에 ⭐ (처음 두 계급 동안 · 레벨이 한 가지 강화에만 몰려 승진이 늦어지는 것 막기)
+      if (s.rank <= 1 && !s.reborn) UPGRADES.forEach(U => { if (!document.querySelector(`[data-buy="${U.id}"]`)) return; const X = Game.uxp(U.id); if (!X.need) return; const k = Math.min(X.need - X.cur, Game.umax(U.id) - Game.lv(U.id)); if (k <= 0) return; const c = Game.cost(U.id, k); if (c < bc) { bc = c; best = U.id; } });
+      UPGRADES.forEach(U => { const r = $(`#row-${U.id}`); if (r) r.classList.toggle('lvbest', U.id === best); }); }
 
     if (tab === 'rank' && !force) {
       const bar = document.querySelector('.prog i'), N = Game.nextRank();
@@ -2208,7 +2211,6 @@ const UI = (() => {
   // ---------- 튜토리얼 (처음 시작할 때 손가락으로 안내) ----------
   const TUT = [
     { text: '떠도는 <b>혼령</b>을 톡 눌러 거둬 보세요!', target: 'soul', ev: 'tap' },
-    { text: '<b>땅</b>을 누르면 저승사자가 그곳으로 걸어가요. 한 번 눌러 보세요!', target: 'ground', ev: 'move' },
     { text: '모은 혼으로 <b>명부 필력</b>을 올리면 혼을 더 많이 거둬요. 눌러 보세요!', target: '[data-buy="pen"]', ev: 'buy', grant: 'souls', tab: 'grow' },
     { text: '아래 <b>영물</b> 탭을 눌러 보세요. 저승사자를 돕는 영물이 있어요!', target: '#tabs [data-tab="pet"]', ev: 'tab:pet' },
     { text: '첫 영물은 <b>무료</b>! 소환권으로 불러 보세요.', target: '[data-pull="ticket"]', ev: 'pull', grant: 'ticket' },
