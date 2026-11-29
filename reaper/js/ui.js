@@ -1061,12 +1061,14 @@ const UI = (() => {
       <h4>날짜별 접속 <small>최근 ${days.length}일 · 오늘(${TD})은 지금까지 · 진한 부분 = 게스트</small></h4>${bars(x => x.dau, x => x.dau_g, mx, 'dau')}
       <h4>날짜별 새 설치 <small>오늘은 지금까지 · 진한 부분 = 게스트</small></h4>${bars(x => x.new, x => x.new_g, mxn, 'new')}
       <h4>날짜별 매출 <small>오늘은 지금까지 · 서버가 확인한 결제 · 환불 제외 · 마지막 결제 ${esc(P.last || '-')}</small></h4>${bars(x => x.won, null, mxw, 'won')}
-      <h4>지금 기준 재접속 <small>${TD} 0시 ~ ${esc(d.at.slice(11))} · 오늘 들어온 사람 기준</small></h4>
-      <div class="ds-tiles">${tile('오늘 다시 온 사람', n(NW.back), `오늘 접속의 ${S0.dau ? Math.round(NW.back / S0.dau * 100) : 0}% · 그중 게스트 ${n(NW.back_guest)}`)}${tile('어제 새로 온 사람 중', pc(NW.yd_new ? Math.round(NW.yd_back / NW.yd_new * 1000) / 10 : null), `${n(NW.yd_back)} / ${n(NW.yd_new)}명이 오늘 다시 옴 · 진행 중`)}${tile('지난 7일 새로 온 사람 중', pc(NW.wk_new ? Math.round(NW.wk_back / NW.wk_new * 1000) / 10 : null), `${n(NW.wk_back)} / ${n(NW.wk_new)}명이 오늘 접속`)}</div>
-      <h4>재접속률 (확정) <small>처음 온 날 뒤 N일째 다시 온 설치 · 그날이 지난 사람만</small></h4>
-      <div class="ds-tiles">${tile('D1 (다음 날)', pc(RT.d1), `${RG.d1} 시작 · 로그인 ${pc(RT.d1_login)} · 게스트 ${pc(RT.d1_guest)}`)}${tile('D3 (3일 뒤)', pc(RT.d3), `${RG.d3} 시작`)}${tile('D7 (7일 뒤)', pc(RT.d7), `${RG.d7} 시작`)}</div>
-      <table class="ds-tb"><tr><th>시작한 날</th><th>설치</th><th>D1</th><th>D3</th><th>D7</th><th>오늘 접속</th><th>게스트</th></tr>${(d.cohort || []).map(c => `<tr><td>${c.d}</td><td>${c.size}</td><td>${c.d1}%</td><td>${c.d3}%</td><td>${c.d7}%</td><td><b>${c.today ?? '-'}%</b></td><td>${c.guest}%</td></tr>`).join('') || '<tr><td colspan="7">아직 없어요</td></tr>'}</table>
-      <p class="ds-note">아직 그날이 오지 않은 칸은 0%로 보여요 (예: 어제 시작한 설치의 D3). '오늘 접속'은 그날 시작한 사람 중 오늘(지금까지) 들어온 비율이에요.</p>
+      <h4>🔁 오늘 다시 온 사람 <small>${TD} 0시 ~ ${esc(d.at.slice(11))} · 기기(설치) 기준</small></h4>
+      <div class="ds-tiles">${tile('오늘 다시 온 사람', `${n(NW.back)}명`, `어제 이전에 처음 시작했고 오늘 접속한 사람 · 그중 게스트 ${n(NW.back_guest)}명`)}${tile('어제 시작 → 오늘 또 옴', `${n(NW.yd_back)}명`, `어제 처음 시작한 ${n(NW.yd_new)}명 중 · ${pc(NW.yd_new ? Math.round(NW.yd_back / NW.yd_new * 100) : null)}`)}${tile('최근 7일 시작 → 오늘 옴', `${n(NW.wk_back)}명`, `지난 7일 동안 처음 시작한 ${n(NW.wk_new)}명 중 · ${pc(NW.wk_new ? Math.round(NW.wk_back / NW.wk_new * 100) : null)}`)}</div>
+      <h4>📅 시작하고 며칠 뒤에 다시 왔나 <small>최근 2주 동안 시작한 사람 · 그날이 이미 지난 사람만 셈</small></h4>
+      <div class="ds-tiles">${[[1, '다음 날 다시 온 사람'], [3, '3일째에 다시 온 사람'], [7, '7일째에 다시 온 사람']].map(([k, t]) => { const nn = RT['d' + k + '_n'], of = RT['d' + k + '_of'];
+        return tile(t, nn != null ? `${n(nn)}명` : pc(RT['d' + k]), nn != null ? `시작한 ${n(of)}명 중 · ${pc(RT['d' + k])}` : `${RG['d' + k] || ''} 시작한 사람 중`); }).join('')}</div>
+      <table class="ds-tb"><tr><th>시작한 날</th><th>시작</th><th>다음 날</th><th>3일째</th><th>7일째</th><th>오늘</th></tr>${(d.cohort || []).map(c => { const cell = (k, pctv, cnt) => { if (c.age != null && c.age < k) return '<td class="mute">-</td>'; const v = cnt != null ? cnt : Math.round(c.size * (pctv || 0) / 100); return `<td>${v}명<small> ${pctv ?? 0}%</small></td>`; };
+        return `<tr><td>${c.d}</td><td>${c.size}명</td>${cell(1, c.d1, c.n1)}${cell(3, c.d3, c.n3)}${cell(7, c.d7, c.n7)}<td><b>${c.nt != null ? c.nt : Math.round(c.size * (c.today || 0) / 100)}명</b></td></tr>`; }).join('') || '<tr><td colspan="6">아직 없어요</td></tr>'}</table>
+      <p class="ds-note">표 읽는 법: '시작'은 그날 처음 게임을 시작한 사람 수, '다음 날'은 그중 바로 다음 날에도 들어온 사람 수, '3일째 · 7일째'는 시작하고 3일 · 7일 뒤에 들어온 사람 수예요. '오늘'은 그날 시작한 사람 중 오늘 들어온 사람 수예요. '-'는 아직 그날이 안 온 칸이에요. 같은 사람이 앱을 지웠다 다시 깔면 새 사람으로 세요.</p>
       <h4>처음 흐름 <small>저장 기록이 있는 계정 · 지금 기준</small></h4>${fl.map(([k, v]) => `<div class="ds-row"><span>${k}</span><i style="width:${Math.round((v || 0) / Math.max(1, F.save || 1) * 100)}%"></i><b>${n(v)} <small>${F.save ? Math.round((v || 0) / F.save * 100) : 0}%</small></b></div>`).join('')}
       <h4>계급 <small>윤회 전 · 지금 기준 · 오른쪽은 일주일 넘게 안 온 비율</small></h4>${(d.rank || []).map(x => `<div class="ds-row"><span>${RANKS[x.r] ? RANKS[x.r].name : x.r}</span><i style="width:${Math.round(x.n / Math.max(1, ...(d.rank || []).map(y => y.n)) * 100)}%"></i><b>${x.n} <small>${x.gone}%</small></b></div>`).join('')}
       ${Object.keys(d.reborn || {}).length ? `<h4>윤회 <small>지금 기준</small></h4>${list(d.reborn, '명')}` : ''}
@@ -2063,6 +2065,7 @@ const UI = (() => {
     e.classList.toggle('done', c.done);
   }
   function storyTap() {
+    if (tutEl && TK === 'tut' && TL[S().tut] && TL[S().tut].target === '#story-bar') { tutEv('ok'); return; }   // 마지막 안내가 가리키는 퀘스트 막대를 눌러도 안내를 마침 (창이 열려 '시작하기'가 사라지던 문제)
     const c = Story.cur(); if (c.end) return;
     if (!c.intro) { storyIntro(); return; }
     if (c.done) {

@@ -1297,3 +1297,4 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .sk-max:disabled { opacity: 0.3; }
 .sk-go { width: 100%; }
 .sk-note { text-align: center; font-size: 11px; color: var(--mute); }
+.ds-tb td small { color: var(--mute); font-size: 9px; }

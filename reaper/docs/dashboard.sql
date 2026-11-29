@@ -58,15 +58,27 @@ begin
       'd3', (select round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 3)) / nullif(count(*), 0), 1) from dv where d0 <= td - 3 and d0 > td - 17),
       'd7', (select round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 7)) / nullif(count(*), 0), 1) from dv where d0 <= td - 7 and d0 > td - 21),
       'd1_login', (select round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 1)) / nullif(count(*), 0), 1) from dv where lg and d0 <= td - 1 and d0 > td - 15),
-      'd1_guest', (select round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 1)) / nullif(count(*), 0), 1) from dv where not lg and d0 <= td - 1 and d0 > td - 15))),
+      'd1_guest', (select round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 1)) / nullif(count(*), 0), 1) from dv where not lg and d0 <= td - 1 and d0 > td - 15),
+      -- 사람 수: 다시 온 사람(n) / 그 기간에 시작한 사람(of)
+      'd1_n', (select count(*) from dv where d0 <= td - 1 and d0 > td - 15 and exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 1)),
+      'd1_of', (select count(*) from dv where d0 <= td - 1 and d0 > td - 15),
+      'd3_n', (select count(*) from dv where d0 <= td - 3 and d0 > td - 17 and exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 3)),
+      'd3_of', (select count(*) from dv where d0 <= td - 3 and d0 > td - 17),
+      'd7_n', (select count(*) from dv where d0 <= td - 7 and d0 > td - 21 and exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 7)),
+      'd7_of', (select count(*) from dv where d0 <= td - 7 and d0 > td - 21))),
     'cohort', (select coalesce(jsonb_agg(x order by x.d desc), '[]') from (   -- 최근 7일 시작한 기기들이 며칠째까지 남았는지
       select to_char(dv.d0, 'MM-DD') as d, count(*) as size,
              round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 1)) / count(*)) as d1,
              round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 3)) / count(*)) as d3,
              round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 7)) / count(*)) as d7,
              round(100.0 * count(*) filter (where not dv.lg) / count(*)) as guest,
-             round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = td)) / count(*)) as today
-      from dv where dv.d0 > td - 8 and dv.d0 < td group by dv.d0) x),
+             round(100.0 * count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = td)) / count(*)) as today,
+             td - dv.d0 as age,   -- 시작하고 며칠 지났는지 (아직 안 온 날은 화면에 '-')
+             count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 1)) as n1,
+             count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 3)) as n3,
+             count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = dv.d0 + 7)) as n7,
+             count(*) filter (where exists (select 1 from stats s where s.dev = dv.dev and s.day = td)) as nt
+      from dv where dv.d0 > td - 15 and dv.d0 < td group by dv.d0) x),
     'os', (select coalesce(jsonb_object_agg(k, v), '{}') from (select coalesce(os, '?') as k, count(distinct dev) as v from stats where day > td - 7 group by 1) x),
     'ver', (select coalesce(jsonb_object_agg(k, v), '{}') from (select coalesce(os, '?') || ' ' || coalesce(ver, '?') as k, count(distinct dev) as v from stats where day > td - 3 group by 1) x),
     'lang', (select coalesce(jsonb_object_agg(k, v), '{}') from (select coalesce(lang, '?') as k, count(distinct dev) as v from stats where day > td - 7 group by 1) x),
