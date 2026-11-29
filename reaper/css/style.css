@@ -520,7 +520,7 @@ html, body { background: var(--n0); }
 #office-bar .of-acts button.hot { border-color: #ffd34a; box-shadow: 0 0 10px rgba(255, 211, 74, .45), 0 2px 0 rgba(0,0,0,.45); }
 #office-bar .of-acts button.hot i { color: #ffd34a; }
 .pinv { position: absolute; top: -5px; right: -4px; font-size: 9px; font-weight: 700; padding: 1px 4px; border-radius: 8px; background: #3a3170; color: #fff; border: 1px solid rgba(255,255,255,.25); }
-.pinv.up { background: #c3313e; border-color: #ffd34a; animation: pulse 1.2s infinite; }
+.pinv.can { background: #c3313e; border-color: #ffd34a; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { transform: scale(1.12); } }
 .fuse { padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
 .frow { display: flex; align-items: center; gap: 8px; }
