@@ -378,6 +378,7 @@ html, body { background: var(--n0); }
 .sbtn small { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, 0.75); border-radius: 6px; padding: 0 4px; font-size: 9px; }
 .sbtn em { top: -4px; right: -2px; border-radius: 6px; box-shadow: 0 2px 0 var(--g3); background: linear-gradient(180deg, var(--g1), var(--g2)); }
 .sbtn.active img, .sbtn.parade.active img { background: linear-gradient(180deg, #ffb84a, #c86a10); border-color: #ffe08a; box-shadow: 0 0 12px var(--glow), 0 3px 0 #6a3a08; }
+.sbtn.active, .sbtn.parade.active { background: none; box-shadow: none; }   /* 켜졌을 때 버튼 전체가 아니라 아이콘 네모만 노랗게 */
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff3a4a; box-shadow: 0 0 0 2px var(--n0); top: -2px; left: auto; right: 0; }
 #tabs .dot { right: 24%; top: 4px; }
 /* 끌어서 둘러보기 안내 */
