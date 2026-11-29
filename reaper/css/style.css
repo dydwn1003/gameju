@@ -1299,12 +1299,20 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .sk-note { text-align: center; font-size: 11px; color: var(--mute); }
 .ds-tb td small { color: var(--mute); font-size: 9px; }
 
-/* 접속 선물 버튼 */
-.sbtn.tgift .emo { background: linear-gradient(180deg, #ffb84a, #c86a10); border-color: #ffe08a; animation: tgPulse 1.4s ease-in-out infinite; }
-@keyframes tgPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-
-/* 처음 승진 안내: 레벨이 가장 싸게 오르는 강화 */
-.lv-tip { margin: 4px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 211, 74, 0.1); border: 1px solid rgba(255, 211, 74, 0.35); font-size: 11px; line-height: 1.5; color: #ffe9a8; }
-.row.lvbest { box-shadow: 0 0 0 2px #ffd34a, 0 0 12px rgba(255, 211, 74, 0.35); }
-.row .lvb { display: none; margin-left: 6px; font-size: 10px; color: #ffd34a; font-weight: 700; }
-.row.lvbest .lvb { display: inline; }
+/* 접속 선물: 왼쪽 위 버튼(늘 보임) + 시간별 칸 */
+.tgift-b { pointer-events: auto; position: relative; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 10px 4px 6px; border-radius: 12px; border: 1.5px solid rgba(255, 210, 110, 0.4); background: rgba(30, 24, 60, 0.85); color: #fff0c8; font-size: 11px; font-weight: 700; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); cursor: pointer; }
+.tgift-b b { font-size: 15px; line-height: 1; }
+.tgift-b small { font-size: 10px; color: #ffd34a; }
+.tgift-b small:empty { display: none; }
+.tgift-b .dot { position: absolute; top: -3px; right: -3px; }
+.tgift-b.on { background: linear-gradient(180deg, #ffb84a, #c86a10); border-color: #ffe08a; color: #2a1606; animation: tgPulse 1.4s ease-in-out infinite; }
+.tgift-b.on small { color: #2a1606; }
+@keyframes tgPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.tg-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.tg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.tg-row .tg-i { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.tg-row .tg-i b { font-size: 14px; }
+.tg-row .tg-i small { font-size: 11px; color: var(--mute); }
+.tg-row .btn { min-width: 110px; }
+.tg-row.can { box-shadow: 0 0 0 2px #ffd34a, 0 0 12px rgba(255, 211, 74, 0.35); }
+.tg-row.got { opacity: 0.7; }

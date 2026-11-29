@@ -238,7 +238,7 @@ const UI = (() => {
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (sheetDrag.moved) return; if (tab === b.dataset.tab && sheetOpen()) { closeSheet(); Sound.play('open'); return; } goTab(b.dataset.tab); Sound.play('open'); tutEv('tab:' + tab); }));
     $('#sheet-h').addEventListener('click', () => { if (sheetDrag.moved) return; closeSheet(); Sound.play('open'); });
     sheetSwipe(); document.addEventListener('dragstart', e => e.preventDefault()); // 아이콘 이미지가 끌려가며 터치가 취소되지 않게
-    $('#btn-tgift').addEventListener('click', tgiftClaim);
+    $('#btn-tgift').addEventListener('click', tgiftBox);
     $('#btn-boost').addEventListener('click', boostAsk);
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-quest').addEventListener('click', questModal);
@@ -587,7 +587,7 @@ const UI = (() => {
   function upRow(U) {
     return `<div class="row pbox" id="row-${U.id}">
       <div class="ic"><img class="px" src="${IC(U.icon, 3)}"></div>
-      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small><small class="lvb">⭐ 레벨업 지름길</small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
+      <div class="info"><div class="nm">${U.name}<small id="lv-${U.id}"></small><small class="xpt" id="xt-${U.id}"></small></div><div class="ds"><span id="de-${U.id}">${U.desc}</span> · <b id="ef-${U.id}"></b></div><div class="xpb"><i id="xp-${U.id}"></i></div></div>
       <button class="btn" data-buy="${U.id}"><span class="c"><img class="px" src="${IC('soul', 2)}"><span id="co-${U.id}"></span></span><span class="l" id="bl-${U.id}"></span></button>
     </div>`;
   }
@@ -663,7 +663,7 @@ const UI = (() => {
     const P = $('#panel'); previews = previews.filter(p => p.keep && document.body.contains(p.c));
     const seg = `<div class="seg">${[1, 10, 'max'].map(m => `<button data-mult="${m}" class="${mult === m ? 'on' : ''}">${m === 'max' ? 'MAX' : '×' + m}</button>`).join('')}</div>`;
     if (tab === 'grow') {
-      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 한 가지만 올리지 말고 <b>⭐ 표시가 붙은 강화</b>부터 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
+      P.innerHTML = `<div class="ph"><h3>저승사자 수련 <span class="sub" id="main-boost">위세 ×${Game.mainBoost().toFixed(2)}</span></h3>${seg}</div>${S().rank <= 1 && !S().reborn ? '<p class="lv-tip">💡 차사 레벨은 업그레이드마다 오른 레벨을 더한 값이에요. 명부 필력만 올리지 말고 축지법 · 혼불 부르기 · 거둠의 손길도 고루 올리면 승진이 훨씬 빨라요!</p>' : ''}` + ['pen', 'call', 'hand', 'step', 'luck', 'ledger'].map(id => upRow(UPGRADES.find(u => u.id === id))).join('') + '<p class="note">수련 업그레이드 레벨이 1 오를 때마다 저승사자 본인의 수확이 18%씩 늘어요 (위세). 졸개에게는 붙지 않아요.</p>';
     } else if (tab === 'minion') {
       const n = Game.minions();
       P.innerHTML = `<div class="ph"><h3>졸개 차사 <span class="sub">${n}/${Game.minionCap()}명</span></h3>${seg}</div>
@@ -752,9 +752,7 @@ const UI = (() => {
       btn.disabled = maxed; if (!maxed && c > s.souls) btn.dataset.short = 'souls'; else btn.removeAttribute('data-short');
       $(`#row-${U.id}`).classList.toggle('maxed', maxed);
     });
-    { let best = null, bc = Infinity;   // 레벨 +1 이 가장 싸게 되는 강화 하나에 ⭐ (처음 두 계급 동안 · 레벨이 한 가지 강화에만 몰려 승진이 늦어지는 것 막기)
-      if (s.rank <= 1 && !s.reborn) UPGRADES.forEach(U => { if (!document.querySelector(`[data-buy="${U.id}"]`)) return; const X = Game.uxp(U.id); if (!X.need) return; const k = Math.min(X.need - X.cur, Game.umax(U.id) - Game.lv(U.id)); if (k <= 0) return; const c = Game.cost(U.id, k); if (c < bc) { bc = c; best = U.id; } });
-      UPGRADES.forEach(U => { const r = $(`#row-${U.id}`); if (r) r.classList.toggle('lvbest', U.id === best); }); }
+
     if (tab === 'rank' && !force) {
       const bar = document.querySelector('.prog i'), N = Game.nextRank();
       if (bar && N) { const b = document.querySelector('[data-act="test"]'); const ok = Game.canTest(); if (b && b.disabled === ok) renderRank($('#panel')); }
@@ -865,30 +863,46 @@ const UI = (() => {
     box.querySelector('#of-s').onclick = () => { closeModal(); askBuy('작은 공양', '혼을 바치고 옥 10을 받을까요?', 0, Life.offerState().smallCost, () => { if (Life.offer('small')) { Sound.play('buy'); got('공양을 올렸다. 옥 +10', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
     box.querySelector('#of-b').onclick = () => { closeModal(); askBuy('큰 공양', '혼을 바치고 옥 50 + 소환권 1을 받을까요?', 0, Life.offerState().bigCost, () => { if (Life.offer('big')) { Sound.play('promote'); got('큰 공양! 옥 +50 · 소환권 +1', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
   }
-  // ---------- 접속 선물: 한국 시간 8~9시 · 12~13시 · 18~19시에 접속해 있으면 오른쪽 버튼을 눌러 받기 (하루 3번) ----------
-  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG = { jade: 30, mins: 30, tickets: 1 };
+  // ---------- 접속 선물: 왼쪽 위 🎁 버튼(늘 보임) → 시간별 버튼. 한국 시간 8~9시 · 12~13시 · 18~19시에만 받기 (하루 3번) ----------
+  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG_RANGE = { 8: '아침 8시 ~ 9시', 12: '낮 12시 ~ 1시', 18: '저녁 6시 ~ 7시' }, TG = { jade: 30, mins: 30, tickets: 1 };
   let tgShown = '';
   const tgNow = () => Date.now() + (Native.isApp() ? 0 : window.__evShift || 0);   // 미리보기(웹)에서만 시간 옮겨 시험
-  function tgSlot() { const h = new Date(tgNow() + 9 * 3600e3).getUTCHours(); return TG_SLOTS[h] ? h : null; }
+  const tgK = () => new Date(tgNow() + 9 * 3600e3);   // 한국 시간 (getUTC* 로 읽음)
+  function tgSlot() { const h = tgK().getUTCHours(); return TG_SLOTS[h] ? h : null; }
   function tgState() {
     const s = S(), d = kstDay(tgNow()); s.tgift = s.tgift || { day: d, got: {} };
     if (s.tgift.day < d) s.tgift = { day: d, got: {} };   // 날짜가 바뀌면 새로 (시계를 뒤로 돌린 경우엔 그대로 두어 다시 못 받게)
     return s.tgift;
   }
-  const tgCan = () => { const h = tgSlot(), st = tgState(); return h != null && st.day === kstDay(tgNow()) && !st.got[h] && !!S().kind; };
+  // 칸 상태: 'got' 받음 · 'can' 지금 받기 · 'wait' 아직 · 'past' 지났음
+  function tgStat(h) { const st = tgState(); if (st.day !== kstDay(tgNow())) return 'got'; if (st.got[h]) return 'got'; const k = tgK(), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < h * 60 ? 'wait' : m < (h + 1) * 60 ? 'can' : 'past'; }
+  const tgCan = () => !!S().kind && Object.keys(TG_SLOTS).some(h => tgStat(+h) === 'can');
   function tgiftHud() {
     const b = $('#btn-tgift'); if (!b) return;
-    const on = tgCan(); b.hidden = !on; b.style.display = on ? '' : 'none'; if (!on) return;
-    const h = tgSlot(), k = new Date(tgNow() + 9 * 3600e3), left = 3600 - k.getUTCMinutes() * 60 - k.getUTCSeconds();
-    $('#tgift-n').textContent = TG_SLOTS[h]; $('#tgift-t').textContent = mmss(left);
-    const key = kstDay(tgNow()) + ':' + h; if (tgShown !== key) { tgShown = key; toast(`🎁 ${TG_SLOTS[h]}을 받을 수 있어요! 오른쪽 버튼을 눌러 받아 가세요`, 3600); }
+    const can = tgCan(); b.classList.toggle('on', can); b.querySelector('.dot').classList.toggle('on', can);
+    const h = tgSlot(), k = tgK(), left = 3600 - k.getUTCMinutes() * 60 - k.getUTCSeconds();
+    $('#tgift-t').textContent = can && h != null ? mmss(left) : '';
+    if (can && h != null) { const key = kstDay(tgNow()) + ':' + h; if (tgShown !== key) { tgShown = key; toast(`🎁 ${TG_SLOTS[h]}을 받을 수 있어요! 왼쪽 위 선물 버튼을 눌러 주세요`, 3600); } }
+    const box = document.querySelector('#modal.on .tg-list'); if (box && box.dataset.sig !== tgSig()) tgiftBox();   // 창이 열려 있으면 시간이 바뀔 때 새로 고침
   }
-  function tgiftClaim() {
-    if (!tgCan()) { tgiftHud(); return; }
-    const s = S(), h = tgSlot(), st = tgState(), v = Game.incomePerSec(true) * 60 * TG.mins;
+  const tgSig = () => Object.keys(TG_SLOTS).map(h => tgStat(+h)).join();
+  function tgWaitTxt(h) { const k = tgK(), m = k.getUTCHours() * 60 + k.getUTCMinutes(), d = h * 60 - m; return d >= 60 ? `${Math.floor(d / 60)}시간 ${d % 60}분 뒤` : `${d}분 뒤`; }
+  function tgiftBox() {
+    const sig = tgSig();
+    const row = h => { const st = tgStat(h);
+      const btn = st === 'can' ? `<button class="btn red" data-tg="${h}">받기</button>` : st === 'got' ? '<button class="btn dark" disabled>받았어요 ✓</button>' : st === 'wait' ? `<button class="btn dark" disabled>${tgWaitTxt(h)}</button>` : '<button class="btn dark" disabled>지났어요</button>';
+      return `<div class="tg-row pbox ${st}"><div class="tg-i"><b>${TG_SLOTS[h]}</b><small>${TG_RANGE[h]}</small></div>${btn}</div>`; };
+    const box = modal(`<h2>🎁 접속 선물</h2><p class="mute">정해진 시간에 접속해 있으면 받을 수 있어요 (한국 시간)<br>💎 옥 ${TG.jade} · 🎫 소환권 ${TG.tickets} · 🔥 혼 ${TG.mins}분치</p>
+      <div class="tg-list" data-sig="${sig}">${Object.keys(TG_SLOTS).map(h => row(+h)).join('')}</div>
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => tgiftClaim(+b.dataset.tg));
+  }
+  function tgiftClaim(h) {
+    if (tgStat(h) !== 'can') { tgiftBox(); return; }
+    const s = S(), st = tgState(), v = Game.incomePerSec(true) * 60 * TG.mins;
     st.got[h] = Date.now(); s.jade += TG.jade; s.tickets = (s.tickets || 0) + TG.tickets; Game.gain(v); Game.save();
-    Sound.play('promote'); hud(); render(); tgiftHud();
-    got(`<span class="ml-got">${gainLines({ jade: TG.jade, tickets: TG.tickets, souls: v, hours: TG.mins / 60 }).map(x => `<span>${x}</span>`).join('')}</span><small class="mute">하루 3번 · 아침 8시 · 점심 12시 · 저녁 6시 (한 시간 동안)</small>`, { emo: '🎁', title: `${TG_SLOTS[h]}을 받았어요!` });
+    Sound.play('promote'); hud(); render(); tgiftHud(); closeModal();
+    got(`<span class="ml-got">${gainLines({ jade: TG.jade, tickets: TG.tickets, souls: v, hours: TG.mins / 60 }).map(x => `<span>${x}</span>`).join('')}</span>`, { emo: '🎁', title: `${TG_SLOTS[h]}을 받았어요!`, then: tgiftBox });
   }
   // ---------- 시간 단축 창 (모든 타이머 공통) ----------
   const SKIP_NAME = { plot: '꽃이 자라는', expe: '파견에서 돌아오는', docs: '다음 결재 서류가 올라오는', mail: '다음 까치 편지가 오는', parade: '다음 백귀야행까지 남은' };
