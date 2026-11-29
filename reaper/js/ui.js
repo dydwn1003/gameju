@@ -254,12 +254,13 @@ const UI = (() => {
   // data: { android: { latest, min }, ios: { latest, min }, msg } — latest 보다 낮으면 안내(닫기 가능), min 보다 낮으면 '필수 업데이트' 화면(닫기 없음)
   // 게임을 켤 때 + 홈에서 돌아올 때 + 1분마다 확인 (홈에 내려 둔 옛 버전도 바로 막힘). 닫기 가능한 안내는 12시간에 한 번만
   let upSoftAt = 0;
+  if (!Native.isApp()) window.__recheck = () => { upSoftAt = 0; linksLoad(); maintCheck(); updateCheck(); };   // 웹 미리보기(테스트 페이지)에서만: 점검 · 업데이트 · 카페 설정 다시 읽기
   async function updateCheck() {
     if (!Native.isApp() || !Cloud.ready()) return;
     try {
       const plat = Native.platform(), mine = await buildNo(); if (!mine) return;
-      const doc = await Cloud.db.doc('config/version').get(); if (!doc.exists) return;
-      const d = doc.data() || {}, v = d[plat] || {}, latest = +v.latest || 0, min = +v.min || 0;
+      const doc = await Cloud.db.doc('config/version').get();
+      const d = (doc.exists && doc.data()) || {}, v = d[plat] || {}, latest = +v.latest || 0, min = +v.min || 0;
       const force = mine < min, wasF = !!gForce;
       gForce = force ? { msg: d.msg } : null;
       if (force || wasF) { renderGate(); return; }
