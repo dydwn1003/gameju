@@ -1353,3 +1353,6 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .nt-body .nt-url { display: block; width: 100%; margin-top: 8px; font-size: 12px; }
 .nt-cafe { width: 100%; margin-top: 8px; background: linear-gradient(180deg, #2fd16b, #13a54a) !important; color: #fff !important; }
 #btn-cafe[hidden] { display: none; }
+.cafe-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cafe-row .btn { flex: 1 1 30%; min-width: 0; margin: 0; padding: 7px 4px; font-size: 11.5px; }
+.cafe-row .cafe-main { flex-basis: 100%; background: linear-gradient(180deg, #2fd16b, #13a54a) !important; color: #fff !important; }
