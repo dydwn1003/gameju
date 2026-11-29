@@ -130,7 +130,7 @@ const PETS = [
   { id: 'yunhoe', name: '윤회의 봉황', g: 'SSS', ex: 1, kind: 'bird', e: 'all', pal: {"H": "#f4f0ff", "B": "#f4f0ff", "b": "#b88aff", "y": "#6ac8ff"}, aura: '#e8d8ff', desc: '다섯 번의 생을 함께한 불사조 (5환 전용)' },
 ];
 const PULL_COST = { 1: 50, 10: 450 };
-const PITY = 80; // (쓰지 않음) 예전 SS 이상 확정 횟수
+const PITY = 500; // 500번 안에 SS 이상 1마리 확정 (확정은 SS · SSS 는 늘 0.2%)
 
 const Pets = (() => {
   const S = () => Game.S;
@@ -159,7 +159,8 @@ const Pets = (() => {
   function pullOne(forceMin) {
     const s = S(); s.pity++;
     let g = rollGrade(forceMin);
-    if (PET_ORDER.indexOf(g) >= 4) s.pity = 0;   // 확정(천장) 없음: 몇 번을 뽑아도 등급 확률은 같음 (기록용 카운트만 남김)
+    if (s.pity >= PITY && PET_ORDER.indexOf(g) < 4) g = Math.random() < PET_GRADES.SSS.rate ? 'SSS' : 'SS';   // 500번째 확정: SS 이상 (그중 SSS 는 0.2%)
+    if (PET_ORDER.indexOf(g) >= 4) s.pity = 0;
     const pool = PETS.filter(p => p.g === g && !p.ex), p = pool[Math.floor(Math.random() * pool.length)]; // ex: 윤회 전용 (뽑기에 안 나옴)
     return give(p.id);
   }
