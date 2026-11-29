@@ -235,9 +235,8 @@ const UI = (() => {
       if (!nl.hidden) { nl.hidden = true; return; }
       nl.hidden = false; nl.innerHTML = '<p class="mute">불러오는 중…</p>';
       const list = (await loadNotices()).slice(0, 3);
-      nl.innerHTML = (list.length ? list.map(n => `<div class="gt-n"><b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small><p>${esc(n.body || '').replace(/\n/g, '<br>')}</p>${safeUrl(n.url) ? `<button class="btn dark" data-url="${esc(safeUrl(n.url))}">☕ 카페에서 자세히 보기</button>` : ''}</div>`).join('') : '<p class="mute">아직 공지가 없어요</p>')
+      nl.innerHTML = (list.length ? list.map(n => `<div class="gt-n"><b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small><p>${esc(n.body || '').replace(/\n/g, '<br>')}</p></div>`).join('') : '<p class="mute">아직 공지가 없어요</p>')
         + (cafeUrl() ? `<button class="btn" id="gt-cn">☕ 카페에서 업데이트 소식 보기</button>` : '');
-      nl.querySelectorAll('[data-url]').forEach(x => x.onclick = () => { Sound.play('open'); Native.openUrl(x.dataset.url); });
       const cn = nl.querySelector('#gt-cn'); if (cn) cn.onclick = () => openCafe('update');
     };
     previews = previews.filter(p => p.c.id !== 'gt-cv');
