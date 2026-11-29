@@ -38,6 +38,7 @@ const Board = (() => {
       if (!my && Game.S.nickSet && !owner) { const above = byPt ? await db.collection('rank').where('pt', '>', Math.floor((Game.S.playSec || 0) / 60) * 60).limit(1000).get() : await db.collection('rank').where('score', '>', score(Game.S)).limit(1000).get(); my = above.size + 1; } // 100위 밖이어도 내 순위 계산 (플레이 시간도)
       let names = {}; try { names = await user.profiles(rows.map(r => r.id)); } catch (e) {}
       let all = rows.length; try { const c = db.collection('rank'); if (c.count) all = Math.max(all, await c.count()); } catch (e) {}   // 순위에 오른 전체 인원 (100위 밖 포함)
+      try { if (typeof Cloud !== 'undefined' && Cloud.rpcRows) { const n = +(await Cloud.rpcRows('player_count')); if (n > 0) all = Math.max(all, n); } } catch (e) {}   // '전체 N명'은 게스트까지 포함한 전체 플레이어 수 (서버 player_count)
       if (!byPt) setPlace(Game.S.nickSet && !owner ? my : 0, all);
       return { rows: rows.map(r => Object.assign(r, { dc: typeof r.dc === 'string' ? r.dc.replace(/[^as]/g, '').slice(0, 2) : '', name: r.nick || (names[r.id] && names[r.id].name) || '이름 모를 차사', me: r.id === uid })), my, total: all };
     })();

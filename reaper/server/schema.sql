@@ -369,6 +369,15 @@ begin
 end $$;
 revoke all on function public.set_maintenance(boolean, text, integer) from public, anon, authenticated;
 
+-- ===== 전체 플레이어 수 (순위 화면 '전체 N명', 게스트 포함) =====
+-- stats(기기마다 하루 한 줄)에 한 번이라도 기록된 기기 수. 숫자만 돌려줌 (개인 정보 없음)
+create or replace function public.player_count()
+returns integer language sql stable security definer set search_path = public as $$
+  select count(distinct dev)::integer from public.stats;
+$$;
+revoke all on function public.player_count() from public;
+grant execute on function public.player_count() to anon, authenticated;
+
 -- ===== 필수 업데이트 (업데이트 벽) =====
 --   select force_update(203, 173, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요');
 --     · 이 빌드보다 낮은 앱은 닫을 수 없는 '필수 업데이트' 화면 (홈에 내려 뒀다 돌아와도 1분 안에 막힘)
