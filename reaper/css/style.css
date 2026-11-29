@@ -1320,3 +1320,4 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 /* 윤회 칭호: 닉네임 바로 아래 (랭킹 · 프로필) */
 .rk-t { display: block; font-size: 10px; font-weight: 700; line-height: 1.3; }
 .me-rbt { font-size: 9px; font-weight: 700; line-height: 1.2; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf .pf-rbt { margin: -4px 0 6px; font-size: 12px; }
