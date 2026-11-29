@@ -46,7 +46,7 @@ const JADE_SHOP = [
   { id: 'j_time2', name: '시간의 두루마리', cost: 120, prices: [120, 120], day: 2, hours: 1, desc: '1시간치 혼 즉시 획득' },
   { id: 'j_time8', name: '큰 시간의 두루마리', cost: 430, prices: [430, 430], day: 2, hours: 3, desc: '3시간치 혼 즉시 획득' },
   { id: 'j_boost', name: '2배 부적 30분', cost: 240, boost: 30, desc: '30분간 혼 수확 2배' },
-  { id: 'j_minion', name: '특급 졸개', cost: 300, minion: 1, desc: '졸개 1명 즉시 고용' },
+  { id: 'j_minion', name: '특급 졸개', cost: 300, minion: 1, desc: '졸개 1명 즉시 고용 · 윤회해도 사라지지 않아요' },
 ];
 const ATTEND = [20, 30, 40, 50, 60, 80, 150];
 const AD_LIMIT = { boost: 8, jade: 3, jfree: 2, skip: Infinity, wraith: 5 }; // skip: 시간 단축 광고는 제한 없음 // 하루 횟수 (jfree: 광고 없이 무료로 받는 옥)
@@ -242,7 +242,8 @@ const Game = (() => {
     if (!canReborn()) return false;
     S.rbStone = (S.rbStone || 0) + stoneGain(); // 윤회석은 윤회하기 전 환 기준으로 받음
     S.reborn++; S.rank = 0; S.souls = 0; S.upg = {};
-    if (perkLv('minion')) S.upg.minion = 2 * perkLv('minion');
+    const keep = 2 * perkLv('minion') + (S.jMinion || 0);   // 윤회 특성 졸개 + 옥으로 산 특급 졸개는 윤회해도 남음
+    if (keep) S.upg.minion = Math.min(minionCap(), keep);
     S.rbAt = Date.now();
     const gifts = Decor.grantRb(Math.min(5, S.reborn)); // 환 기념 소품 (처음 이룬 환만)
     let pet = null; if (S.reborn >= 5 && !(S.pets && S.pets.yunhoe)) { S.pets = S.pets || {}; S.pets.yunhoe = 1; pet = 'yunhoe'; } // 5환: 윤회의 봉황
@@ -328,7 +329,7 @@ const Game = (() => {
     let got = 0;
     if (J.hours) { got = incomePerSec(true) * 3600 * J.hours; gain(got); }
     if (J.boost) addBoost(J.boost);
-    if (J.minion) S.upg.minion = lv('minion') + 1;
+    if (J.minion) { S.upg.minion = lv('minion') + 1; S.jMinion = (S.jMinion || 0) + 1; }   // 옥으로 산 졸개 수 (윤회 때 남김)
     apply(); save(); return got || true;
   }
 

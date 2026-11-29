@@ -1279,8 +1279,20 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .ml-got i { font-style: normal; }
 .ml-got em { font-style: normal; font-weight: 700; color: var(--gold); }
 
-/* 시간 단축: 10분 단위로 고르기 */
-.sk-step { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 2px 0; }
-.sk-step .btn { min-width: 40px; padding: 6px 0; }
-.sk-step .sk-all { min-width: 52px; font-size: 11px; }
-.sk-step #sk-amt { min-width: 110px; text-align: center; font-weight: 700; color: var(--gold); font-size: 13px; }
+/* 시간 단축: 옥 20개 단위로 고르기 */
+.sk-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-top: 4px; }
+.sk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sk-pm { width: 48px; height: 48px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.18); background: #2a2350; color: #fff; font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; }
+.sk-pm:disabled { opacity: 0.3; }
+.sk-pm:not(:disabled):active { transform: translateY(2px); }
+.sk-jade { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(0,0,0,0.25); border-radius: 12px; height: 48px; }
+.sk-jade img { width: 26px; }
+.sk-jade b { font-size: 26px; color: #6ff0a8; letter-spacing: 1px; }
+.sk-res { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.sk-res b { font-size: 17px; color: var(--gold); }
+.sk-res small { font-size: 12px; color: var(--mute); }
+.sk-sub { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--mute); }
+.sk-max { border: 1px solid rgba(255,255,255,0.25); background: transparent; color: #fff; border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sk-max:disabled { opacity: 0.3; }
+.sk-go { width: 100%; }
+.sk-note { text-align: center; font-size: 11px; color: var(--mute); }

@@ -861,17 +861,24 @@ const UI = (() => {
   function speedUp(kind, i, after) {
     const l = Life.timerLeft(kind, i); if (l <= 0) { after && after(); return; }
     const max = Life.skipUnits(l), afford = Math.floor(S().jade / 20);
-    let u = afford >= 1 ? Math.min(max, afford) : max;   // 처음엔 살 수 있는 만큼 (전부 살 수 있으면 바로 완료)
+    let u = afford >= 1 ? Math.min(max, afford) : max;   // 처음엔 가진 옥으로 살 수 있는 만큼 (다 살 수 있으면 바로 완료)
     const docsOut = kind === 'docs' && Life.docsJadeLeft() <= 0;
     const box = modal(`<h2>⏩ 시간 단축</h2><p>${SKIP_NAME[kind]} 시간<br><b class="big" style="color:var(--gold)" id="sk-left">${fmtTime(l)}</b></p>
-      <div class="sk-opts"><button class="btn" id="sk-ad"><span>📺 광고 보고 30분 단축</span><em>횟수 제한 없음</em></button>
+      <div class="sk-opts"><button class="btn" id="sk-ad"><span>📺 광고 보고 30분 단축</span></button>
       ${kind === 'mail' ? '' : docsOut ? `<button class="btn jade" disabled><span>옥으로 단축</span><em>오늘은 다 썼어요 (하루 ${Life.DOCS_JADE_DAY}번)</em></button>` : `
-        <div class="sk-step"><button class="btn dark" id="sk-m">−</button><span id="sk-amt"></span><button class="btn dark" id="sk-p">+</button><button class="btn dark sk-all" id="sk-all">전부</button></div>
-        <button class="btn jade" id="sk-jade"><span><img class="px" src="${IC('jade', 2)}"> <b id="sk-lb"></b></span><em>${kind === 'docs' ? `오늘 ${Life.docsJadeLeft()}/${Life.DOCS_JADE_DAY} · ` : ''}10분당 옥 20개</em></button>`}</div>
+        <div class="sk-card pbox">
+          <div class="sk-row"><button class="sk-pm" id="sk-m">−</button><div class="sk-jade"><img class="px" src="${IC('jade', 3)}"><b id="sk-j"></b></div><button class="sk-pm" id="sk-p">+</button></div>
+          <div class="sk-res" id="sk-res"></div>
+          <div class="sk-sub"><span>옥 20개 = 10분</span><button class="sk-max" id="sk-all">최대</button></div>
+          <button class="btn jade sk-go" id="sk-jade"><span id="sk-lb"></span></button>
+          ${kind === 'docs' ? `<small class="sk-note">결재 서류 옥 단축 오늘 ${Life.docsJadeLeft()}/${Life.DOCS_JADE_DAY}번 남음</small>` : ''}
+        </div>`}</div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
-    const paint = () => { const amt = box.querySelector('#sk-amt'), lb = box.querySelector('#sk-lb'), jb = box.querySelector('#sk-jade'); if (!amt) return;
-      const full = u >= max, c = u * 20; amt.textContent = full ? `전부 (${fmtTime(l)})` : `${u * 10}분`;
-      lb.textContent = full ? `옥 ${c}개로 바로 완료` : `옥 ${c}개로 ${u * 10}분 단축`;
+    const paint = () => { const jb = box.querySelector('#sk-jade'); if (!jb) return;
+      const full = u >= max, c = u * 20, rest = Math.max(0, l - u * 600);
+      box.querySelector('#sk-j').textContent = c;
+      box.querySelector('#sk-res').innerHTML = full ? `<b>바로 완료</b><small>${fmtTime(l)} 전부 단축</small>` : `<b>${u * 10}분 단축</b><small>남은 시간 ${fmtTime(rest)}</small>`;
+      box.querySelector('#sk-lb').textContent = `옥 ${c}개 사용`;
       if (S().jade >= c) jb.removeAttribute('data-short'); else jb.setAttribute('data-short', 'jade');
       box.querySelector('#sk-m').disabled = u <= 1; box.querySelector('#sk-p').disabled = u >= max; box.querySelector('#sk-all').disabled = u >= max; };
     paint();
