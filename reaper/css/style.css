@@ -1271,3 +1271,10 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .ds-tb th, .ds-tb td { padding: 4px 3px; text-align: center; border-bottom: 1px solid var(--line); } .ds-tb th { color: var(--mute); font-weight: 400; font-size: 10px; }
 .ds-at { color: #e8e0ff; } .ds-at b { color: var(--gold); }
 .ds-note { margin: 6px 0 0; font-size: 10px; line-height: 1.5; color: var(--mute); }
+
+/* 우편 선물 받은 내용 */
+.ml-got { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 4px; }
+.ml-got > span { display: block; padding: 7px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; font-size: 13px; text-align: left; }
+.ml-got > span { display: flex; gap: 8px; align-items: center; }
+.ml-got i { font-style: normal; }
+.ml-got em { font-style: normal; font-weight: 700; color: var(--gold); }

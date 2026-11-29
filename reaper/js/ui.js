@@ -1083,13 +1083,21 @@ const UI = (() => {
   function fixPetMail(list) { const s = S(), gotM = s.mailGot || {}; s.petMail = s.petMail || {}; let n = 0; (list || []).forEach(m => { if (m.pet && gotM[m.id] && !s.petMail[m.id] && mailFor(m)) { s.petMail[m.id] = 1; if (Pets.grant(m.pet, m.petN || 1)) n++; } }); if (n) { Game.save(); render(); got(`우편 영물 ${n}통을 받았어요!`, { emo: '🐾' }); } }
   async function refreshMail() { if (!Board.canMail()) return; try { mailCache = await Board.mails(); fixPetMail(mailCache); const gotM = S().mailGot || {}; generalNew = myMails(mailCache).some(m => !gotM[m.id]); mailWatch(); const nl = await loadNotices(); $('#btn-notice .dot').classList.toggle('on', nl.some(n => (n.at || 0) > (S().noticeSeen || 0))); } catch (e) {} }
   const rewardChips = m => [m.jade ? `💎 옥 ${m.jade}` : '', m.souls ? `🔥 혼 ${fmt(m.souls)}` : '', m.tickets ? `🎫 소환권 ${m.tickets}` : '', m.hours ? `🔥 ${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
-  function claimMail(m) {
+  // acc: 받은 것을 모아서 '무엇을 받았는지' 창에 보여 줌 { jade, tickets, souls, hours, decor: [], pets: [] }
+  function claimMail(m, acc) {
     const s = S(); s.mailGot = s.mailGot || {}; if (s.mailGot[m.id] || !mailFor(m)) return false; s.mailGot[m.id] = Date.now();
-    if (m.jade) s.jade += +m.jade; if (m.souls) Game.gain(+m.souls); if (m.tickets) s.tickets = (s.tickets || 0) + (+m.tickets); if (m.hours) Game.gain(Game.incomePerSec(true) * 3600 * m.hours);
-    if (m.decor && Decor.D(m.decor)) { const dc = Decor.ensure(); dc.own[m.decor] = (dc.own[m.decor] || 0) + 1; }
-    if (m.pet) { Pets.grant(m.pet, m.petN || 1); (s.petMail = s.petMail || {})[m.id] = 1; } // 영물 (처음이면 도감 등록, 있으면 여분)
+    const a = acc || {};
+    if (m.jade) { s.jade += +m.jade; a.jade = (a.jade || 0) + (+m.jade); }
+    if (m.souls) { Game.gain(+m.souls); a.souls = (a.souls || 0) + (+m.souls); }
+    if (m.tickets) { s.tickets = (s.tickets || 0) + (+m.tickets); a.tickets = (a.tickets || 0) + (+m.tickets); }
+    if (m.hours) { const v = Game.incomePerSec(true) * 3600 * m.hours; Game.gain(v); a.souls = (a.souls || 0) + v; a.hours = (a.hours || 0) + (+m.hours); }
+    if (m.decor && Decor.D(m.decor)) { const dc = Decor.ensure(); dc.own[m.decor] = (dc.own[m.decor] || 0) + 1; (a.decor = a.decor || []).push(Decor.D(m.decor).name); }
+    if (m.pet) { Pets.grant(m.pet, m.petN || 1); (s.petMail = s.petMail || {})[m.id] = 1; const P = PETS.find(p => p.id === m.pet); if (P) (a.pets = a.pets || []).push(P.name + ((m.petN || 1) > 1 ? ` ×${m.petN}` : '')); } // 영물 (처음이면 도감 등록, 있으면 여분)
     Game.save(); return true;
   }
+  // 한 줄 = 아이콘 칸 + 글 칸 (번역이 한 덩어리로 되게 글 칸 안에는 태그를 넣지 않음)
+  const gainLines = a => [a.jade ? ['💎', `옥 ${fmt(a.jade)}개`] : null, a.tickets ? ['🎫', `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? ['🔥', a.hours ? `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)` : `혼 ${fmt(a.souls)}`] : null,
+    ...(a.decor || []).map(n => ['🏮', esc(n)]), ...(a.pets || []).map(n => ['🐾', esc(n)])].filter(Boolean).map(([i, t]) => `<i>${i}</i><em>${t}</em>`);
   async function mailModal() {
     const admin = Board.online() && await Board.checkOwner();
     if (!Board.canMail()) { modal(`<h2>📮 우편함</h2><p>운영자 우편은 로그인하면 받을 수 있어요.<br><span class="mute">까치 우편은 마을의 까치를 눌러 받아요.</span></p><div class="acts">${loginBtn()}<button class="btn dark" data-act="close">닫기</button></div>`); bindLogin(); return; }
@@ -1099,9 +1107,9 @@ const UI = (() => {
     const box = modal(`<h2>📮 우편함</h2><div class="ml-list">${list.length ? list.map(m => `<div class="ml-row ${gotM[m.id] ? 'got' : ''}"><div class="ml-i"><b>${!gotM[m.id] && mailFor(m) ? '<span class="new-tag">N</span>' : ''}${esc(m.title)}</b><small>${fmtDate(m.at)}${m.until ? ` · ${fmtDate(m.until)}까지` : ''}${admin && m.to && m.to !== 'all' ? ` · 👥 ${MAIL_TO[m.to] || m.to}${m.to === 'user' && m.nicks ? ` (${esc(m.nicks.join(', '))})` : ''}` : ''}</small>${m.body ? `<p>${esc(m.body)}</p>` : ''}<div class="ml-r">${rewardChips(m).map(c => `<span>${c}</span>`).join('')}</div></div>${gotM[m.id] ? '<button class="btn dark" disabled>받음</button>' : mailFor(m) ? `<button class="btn red" data-mg="${esc(m.id)}">받기</button>` : '<button class="btn dark" disabled>대상 아님</button>'}${admin ? `<button class="nt-del" data-mdel="${esc(m.id)}">삭제</button>` : ''}</div>`).join('') : '<div class="rkload">받은 우편이 없어요</div>'}</div>
       ${admin ? '<button class="btn" id="ml-send">📤 우편 보내기 (운영자)</button>' : ''}
       <div class="acts">${left.length > 1 ? '<button class="btn red" id="ml-all">모두 받기</button>' : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
-    const done = n => { Sound.play('promote'); closeModal(); render(); refreshMail(); got(`우편 ${n}통을 받았어요!`, { emo: '📮', then: mailModal }); };
-    box.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { const m = list.find(x => x.id === b.dataset.mg); if (m && claimMail(m)) done(1); });
-    const all = box.querySelector('#ml-all'); if (all) all.onclick = () => { let n = 0; left.forEach(m => { if (claimMail(m)) n++; }); done(n); };
+    const done = (n, acc) => { Sound.play('promote'); closeModal(); render(); hud(); refreshMail(); const L = gainLines(acc); got(L.length ? `<span class="ml-got">${L.map(x => `<span>${x}</span>`).join('')}</span>` : `우편 ${n}통을 받았어요!`, { emo: '📮', title: n > 1 ? `우편 ${n}통을 받았어요!` : '우편 선물을 받았어요!', then: mailModal }); };
+    box.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { const m = list.find(x => x.id === b.dataset.mg), acc = {}; if (m && claimMail(m, acc)) done(1, acc); });
+    const all = box.querySelector('#ml-all'); if (all) all.onclick = () => { let n = 0; const acc = {}; left.forEach(m => { if (claimMail(m, acc)) n++; }); done(n, acc); };
     const sd = box.querySelector('#ml-send'); if (sd) sd.onclick = () => { closeModal(); adminMail(); };
     box.querySelectorAll('[data-mdel]').forEach(b => b.onclick = () => { const id = b.dataset.mdel; closeModal(); confirmBox('<h2>우편 삭제</h2><p>이 우편을 삭제할까요?<br><span class="mute">이미 받은 사람의 보상은 그대로예요</span></p>', async () => { try { await Board.delMail(id); toast('우편을 삭제했어요'); } catch (e) { toast('삭제하지 못했어요'); } mailModal(); }, '삭제'); });
   }
