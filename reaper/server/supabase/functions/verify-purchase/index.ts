@@ -24,12 +24,13 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 //            애플 App Store Server Notifications V2 (환불 알림)도 이 주소로 받음 → 애플에 다시 확인한 뒤 기록
 //            게임은 my_refunds() 로 자기 환불을 받아 지급했던 것을 회수하고 ack_refunds() 로 처리 완료 표시
 const ok = (extra: Record<string, unknown> = {}) => json({ result: 'ok', ...extra });
-const invalid = (why: string) => json({ result: 'invalid', why });
-const retry = (why: string) => json({ result: 'retry', why });
+const invalid = (why: string) => { console.log('verify invalid:', why); return json({ result: 'invalid', why }); };
+const retry = (why: string) => { console.log('verify retry:', why); return json({ result: 'retry', why }); };   // 이유는 Logs 탭에 남김 (원인 찾기용)
 
 const b64url = (buf: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64urlStr = (s: string) => b64url(new TextEncoder().encode(s));
-const pemToDer = (pem: string) => Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+// 비밀값을 붙여 넣을 때 줄바꿈이 글자 \n 으로 남거나 따옴표 · 공백이 섞여도 읽히게
+const pemToDer = (pem: string) => Uint8Array.from(atob(pem.replace(/\\r/g, '').replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/[^A-Za-z0-9+/=]/g, '')), (c) => c.charCodeAt(0));
 
 // ---------- 구글: 서비스 계정으로 접근 토큰 받기 ----------
 let gTok = { v: '', exp: 0 };
