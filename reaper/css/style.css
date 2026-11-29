@@ -1298,3 +1298,7 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .sk-go { width: 100%; }
 .sk-note { text-align: center; font-size: 11px; color: var(--mute); }
 .ds-tb td small { color: var(--mute); font-size: 9px; }
+
+/* 접속 선물 버튼 */
+.sbtn.tgift .emo { background: linear-gradient(180deg, #ffb84a, #c86a10); border-color: #ffe08a; animation: tgPulse 1.4s ease-in-out infinite; }
+@keyframes tgPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }

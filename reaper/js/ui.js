@@ -238,6 +238,7 @@ const UI = (() => {
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (sheetDrag.moved) return; if (tab === b.dataset.tab && sheetOpen()) { closeSheet(); Sound.play('open'); return; } goTab(b.dataset.tab); Sound.play('open'); tutEv('tab:' + tab); }));
     $('#sheet-h').addEventListener('click', () => { if (sheetDrag.moved) return; closeSheet(); Sound.play('open'); });
     sheetSwipe(); document.addEventListener('dragstart', e => e.preventDefault()); // 아이콘 이미지가 끌려가며 터치가 취소되지 않게
+    $('#btn-tgift').addEventListener('click', tgiftClaim);
     $('#btn-boost').addEventListener('click', boostAsk);
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-quest').addEventListener('click', questModal);
@@ -482,7 +483,7 @@ const UI = (() => {
     placeLabels(); tutPlace();
     paradeTick(dt);
     if (!S().kind) return;
-    Winter.tick(dt); NewYear.tick(dt); snowTick(dt); winterAcc += dt; if (winterAcc > 0.5) { winterAcc = 0; winterHud(); }
+    Winter.tick(dt); NewYear.tick(dt); snowTick(dt); winterAcc += dt; if (winterAcc > 0.5) { winterAcc = 0; winterHud(); tgiftHud(); }
     if (!document.hidden && dt < 1) S().playSec = (S().playSec || 0) + dt; // 실제로 켜 둔 시간
     Stats.tick(dt);
     if (Scene.wraithAlive()) {
@@ -532,7 +533,12 @@ const UI = (() => {
     $('#me-nick').textContent = S().name || '';
     if (!previews.some(p => p.c === $('#me-por'))) previews.push({ c: $('#me-por'), kind: S().kind || 'm', pose: 'idle', keep: 1, me: 1, dc: 1 });
     previews.forEach(p => { if (p.me) p.kind = S().kind || 'm'; });
-    if (Game.canTest() && S().notified !== S().rank) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
+    // 승진할 수 있게 되면: 처음 두 번은 놓치지 않게 창으로 (첫 승진 전에 그만두는 사람이 많았음) · 그 뒤로는 알림만
+    if (Game.canTest() && S().notified !== S().rank) {
+      const busy = $('#modal').classList.contains('on') || tutEl || document.querySelector('.tk-bg') || parade;
+      if (S().rank <= 1 && !busy) { S().notified = S().rank; Sound.play('promote'); got(`레벨 <b>${Game.nextRank().lv}</b> 달성!<br><b>${RANKS[S().rank + 1].name}</b>(으)로 승진하면 혼 수확이 크게 늘어요`, { emo: '📜', title: '승진할 수 있어요!', actions: [{ label: '승진하러 가기', cls: 'red', fn: () => goTab('rank') }] }); }
+      else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
+    }
     dot('shop', Game.adLeft('jfree') > 0 || Game.adLeft('jade') > 0);
     dot('pet', Pets.adLeft() > 0 || S().jade >= PULL_COST[1] || S().tickets > 0);
     storyBar();
@@ -856,6 +862,30 @@ const UI = (() => {
     box.querySelector('#of-s').onclick = () => { closeModal(); askBuy('작은 공양', '혼을 바치고 옥 10을 받을까요?', 0, Life.offerState().smallCost, () => { if (Life.offer('small')) { Sound.play('buy'); got('공양을 올렸다. 옥 +10', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
     box.querySelector('#of-b').onclick = () => { closeModal(); askBuy('큰 공양', '혼을 바치고 옥 50 + 소환권 1을 받을까요?', 0, Life.offerState().bigCost, () => { if (Life.offer('big')) { Sound.play('promote'); got('큰 공양! 옥 +50 · 소환권 +1', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
   }
+  // ---------- 접속 선물: 한국 시간 8~9시 · 12~13시 · 18~19시에 접속해 있으면 오른쪽 버튼을 눌러 받기 (하루 3번) ----------
+  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG = { jade: 30, mins: 30, tickets: 1 };
+  let tgShown = '';
+  function tgSlot() { const h = new Date(Date.now() + 9 * 3600e3).getUTCHours(); return TG_SLOTS[h] ? h : null; }
+  function tgState() {
+    const s = S(), d = kstDay(); s.tgift = s.tgift || { day: d, got: {} };
+    if (s.tgift.day < d) s.tgift = { day: d, got: {} };   // 날짜가 바뀌면 새로 (시계를 뒤로 돌린 경우엔 그대로 두어 다시 못 받게)
+    return s.tgift;
+  }
+  const tgCan = () => { const h = tgSlot(), st = tgState(); return h != null && st.day === kstDay() && !st.got[h] && !!S().kind; };
+  function tgiftHud() {
+    const b = $('#btn-tgift'); if (!b) return;
+    const on = tgCan(); b.hidden = !on; b.style.display = on ? '' : 'none'; if (!on) return;
+    const h = tgSlot(), k = new Date(Date.now() + 9 * 3600e3), left = 3600 - k.getUTCMinutes() * 60 - k.getUTCSeconds();
+    $('#tgift-n').textContent = TG_SLOTS[h]; $('#tgift-t').textContent = mmss(left);
+    const key = kstDay() + ':' + h; if (tgShown !== key) { tgShown = key; toast(`🎁 ${TG_SLOTS[h]}을 받을 수 있어요! 오른쪽 버튼을 눌러 받아 가세요`, 3600); }
+  }
+  function tgiftClaim() {
+    if (!tgCan()) { tgiftHud(); return; }
+    const s = S(), h = tgSlot(), st = tgState(), v = Game.incomePerSec(true) * 60 * TG.mins;
+    st.got[h] = Date.now(); s.jade += TG.jade; s.tickets = (s.tickets || 0) + TG.tickets; Game.gain(v); Game.save();
+    Sound.play('promote'); hud(); render(); tgiftHud();
+    got(`<span class="ml-got">${gainLines({ jade: TG.jade, tickets: TG.tickets, souls: v, hours: TG.mins / 60 }).map(x => `<span>${x}</span>`).join('')}</span><small class="mute">하루 3번 · 아침 8시 · 점심 12시 · 저녁 6시 (한 시간 동안)</small>`, { emo: '🎁', title: `${TG_SLOTS[h]}을 받았어요!` });
+  }
   // ---------- 시간 단축 창 (모든 타이머 공통) ----------
   const SKIP_NAME = { plot: '꽃이 자라는', expe: '파견에서 돌아오는', docs: '다음 결재 서류가 올라오는', mail: '다음 까치 편지가 오는', parade: '다음 백귀야행까지 남은' };
   function speedUp(kind, i, after) {
@@ -1117,7 +1147,7 @@ const UI = (() => {
     Game.save(); return true;
   }
   // 한 줄 = 아이콘 칸 + 글 칸 (번역이 한 덩어리로 되게 글 칸 안에는 태그를 넣지 않음)
-  const gainLines = a => [a.jade ? ['💎', `옥 ${fmt(a.jade)}개`] : null, a.tickets ? ['🎫', `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? ['🔥', a.hours ? `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)` : `혼 ${fmt(a.souls)}`] : null,
+  const gainLines = a => [a.jade ? ['💎', `옥 ${fmt(a.jade)}개`] : null, a.tickets ? ['🎫', `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? ['🔥', a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
     ...(a.decor || []).map(n => ['🏮', esc(n)]), ...(a.pets || []).map(n => ['🐾', esc(n)])].filter(Boolean).map(([i, t]) => `<i>${i}</i><em>${t}</em>`);
   async function mailModal() {
     const admin = Board.online() && await Board.checkOwner();
