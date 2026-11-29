@@ -1,6 +1,6 @@
 # 1.0.5 출시 후 할 일 (사용자가 "1.0.5 출시됐어"라고 하면 이 순서로 전부 보내기)
 
-빌드: 안드로이드 206 · 아이폰 176
+빌드: 안드로이드 207 · 아이폰 177
 
 ## 0. (미리, 한 번만) Supabase 함수
 - player_count (순위 전체 N명 · 게스트 포함), force_update (필수 업데이트) — server/schema.sql 에 있음. 이미 만들었으면 건너뜀.
@@ -52,15 +52,15 @@ select send_mail('1.0.5 업데이트 선물 🎁', 'old', p_jade => 50, p_ticket
 
 ## 4. 옛 버전 막기 — 두 스토어 모두 출시된 다음에만
 ```sql
-select force_update(206, 176, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요')
+select force_update(207, 177, '새 버전이 나왔어요! 게임을 완전히 끈 다음 스토어에서 업데이트해 주세요')
 ```
 끄기: `select set_maintenance(false)`
 한쪽만 출시됐으면 그쪽만 닫을 수 있는 안내:
 ```sql
-select set_app_version('android', 206, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
+select set_app_version('android', 207, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
 ```
 ```sql
-select set_app_version('ios', 176, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
+select set_app_version('ios', 177, 0, '새 버전이 나왔어요! 접속 선물과 겨울 이벤트를 만나 보세요')
 ```
 
 ## 5. 아이폰 결제 켜기 (새 앱 내 구입 키 3개 넣고 TestFlight 결제 통과한 뒤에만)
