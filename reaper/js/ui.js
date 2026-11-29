@@ -174,10 +174,18 @@ const UI = (() => {
   // config/links { cafe: 카페 첫 화면, notice: 공지 게시판, update: 업데이트 게시판, event: 이벤트 게시판 }
   const cafeUrl = () => safeUrl(LINKS.cafe), cafeNoticeUrl = () => safeUrl(LINKS.notice) || cafeUrl();
   const cafeLink = k => (k === 'notice' ? cafeNoticeUrl() : k === 'update' ? safeUrl(LINKS.update) || cafeNoticeUrl() : k === 'event' ? safeUrl(LINKS.event) || cafeUrl() : cafeUrl());
-  function openCafe(k) { const u = cafeLink(k === true ? 'notice' : k || 'cafe'); if (!u) { toast('공식 카페를 준비하고 있어요'); return; } Sound.play('open'); Native.openUrl(u); }
-  // 공지 · 업데이트 · 이벤트 게시판 바로가기 줄 (주소가 있는 것만)
-  const cafeRow = () => cafeUrl() ? `<div class="cafe-row">${[['notice', '📢 카페 공지'], ['update', '📋 업데이트'], ['event', '🎉 이벤트']].filter(([k]) => safeUrl(LINKS[k])).map(([k, t]) => `<button class="btn dark" data-cafe="${k}">${t}</button>`).join('')}<button class="btn cafe-main" data-cafe="cafe">☕ 공식 카페</button></div>` : '';
-  const bindCafe = el => el.querySelectorAll('[data-cafe]').forEach(b => b.onclick = e => { e.stopPropagation(); openCafe(b.dataset.cafe); });
+  function openCafe(k) { const u = cafeLink(k === true ? 'notice' : k || 'cafe'); if (!u) { toast('공식 카페를 준비하고 있어요'); return; } cafeGo(u); }
+  const CAFE_IC = '<i class="cafe-ic">cafe</i>';
+  // 카페로 나가기 전에 한 번 묻기 (점검 화면 위에서도 보이게 따로 띄움)
+  function cafeGo(u) {
+    Sound.play('open'); const old = $('#cafe-ask'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'cafe-ask';
+    d.innerHTML = `<div class="ca-box">${CAFE_IC}<h3>네이버 카페로 이동할까요?</h3><p>게임 밖 네이버 카페 화면이 열려요.<br>다 보고 닫으면 게임으로 돌아와요.</p><div class="ca-acts"><button class="btn dark" id="ca-no">취소</button><button class="btn ca-go" id="ca-ok">이동하기</button></div></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#ca-no').onclick = () => d.remove();
+    d.onclick = e => { if (e.target === d) d.remove(); };
+    d.querySelector('#ca-ok').onclick = () => { d.remove(); Native.openUrl(u); };
+  }
   async function linksLoad() {
     if (!Cloud.ready()) return;
     try { const doc = await Cloud.db.doc('config/links').get(); LINKS = doc.exists ? (doc.data() || {}) : {}; linksAt = Date.now(); } catch (e) { return; }
@@ -225,19 +233,18 @@ const UI = (() => {
       ${until ? `<div class="gt-time"><span>예상 종료 <b>${hh(until)}</b></span><span>남은 시간 <b id="gt-left">-</b></span></div>` : ''}
       <p class="up-sub">${kind === 'up' ? '이 버전은 더 이상 이용할 수 없어요.<br>업데이트하면 저장된 기록 그대로 이어서 할 수 있어요.' : '점검이 끝나면 자동으로 다시 열려요.<br>진행은 이 기기에 그대로 저장돼요.'}</p>
       <button class="up-go" id="gt-go"><span>${kind === 'up' ? `${plat === 'ios' ? 'App Store' : 'Google Play'}에서 업데이트` : '다시 확인'}</span></button>
-      <div class="gt-sub"><button class="btn dark" id="gt-news">📋 업데이트 내용 보기</button>${cafeUrl() ? '<button class="btn dark" id="gt-cafe">☕ 공식 카페</button>' : ''}</div>
+      <div class="gt-sub"><button class="btn dark" id="gt-news">📋 업데이트 내용 보기</button></div>
       <div class="gt-news" id="gt-nl" hidden></div>
       ${kind === 'up' ? '<p class="gt-tip">업데이트 버튼이 안 보이면 스토어 앱을 껐다 켜 주세요.</p>' : ''}</div>`;
     el.querySelector('#gt-go').onclick = () => { Sound.play('open'); if (kind === 'up') Native.openStore(); else maintCheck(); };
-    const gc = el.querySelector('#gt-cafe'); if (gc) gc.onclick = () => openCafe(false);
     el.querySelector('#gt-news').onclick = async () => {   // 최근 공지 3개를 이 화면 안에서 펼쳐 보기 (카페 공지 게시판 링크도)
+      if (cafeUrl()) { openCafe('update'); return; }   // 카페가 있으면 업데이트 게시판으로 바로
       Sound.play('open'); const nl = el.querySelector('#gt-nl'); if (!nl) return;
       if (!nl.hidden) { nl.hidden = true; return; }
       nl.hidden = false; nl.innerHTML = '<p class="mute">불러오는 중…</p>';
       const list = (await loadNotices()).slice(0, 3);
       nl.innerHTML = (list.length ? list.map(n => `<div class="gt-n"><b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small><p>${esc(n.body || '').replace(/\n/g, '<br>')}</p></div>`).join('') : '<p class="mute">아직 공지가 없어요</p>')
-        + (cafeUrl() ? `<button class="btn" id="gt-cn">☕ 카페에서 업데이트 소식 보기</button>` : '');
-      const cn = nl.querySelector('#gt-cn'); if (cn) cn.onclick = () => openCafe('update');
+        ;
     };
     previews = previews.filter(p => p.c.id !== 'gt-cv');
     previews.push({ c: el.querySelector('#gt-cv'), kind: S().kind || 'm', rank: S().rank || 0, pose: kind === 'up' ? 'reap' : 'idle', dc: 1, keep: 1 });
@@ -504,8 +511,8 @@ const UI = (() => {
     if (!EvNow().active()) return;
     const box = modal(`<div class="wv"><div class="wv-hd wa-top ${EvNow().T.theme}"><div class="wv-sn">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 53) % 100}%;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px;animation-duration:${5 + (i * 7) % 5}s;animation-delay:-${(i * 11) % 7}s"></i>`).join('')}</div><span class="wv-tag">${EvNow().T.range}</span><h2>${EvNow().T.att}</h2><p>매일 출석하고 저승사자 꾸미기를 받아요</p></div>
       ${winterAttHtml()}</div>
-      <div class="acts">${cafeUrl() ? '<button class="btn" data-cafe="event">🎉 카페 이벤트</button>' : ''}<button class="btn dark" data-act="close">닫기</button></div>`, true);
-    box.classList.add('wv-box'); bindCafe(box);
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`, true);
+    box.classList.add('wv-box');
     const done = r => { if (!r) return; Sound.play('buy'); closeModal(); hud(); winterHud(); render();
       const after = () => r.item ? got(`<b>${EvNow().ITEMS[r.item].name}</b><br>${EvNow().T.att} ${r.d}일 달성! ${EvNow().ITEMS[r.item].trail ? '이제 걸을 때마다 지나간 자리에 부적이 흩날려요.' : '저승사자가 바로 착용했어요.'}<br>내 정보에서 언제든 쓰기 · 벗기를 고를 수 있어요`, { src: evItemIc(EvNow(), r.item, 5), title: `${EvNow().T.season} 꾸미기 획득!`, then: winterAttBox }) : winterAttBox();
       got(`<b>${attTxt(r.r)}</b>${r.souls ? `<br>혼 +${fmt(r.souls)}` : ''}`, { src: attIc(r.r, 5), title: `${EvNow().T.att} ${r.d}일째!`, then: after }); };
@@ -1129,23 +1136,49 @@ const UI = (() => {
     const busy = () => (!Story.cur().end && !Story.cur().intro) || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.getElementById('tut') || Scene.inOffice() || sheetOpen() || parade;
     let tries = 0; const go = () => { if (busy() && tries++ < 180) { setTimeout(go, 1000); return; } if (!busy()) noticeModal(true); }; go();
   }
+  // 공지 종류: 목록에 색 딱지로 보여 줌 (운영자 글쓰기에서 고름, 없으면 공지)
+  const NT_CAT = { notice: '공지', update: '업데이트', event: '이벤트' };
+  const ntCat = n => (NT_CAT[n.cat] ? n.cat : 'notice');
+  // 공지사항: 탭(전체 · 공지 · 업데이트 · 이벤트) → 제목 목록 → 눌러서 본문. 카페 글 주소가 있는 공지만 본문 맨 아래 '자세히 보기'
   async function noticeModal(startup) {
     if (!linksAt) await Promise.race([linksLoad(), new Promise(r => setTimeout(r, 1500))]);
     const list = noticeCache || await loadNotices(), admin = Board.online() && await Board.checkOwner();
     const seen = S().noticeSeen || 0; // 이 값보다 나중에 올라온 공지 = 새 공지
-    const box = modal(`<h2>📢 공지사항</h2><div class="nt-list">${list.length ? list.map((n, i) => `<div class="nt-item ${i === 0 ? 'open' : ''}" data-nt="${esc(n.id)}"><div class="nt-head">${n.pin ? '<em>📌</em>' : ''}${(n.at || 0) > seen ? '<span class="new-tag">N</span>' : ''}<b>${esc(n.title)}</b><small>${fmtDate(n.at)}</small>${admin ? `<button class="nt-del" data-ntdel="${esc(n.id)}">삭제</button>` : ''}</div><div class="nt-body">${esc(n.body || '').replace(/\n/g, '<br>')}${safeUrl(n.url) ? `<button class="btn dark nt-url" data-url="${esc(safeUrl(n.url))}">☕ 카페에서 자세히 보기</button>` : ''}</div></div>`).join('') : '<div class="rkload">아직 공지사항이 없어요</div>'}</div>
+    const box = modal(`<h2>📢 공지사항</h2>
+      <div class="nt-tabs">${[['all', '전체'], ['notice', '공지'], ['update', '업데이트'], ['event', '이벤트']].map(([k, t]) => `<button data-ntab="${k}" class="${k === 'all' ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="nt-view" id="nt-view"></div>
       ${admin ? '<div class="nt-adm"><button class="btn" id="nt-write">✍️ 공지 쓰기 (운영자)</button><button class="btn dark" id="nt-dash">📊 운영 대시보드</button></div>' : ''}
-      <label class="nt-hide"><input type="checkbox" id="nt-today" ${S().noticeMute && Math.max(0, ...list.map(n => n.at || 0)) <= S().noticeMute ? 'checked' : ''}> 다시는 보지 않기 <small>(새 공지가 올라오면 다시 떠요)</small></label>
-      ${cafeRow()}
+      <div class="nt-foot"><label class="nt-hide"><input type="checkbox" id="nt-today" ${S().noticeMute && Math.max(0, ...list.map(n => n.at || 0)) <= S().noticeMute ? 'checked' : ''}> 다시는 보지 않기</label>${cafeUrl() ? `<button class="nt-cafe-l" id="nt-cafe">${CAFE_IC}공식 카페</button>` : ''}</div>
       <div class="acts"><button class="btn dark" id="nt-close">닫기</button></div>`);
-    box.querySelectorAll('.nt-url').forEach(x => x.onclick = e => { e.stopPropagation(); Sound.play('open'); Native.openUrl(x.dataset.url); });
-    bindCafe(box);
+    box.classList.add('nt-box');
+    const view = box.querySelector('#nt-view'); let tabK = 'all';
+    const tag = n => `<span class="nt-cat c-${ntCat(n)}">${NT_CAT[ntCat(n)]}</span>`;
+    function showList() {
+      const L = list.filter(n => tabK === 'all' || ntCat(n) === tabK);
+      view.innerHTML = L.length ? `<div class="nt-rows">${L.map(n => `<button class="nt-row" data-nt="${esc(n.id)}">${tag(n)}<span class="nt-tt">${n.pin ? '📌 ' : ''}${esc(n.title)}</span>${(n.at || 0) > seen ? '<i class="new-tag">N</i>' : ''}<small>${fmtDate(n.at)}</small></button>`).join('')}</div>` : '<div class="rkload">아직 소식이 없어요</div>';
+      view.querySelectorAll('[data-nt]').forEach(r => r.onclick = () => { Sound.play('open'); showDetail(list.find(n => String(n.id) === r.dataset.nt)); });
+    }
+    function showDetail(n) {
+      if (!n) return showList();
+      const url = safeUrl(n.url);
+      view.innerHTML = `<div class="nt-det"><button class="nt-back" id="nt-back">‹ 목록</button>
+        <div class="nt-dh">${tag(n)}<small>${fmtDate(n.at)}</small>${admin ? `<button class="nt-del" data-ntdel="${esc(n.id)}">삭제</button>` : ''}</div>
+        <h3>${n.pin ? '📌 ' : ''}${esc(n.title)}</h3>
+        <div class="nt-db">${esc(n.body || '').replace(/\n/g, '<br>')}</div>
+        ${url ? `<button class="btn nt-more" data-url="${esc(url)}">자세히 보기 ›</button>` : ''}</div>`;
+      view.querySelector('#nt-back').onclick = () => { Sound.play('open'); showList(); };
+      const m = view.querySelector('.nt-more'); if (m) m.onclick = () => cafeGo(m.dataset.url);
+      view.querySelectorAll('[data-ntdel]').forEach(b => b.onclick = () => { const id = b.dataset.ntdel; closeModal(); confirmBox('<h2>공지 삭제</h2><p>이 공지를 삭제할까요?</p>', async () => { try { await Board.delNotice(id); toast('공지를 삭제했어요'); } catch (e) { toast('삭제하지 못했어요'); } noticeCache = null; noticeModal(false); }, '삭제'); });
+    }
+    box.querySelectorAll('[data-ntab]').forEach(t => t.onclick = () => { tabK = t.dataset.ntab; box.querySelectorAll('[data-ntab]').forEach(x => x.classList.toggle('on', x === t)); showList(); });
+    // 게임을 켤 때 뜨는 공지: 안 본 새 공지가 하나면 바로 본문, 아니면 목록
+    const fresh = list.filter(n => (n.at || 0) > seen);
+    if (startup && fresh.length === 1) showDetail(fresh[0]); else showList();
     S().noticeSeen = Math.max(S().noticeSeen || 0, ...list.map(n => n.at || 0)); Game.save(); $('#btn-notice .dot').classList.remove('on');
-    box.querySelectorAll('.nt-head').forEach(h => h.onclick = e => { if (e.target.closest('[data-ntdel]')) return; h.parentElement.classList.toggle('open'); });
+    { const c = box.querySelector('#nt-cafe'); if (c) c.onclick = () => openCafe('cafe'); }
     box.querySelector('#nt-close').onclick = () => { S().noticeMute = box.querySelector('#nt-today').checked ? Math.max(0, ...list.map(n => n.at || 0)) : 0; delete S().noticeHide; Game.save(); closeModal(); };
     const w = box.querySelector('#nt-write'); if (w) w.onclick = () => { closeModal(); adminNotice(); };
     const dsh = box.querySelector('#nt-dash'); if (dsh) dsh.onclick = () => { closeModal(); dashModal(); };
-    box.querySelectorAll('[data-ntdel]').forEach(b => b.onclick = () => { const id = b.dataset.ntdel; closeModal(); confirmBox('<h2>공지 삭제</h2><p>이 공지를 삭제할까요?</p>', async () => { try { await Board.delNotice(id); toast('공지를 삭제했어요'); } catch (e) { toast('삭제하지 못했어요'); } noticeCache = null; noticeModal(false); }, '삭제'); });
   }
   // ---------- 운영 대시보드 (운영자): 서버 함수 admin_dashboard 를 한 번 불러 요약을 그래프 · 표로 (5분 동안은 다시 묻지 않음) ----------
   let dashCache = null;
@@ -1197,11 +1230,11 @@ const UI = (() => {
   }
   function adminNotice() {
     const box = modal(`<h2>✍️ 공지 쓰기</h2><p class="mute">모든 플레이어에게 보여요</p>
-      <div class="ad-form"><input id="an-title" maxlength="40" placeholder="제목"><textarea id="an-body" maxlength="600" rows="6" placeholder="내용"></textarea><input id="an-url" maxlength="300" placeholder="카페 글 주소 (선택, https://cafe.naver.com/…)"><label><input type="checkbox" id="an-pin"> 📌 맨 위에 고정</label></div>
+      <div class="ad-form"><input id="an-title" maxlength="40" placeholder="제목"><textarea id="an-body" maxlength="600" rows="6" placeholder="내용"></textarea><input id="an-url" maxlength="300" placeholder="카페 글 주소 (선택, https://cafe.naver.com/…)"><div class="an-cat">${Object.entries(NT_CAT).map(([k, t], i) => `<label><input type="radio" name="an-cat" value="${k}" ${i ? '' : 'checked'}> ${t}</label>`).join('')}</div><label><input type="checkbox" id="an-pin"> 📌 맨 위에 고정</label></div>
       <div class="acts"><button class="btn red" id="an-ok">올리기</button><button class="btn dark" data-act="close">취소</button></div>`);
     box.querySelector('#an-ok').onclick = async () => { const title = box.querySelector('#an-title').value.trim(), body = box.querySelector('#an-body').value.trim(); if (!title) { toast('제목을 입력해 주세요'); return; }
       const url = safeUrl(box.querySelector('#an-url').value); if (box.querySelector('#an-url').value.trim() && !url) { toast('카페 주소는 https:// 로 시작해야 해요'); return; }
-      try { await Board.postNotice(Object.assign({ title, body, pin: box.querySelector('#an-pin').checked ? 1 : 0 }, url ? { url } : {})); noticeCache = null; Sound.play('promote'); toast('📢 공지를 올렸어요!', 3000); closeModal(); noticeModal(false); } catch (e) { toast(`올리지 못했어요: ${esc(e && (e.message || e.code) || '알 수 없는 오류')}`, 4000); } };
+      try { await Board.postNotice(Object.assign({ title, body, pin: box.querySelector('#an-pin').checked ? 1 : 0, cat: (box.querySelector('[name="an-cat"]:checked') || {}).value || 'notice' }, url ? { url } : {})); noticeCache = null; Sound.play('promote'); toast('📢 공지를 올렸어요!', 3000); closeModal(); noticeModal(false); } catch (e) { toast(`올리지 못했어요: ${esc(e && (e.message || e.code) || '알 수 없는 오류')}`, 4000); } };
   }
   // 우편: 운영자가 보낸 우편을 한 번씩 받는다 (받은 기록은 내 저장에)
   // 받는 사람(to): all 모두 · new 보낸 뒤 새로 시작한 사람 · old 보낸 시점에 이미 하던 사람 · online 보낸 순간 게임을 켜 두고 있던 사람 · user 고른 플레이어
@@ -1995,7 +2028,7 @@ const UI = (() => {
       ${Native.isApp() ? `<div class="set-row"><span>알림 <small class="set-sub">장부 · 파견 · 꽃 · 백귀야행 · 우편 · 아침 9시 출석 (밤 11시~아침 8시는 아침에)</small><small class="set-sub" id="s-pushst">확인하는 중…</small></span><span class="set-btns">${Board.isOwner() ? '<button class="btn dark" id="s-ptest">시험</button>' : ''}<button class="btn dark" id="s-push">…</button></span></div>` : ''}
       <div class="set-row"><span>퇴치한 원귀 / 터치 수확</span><span>${s.stats.wraith} / ${s.stats.tap}</span></div>
       <div class="set-sec">고객 지원</div>
-      <div class="set-links">${cafeUrl() ? '<button class="btn dark" id="s-cafe">☕ 공식 카페</button>' : ''}<button class="btn dark" id="s-ask">💬 1:1 문의</button><button class="btn dark" id="s-priv">개인정보처리방침</button>${Native.isApp() ? '<button class="btn dark" id="s-restore">구매 복원</button>' : ''}<span id="s-adm"></span></div>
+      <div class="set-links">${cafeUrl() ? `<button class="btn dark" id="s-cafe">${CAFE_IC}공식 카페</button>` : ''}<button class="btn dark" id="s-ask">💬 1:1 문의</button><button class="btn dark" id="s-priv">개인정보처리방침</button>${Native.isApp() ? '<button class="btn dark" id="s-restore">구매 복원</button>' : ''}<span id="s-adm"></span></div>
       <div class="set-sec">데이터</div>
       <div class="set-links">${inn ? '<button class="btn dark" id="s-del">계정 삭제</button>' : ''}<button class="btn dark" id="s-reset">${inn ? '이 기기 기록 지우기' : '처음부터'}</button></div>
       <p class="set-ver">저승사자 키우기 v${APP.version}${inn ? ` · ID ${String(Cloud.uid()).slice(0, 8)}` : ''}</p>

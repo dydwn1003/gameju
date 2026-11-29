@@ -1353,6 +1353,38 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .nt-body .nt-url { display: block; width: 100%; margin-top: 8px; font-size: 12px; }
 .nt-cafe { width: 100%; margin-top: 8px; background: linear-gradient(180deg, #2fd16b, #13a54a) !important; color: #fff !important; }
 #btn-cafe[hidden] { display: none; }
-.cafe-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.cafe-row .btn { flex: 1 1 30%; min-width: 0; margin: 0; padding: 7px 4px; font-size: 11.5px; }
-.cafe-row .cafe-main { flex-basis: 100%; background: linear-gradient(180deg, #2fd16b, #13a54a) !important; color: #fff !important; }
+/* 공지사항: 탭 · 목록 · 본문 */
+.nt-box { text-align: left; }
+.nt-box h2 { text-align: center; }
+.nt-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); margin: 4px 0 8px; }
+.nt-tabs button { flex: 1; padding: 7px 0; border-radius: 9px; font-size: 12px; color: var(--mute); }
+.nt-tabs button.on { background: linear-gradient(180deg, #ffe58a, #ffb83a); color: #2a1600; font-weight: 700; }
+.nt-view { min-height: 180px; max-height: 52vh; overflow-y: auto; }
+.nt-rows { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.nt-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 11px 10px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.nt-row:last-child { border-bottom: 0; } .nt-row:active { background: rgba(255, 255, 255, 0.06); }
+.nt-tt { flex: 1; min-width: 0; font-size: 12.5px; color: #f1ecff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt-row small, .nt-dh small { font-size: 10.5px; color: var(--mute); white-space: nowrap; }
+.nt-row .new-tag { font-style: normal; }
+.nt-cat { flex: none; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; color: #fff; }
+.nt-cat.c-notice { background: #4a7dff; } .nt-cat.c-update { background: #1fae58; } .nt-cat.c-event { background: #ff8a2a; }
+.nt-det { padding: 2px 2px 4px; }
+.nt-back { font-size: 12px; color: var(--gold); padding: 2px 0 8px; }
+.nt-dh { display: flex; align-items: center; gap: 6px; } .nt-dh .nt-del { margin-left: auto; }
+.nt-det h3 { margin: 8px 0 8px; font-size: 15px; line-height: 1.4; color: #fff; }
+.nt-db { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 12.5px; line-height: 1.75; color: #e6e1f6; }
+.nt-more { display: flex; width: 100%; margin-top: 10px; }
+.nt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.nt-foot .nt-hide { margin: 0; }
+.nt-cafe-l { padding: 5px 10px; border-radius: 10px; font-size: 11.5px; color: #c9ffd9; background: rgba(47, 209, 107, 0.14); box-shadow: inset 0 0 0 1px rgba(47, 209, 107, 0.45); }
+.an-cat { display: flex; gap: 10px; font-size: 12px; }
+/* 카페 아이콘 (글자 'cafe' 딱지) · 카페 이동 확인 */
+.cafe-ic { display: inline-block; font-style: normal; font-family: Arial, sans-serif; font-weight: 800; font-size: 9px; line-height: 1; letter-spacing: -0.2px; padding: 3px 4px; border-radius: 5px; color: #fff; background: #03c75a; vertical-align: middle; margin-right: 4px; text-transform: lowercase; }
+.hb-cafe .cafe-ic { margin: 0; font-size: 8px; padding: 3px 3px; }
+#cafe-ask { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 20px; background: rgba(4, 3, 12, 0.6); }
+#cafe-ask .ca-box { width: min(300px, 100%); padding: 18px 16px 14px; text-align: center; border-radius: 18px; background: linear-gradient(180deg, #2c2556, #19152f); border: 1.5px solid rgba(3, 199, 90, 0.5); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); animation: popr .2s cubic-bezier(.3, 1.6, .5, 1); }
+#cafe-ask .ca-box > .cafe-ic { font-size: 14px; padding: 5px 8px; border-radius: 8px; margin: 0 0 8px; }
+#cafe-ask h3 { margin: 0 0 6px; font-size: 15px; color: #fff; }
+#cafe-ask p { margin: 0 0 12px; font-size: 11.5px; line-height: 1.6; color: var(--mute); }
+#cafe-ask .ca-acts { display: flex; gap: 8px; } #cafe-ask .ca-acts .btn { flex: 1; }
+#cafe-ask .ca-go { background: linear-gradient(180deg, #2fd16b, #03a94c) !important; color: #fff !important; }
