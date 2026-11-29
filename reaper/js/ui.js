@@ -865,19 +865,20 @@ const UI = (() => {
   // ---------- 접속 선물: 한국 시간 8~9시 · 12~13시 · 18~19시에 접속해 있으면 오른쪽 버튼을 눌러 받기 (하루 3번) ----------
   const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG = { jade: 30, mins: 30, tickets: 1 };
   let tgShown = '';
-  function tgSlot() { const h = new Date(Date.now() + 9 * 3600e3).getUTCHours(); return TG_SLOTS[h] ? h : null; }
+  const tgNow = () => Date.now() + (Native.isApp() ? 0 : window.__evShift || 0);   // 미리보기(웹)에서만 시간 옮겨 시험
+  function tgSlot() { const h = new Date(tgNow() + 9 * 3600e3).getUTCHours(); return TG_SLOTS[h] ? h : null; }
   function tgState() {
-    const s = S(), d = kstDay(); s.tgift = s.tgift || { day: d, got: {} };
+    const s = S(), d = kstDay(tgNow()); s.tgift = s.tgift || { day: d, got: {} };
     if (s.tgift.day < d) s.tgift = { day: d, got: {} };   // 날짜가 바뀌면 새로 (시계를 뒤로 돌린 경우엔 그대로 두어 다시 못 받게)
     return s.tgift;
   }
-  const tgCan = () => { const h = tgSlot(), st = tgState(); return h != null && st.day === kstDay() && !st.got[h] && !!S().kind; };
+  const tgCan = () => { const h = tgSlot(), st = tgState(); return h != null && st.day === kstDay(tgNow()) && !st.got[h] && !!S().kind; };
   function tgiftHud() {
     const b = $('#btn-tgift'); if (!b) return;
     const on = tgCan(); b.hidden = !on; b.style.display = on ? '' : 'none'; if (!on) return;
-    const h = tgSlot(), k = new Date(Date.now() + 9 * 3600e3), left = 3600 - k.getUTCMinutes() * 60 - k.getUTCSeconds();
+    const h = tgSlot(), k = new Date(tgNow() + 9 * 3600e3), left = 3600 - k.getUTCMinutes() * 60 - k.getUTCSeconds();
     $('#tgift-n').textContent = TG_SLOTS[h]; $('#tgift-t').textContent = mmss(left);
-    const key = kstDay() + ':' + h; if (tgShown !== key) { tgShown = key; toast(`🎁 ${TG_SLOTS[h]}을 받을 수 있어요! 오른쪽 버튼을 눌러 받아 가세요`, 3600); }
+    const key = kstDay(tgNow()) + ':' + h; if (tgShown !== key) { tgShown = key; toast(`🎁 ${TG_SLOTS[h]}을 받을 수 있어요! 오른쪽 버튼을 눌러 받아 가세요`, 3600); }
   }
   function tgiftClaim() {
     if (!tgCan()) { tgiftHud(); return; }
