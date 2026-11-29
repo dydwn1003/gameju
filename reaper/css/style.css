@@ -1400,3 +1400,16 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .btn .ric { width: 16px; }
 .hb-ic { width: 20px; height: auto; image-rendering: pixelated; }
 .h2-ic { width: 26px; height: auto; vertical-align: -3px; margin-right: 6px; image-rendering: pixelated; }
+/* 시간 단축: +10분 · +30분 · +1시간 쌓기 · 확인 */
+.sk-adds { display: flex; gap: 6px; }
+.sk-add { flex: 1; height: 46px; border-radius: 12px; border: 2px solid rgba(111, 240, 168, 0.45); background: rgba(47, 154, 100, 0.22); color: #d6ffe6; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sk-add:not(:disabled):active { transform: translateY(2px); background: rgba(47, 154, 100, 0.4); }
+.sk-add:disabled { opacity: 0.35; }
+.sk-res b.sk-zero { font-size: 14px; color: #cfc8e6; }
+.sk-res b { font-size: 20px; }
+.sk-cost { display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); }
+.sk-cost img { width: 22px; } .sk-cost b { font-size: 20px; color: #6ff0a8; } .sk-cost small { margin-left: 6px; font-size: 11px; color: var(--mute); }
+.sk-go:disabled { opacity: 0.45; }
+.sk-ask { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; text-align: center; }
+.sk-ask img { width: 34px; } .sk-ask b { font-size: 16px; color: #fff; } .sk-ask p { margin: 0; font-size: 13px; line-height: 1.5; } .sk-ask p small, .sk-ask > small { font-size: 11px; color: var(--mute); }
+.sk-ask-b { display: flex; gap: 8px; width: 100%; margin-top: 4px; } .sk-ask-b .btn { flex: 1; }

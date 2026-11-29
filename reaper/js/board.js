@@ -73,6 +73,7 @@ const Board = (() => {
     const o = Object.assign({ id }, d.data());
     let names = {}; try { names = await user.profiles([id]); } catch (e) {}
     o.name = o.nick || (names[id] && names[id].name) || '이름 모를 차사'; o.me = id === uid;
+    try { const r = await timeout(db.doc('rank/' + id).get()); if (r.exists) { const rd = r.data() || {}; o.rb = Math.max(+o.rb || 0, +rd.rb || 0); } } catch (e) {}   // 집무실 정보가 윤회 전 것이어도 순위의 환으로 이펙트 표시
     o.notes = await guestbook(id);
     const v = await visitsDoc(); o.likedToday = v.likeDay[id] === today(); o.liked = v.likedIds.includes(id);
     return o;

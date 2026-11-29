@@ -988,34 +988,59 @@ const UI = (() => {
   }
   // ---------- 시간 단축 창 (모든 타이머 공통) ----------
   const SKIP_NAME = { plot: '꽃이 자라는', expe: '파견에서 돌아오는', docs: '다음 결재 서류가 올라오는', mail: '다음 까치 편지가 오는', parade: '다음 백귀야행까지 남은' };
+  // 시간 단축: +10분 · +30분 · +1시간 버튼을 누를 때마다 단축할 시간이 쌓이고(옥 20개 = 10분), '단축하기'를 누르면 옥 사용량을 보여 주고 한 번 더 묻기
+  const fmtMin = m => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`);
   function speedUp(kind, i, after) {
     const l = Life.timerLeft(kind, i); if (l <= 0) { after && after(); return; }
-    const max = Life.skipUnits(l), afford = Math.floor(S().jade / 20);
-    let u = afford >= 1 ? Math.min(max, afford) : max;   // 처음엔 가진 옥으로 살 수 있는 만큼 (다 살 수 있으면 바로 완료)
+    const max = Life.skipUnits(l);
+    let u = 0;   // 고른 단축 칸 (1칸 = 10분 = 옥 20개)
     const docsOut = kind === 'docs' && Life.docsJadeLeft() <= 0;
     const box = modal(`<h2>⏩ 시간 단축</h2><p>${SKIP_NAME[kind]} 시간<br><b class="big" style="color:var(--gold)" id="sk-left">${fmtTime(l)}</b></p>
       <div class="sk-opts"><button class="btn" id="sk-ad"><span>📺 광고 보고 30분 단축</span></button>
       ${kind === 'mail' ? '' : docsOut ? `<button class="btn jade" disabled><span>옥으로 단축</span><em>오늘은 다 썼어요 (하루 ${Life.DOCS_JADE_DAY}번)</em></button>` : `
-        <div class="sk-card pbox">
-          <div class="sk-row"><button class="sk-pm" id="sk-m">−</button><div class="sk-jade"><img class="px" src="${IC('jade', 3)}"><b id="sk-j"></b></div><button class="sk-pm" id="sk-p">+</button></div>
+        <div class="sk-card pbox" id="sk-card">
           <div class="sk-res" id="sk-res"></div>
-          <div class="sk-sub"><span>옥 20개 = 10분</span><button class="sk-max" id="sk-all">최대</button></div>
-          <button class="btn jade sk-go" id="sk-jade"><span id="sk-lb"></span></button>
+          <div class="sk-adds"><button class="sk-add" data-sk="1">+10분</button><button class="sk-add" data-sk="3">+30분</button><button class="sk-add" data-sk="6">+1시간</button></div>
+          <div class="sk-sub"><button class="sk-max" id="sk-clr">초기화</button><span>옥 20개 = 10분</span><button class="sk-max" id="sk-all">전부</button></div>
+          <div class="sk-cost"><img class="px" src="${IC('jade', 3)}"><b id="sk-j">0</b><small id="sk-have"></small></div>
+          <button class="btn jade sk-go" id="sk-jade"><span id="sk-lb">단축하기</span></button>
           ${kind === 'docs' ? `<small class="sk-note">결재 서류 옥 단축 오늘 ${Life.docsJadeLeft()}/${Life.DOCS_JADE_DAY}번 남음</small>` : ''}
         </div>`}</div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     const paint = () => { const jb = box.querySelector('#sk-jade'); if (!jb) return;
       const full = u >= max, c = u * 20, rest = Math.max(0, l - u * 600);
-      box.querySelector('#sk-j').textContent = c;
-      box.querySelector('#sk-res').innerHTML = full ? `<b>바로 완료</b><small>${fmtTime(l)} 전부 단축</small>` : `<b>${u * 10}분 단축</b><small>남은 시간 ${fmtTime(rest)}</small>`;
-      box.querySelector('#sk-lb').textContent = `옥 ${c}개 사용`;
-      if (S().jade >= c) jb.removeAttribute('data-short'); else jb.setAttribute('data-short', 'jade');
-      box.querySelector('#sk-m').disabled = u <= 1; box.querySelector('#sk-p').disabled = u >= max; box.querySelector('#sk-all').disabled = u >= max; };
+      box.querySelector('#sk-j').textContent = fmt(c);
+      box.querySelector('#sk-have').textContent = `보유 ${fmt(S().jade)}`;
+      box.querySelector('#sk-res').innerHTML = !u ? `<b class="sk-zero">단축할 시간을 골라 주세요</b><small>남은 시간 ${fmtTime(l)}</small>` : full ? `<b>바로 완료</b><small>${fmtTime(l)} 전부 단축</small>` : `<b>${fmtMin(u * 10)} 단축</b><small>단축 뒤 남은 시간 ${fmtTime(rest)}</small>`;
+      box.querySelector('#sk-lb').textContent = u ? `옥 ${fmt(c)}개로 단축하기` : '단축하기';
+      jb.disabled = !u;
+      if (u && S().jade < c) jb.setAttribute('data-short', 'jade'); else jb.removeAttribute('data-short');
+      box.querySelectorAll('[data-sk]').forEach(b => { b.disabled = u >= max; });
+      box.querySelector('#sk-all').disabled = u >= max; box.querySelector('#sk-clr').disabled = !u; };
     paint();
-    const step = d => () => { u = Math.max(1, Math.min(max, u + d)); paint(); };
-    if (box.querySelector('#sk-m')) { box.querySelector('#sk-m').onclick = step(-1); box.querySelector('#sk-p').onclick = step(1); box.querySelector('#sk-all').onclick = () => { u = max; paint(); }; }
+    box.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { Sound.play('tap'); u = Math.min(max, u + (+b.dataset.sk)); paint(); });
+    { const a = box.querySelector('#sk-all'); if (a) a.onclick = () => { u = max; paint(); }; const c = box.querySelector('#sk-clr'); if (c) c.onclick = () => { u = 0; paint(); }; }
     const done = msg => { closeModal(); Sound.play('promote'); toast(msg); if (tab === 'life') renderLife($('#panel')); officeBar(); hud(); const left = Life.timerLeft(kind, i); if (left <= 0) after && after(); };
-    if (box.querySelector('#sk-jade')) box.querySelector('#sk-jade').onclick = () => { if (S().jade < u * 20) return; const r = Life.skipJade(kind, i, u); if (r) { const left = Life.timerLeft(kind, i); done(left > 0 ? `옥 ${r}개로 ${u * 10}분 단축! 남은 시간 ${fmtTime(left)}` : `옥 ${r}개로 시간을 건너뛰었어요!`); } else { Sound.play('no'); toast(kind === 'docs' && Life.docsJadeLeft() <= 0 ? `결재 서류는 옥으로 하루 ${Life.DOCS_JADE_DAY}번까지 단축할 수 있어요` : '옥이 부족해요'); } };
+    const run = () => { const r = Life.skipJade(kind, i, u); if (r) { const left = Life.timerLeft(kind, i); done(left > 0 ? `옥 ${r}개로 ${fmtMin(u * 10)} 단축! 남은 시간 ${fmtTime(left)}` : `옥 ${r}개로 시간을 건너뛰었어요!`); } else { Sound.play('no'); toast(kind === 'docs' && Life.docsJadeLeft() <= 0 ? `결재 서류는 옥으로 하루 ${Life.DOCS_JADE_DAY}번까지 단축할 수 있어요` : '옥이 부족해요'); } };
+    const jb = box.querySelector('#sk-jade');
+    if (jb) jb.onclick = () => {
+      if (!u) return; const c = u * 20;
+      if (S().jade < c) { Sound.play('no'); closeModal(); buyPage('jade'); return; }
+      // 한 번 더 묻기: 옥 사용량 · 단축 시간 · 남는 옥
+      const card = box.querySelector('#sk-card'), keep = card.innerHTML, full = u >= max;
+      card.innerHTML = `<div class="sk-ask"><img class="px" src="${IC('jade', 4)}"><b>옥 ${fmt(c)}개를 사용할까요?</b>
+        <p>${full ? `${fmtTime(l)}을 모두 건너뛰고 바로 완료해요` : `${fmtMin(u * 10)}을 단축해요<br><small>단축 뒤 남은 시간 ${fmtTime(Math.max(0, l - u * 600))}</small>`}</p>
+        <small>보유 옥 ${fmt(S().jade)} → ${fmt(S().jade - c)}</small>
+        <div class="sk-ask-b"><button class="btn dark" id="sk-no">취소</button><button class="btn jade" id="sk-yes">사용하기</button></div></div>`;
+      card.querySelector('#sk-no').onclick = () => { card.innerHTML = keep; speedRebind(); };
+      card.querySelector('#sk-yes').onclick = run;
+    };
+    // 취소로 되돌아왔을 때 버튼 다시 연결
+    function speedRebind() {
+      box.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { Sound.play('tap'); u = Math.min(max, u + (+b.dataset.sk)); paint(); });
+      box.querySelector('#sk-all').onclick = () => { u = max; paint(); }; box.querySelector('#sk-clr').onclick = () => { u = 0; paint(); };
+      box.querySelector('#sk-jade').onclick = jb.onclick; paint();
+    }
     box.querySelector('#sk-ad').onclick = () => { closeModal(); ad(() => { Game.useAd('skip'); Life.skipAd(kind, i); const left = Life.timerLeft(kind, i); Sound.play('buy'); toast(left > 0 ? `30분 단축! 남은 시간 ${fmtTime(left)}` : '완료됐어요!'); if (tab === 'life') renderLife($('#panel')); officeBar(); if (left > 0) speedUp(kind, i, after); else after && after(); }); };
   }
   function mailOpen() {
@@ -2431,7 +2456,7 @@ const UI = (() => {
     requestAnimationFrame(loop); Sound.play('promote');
     setTimeout(() => { o.querySelector('.rb-flash').classList.add('on'); }, 1300);
     setTimeout(() => { // 다시 태어남: 수습 차사 모습 + 새 환 이펙트
-      Game.reborn(); Sound.play('kill'); const s = S(), L = s.lastRb || {}; done = true; tier = s.reborn; rank = s.rank;
+      Game.reborn(); try { Board.push(true); Board.pushOffice(); } catch (e) {} Sound.play('kill'); const s = S(), L = s.lastRb || {}; done = true; tier = s.reborn; rank = s.rank;
       const gifts = (L.gifts || []).map(id => Decor.D(id)).filter(Boolean);
       o.querySelector('#rb-res').innerHTML = `<div class="pr-rank ${rbCls(s.reborn)}">${s.reborn}번째 생</div><div class="pr-sub"><b class="${rbCls(s.reborn)}">${RB_TITLE[Math.min(5, s.reborn)]}</b></div>
         <div class="pr-info"><b>모든 수확량 ×${Game.rebornMult().toFixed(1)}</b> · <b style="color:#b88aff">윤회석 ${s.rbStone}개</b><br><span>새 이펙트가 생겼어요</span></div>
