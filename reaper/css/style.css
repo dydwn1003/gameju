@@ -1321,3 +1321,7 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .rk-t { display: block; font-size: 10px; font-weight: 700; line-height: 1.3; }
 .me-rbt { font-size: 9px; font-weight: 700; line-height: 1.2; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf .pf-rbt { margin: -4px 0 6px; font-size: 12px; }
+/* 5환 무지개 글자: 글자 폭에만 무지개가 깔리게 (블록 전체 폭에 깔리면 가운데 색만 보였음) · 그림자 없이 */
+.rbc5 { text-shadow: none !important; }
+.rk-t, .me-rbt, h2.rbc1, h2.rbc2, h2.rbc3, h2.rbc4, h2.rbc5 { width: fit-content; max-width: 100%; }
+.pf h2[class*="rbc"], .pf .pf-rbt { margin-left: auto; margin-right: auto; }
