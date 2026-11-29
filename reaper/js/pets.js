@@ -159,7 +159,7 @@ const Pets = (() => {
   function pullOne(forceMin) {
     const s = S(); s.pity++;
     let g = rollGrade(forceMin);
-    if (s.pity >= PITY && PET_ORDER.indexOf(g) < 4) g = Math.random() < 0.1 ? 'SSS' : 'SS';
+    if (s.pity >= PITY && PET_ORDER.indexOf(g) < 4) g = Math.random() < PET_GRADES.SSS.rate ? 'SSS' : 'SS';   // 80번 확정은 SS 이상만 · SSS 는 확정에서도 늘 0.2%
     if (PET_ORDER.indexOf(g) >= 4) s.pity = 0;
     const pool = PETS.filter(p => p.g === g && !p.ex), p = pool[Math.floor(Math.random() * pool.length)]; // ex: 윤회 전용 (뽑기에 안 나옴)
     return give(p.id);
