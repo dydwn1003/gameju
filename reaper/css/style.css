@@ -233,6 +233,9 @@ img.px, canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 #tabs button img { width: 18px; }
 #parade-bar { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: none; font-size: 12px; padding: 5px 10px; background: rgba(60, 20, 90, 0.92); color: #f0e0ff; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px #a070ff; }
 #parade-bar.on { display: block; }
+/* 백귀야행 동안: 재화 표시와 행렬 막대만 남기고 화면 버튼은 숨김 (끝나면 다시 보임) */
+#hud .hb, #hud .rankline, #hud .buffs, #story-bar, #btn-tgift, #side, #labels, #drag-hint { transition: opacity .25s; }
+#stage.parading #hud .hb, #stage.parading #hud .rankline, #stage.parading #hud .buffs, #stage.parading #story-bar, #stage.parading #btn-tgift, #stage.parading #side, #stage.parading #labels, #stage.parading #drag-hint { opacity: 0 !important; pointer-events: none !important; }
 #parade-bar b { color: #ffe08a; } #parade-bar .cb { font-size: 15px; }
 .sbtn.parade.active { background: rgba(90, 30, 140, 0.95); }
 /* 펫 */
