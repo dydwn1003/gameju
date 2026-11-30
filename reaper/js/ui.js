@@ -2685,7 +2685,7 @@ const UI = (() => {
     const pd = paradeDay(); if (paid) pd.buy++; else pd.n++;
     S().parade.next = pd.n >= PARADE_FREE ? paradeMidnight() : Date.now() + 30 * 60e3; Game.save(); // 오늘 5번을 다 하면 다음 행렬은 내일
     Scene.config({ parade: true }); Sound.play('wraith'); setTimeout(() => Sound.play('promote'), 300);
-    $('#parade-bar').classList.add('on'); $('#stage').classList.add('parading');   // 행렬 동안 화면 버튼 숨기기 (귀신 잡기에 집중)
+    $('#parade-bar').classList.add('on'); document.body.classList.add('parading');   // 행렬 동안 화면 버튼 숨기기 (귀신 잡기에 집중)
     if (sheetOpen()) closeSheet(); const bn = document.createElement('div'); bn.className = 'pa-banner'; bn.innerHTML = '<b>백 귀 야 행</b><small>지나가는 귀신과 혼령을 마구 터치!</small>'; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 2200);
   }
   // 백귀야행 귀신 잡기: 잡을수록 콤보가 오르고, 금빛 귀신은 5배
@@ -2704,7 +2704,7 @@ const UI = (() => {
     if (parade.t <= 0) endParade();
   }
   function endParade() {
-    const p = parade; parade = null; Scene.config({ parade: false }); Life.qEvent('parade'); $('#parade-bar').classList.remove('on'); $('#parade-bar').innerHTML = ''; $('#stage').classList.remove('parading');
+    const p = parade; parade = null; Scene.config({ parade: false }); Life.qEvent('parade'); $('#parade-bar').classList.remove('on'); $('#parade-bar').innerHTML = ''; document.body.classList.remove('parading');
     const bonus = p.gained * Math.min(1, p.max / 40) * 0.5, jade = p.max >= 60 ? 15 : p.max >= 30 ? 8 : p.max >= 15 ? 3 : 0;
     Game.gain(bonus); S().jade += jade; Game.save(); Sound.play('kill');
     const box = modal(`<h2>백귀야행 끝!</h2><p>행렬이 지나갔어요.</p>

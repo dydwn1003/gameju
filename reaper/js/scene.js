@@ -838,7 +838,8 @@ const Scene = (() => {
       if (edit) {
         if (pend) { const r = decoRect(pend.id, pend.gx, pend.gy); if (p.x >= r.x - 4 && p.x < r.x + r.w + 4 && p.y >= r.y - (Decor.D(pend.id).wall ? 4 : 14) && p.y < r.y + r.h + 4) { press = { pend: true, x0: e.clientX, y0: e.clientY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); } return; }
         const placed = hooks.decorPlaced ? hooks.decorPlaced() : []; for (let i = placed.length - 1; i >= 0; i--) { const q = placed[i], r = decoRect(q.id, q.gx, q.gy); if (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y - (Decor.D(q.id).wall ? 0 : 10) && p.y < r.y + r.h) { press = { i, id: q.id, x0: e.clientX, y0: e.clientY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); return; } } return; }
-      officeTap(p.x, p.y); return; } if (arena) { tap(e); return; } drag = { x: e.clientX, y: e.clientY, cx: camX, cy: camY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); }
+      officeTap(p.x, p.y); return; } if (arena) { tap(e); return; } if (cfg.parade) { tap(e); return; }   // 백귀야행: 화면 끌기 없이 누르는 즉시 잡기
+    drag = { x: e.clientX, y: e.clientY, cx: camX, cy: camY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); }
   function move(e) {
     if (office && press) { if (!press.moved && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) { press.moved = true; if (!press.pend) { const q = (hooks.decorPlaced ? hooks.decorPlaced() : [])[press.i]; pend = { id: press.id, gx: q.gx, gy: q.gy, from: press.i }; press.pend = true; } hooks.pendMoved && hooks.pendMoved(); }
       if (press.moved && pend) { const p = toOffice(e), c = cellAt(pend.id, p.x, p.y); pend.gx = c.gx; pend.gy = c.gy; } return; }
@@ -853,6 +854,10 @@ const Scene = (() => {
     if (cfg.parade) { // 백귀야행: 귀신 → 혼령 순으로 가까운 것을 잡고, 빈 곳을 눌러도 걷지 않는다
       let gb = null, gd = 15; for (const gh of ghosts) { const d = Math.hypot(gh.x - x, gh.y - 8 - y); if (d < gd) { gd = d; gb = gh; } }
       if (gb) { gb.dead = true; burst(gb.x, gb.y - 8, gb.gold ? '#ffd34a' : '#c890ff', 22, 45); burst(gb.x, gb.y - 8, '#ffffff', 10, 30); shake = Math.max(shake, 1.2); const sp = scr(gb.x, gb.y - 10); hooks.ghostTap && hooks.ghostTap(sp.x, sp.y, gb.gold); return; }
+      // 행렬 동안에는 귀신 · 혼령만 잡히고 그 밖의 것(사람 · 건물 · 꽃밭 · 소품)은 눌리지 않음
+      let sb = null, sd = 18; for (const so of souls) if (so.st === 'float') { const d = Math.hypot(so.x - x, so.y - so.h - y); if (d < sd) { sd = d; sb = so; } }
+      if (sb) { if (sb.who && sb.who.target === sb) sb.who.target = null; const tp = { face: 1, tap: true }; Object.defineProperty(tp, 'x', { get: () => reaper.x }); Object.defineProperty(tp, 'y', { get: () => reaper.y }); sb.who = tp; sb.st = 'pull'; sb.t = 0; sb.sx = sb.x; sb.sy = sb.y - sb.h; sb.dur = 0.35; Sound.play('tap'); return; }
+      burst(x, y, '#c9b6ff', 4, 14); return;
     }
     if (xmas) for (const n of NPCS) { if (n.cond !== 'xmas') continue; const hw = n.id === 'deer' ? 24 : 12; if (Math.abs(x - n.x) < hw && y > n.y - 26 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 산타 · 썰매 · 순록: 그림 전체를 넉넉히 눌리게
     if (ny) for (const n of NPCS) { if (n.cond !== 'ny') continue; if (Math.abs(x - n.x) < 18 && y > n.y - 24 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 떡국상: 상 전체를 넉넉히
