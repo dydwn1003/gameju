@@ -2667,13 +2667,13 @@ const UI = (() => {
       return;
     }
     if (left <= 0) {
-      const box = modal(`<h2>👹 백귀야행</h2><p>귀신 행렬이 지나가며 혼령이 쏟아지는 밤!<br>25초 동안 지나가는 귀신과 혼령을 마구 터치해 콤보를 쌓으세요.</p><p>백귀야행을 부를까요?</p>
+      const box = modal(`<h2>👹 백귀야행</h2><p>귀신 행렬이 지나가며 혼령이 쏟아지는 밤!<br>25초 동안 맵 곳곳에 나타나는 귀신을 마구 터치해 콤보를 쌓으세요.</p><p>백귀야행을 부를까요?</p>
         <div class="acts col"><button class="btn red" id="pa-go">부르기<em>${PARADE_FREE - pd.n}/${PARADE_FREE}</em></button><button class="btn dark" data-act="close">닫기</button></div>`);
       box.querySelector('#pa-go').onclick = () => { closeModal(); startParade(); };
       return;
     }
     const today = kstDay(); if (pr.ad.day !== today) pr.ad = { day: today, n: 0 };
-    const box = modal(`<h2>백귀야행</h2><p>귀신 행렬이 지나가며 혼령이 쏟아지는 밤!<br>25초 동안 지나가는 귀신과 혼령을 마구 터치해 콤보를 쌓으세요.<br>금빛 귀신은 5배! 콤보가 높을수록 수확이 커져요 (최대 +400%).</p>
+    const box = modal(`<h2>백귀야행</h2><p>귀신 행렬이 지나가며 혼령이 쏟아지는 밤!<br>25초 동안 맵 곳곳에 나타나는 귀신을 마구 터치해 콤보를 쌓으세요.<br>금빛 귀신은 5배! 콤보가 높을수록 수확이 커져요 (최대 +400%).</p>
       <p>다음 행렬까지 <b style="color:var(--gold)">${fmtTime(left)}</b></p><p class="mute">오늘 ${pd.n}/${PARADE_FREE}번</p>
       <div class="acts col"><button class="btn red" id="pa-ad" ${pr.ad.n < 3 ? '' : 'disabled'}>광고 보고 바로 부르기<em>${3 - pr.ad.n}/3</em></button><button class="btn jade" id="pa-jade" ${S().jade >= Life.skipCost(left) ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">옥 ${Life.skipCost(left)}개로 바로 부르기</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelector('#pa-jade').onclick = () => { if (Life.skipJade('parade', 0)) { closeModal(); startParade(); } else { Sound.play('no'); toast('옥이 부족해요'); } };
@@ -2686,7 +2686,7 @@ const UI = (() => {
     S().parade.next = pd.n >= PARADE_FREE ? paradeMidnight() : Date.now() + 30 * 60e3; Game.save(); // 오늘 5번을 다 하면 다음 행렬은 내일
     Scene.config({ parade: true }); Sound.play('wraith'); setTimeout(() => Sound.play('promote'), 300);
     $('#parade-bar').classList.add('on'); document.body.classList.add('parading');   // 행렬 동안 화면 버튼 숨기기 (귀신 잡기에 집중)
-    if (sheetOpen()) closeSheet(); const bn = document.createElement('div'); bn.className = 'pa-banner'; bn.innerHTML = '<b>백 귀 야 행</b><small>지나가는 귀신과 혼령을 마구 터치!</small>'; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 2200);
+    if (sheetOpen()) closeSheet(); const bn = document.createElement('div'); bn.className = 'pa-banner'; bn.innerHTML = '<b>백 귀 야 행</b><small>맵 곳곳의 귀신을 마구 터치!</small>'; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 2200);
   }
   // 백귀야행 귀신 잡기: 잡을수록 콤보가 오르고, 금빛 귀신은 5배
   function ghostTap(x, y, gold) {
