@@ -1417,3 +1417,8 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 .sk-ask { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; text-align: center; }
 .sk-ask img { width: 34px; } .sk-ask b { font-size: 16px; color: #fff; } .sk-ask p { margin: 0; font-size: 13px; line-height: 1.5; } .sk-ask p small, .sk-ask > small { font-size: 11px; color: var(--mute); }
 .sk-ask-b { display: flex; gap: 8px; width: 100%; margin-top: 4px; } .sk-ask-b .btn { flex: 1; }
+/* 백귀야행 콤보 막대: 작게 줄여 맨 위 오른쪽(재화 표시 옆)에 붙임 · 맵을 최대한 안 가리게 */
+#parade-bar { top: 11px !important; left: auto !important; right: 8px; transform: none !important; font-size: 10px !important; padding: 3px 9px !important; box-shadow: 0 0 0 1px #2a1040, 0 0 8px rgba(176, 112, 255, .55) !important; }
+#parade-bar .cb { font-size: 12px !important; min-width: 14px; }
+#parade-bar small { font-size: 9px; }
+body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 숨겨 콤보 막대 자리 확보 */

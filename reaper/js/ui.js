@@ -2700,7 +2700,7 @@ const UI = (() => {
   function paradeTick(dt) {
     if (!parade) return;
     parade.t -= dt; parade.comboT -= dt; if (parade.comboT <= 0) parade.combo = 0;
-    const bar = $('#parade-bar'); if (!bar.querySelector('.cb')) bar.innerHTML = '🏮 <b class="pt"></b> · 콤보 <b class="cb"></b> <small class="pg"></small>'; bar.querySelector('.pt').textContent = Math.max(0, parade.t).toFixed(1) + '초'; bar.querySelector('.cb').textContent = parade.combo; bar.querySelector('.pg').textContent = `귀신 ${parade.ghosts} · +${Math.round(Math.min(4, parade.combo * 0.1) * 100)}%`;
+    const bar = $('#parade-bar'); if (!bar.querySelector('.cb')) bar.innerHTML = '🏮 <b class="pt"></b> · 콤보 <b class="cb"></b> <small class="pg"></small>'; bar.querySelector('.pt').textContent = Math.max(0, parade.t).toFixed(1) + '초'; bar.querySelector('.cb').textContent = parade.combo; bar.querySelector('.pg').textContent = `+${Math.round(Math.min(4, parade.combo * 0.1) * 100)}%`;
     if (parade.t <= 0) endParade();
   }
   function endParade() {
