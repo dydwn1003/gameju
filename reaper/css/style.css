@@ -1422,3 +1422,5 @@ span.rbc5, b.rbc5, small.rbc5, em.rbc5 { display: inline-block; vertical-align: 
 #parade-bar .cb { font-size: 12px !important; min-width: 14px; }
 #parade-bar small { font-size: 9px; }
 body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 숨겨 콤보 막대 자리 확보 */
+/* 윤회 연출의 'N번째 생'(5환 무지개 글자)이 왼쪽으로 치우치던 문제: 가운데로 */
+.pr-rank[class*="rbc"] { margin-left: auto !important; margin-right: auto !important; }
