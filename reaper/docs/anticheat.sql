@@ -45,20 +45,22 @@ begin
     from iap_receipts r
    where (r.user_id = new.user_id or (r.user_id is null and v_dev is not null and r.dev = v_dev))
      and (r.created_at > v_since - interval '1 hour' or r.product = 'remove_ads');   -- 지난 저장 이후의 결제 (몇 번을 사든 전부 허용 · 같은 결제를 두 번 세지 않음)
+  -- 우편: 이번 저장에서 새로 받은 우편만 허용 (예전엔 최근 30일 우편 전체를 더해 줘서 허용량이 너무 컸음)
   select coalesce(sum(coalesce((x.data ->> 'jade')::numeric, 0)), 0), coalesce(sum(coalesce((x.data ->> 'tickets')::numeric, 0)), 0)
-    into v_mail_jade, v_mail_tk from docs x where x.col = 'mail' and x.updated_at > now() - interval '30 days';
+    into v_mail_jade, v_mail_tk from docs x
+   where x.col = 'mail' and coalesce(n -> 'mailGot', '{}'::jsonb) ? x.doc_id and not (coalesce(o -> 'mailGot', '{}'::jsonb) ? x.doc_id);
 
   -- ① 옥: 정상 플레이로는 한 번에 많아야 1,000개 → 1,000 + 시간당 200(최대 24시간) + 결제 + 우편
   --    + 예전에 삭제된 소품(옥좌 1,500 · 용상 1,100)을 옥으로 돌려받는 경우. 허용량을 2,000 넘게 초과하면 정지, 조금 넘으면 기록
   d := coalesce((n ->> 'jade')::numeric, 0) - coalesce((o ->> 'jade')::numeric, 0);
   lim := 1000 + v_hours * 200 + v_paid + v_mail_jade
        -- 처음 저장(게스트로 하다가 로그인 등): 게임을 시작한 뒤 지난 날수 × 1,000 (출시일 이후로만 셈)
-       + case when tg_op = 'INSERT' then 1000 * least(
+       + case when tg_op = 'INSERT' then 1000 * least(14,
            greatest(extract(epoch from now()) - coalesce(case when (n ->> 'created') ~ num then (n ->> 'created')::numeric end, extract(epoch from now()) * 1000) / 1000, 0) / 86400,
            extract(epoch from now() - timestamptz '2026-10-20 00:00+09') / 86400) else 0 end
        + case when (o -> 'decor' -> 'own' ->> 'throne') ~ num and (n -> 'decor' -> 'own' ->> 'throne') is null then 1500 * (o -> 'decor' -> 'own' ->> 'throne')::numeric else 0 end
        + case when (o -> 'decor' -> 'own' ->> 'yongsang') ~ num and (n -> 'decor' -> 'own' ->> 'yongsang') is null then 1100 * (o -> 'decor' -> 'own' ->> 'yongsang')::numeric else 0 end;
-  if d > lim + 2000 then v_ban := 'jade'; elsif d > lim then v_flags := array_append(v_flags, 'jade'); end if;
+  if d > lim + (case when tg_op = 'INSERT' then 20000 else 2000 end) then v_ban := 'jade'; elsif d > lim then v_flags := array_append(v_flags, 'jade'); end if;
   -- 조금씩 나눠 올리기: 하루에 옥 '기록'이 3번 쌓이면 정지
   if v_ban is null and d > lim and (select count(*) from anticheat_log l where l.user_id = new.user_id and l.action = 'flag' and l.kind like '%jade%' and l.at > now() - interval '24 hours') >= 2 then v_ban := 'jade'; end if;
 
@@ -78,6 +80,10 @@ begin
   -- ④ 계급 · 윤회: 한 번 저장에 계급 3단계 이상 · 윤회 2번 이상 오르면 기록
   if coalesce((n ->> 'rank')::int, 0) - coalesce((o ->> 'rank')::int, 0) >= 3 and tg_op = 'UPDATE' then v_flags := array_append(v_flags, 'rank'); end if;
   if coalesce((n ->> 'reborn')::int, 0) - coalesce((o ->> 'reborn')::int, 0) >= 2 and tg_op = 'UPDATE' then v_flags := array_append(v_flags, 'reborn'); end if;
+
+  -- ④-2 윤회 횟수가 출시(2026-11-08) 뒤 지난 날수로는 불가능하면 정지 (한 생에 최소 약 18일)
+  if coalesce((n ->> 'reborn')::int, 0) > coalesce((o ->> 'reborn')::int, 0)
+     and coalesce((n ->> 'reborn')::int, 0) > floor(extract(epoch from now() - timestamptz '2026-11-08 00:00+09') / 86400 / 18) then v_ban := coalesce(v_ban, 'reborn'); end if;
 
   -- ⑤ 결제로만 얻는 것: 염라의 인장 · 광고 제거 · 특제 의자를 결제 기록 없이 얻었으면 기록
   if coalesce((n ->> 'sealUntil')::numeric, 0) > coalesce((o ->> 'sealUntil')::numeric, 0) + 86400000
