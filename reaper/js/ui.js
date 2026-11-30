@@ -996,7 +996,7 @@ const UI = (() => {
     let u = 0;   // 고른 단축 칸 (1칸 = 10분 = 옥 20개)
     const docsOut = kind === 'docs' && Life.docsJadeLeft() <= 0;
     const box = modal(`<h2>⏩ 시간 단축</h2><p>${SKIP_NAME[kind]} 시간<br><b class="big" style="color:var(--gold)" id="sk-left">${fmtTime(l)}</b></p>
-      <div class="sk-opts"><button class="btn" id="sk-ad"><span>📺 광고 보고 30분 단축</span></button>
+      <div class="sk-opts"><button class="btn" id="sk-ad" ${Game.adLeft('skip') > 0 ? '' : 'disabled'}><span>📺 광고 보고 30분 단축</span><em>${Math.max(0, Game.adLeft('skip'))}/${AD_LIMIT.skip}</em></button>
       ${kind === 'mail' ? '' : docsOut ? `<button class="btn jade" disabled><span>옥으로 단축</span><em>오늘은 다 썼어요 (하루 ${Life.DOCS_JADE_DAY}번)</em></button>` : `
         <div class="sk-card pbox" id="sk-card">
           <div class="sk-res" id="sk-res"></div>
@@ -1041,7 +1041,7 @@ const UI = (() => {
       box.querySelector('#sk-all').onclick = () => { u = max; paint(); }; box.querySelector('#sk-clr').onclick = () => { u = 0; paint(); };
       box.querySelector('#sk-jade').onclick = jb.onclick; paint();
     }
-    box.querySelector('#sk-ad').onclick = () => { closeModal(); ad(() => { Game.useAd('skip'); Life.skipAd(kind, i); const left = Life.timerLeft(kind, i); Sound.play('buy'); toast(left > 0 ? `30분 단축! 남은 시간 ${fmtTime(left)}` : '완료됐어요!'); if (tab === 'life') renderLife($('#panel')); officeBar(); if (left > 0) speedUp(kind, i, after); else after && after(); }); };
+    box.querySelector('#sk-ad').onclick = () => { if (Game.adLeft('skip') <= 0) { Sound.play('no'); toast('오늘 광고 단축을 모두 썼어요. 옥으로 단축할 수 있어요', 2600); return; } closeModal(); ad(() => { if (Game.adLeft('skip') <= 0) return; Game.useAd('skip'); Life.skipAd(kind, i); const left = Life.timerLeft(kind, i); Sound.play('buy'); toast(left > 0 ? `30분 단축! 남은 시간 ${fmtTime(left)}` : '완료됐어요!'); if (tab === 'life') renderLife($('#panel')); officeBar(); if (left > 0) speedUp(kind, i, after); else after && after(); }); };
   }
   function mailOpen() {
     const n = Life.mailCount();
