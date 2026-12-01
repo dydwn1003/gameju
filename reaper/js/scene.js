@@ -55,6 +55,71 @@ const Scene = (() => {
     return (twCache[k] = twScale(c, f.z));
   }
   let tw = null;
+  // ===== 탑 스킬 이펙트 =====
+  const fxAdd = o => { if (tw) (tw.fx || (tw.fx = [])).push(Object.assign({ t: 0 }, o)); };
+  const foeC = f => ({ x: f.x, y: (f.sy != null ? f.sy : f.y) - (f.h || 20) * 0.5 });
+  const lerp = (a, b, k) => a + (b - a) * k;
+  function ring(x, y, r, col, lw, a, sq) { g.save(); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.ellipse(x, y, r, r * (sq || 1), 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
+  function chainLine(x1, y1, x2, y2, k, wob) {   // 사슬 고리를 줄지어 그림 (k: 뻗어 나간 정도 0~1)
+    const ex = lerp(x1, x2, k), ey = lerp(y1, y2, k), n = Math.max(2, Math.floor(Math.hypot(ex - x1, ey - y1) / 5)), a = Math.atan2(ey - y1, ex - x1);
+    for (let i = 0; i <= n; i++) { const px = lerp(x1, ex, i / n) + Math.sin(i * 1.7 + time * 20) * wob, py = lerp(y1, ey, i / n) + Math.cos(i * 1.3 + time * 18) * wob;
+      g.save(); g.translate(px, py); g.rotate(a + (i % 2 ? Math.PI / 2 : 0)); g.strokeStyle = '#2a2a34'; g.lineWidth = 2.2; g.beginPath(); g.ellipse(0, 0, 3.2, 1.8, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = i % 2 ? '#c8c8d8' : '#e8e8f8'; g.lineWidth = 1; g.stroke(); g.restore(); }
+  }
+  function twFxTick(dt) {
+    if (!tw || !tw.fx) return; tw.fx.forEach(e => { e.t += dt; if (e.k === 'ball' && e.t >= e.life && !e.boom) { e.boom = 1; fxAdd({ k: 'pop', x: e.x2, y: e.y2, life: 0.3, col: e.col }); } }); tw.fx = tw.fx.filter(e => e.t < e.life);
+    if ((tw.spirit || 0) > 0) tw.spirit = Math.max(0, tw.spirit - dt); if ((tw.rapid || 0) > 0) tw.rapid = Math.max(0, tw.rapid - dt);
+    if (tw.freeze > 0 && Math.random() < 0.5) parts.push({ x: rnd(0, W), y: H * 0.2, vx: rnd(-6, 6), vy: rnd(18, 30), life: 2.5, max: 2.5, col: Math.random() < 0.5 ? '#ffffff' : '#bfe4ff', g: 0 });
+  }
+  function twFxBack() {   // 적 뒤에 그리는 것: 결계 바닥 · 눈의 금빛 테두리
+    if (!tw) return;
+    if (tw.eye > 0) { const a = Math.min(1, tw.eye) * 0.35; const gr = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); gr.addColorStop(0, 'rgba(255,200,60,0)'); gr.addColorStop(1, `rgba(255,190,40,${a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  }
+  function twFxFront() {
+    if (!tw) return; const rx = reaper.x, ry = reaper.y - 10;
+    // 결계: 회전하는 육각 결계 + 부적 글자 + 막을 때 번쩍
+    if (tw.shield > 0) { const a = Math.min(1, tw.shield * 2), r = 16 + Math.sin(time * 6) * 0.8;
+      g.save(); g.globalAlpha = 0.18 * a; g.fillStyle = '#8ae8ff'; g.beginPath(); for (let k = 0; k < 6; k++) { const q = time * 0.8 + k * Math.PI / 3; g.lineTo(rx + Math.cos(q) * r, ry + Math.sin(q) * r * 0.95); } g.closePath(); g.fill();
+      g.globalAlpha = 0.9 * a; g.strokeStyle = '#c8f4ff'; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 0.5 * a; g.beginPath(); for (let k = 0; k < 6; k++) { const q = -time * 1.2 + k * Math.PI / 3; g.lineTo(rx + Math.cos(q) * (r - 5), ry + Math.sin(q) * (r - 5)); } g.closePath(); g.stroke();
+      g.globalAlpha = a; g.fillStyle = '#ffffff'; for (let k = 0; k < 6; k++) { const q = time * 0.8 + k * Math.PI / 3 + Math.PI / 6; g.fillRect(Math.round(rx + Math.cos(q) * (r - 1)) - 1, Math.round(ry + Math.sin(q) * (r - 1)) - 1, 2, 2); } g.restore();
+      if (tw.shieldHit > 0) { ring(rx, ry, r + 2, '#ffffff', 2, tw.shieldHit * 3); tw.shieldHit -= 1 / 60; } }
+    // 시간 멈춤: 푸른 빛 + 멈춘 시계판 + 적에게 얼음
+    if (tw.freeze > 0) { const a = Math.min(1, tw.freeze * 2); g.fillStyle = `rgba(110,170,255,${0.2 * a})`; g.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H * 0.3; g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = '#e8f4ff'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, 24, 0, Math.PI * 2); g.stroke();
+      for (let k = 0; k < 12; k++) { const q = k * Math.PI / 6; g.beginPath(); g.moveTo(cx + Math.cos(q) * 20, cy + Math.sin(q) * 20); g.lineTo(cx + Math.cos(q) * 24, cy + Math.sin(q) * 24); g.stroke(); }
+      g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy - 16); g.moveTo(cx, cy); g.lineTo(cx + 10, cy + 4); g.stroke(); g.restore();
+      tw.foes.forEach(f => { if (f.dead) return; const c = foeC(f); g.save(); g.globalAlpha = 0.85 * a; g.fillStyle = '#d8f0ff'; [[-1, -1], [1, 0], [0, 1]].forEach(([dx, dy], i) => { const px = c.x + dx * (f.w || 16) * 0.35, py = c.y + dy * (f.h || 20) * 0.3; g.beginPath(); g.moveTo(px, py - 4); g.lineTo(px + 2, py); g.lineTo(px, py + 4); g.lineTo(px - 2, py); g.fill(); }); g.restore(); }); }
+    // 저승 사슬: 화면 가장자리에서 적에게 사슬이 묶임
+    if (tw.chain > 0) { const a = Math.min(1, tw.chain * 2); g.save(); g.globalAlpha = a;
+      tw.foes.forEach(f => { if (f.dead) return; const c = foeC(f), k = Math.min(1, (tw.chainT || 0) * 5); [[0, H * 0.25], [W, H * 0.25], [0, H * 0.7], [W, H * 0.7]].slice(0, f.boss ? 4 : 2).forEach(([sx, sy]) => chainLine(sx, sy, c.x, c.y, k, f.boss ? 0.6 : 0.3)); });
+      g.restore(); tw.chainT = (tw.chainT || 0) + 1 / 60; } else tw.chainT = 0;
+    // 약점 간파: 위에 큰 눈 + 약점으로 빛줄기
+    if (tw.eye > 0) { const a = Math.min(1, tw.eye * 2), cx = W / 2, cy = H * 0.24, open = Math.min(1, (tw.eyeT || 0) * 3); tw.eyeT = (tw.eyeT || 0) + 1 / 60;
+      g.save(); g.globalAlpha = a; g.fillStyle = '#fff4d0'; g.beginPath(); g.moveTo(cx - 18, cy); g.quadraticCurveTo(cx, cy - 12 * open, cx + 18, cy); g.quadraticCurveTo(cx, cy + 12 * open, cx - 18, cy); g.fill();
+      g.fillStyle = '#ff9a1a'; g.beginPath(); g.arc(cx, cy, 5 * open, 0, Math.PI * 2); g.fill(); g.fillStyle = '#1a0a04'; g.fillRect(cx - 1, cy - 4 * open, 2, 8 * open);
+      g.strokeStyle = '#ffd34a'; g.lineWidth = 1; for (let k = 0; k < 10; k++) { const q = k * Math.PI / 5 + time; g.beginPath(); g.moveTo(cx + Math.cos(q) * 20, cy + Math.sin(q) * 12); g.lineTo(cx + Math.cos(q) * 25, cy + Math.sin(q) * 15); g.stroke(); }
+      if (weak && weak.sx != null) { g.globalAlpha = a * (0.5 + 0.3 * Math.sin(time * 20)); g.strokeStyle = '#ffd34a'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy + 6); g.lineTo(weak.sx, weak.sy); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 0.8; g.stroke(); }
+      g.restore(); } else tw.eyeT = 0;
+    // 혼불: 차사 둘레를 도는 불꽃 셋
+    if ((tw.spirit || 0) > 0) { const a = Math.min(1, tw.spirit * 2); for (let k = 0; k < 3; k++) { const q = time * 3 + k * Math.PI * 2 / 3, px = rx + Math.cos(q) * 15, py = ry + Math.sin(q) * 8 - 4; glow(px, py, 5, '#ff7a2a', 0.35 * a); g.save(); g.globalAlpha = a; g.fillStyle = '#ff5a1a'; g.beginPath(); g.moveTo(px, py - 6); g.quadraticCurveTo(px + 4, py, px, py + 3); g.quadraticCurveTo(px - 4, py, px, py - 6); g.fill(); g.fillStyle = '#fff070'; g.beginPath(); g.arc(px, py + 0.5, 1.6, 0, Math.PI * 2); g.fill(); g.restore(); } }
+    // 연속 베기: 차사 둘레에 번쩍이는 번개
+    if ((tw.rapid || 0) > 0 && Math.floor(time * 20) % 2) { g.save(); g.strokeStyle = '#fff070'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { let q = rnd(0, Math.PI * 2), px = rx + Math.cos(q) * 9, py = ry + Math.sin(q) * 10; g.beginPath(); g.moveTo(px, py); for (let j = 0; j < 3; j++) { px += rnd(-4, 4); py += rnd(-4, 4); g.lineTo(px, py); } g.stroke(); } g.restore(); }
+    // 한 번 터지는 것들
+    (tw.fx || []).forEach(e => { const k = e.t / e.life, a = 1 - k; g.save();
+      if (e.k === 'sweep') {   // 커다란 초승달 낫날이 돌며 퍼짐 + 잔상
+        for (let j = 3; j >= 0; j--) { const kk = Math.max(0, k - j * 0.05), r = 10 + kk * 75, st = e.a0 + kk * 7; g.globalAlpha = a * (1 - j * 0.22);
+          g.strokeStyle = '#7a5aff'; g.lineWidth = 7 * (1 - kk) + 1; g.beginPath(); g.ellipse(rx, ry, r, r * 0.62, 0, st, st + 2.2); g.stroke();
+          g.strokeStyle = j ? '#c8b8ff' : '#ffffff'; g.lineWidth = 3 * (1 - kk) + 0.6; g.beginPath(); g.ellipse(rx, ry, r, r * 0.62, 0, st + 0.2, st + 2.0); g.stroke(); }
+        if (k < 0.3) { g.globalAlpha = (0.3 - k) * 2; g.fillStyle = '#d8ccff'; g.beginPath(); g.ellipse(rx, ry, 10 + k * 60, (10 + k * 60) * 0.6, 0, 0, Math.PI * 2); g.fill(); } }
+      if (e.k === 'slashhit') { g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = 2 * a + 0.5; const L = 10 + k * 6; g.beginPath(); g.moveTo(e.x - L, e.y - L * 0.5); g.lineTo(e.x + L, e.y + L * 0.5); g.stroke(); g.strokeStyle = e.col || '#b8a8ff'; g.lineWidth = 1; g.stroke(); }
+      if (e.k === 'xslash') { g.globalAlpha = a; g.lineWidth = 1.6; [['#fff070', 1], ['#ffffff', -1]].forEach(([c, sd]) => { g.strokeStyle = c; g.beginPath(); g.moveTo(e.x - 8, e.y - 8 * sd); g.lineTo(e.x + 8, e.y + 8 * sd); g.stroke(); }); }
+      if (e.k === 'hexwave') { g.globalAlpha = a; g.strokeStyle = '#c8f4ff'; g.lineWidth = 2 * a + 0.5; const r = 10 + k * 40; g.beginPath(); for (let j = 0; j < 6; j++) { const q = j * Math.PI / 3; g.lineTo(rx + Math.cos(q) * r, ry + Math.sin(q) * r * 0.8); } g.closePath(); g.stroke(); }
+      if (e.k === 'freezewave') { ring(W / 2, H * 0.5, k * W, '#d8f0ff', 3 * a + 0.5, a, 0.8); }
+      if (e.k === 'flash') { g.globalAlpha = a * (e.a || 0.6); g.fillStyle = e.col; g.fillRect(0, 0, W, H); }
+      if (e.k === 'ball') { const q = Math.min(1, k * 1.05), px = lerp(e.x1, e.x2, q), py = lerp(e.y1, e.y2, q) - Math.sin(q * Math.PI) * (e.arc || 10); glow(px, py, e.big ? 8 : 5, e.col, 0.45); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(px, py, e.big ? 3 : 1.6, 0, Math.PI * 2); g.fill(); g.fillStyle = e.col; g.globalAlpha = 0.7; for (let j = 1; j < 4; j++) { const qq = Math.max(0, q - j * 0.06), tx = lerp(e.x1, e.x2, qq), ty = lerp(e.y1, e.y2, qq) - Math.sin(qq * Math.PI) * (e.arc || 10); g.fillRect(tx - 1, ty - 1, 2, 2); } }
+      if (e.k === 'pop') { ring(e.x, e.y, 2 + k * 10, e.col, 2 * a + 0.3, a); glow(e.x, e.y, Math.round(6 * a) + 1, e.col, 0.5 * a); }
+      if (e.k === 'boom') { const r = 6 + k * 34; glow(e.x, e.y, Math.round(r * 0.8), '#ff7a2a', 0.5 * a); g.globalAlpha = a; g.fillStyle = k < 0.25 ? '#ffffff' : '#ffb04a'; g.beginPath(); g.arc(e.x, e.y, r * (1 - k) * 0.6, 0, Math.PI * 2); g.fill(); ring(e.x, e.y, r, '#ffffff', 2.5 * a + 0.5, a, 0.7); ring(e.x, e.y, r * 0.7, '#ff5a2a', 1.5, a, 0.7); }
+      g.restore(); });
+  }
   // 적 그리기: 왼쪽을 볼 땐 뒤집고, 걸을 땐 아래쪽(다리)을 한 칸씩 엇갈리게, 떠다니는 귀신은 가는 쪽으로 살짝 기울임
   function twDrawFoe(im, x, y, flip, step, lean) {
     const h = im.height, w = im.width, cut = Math.round(h * 0.8);
@@ -345,15 +410,15 @@ const Scene = (() => {
     f.wt = (f.wt || 0) - dt;
     const near = f.wx != null && Math.hypot(f.wx - f.x, f.wy - f.y) < 2;
     if (f.wx == null || near || f.wt <= 0) {
-      const y0 = H * 0.2 + (f.boss ? 30 : 22), y1 = f.boss ? H * 0.66 : H - 8;
-      let n = 0; do { f.wx = rnd(18, W - 18); f.wy = rnd(y0, y1); } while (twBlocked(f.wx, f.wy) && ++n < 20);
+      const y0 = H * 0.2 + (f.boss ? 30 : 22), y1 = f.boss ? H * 0.66 : H * 0.82;
+      let n = 0; do { const vert = Math.random() < 0.45; f.wx = vert ? Math.max(18, Math.min(W - 18, f.x + rnd(-14, 14))) : rnd(18, W - 18); f.wy = rnd(y0, y1); } while (twBlocked(f.wx, f.wy) && ++n < 20);   // 절반쯤은 위아래로
       f.wt = rnd(2, 4);
     }
     const v = f.small ? 26 : f.boss ? (rage ? 26 : 12) : 15, ox = f.x, oy = f.y;
     twStep(f, f.wx, f.wy, v * dt);
     const mx = f.x - ox, my = f.y - oy; f.moving = Math.hypot(mx, my) > v * dt * 0.3;
     if (f.moving) { f.ax = (f.ax || 0) * 0.85 + mx * 0.15; f.ay = (f.ay || 0) * 0.85 + my * 0.15;   // 방향이 떨리지 않게 부드럽게
-      const ax = f.ax, ay = f.ay; f.dir = Math.abs(ax) > Math.abs(ay) * 1.1 ? 'side' : ay < 0 ? 'up' : 'down'; if (Math.abs(ax) > 0.02) f.face = ax < 0 ? -1 : 1; }
+      const ax = f.ax, ay = f.ay; f.dir = Math.abs(ax) > Math.abs(ay) * 1.6 ? 'side' : ay < 0 ? 'up' : 'down'; if (Math.abs(ax) > 0.02) f.face = ax < 0 ? -1 : 1; }
     else { f.dir = 'down'; }
   }
   function twStep(o, tx, ty, v) {   // 장애물을 피해 한 걸음 (막히면 한 축씩 미끄러짐)
@@ -582,7 +647,7 @@ const Scene = (() => {
       parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
       if (tw && !tw.pause) {
         tw.t += dt; const z = tw.zone, rage = tw.foes.some(q => q.boss && !q.dead && q.hp / q.max < 0.3);
-        tw.shield = Math.max(0, tw.shield - dt); tw.chain = Math.max(0, (tw.chain || 0) - dt); tw.eye = Math.max(0, (tw.eye || 0) - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
+        twFxTick(dt); tw.shield = Math.max(0, tw.shield - dt); tw.chain = Math.max(0, (tw.chain || 0) - dt); tw.eye = Math.max(0, (tw.eye || 0) - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
         // 차사 이동 (바닥을 누른 곳으로)
         if (reaper.tx != null) { const d = Math.hypot(reaper.tx - reaper.x, reaper.ty - reaper.y); if (d < 1.5) { reaper.tx = null; reaper.st = 'idle'; } else { const ox = reaper.x, oy = reaper.y, [dx, dy] = twStep(reaper, reaper.tx, reaper.ty, 78 * dt); if (Math.hypot(reaper.x - ox, reaper.y - oy) < 0.01) { reaper.tx = null; } reaper.st = 'walk'; reaper.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; reaper.face = dx < 0 ? -1 : 1; } } else reaper.st = 'idle';
         if (!frozen) tw.foes.forEach((f, i) => { if (f.dead) { f.fade -= dt; return; } f.t += dt;
@@ -594,11 +659,11 @@ const Scene = (() => {
         tw.warns.forEach(w => { w.t += dt; if (!w.done && w.t >= w.life) { w.done = 1; let hit = false;
             if (w.kind === 'circle') { hit = Math.hypot(reaper.x - w.x, (reaper.y - 6 - w.y) * 1.6) < w.r; for (let k = 0; k < 18; k++) parts.push({ x: w.x + rnd(-w.r, w.r), y: w.y + rnd(-w.r * 0.5, w.r * 0.5), vx: rnd(-30, 30), vy: rnd(-60, -10), life: 0.5, max: 0.5, col: k % 2 ? '#ffd34a' : '#ff5a2a', g: 80 }); shake = 4; }
             if (w.kind === 'col') { hit = Math.abs(reaper.x - w.x) < 7; shake = 2; }
-            if (hit) { if (tw.shield > 0) { for (let k = 0; k < 10; k++) { const q = k / 10 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(q) * 12, y: reaper.y - 8 + Math.sin(q) * 12, vx: Math.cos(q) * 30, vy: Math.sin(q) * 30, life: 0.35, max: 0.35, col: '#9ae8ff', g: 0 }); } } else twHurtNow(); } } });
+            if (hit) { if (tw.shield > 0) { tw.shieldHit = 0.4; for (let k = 0; k < 10; k++) { const q = k / 10 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(q) * 12, y: reaper.y - 8 + Math.sin(q) * 12, vx: Math.cos(q) * 30, vy: Math.sin(q) * 30, life: 0.35, max: 0.35, col: '#9ae8ff', g: 0 }); } } else twHurtNow(); } } });
         tw.warns = tw.warns.filter(w => w.t < w.life + (w.kind === 'col' ? 0.35 : 0.2));
         }
         if (tw.type === 'loot') { tw.lt -= dt; if (tw.lt <= 0) { tw.lt = 0.62; let lx, ly, n = 0; do { lx = rnd(16, W - 16); ly = rnd(H * 0.3, H - 18); } while (twBlocked(lx, ly + 4) && ++n < 20); tw.loot.push({ x: lx, y: ly, t: 0, life: 1.7 }); } tw.loot.forEach(q => q.t += dt); tw.loot = tw.loot.filter(q => !q.got && q.t < q.life); }
-        if (!frozen) tw.shots.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)) < (tw.shield > 0 ? 12 : 6)) { q.hit = 1; if (tw.shield > 0) { for (let k = 0; k < 4; k++) parts.push({ x: q.x, y: q.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.3, max: 0.3, col: '#9ae8ff', g: 0 }); } else twHurtNow(); } });
+        if (!frozen) tw.shots.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)) < (tw.shield > 0 ? 12 : 6)) { q.hit = 1; if (tw.shield > 0) { tw.shieldHit = 0.3; for (let k = 0; k < 4; k++) parts.push({ x: q.x, y: q.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.3, max: 0.3, col: '#9ae8ff', g: 0 }); } else twHurtNow(); } });
         tw.shots = tw.shots.filter(q => !q.hit && q.t < 6 && q.x > -10 && q.x < W + 10 && q.y < H + 10 && q.y > H * 0.18);
         const main = twTarget();
         if (main && tw.imps && !frozen) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * (arenaZone === 1 ? 0.48 : 0.6)), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
@@ -879,6 +944,7 @@ const Scene = (() => {
         if (Z.fx === 'ember') { for (let i = 0; i < 14; i++) { const k = (time * 0.35 + i / 14) % 1; g.globalAlpha = 1 - k; g.fillStyle = i % 2 ? '#ffb040' : '#ff5a2a'; g.fillRect(Math.round((i * 53) % W), Math.round(H - k * H * 0.8), 1, 2); } g.globalAlpha = 1; for (let i = 0; i < 5; i++) glow((i * 71 + 30) % W, H * (0.5 + (i % 3) * 0.15), 10, '#ff4a1a', 0.07 + Math.sin(time * 2 + i) * 0.03); }
         if (Z.fx === 'dust') for (let i = 0; i < 10; i++) { const k = (time * 0.15 + i / 10) % 1; g.globalAlpha = 0.5 * Math.sin(k * Math.PI); g.fillStyle = '#c8b0ff'; g.fillRect(Math.round((i * 47 + Math.sin(time + i) * 6) % W), Math.round(H * 0.9 - k * H * 0.6), 1, 1); } g.globalAlpha = 1;
         tw.loot.forEach(q => { const a = Math.min(1, q.t * 5, (q.life - q.t) * 3); g.globalAlpha = a; glow(q.x, q.y, 9, '#ffd34a', 0.35); g.fillStyle = '#0f0c18'; g.fillRect(Math.round(q.x) - 4, Math.round(q.y) - 6, 8, 11); g.fillStyle = '#d8323c'; g.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 5, 6, 4); g.fillStyle = '#ffd34a'; g.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 1, 6, 4); g.fillStyle = '#fff4c0'; g.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 4, 2, 6); g.globalAlpha = 1; });
+        twFxBack();
         tw.foes.forEach(f => { if (f.dead && f.fade <= 0) return; const fly = f.kind === 'wraith' || f.kind === 'small', walk = f.moving && !f.dead && !(tw.freeze > 0);
           const im = twImg(f, Math.floor(f.t * (walk ? 6 : 3)), f.dead ? 'down' : f.dir), y = f.y + (fly ? Math.sin(f.t * 2) * 2 : walk ? -Math.abs(Math.sin(f.t * 9)) * 1.5 : Math.sin(f.t * 2) * 1);
           const flip = f.dir === 'side' && f.face < 0, step = walk && !fly ? (Math.floor(f.t * 9) % 2 ? 1 : -1) : 0;
@@ -897,8 +963,7 @@ const Scene = (() => {
         tw.warns.forEach(w => { const k = Math.min(1, w.t / w.life); if (w.t < 0) return;
           if (w.kind === 'circle') { if (!w.done) { g.globalAlpha = 0.18 + 0.25 * k; g.fillStyle = '#ff3a2a'; for (let yy = -w.r * 0.6; yy <= w.r * 0.6; yy++) { const hw = Math.sqrt(Math.max(0, 1 - (yy / (w.r * 0.6)) ** 2)) * w.r * k; g.fillRect(Math.round(w.x - hw), Math.round(w.y + yy), Math.round(hw * 2), 1); } g.globalAlpha = 1; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.fillStyle = '#ff5a3a'; g.fillRect(Math.round(w.x + Math.cos(a) * w.r), Math.round(w.y + Math.sin(a) * w.r * 0.6), 1, 1); } } else { glow(w.x, w.y, w.r, '#ffb040', 0.5); } }
           if (w.kind === 'col') { if (!w.done) { g.globalAlpha = 0.15 + 0.3 * k; g.fillStyle = '#c88aff'; g.fillRect(Math.round(w.x - 6), Math.round(H * 0.22), 12, H); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(Math.round(w.x), Math.round(H * 0.22), 1, H); } else { g.globalAlpha = 0.85; g.fillStyle = '#f0e0ff'; g.fillRect(Math.round(w.x - 7), Math.round(H * 0.22), 14, H); g.fillStyle = '#c88aff'; g.fillRect(Math.round(w.x - 9), Math.round(H * 0.22), 2, H); g.fillRect(Math.round(w.x + 7), Math.round(H * 0.22), 2, H); g.globalAlpha = 1; } } });
-        if (tw.shield > 0) { const a = Math.min(1, tw.shield) * (0.6 + 0.2 * Math.sin(time * 10)); for (let i = 0; i < 28; i++) { const q = i / 28 * Math.PI * 2 + time * 2; g.globalAlpha = a; g.fillStyle = i % 2 ? '#9ae8ff' : '#ffffff'; g.fillRect(Math.round(reaper.x + Math.cos(q) * 12), Math.round(reaper.y - 9 + Math.sin(q) * 13), 1, 1); } g.globalAlpha = 1; glow(reaper.x, reaper.y - 9, 11, '#6ac8ff', 0.12 * a); }
-        if (tw.freeze > 0) { g.fillStyle = `rgba(120,190,255,${0.16 * Math.min(1, tw.freeze)})`; g.fillRect(0, 0, W, H); }
+        twFxFront();
         tw.shots.forEach(q => { glow(q.x, q.y, 4, q.col, 0.45); g.fillStyle = '#ffffff'; g.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, 2, 2); g.fillStyle = q.col; g.fillRect(Math.round(q.x) - 2, Math.round(q.y), 1, 1); g.fillRect(Math.round(q.x) + 1, Math.round(q.y) - 1, 1, 1); });
       }
       if (wraith && !tw) {
@@ -1062,7 +1127,7 @@ const Scene = (() => {
       const L = tw.loot.find(q => Math.abs(x - q.x) < 10 && Math.abs(y - q.y) < 11); if (L) { L.got = 1; for (let k = 0; k < 8; k++) parts.push({ x: L.x, y: L.y, vx: rnd(-40, 40), vy: rnd(-50, 0), life: 0.5, max: 0.5, col: '#ffd34a', g: 60 }); hooks.twLoot && hooks.twLoot(sp.x, sp.y); return; }
       if (weak && weak.sx != null && Math.abs(x - weak.sx) < 9 && Math.abs(y - weak.sy) < 10) { const f = weak.on; weak = null; weakT = rnd(1.4, 2.6); hooks.twTap && hooks.twTap(tw.foes.indexOf(f), true, sp.x, sp.y); return; }
       const f = tw.foes.find(q => !q.dead && q.w && Math.abs(x - q.x) < q.w * 0.5 + 3 && y > q.sy - q.h - 3 && y < q.sy + 3); if (f) { hooks.twTap && hooks.twTap(tw.foes.indexOf(f), false, sp.x, sp.y); return; }
-      reaper.tx = Math.max(8, Math.min(W - 8, x)); reaper.ty = Math.max(H * 0.2 + 10, Math.min(H - 6, y + 6)); return;   // 빈 바닥: 차사 이동
+      reaper.tx = Math.max(8, Math.min(W - 8, x)); reaper.ty = Math.max(H * 0.2 + 10, Math.min(H * 0.82, y + 6)); return;   // 빈 바닥: 차사 이동
     }
     if (arena) {
       const m = imps.find(q => Math.abs(x - q.x) < 9 && Math.abs(y - q.y) < 10); if (m) { m.dead = 1; for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); const sp = scr(x, y); hooks.impTap && hooks.impTap(sp.x, sp.y); return; }
@@ -1111,7 +1176,7 @@ const Scene = (() => {
       } finally { [g, camX, camY, rbTier, time] = sv; } }, rbFx: (u, h) => { rbUnder(u, h); rbOver(u, h); }, setRankFx(t) { rfx = t; }, me: () => ({ x: (reaper.x - camX) * S, y: (reaper.y - camY) * S }), setPet(p) { petData = p; },
     pillar() { for (let i = 0; i < 60; i++) parts.push({ x: reaper.x + rnd(-5, 5), y: reaper.y - rnd(0, 30), vx: rnd(-4, 4), vy: -rnd(20, 50), life: rnd(0.8, 1.6), max: 1.6, col: Math.random() < 0.6 ? '#ffd34a' : '#ffffff', g: 0 }); follow = true; },
     config(c) { Object.assign(cfg, c); },
-    enterArena() { arena = true; saved = { x: reaper.x, y: reaper.y }; arenaC = bakeArena(); reaper.x = W / 2; reaper.y = Math.round(H * 0.86); reaper.manual = null; reaper.target = null; if (pet) { pet.x = reaper.x - 16; pet.y = reaper.y; } parts = []; fade = 1; camX = 0; camY = 0; },
+    enterArena() { arena = true; saved = { x: reaper.x, y: reaper.y }; arenaC = bakeArena(); reaper.x = W / 2; reaper.y = Math.round(H * 0.79); reaper.manual = null; reaper.target = null; if (pet) { pet.x = reaper.x - 16; pet.y = reaper.y; } parts = []; fade = 1; camX = 0; camY = 0; },
     exitArena() { if (!arena) return; arena = false; foe = null; tw = null; imps = []; weak = null; reaper.tx = null; if (saved) { reaper.x = saved.x; reaper.y = saved.y; } reaper.st = 'idle'; reaper.dir = 'down'; wraith = null; follow = true; camX = reaper.x - W / 2; camY = reaper.y - H / 2; },
     inArena: () => arena || office,
     enterOffice(t, v) { office = true; visit = v || null; officeTier = Math.max(0, Math.min(8, t)); officeData = bakeOffice(officeTier, W, H); fade = 1; parts = [];
@@ -1139,34 +1204,34 @@ const Scene = (() => {
     // 탑 무대 시작: cfg = { f, zone, type, imps, weak, foes: [{ kind, id, pal, z, hp, boss, main, name, aura, shoot: { every, n, sp } }] }
     twStage(cfg) {
       if ((cfg.zone || 0) !== arenaZone || !arenaC) arenaC = bakeArena(cfg.zone || 0);
-      tw = Object.assign({ shots: [], loot: [], warns: [], t: 0, rain: 0.8, lt: 0.4, cleared: 0, shield: 0, freeze: 0 }, cfg); imps = []; impT = 1.4; weak = null; weakT = 1.6; reaper.tx = null; reaper.x = W / 2; reaper.y = Math.round(H * 0.86);
+      tw = Object.assign({ shots: [], loot: [], warns: [], t: 0, rain: 0.8, lt: 0.4, cleared: 0, shield: 0, freeze: 0 }, cfg); imps = []; impT = 1.4; weak = null; weakT = 1.6; reaper.tx = null; reaper.x = W / 2; reaper.y = Math.round(H * 0.79);
       const n = tw.foes.length; tw.foes.forEach((f, i) => { f.max = f.hp; f.t = 0; f.flash = 0; f.fade = 0.5; f.x0 = n === 1 ? W / 2 : W * (0.2 + 0.6 * i / Math.max(1, n - 1)); f.x = f.x0; f.y = Math.round(H * (f.boss ? 0.52 : f.small ? rnd(0.36, 0.56) : 0.48)); if (f.small) { f.vx = rnd(-22, 22) || 12; f.vy = rnd(-10, 10); } f.cd = f.shoot ? f.shoot.every * rnd(0.5, 1) : 0; f.pc = 2.2; f.pi = 0; });
       Sound.play('wraith');
     },
-    twHit(i, dmg) { const f = tw && tw.foes[i]; if (!f || f.dead) return false; f.hp = Math.max(0, f.hp - dmg); f.flash = 0.25; for (let k = 0; k < 5; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (f.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (f.sy - f.h * 0.5 - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); if (f.hp <= 0) { f.dead = 1; f.fade = 0.5; shake = f.boss ? 6 : 3; if (f.boss) tw.foes.forEach(q => { if ((q.decoy || q.add) && !q.dead) { q.dead = 1; q.fade = 0.5; } }); tw.warns = [];  for (let k = 0; k < 16; k++) parts.push({ x: f.x, y: f.sy - f.h * 0.5, vx: rnd(-60, 60), vy: rnd(-60, 30), life: 0.6, max: 0.6, col: k % 2 ? '#ffffff' : (f.aura || '#ff5a7a'), g: 60 }); return true; } return false; },
+    twHit(i, dmg, src) { const f = tw && tw.foes[i]; if (!f || f.dead) return false; f.hp = Math.max(0, f.hp - dmg); f.flash = 0.25; const fc = foeC(f); if (src === 'tap' && tw.rapid > 0) fxAdd({ k: 'xslash', x: fc.x + rnd(-5, 5), y: fc.y + rnd(-6, 6), life: 0.22 }); if (src === 'auto' && tw.spirit > 0) { const q = time * 3 + Math.floor(rnd(0, 3)) * Math.PI * 2 / 3; fxAdd({ k: 'ball', x1: reaper.x + Math.cos(q) * 15, y1: reaper.y - 14 + Math.sin(q) * 8, x2: fc.x, y2: fc.y, life: 0.3, col: '#ff7a2a', arc: 12 }); } for (let k = 0; k < 5; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (f.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (f.sy - f.h * 0.5 - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); if (f.hp <= 0) { f.dead = 1; f.fade = 0.5; shake = f.boss ? 6 : 3; if (f.boss) tw.foes.forEach(q => { if ((q.decoy || q.add) && !q.dead) { q.dead = 1; q.fade = 0.5; } }); tw.warns = [];  for (let k = 0; k < 16; k++) parts.push({ x: f.x, y: f.sy - f.h * 0.5, vx: rnd(-60, 60), vy: rnd(-60, 30), life: 0.6, max: 0.6, col: k % 2 ? '#ffffff' : (f.aura || '#ff5a7a'), g: 60 }); return true; } return false; },
     // 자동 공격: 차사와 제일 가까운 적부터
     twAuto(dmg, foesOnly) { if (!tw) return; let f = null, bd = 1e9; tw.foes.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - reaper.x, (q.sy || q.y) - (q.h || 0) * 0.5 - (reaper.y - 8)); if (d < bd) { bd = d; f = q; } });
       const m = foesOnly ? null : imps.reduce((b, q) => { if (q.dead || q.hit) return b; const d = Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)); return d < bd ? (bd = d, q) : b; }, null);   // 쫄따구가 더 가까우면 쫄따구부터
       if (m) { m.dead = 1; hooks.impKill && hooks.impKill(); for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); for (let k = 0; k < 3; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (m.x - reaper.x) * 2.4, vy: (m.y - reaper.y + 14) * 2.4, life: 0.4, max: 0.4, col: '#c4ecff', g: 0, big: 1 }); return; }
-      if (f) this.twHit(tw.foes.indexOf(f), dmg); },
+      if (f) this.twHit(tw.foes.indexOf(f), dmg, foesOnly ? 'tap' : 'auto'); },
     // 재도전 창이 떠 있는 동안 멈춤 · 다시 시작하면 탄을 지우고 잠깐 결계
     twPause(on) { if (!tw) return; tw.pause = !!on; if (!on) { tw.shots = []; tw.warns = []; imps = []; tw.shield = Math.max(tw.shield, 1.5); } },
     twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, shield: tw.shield, chain: tw.chain || 0, eye: tw.eye || 0, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
     twEnd() { tw = null; imps = []; weak = null; reaper.tx = null; },
     // 차사 스킬: sweep 낫 휘두르기(쫄따구 · 가까운 탄 없앰, 살아 있는 적 번호를 돌려줌) · shield 결계 · freeze 시간 멈춤
     twSkill(k, sec) { if (!tw) return [];
-      if (k === 'shield') { tw.shield = sec; return []; }
-      if (k === 'freeze') { tw.freeze = sec; return []; }
-      if (k === 'sweep') { imps.forEach(m => { m.dead = 1; hooks.impKill && hooks.impKill(); for (let i = 0; i < 4; i++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); }); tw.shots = tw.shots.filter(q => Math.hypot(q.x - reaper.x, q.y - reaper.y) > 50); shake = 4;
+      if (k === 'shield') { tw.shield = sec; fxAdd({ k: 'hexwave', life: 0.5 }); fxAdd({ k: 'flash', col: '#8ae8ff', life: 0.25, a: 0.3 }); return []; }
+      if (k === 'freeze') { tw.freeze = sec; fxAdd({ k: 'freezewave', life: 0.6 }); fxAdd({ k: 'flash', col: '#ffffff', life: 0.3, a: 0.5 }); return []; }
+      if (k === 'sweep') { fxAdd({ k: 'sweep', life: 0.55, a0: rnd(0, 6) }); tw.foes.forEach(q => { if (!q.dead) { const c = foeC(q); fxAdd({ k: 'slashhit', x: c.x, y: c.y, life: 0.35 }); } }); imps.forEach(m => { m.dead = 1; hooks.impKill && hooks.impKill(); for (let i = 0; i < 4; i++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); }); tw.shots = tw.shots.filter(q => Math.hypot(q.x - reaper.x, q.y - reaper.y) > 50); shake = 4;
         for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(a) * 6, y: reaper.y - 10 + Math.sin(a) * 4, vx: Math.cos(a) * 140, vy: Math.sin(a) * 70, life: 0.45, max: 0.45, col: i % 2 ? '#ffffff' : '#9ab8ff', g: 0, big: 1 }); }
         return tw.foes.map((q, i) => q.dead ? -1 : i).filter(i => i >= 0); }
       const burst = (col, n, sp) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; parts.push({ x: reaper.x, y: reaper.y - 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, life: 0.5, max: 0.5, col, g: 0, big: 1 }); } };
-      if (k === 'chain') { tw.chain = sec; burst('#c8c8d8', 24, 90); tw.foes.forEach(q => { if (!q.dead) for (let i = 0; i < 8; i++) parts.push({ x: q.x + rnd(-8, 8), y: q.sy - q.h * rnd(0.2, 0.9), vx: 0, vy: 0, life: 0.8, max: 0.8, col: '#9a9aa8', g: 0 }); }); return []; }
-      if (k === 'eye') { tw.eye = sec; weak = null; weakT = 0; burst('#ffd34a', 20, 70); return []; }
-      if (k === 'rapid') { burst('#fff070', 16, 80); return []; }
-      if (k === 'spirit') { burst('#ff8a3a', 24, 60); return []; }
+      if (k === 'chain') { tw.chain = sec; tw.chainT = 0; fxAdd({ k: 'flash', col: '#c8c8e8', life: 0.2, a: 0.35 }); burst('#c8c8d8', 24, 90); tw.foes.forEach(q => { if (!q.dead) for (let i = 0; i < 8; i++) parts.push({ x: q.x + rnd(-8, 8), y: q.sy - q.h * rnd(0.2, 0.9), vx: 0, vy: 0, life: 0.8, max: 0.8, col: '#9a9aa8', g: 0 }); }); return []; }
+      if (k === 'eye') { tw.eye = sec; tw.eyeT = 0; fxAdd({ k: 'flash', col: '#ffd34a', life: 0.3, a: 0.35 }); weak = null; weakT = 0; burst('#ffd34a', 20, 70); return []; }
+      if (k === 'rapid') { tw.rapid = sec; burst('#fff070', 16, 80); fxAdd({ k: 'flash', col: '#fff070', life: 0.2, a: 0.3 }); return []; }
+      if (k === 'spirit') { tw.spirit = sec; burst('#ff8a3a', 24, 60); fxAdd({ k: 'flash', col: '#ff7a2a', life: 0.25, a: 0.3 }); return []; }
       if (k === 'bomb') { imps.forEach(m => { m.dead = 1; hooks.impKill && hooks.impKill(); }); tw.shots = []; tw.warns = []; shake = 6; burst('#ff6a3a', 40, 160); burst('#ffffff', 20, 100);
-        let best = -1; tw.foes.forEach((q, i) => { if (!q.dead && (best < 0 || q.hp > tw.foes[best].hp)) best = i; }); return best >= 0 ? [best] : []; }
+        let best = -1; tw.foes.forEach((q, i) => { if (!q.dead && (best < 0 || q.hp > tw.foes[best].hp)) best = i; }); if (best >= 0) { const c = foeC(tw.foes[best]); fxAdd({ k: 'boom', x: c.x, y: c.y, life: 0.6 }); fxAdd({ k: 'flash', col: '#ffb04a', life: 0.35, a: 0.5 }); for (let i = 0; i < 24; i++) parts.push({ x: c.x, y: c.y, vx: rnd(-90, 90), vy: rnd(-90, 40), life: 0.7, max: 0.7, col: i % 3 ? '#ff7a2a' : '#fff070', g: 90 }); } return best >= 0 ? [best] : []; }
       return []; },
     // 피해 배율 (보스 · 시간 멈춤 · 저승 사슬 · 옥 부적) — UI에서 곱해서 숫자를 띄움
     twMods(m) { if (tw) tw.mods = Object.assign(tw.mods || {}, m); },

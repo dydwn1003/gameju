@@ -28,6 +28,15 @@ const TOWER_ART = (() => {
     deathking: { side: [[10, 10, 9, 22, 'E', 'K', 1]], up: [[8, 16, 8, 23, 'H']] },
     serpent: null,
   };
+  // 옆모습 (오른쪽을 봄 · 왼쪽은 그릴 때 뒤집음)
+  const SIDE = {
+    oneeye: [".......KK.........", "......KYYK........", ".....KYYYYK.......", "..KKKKYYYYKKK.....", ".KAAAAKKKKAAAK....", "KAAAAAAAAAAAAAK...", "KSSSSSSSSSSSSSK...", "KSSSSSSSKKKKKSSK..", "KSSSSSSKWWWWWKSK..", "KSSSSSSKWWWEEKSK..", "KSSSSSSKWWWWWKSK..", "KSSSSSSSKKKKKSSK..", ".KSSSSSSSSSSSSSSK.", ".KSSSSSSSskkkkkK..", "..KSSSSSSkwkwkK...", "..KKSSSSSSSSSKK...", "..KTTKTTTTTTKTTK..", ".KTkTTkTTTkTTKSSK.", ".KTTTTTTTTTTTKSSK.", "..KSSK...KSSK.KK..", "..KKKK...KKKK....."],
+    lavagolem: ["....KK..KKKK........", "...KRRKKRRRRK.......", "..KRRRRRRRRRRK......", ".KRrRRRRRRRRRRK.....", ".KRRRRRRRRRRRRRK....", "KRRRRRRRRRRREERK....", "KRRrRRRRRRRREERK....", "KRRRRRRRRRRRRRRRK...", "KRRRRRRRRRKoooooK...", "KRRRRRRRRRRKooooK...", ".KRRRRRRRRRRKKKK....", "KRRLRRRRRRRRRRRK....", "KRLRRRLRRRRRLKRRK...", "KRRRLRRRLRRRKRRRRK..", "KRRRRRRRRRRRKRRRRK..", ".KRRRRK.KRRRRKKKK...", ".KRRRRK.KRRRRK......", ".KKKKKK.KKKKKK......"],
+    gobking: ["....................K.........", "...................KYK........", "..........K.......KYYK........", ".........KYK.....KYYK.........", ".........KYYK...KYyYK.........", "..........KYYKKKKYYK..........", ".......KKKKKHHHHKKK...........", ".....KKHHHHHHHHHHHHKK.........", "....KHHHHHHHGGGGGGGGGK........", "...KHHHHHHGgGGRGGGGGGK........", "...KHHHHHHKSSSSSSSSSSSK.......", "..KHHHHHHKSSSSSSKKKSSSSK......", "..KHHHHHKSSSSSSKWWEKSSSK......", "..KHHHHHKSSSSSSKWEEKSSSSK.....", "..KHHHHKSSSSSSSSKKKSSSSsK.....", "...KHHHKSSSSSSSSSSSSSsssK.....", "...KHHKSSSSSSSSKkkkkkkkkK.....", "....KKKSSSSSSSKTkkkkkkkK......", ".....KSSSSSSSKTTwkwkwkK.......", "......KKSSSSSSKKKKKKKK........", ".....KKSSSSSSSSSSSSK..........", "....KSSSSSSSSSSSSSSSKK........", "...KSSSSsSSSSSSSSKSSSSK.......", "...KSSSSSsSSSSSSKSSSSSSK......", "...KSSSSSSSSSSSKSSSSSSSK......", "...KSSSSSSSSSSSSKSSSSSK.......", "...KAAAAAAAAAGGAKKSSSK........", "...KAAAAAAAAAGKA.KSSK.........", "...KTTkTTTkTTTkK..KK..........", "...KTkTTTkTTTkTK..............", "...KKTTTkTTTkTTK..............", "....KSSSK..KSSSK..............", "....KSSSK..KSSSK..............", "...KKKKKK.KKKKKK.............."],
+    foxqueen: [".............K..........", "............KK..K.......", "............KCK.KK......", "............KCPKKCK.....", "...........KPCPPKCK.....", "..........KPPPPPPPK.....", ".........KPPPPPPPPPK....", ".........KPPPRRPPPPPK...", "........KPPPPPRKEPPPPK..", "........KPPPPPPKEkPPPPKK", "........KPPVPPPPPPPPPVVK", "........KPVVVPPPPPVVVVKK", ".........KVVVVVVVVVVKK..", "..........KVVVVVVKKK....", ".........KVVVVVVK.......", "........KVVVVVVVK.......", ".......KPVVVRRRRK.......", "......KPPPVRRRRGK.......", ".....KPPPPPPPPPGK.......", "....KPPPPPPPPPPPK.......", "....KPPPPPPPPPPVK.......", "...KPPPPPCPPPPPVK.......", "...KPPPPCCPPPPPVK.......", "...KPPPPPPPPPPVVK.......", "...KPPPPPPPPKPVVK.......", "...KPPPPPPPKPPVVK.......", "...KPPPPPPKPPPVVK.......", "...KPPPPPKKVVVVVK.......", "....KKKKK.KKKKKKK......."],
+    deathking: ["....KKKKKKKKKKKKKKKKKKKKKK......", "...KYYYYYYYYYYYYYYYYYYYYYYK.....", "....KKKKKKKKKKKKKKKKKKKKKK......", "....KR.....KHHHHHHHK....KR......", "....Ky.....KHHHHHHHK....Ky......", "....KR....KHYYYYYYYYK...KR......", "....Ky....KHYRYYYYYYK...Ky......", "....KR....KHHSSSSSSSSK..KR......", "..........KHHSSSSSSSSK..........", "..........KHHSSSKKKSSK..........", "..........KHHSSSKEESSSK.........", "..........KHHSSSSKKSSSK.........", "..........KHHSSSSSSSSSSK........", "...........KHSSSShhhSSK.........", "...........KHSSShhhhkkK.........", "...........KHSShhhhhhhK.........", "............KKShhhhhhhK.........", ".........KKKKKKhhhhhhhK.........", ".......KKYYYYYKKhhhhhK..........", "......KRRRRRYYYYKhhhK...........", ".....KRRRRRRRRRYYKKK............", "....KRRrRRRRRRRRRYYK............", "....KRRrRRRRRRRRRKKVK...........", "...KRRRrRRRRRRRRKSSVK...........", "...KRRRrRRRRRRRRKSSVK...........", "...KRRRrRRRRRRRRRKKVK...........", "...KRRRrRRRRRRRRRRKVK...........", "...KRRRrRRRRRRRRRRRKK...........", "..KRRRRrRRRRRRRRRRRK............", "..KRRRRrRRRRRRRRRRRRK...........", "..KRRRRrRRRRRRRRRRRRK...........", "..KRRRRRRRRRRRRRRRRRRK..........", "..KYYYYYYYYYYYYYYYYYYK..........", "...KKKKKKKKKKKKKKKKKK..........."],
+  };
+  const SIDE_EXTRA = { gobking: [16, 2] };   // 방망이 위치 (옆모습)
   const cache = {};
   // 구미호 꼬리 (부채꼴, 끝이 분홍)
   function tailsOn(x, n, cx, by) {
@@ -42,14 +51,15 @@ const TOWER_ART = (() => {
   function art(id, i, dir) {
     const k = id + (i % 2) + (dir || 'down'); if (cache[k]) return cache[k];
     const D = A[id], pal = Object.assign({ K: '#120a0e' }, D.pal, D.xtraPal || {});
-    let rows = faceDir(D.rows.slice(), FACE[id], dir);
-    const w = D.w || rows[0].length, h = D.h || rows.length;
+    const side = dir === 'side' && SIDE[id];
+    let rows = side ? SIDE[id].slice() : faceDir(D.rows.slice(), FACE[id], dir);
+    const w = side ? Math.max(rows[0].length, D.extra ? 24 : 0) : D.w || rows[0].length, h = D.h || rows.length;
     let c;
     if (D.tails) {   // 구미호: 꼬리 + 몸
       c = document.createElement('canvas'); c.width = 54; c.height = rows.length + 12; const x = c.getContext('2d');
-      tailsOn(x, D.tails, 27, rows.length + 4 + (i % 2));
+      tailsOn(x, D.tails, side ? 19 : 27, rows.length + 4 + (i % 2));
       x.drawImage(bake(rows, pal), Math.round(27 - rows[0].length / 2), 12);
-    } else c = compose(w, h, [[rows, 0, 0]].concat((D.extra || []).map(e => [e[2], e[0], e[1]])), pal);
+    } else c = compose(w, h, [[rows, 0, 0]].concat((D.extra || []).map(e => side && SIDE_EXTRA[id] ? [e[2], SIDE_EXTRA[id][0], SIDE_EXTRA[id][1]] : [e[2], e[0], e[1]])), pal);
     if (typeof shadeSprite === 'function' && D.boss) shadeSprite(c);   // 보스: 명암
     return (cache[k] = c);
   }

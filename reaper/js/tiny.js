@@ -104,8 +104,9 @@ const Tiny = (() => {
     return compose(12, 16, [[['K'], 4, 13 + lf], [['K'], 7, 13 + rf], [dir === 'up' ? MINI_U : MINI_D, 0, bob]], Object.assign({}, TINY_PAL, { R: '#3a4456', r: '#262c38', L: '#56627a', B: '#5a7a9a', E: '#2a1a14' }));
   }
   const WRAITH = ['....KKKK....', '...KAAAAK...', '..KAAiiiAK..', '..KAieKiAK..', '..KAiiiiAK..', '..KAAiiAAK..', '.KAAiiiiAAK.', '.KAiiiiiiAK.', '.KAiiiiiiAK.', '..KiiiiiiK..', '..KiiiiiiK..', '...KiiiiK...', '...KiKiK....', '....K.K.....'];
+  const WRAITH_S = ["...KKKK.....", "..KAAAAKK...", ".KAAAAiiK...", ".KAAAiieK...", ".KAAAiiiK...", ".KAAAAiiK...", "KAAAiiiiK...", "KAAiiiiiiK..", ".KAiiiiiiK..", "..KiiiiiiK..", "..KiiiiiK...", "...KiiiiK...", "...KiKiK....", "....K.K....."];   // 옆모습
   const WRAITH_F = { side: [[3, 3, 4, 7, 'eK', 'i', 1]], up: [[2, 5, 4, 7, 'A']] };
-  function wraith(i, dir) { return bake(faceDir(i % 2 ? patch(WRAITH, 0, 12, ['___KiiK_____', '____KK______']) : WRAITH, WRAITH_F, dir), Object.assign({}, TINY_PAL, { A: '#16141a', i: '#f2f4f8', e: '#ff2e4a' })); }
+  function wraith(i, dir) { return bake(dir === 'side' ? WRAITH_S : faceDir(i % 2 ? patch(WRAITH, 0, 12, ['___KiiK_____', '____KK______']) : WRAITH, WRAITH_F, dir), Object.assign({}, TINY_PAL, { A: '#16141a', i: '#f2f4f8', e: '#ff2e4a' })); }
   const SOUL = [['...q...', '..qQ...', '..qQq..', '.qQzQ..', '.qQzQq.', 'qQzZzQ.', 'qQzzzQq', '.qQzQq.', '..qqq..'], ['....q..', '...qQ..', '..qQq..', '.qQzQ..', '.qQzQq.', 'qQzZzQ.', 'qQzzzQq', '.qQzQq.', '..qqq..'], ['..q....', '..qQ...', '..qQq..', '.qQzQ..', '.qQzQq.', 'qQzZzQ.', 'qQzzzQq', '.qQzQq.', '..qqq..']];
   function soul(pal, i) { return bake(SOUL[i % 3], Object.assign({ Z: '#ffffff' }, pal)); }
   return { reaper, npc, mini, wraith, soul, person };
