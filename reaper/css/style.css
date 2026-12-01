@@ -1441,3 +1441,7 @@ body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 
 .rk-rwt .rw-i { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
 .rk-rwt .rw-i img { width: 14px; height: 14px; margin-right: 2px; }
 .rk-rw-n { margin: 6px 0 0; font-size: 9px; color: var(--mute); line-height: 1.5; }
+.me-wkt { font-size: 9px; font-weight: 700; line-height: 1.2; color: #c9b6ff; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-wkt.g { color: var(--gold); }
+.pf-wkt { margin: 2px 0 4px; }
+.of-top .wk-t { display: block; }

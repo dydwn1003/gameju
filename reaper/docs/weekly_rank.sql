@@ -1,8 +1,8 @@
 -- ===== 주간 순위 (백귀야행 최고 콤보 · 직접 잡은 원귀 수) =====
 -- 앱 1.0.8 부터 순위 문서(rank)에 wk(주 번호) · wc(콤보) · ww(원귀)를 함께 올려요.
 -- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 순위 따로)
---   1위 칭호 + 옥 300 + 소환권 5 · 2위 칭호 + 옥 200 + 소환권 4 · 3위 칭호 + 옥 150 + 소환권 3
---   4~10위 옥 80 + 소환권 2 · 참여(이번 주 기록이 있는 사람) 옥 30
+--   1위 칭호 + 옥 150 + 소환권 5 · 2위 칭호 + 옥 100 + 소환권 4 · 3위 칭호 + 옥 50 + 소환권 3
+--   4~10위 옥 50 + 소환권 2 · 참여(이번 주 기록이 있는 사람) 옥 30
 -- Supabase → SQL Editor 에 이 파일 전체를 붙여 넣고 Run (한 번만)
 
 -- 1) 주 번호 (게임과 같은 계산)
@@ -35,7 +35,7 @@ declare
   w bigint := coalesce(p_wk, public.week_id(now()) - 1); ws text := w::text;
   b text; r record; i int; top3 text[]; nicks text[]; n_mail int := 0;
   champ jsonb := jsonb_build_object('wk', w, 'at', floor(extract(epoch from now()) * 1000)::bigint);
-  jade int[] := array[300, 200, 150]; tk int[] := array[5, 4, 3];
+  jade int[] := array[150, 100, 50]; tk int[] := array[5, 4, 3];
   bname text; unit text;
 begin
   if exists (select 1 from docs where path = 'week/done' || ws) then return '이미 마감한 주예요: ' || ws; end if;
@@ -54,7 +54,7 @@ begin
         perform send_mail('🏆 ' || bname || ' ' || i || '위 보상', 'user', p_jade => jade[i], p_tickets => tk[i], p_days => 14,
           p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || unit || ')! 이번 주 동안 이름 옆에 칭호가 붙어요.', p_nicks => array[r.nick]);
       else
-        perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 80, p_tickets => 2, p_days => 14,
+        perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 50, p_tickets => 2, p_days => 14,
           p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || unit || ')!', p_nicks => array[r.nick]);
       end if;
       n_mail := n_mail + 1; perform pg_sleep(0.005);   -- 우편 번호(밀리초)가 겹치지 않게
