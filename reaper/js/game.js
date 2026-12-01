@@ -32,6 +32,8 @@ const UPGRADES = [
   { id: 'ledger', name: '저승 장부', icon: 'ledger', desc: '자리 비운 동안 쌓이는 최대 시간', base: 1200, grow: 1.55, cap: 20, grow2: 1.34, max: 40, lmax: 6 },
 ];
 const TIER_MULT = [1, 3, 10, 30];
+var RANK_COST = [1, 1, 1, 1, 1.5, 1.5, 1.5, 2, 2]; // 첫 생: 계급별 수련 비용 배수 (0 수습 … 8 염라대왕)
+var RANK_COST_RB = [1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5]; // 윤회 뒤 (1환부터)
 var SOUL_MUL = 0.7; // 혼 1개의 기본 가치 배율 (전체 혼 양 조절)
 const TIER_NAME = ['떠도는 혼', '맑은 혼', '황금 혼', '원한 서린 혼'];
 const SHOP_IAP = [
@@ -199,9 +201,11 @@ const Game = (() => {
     }
   }
   // ---------- 비용 ----------
+  // 후반 계급 벽: 차사장부터 수련 비용 배수 (켜 두기만 해도 너무 빨리 오르던 것 막기). 첫 생은 시왕부터 2배, 윤회 뒤에는 1.5배
+  const rankCost = () => (S.reborn ? RANK_COST_RB : RANK_COST)[Math.min(S.rank, 8)] || 1;
   function cost(id, n = 1) {
     const U = UPGRADES.find(u => u.id === id); let c = 0, L = lv(id);
-    for (let i = 0; i < n && L + i < umax(id); i++) { const k = L + i, cp = U.cap || U.max; c += Math.ceil((k < cp ? U.base * Math.pow(U.grow, k) : U.base * Math.pow(U.grow, cp) * Math.pow(U.grow2 || 1.22, k - cp + 1)) * (U.sq ? Math.exp(U.sq * k * k) : 1) * hardMul(id, k)); }
+    for (let i = 0; i < n && L + i < umax(id); i++) { const k = L + i, cp = U.cap || U.max; c += Math.ceil((k < cp ? U.base * Math.pow(U.grow, k) : U.base * Math.pow(U.grow, cp) * Math.pow(U.grow2 || 1.22, k - cp + 1)) * (U.sq ? Math.exp(U.sq * k * k) : 1) * hardMul(id, k) * rankCost()); }
     return c;
   }
   function maxBuy(id) {
