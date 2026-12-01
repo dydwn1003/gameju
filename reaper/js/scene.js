@@ -314,6 +314,29 @@ const Scene = (() => {
   // ---------- 승진 시험장 (명부전) ----------
   // 결투장: zone 0 저승 입구(붉은 기둥 · 홍살문 · 카펫) · 1 삼도천(물길 · 나무다리 · 연꽃 · 나룻배) · 2 불지옥(용암 틈 · 사슬 · 화로)
   let arenaZone = 0;
+  // 탑 지형: 삼도천 물길은 다리로만 건넘 · 불지옥 용암 웅덩이는 못 들어감 (차사 · 쫄따구 · 적 모두)
+  const twWater = () => ({ y0: Math.round(H * 0.6) - 1, y1: Math.round(H * 0.6) + Math.round(H * 0.12) + 1, bx0: W / 2 - 9, bx1: W / 2 + 9 });
+  function twBlocked(x, y) {
+    if (!arena || !tw) return false;
+    if (arenaZone === 1) { const w = twWater(); return y >= w.y0 && y <= w.y1 && (x < w.bx0 || x > w.bx1); }
+    if (arenaZone === 2) return x >= 2 && x <= 40 && y >= H - 24;
+    return false;
+  }
+  // 물 건너편으로 가야 하면 먼저 다리 쪽으로 돌아감
+  function twVia(x, y, tx, ty) {
+    if (!tw || arenaZone !== 1) return [tx, ty];
+    const w = twWater(), side = v => v < w.y0 ? -1 : v > w.y1 ? 1 : 0, a = side(y), b = side(ty), mid = (w.bx0 + w.bx1) / 2;
+    const onBridge = x >= w.bx0 + 2 && x <= w.bx1 - 2;
+    if (a !== b && !onBridge) return [mid, a < 0 ? w.y0 - 2 : a > 0 ? w.y1 + 2 : y];
+    if (a === 0 || (a !== b && onBridge)) return [mid, ty];
+    return [tx, ty];
+  }
+  function twStep(o, tx, ty, v) {   // 장애물을 피해 한 걸음 (막히면 한 축씩 미끄러짐)
+    const [gx, gy] = twVia(o.x, o.y, tx, ty), dx = gx - o.x, dy = gy - o.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, v);
+    const nx = o.x + dx / d * s, ny = o.y + dy / d * s;
+    if (!twBlocked(nx, ny)) { o.x = nx; o.y = ny; } else if (!twBlocked(nx, o.y)) o.x = nx; else if (!twBlocked(o.x, ny)) o.y = ny;
+    return [dx, dy];
+  }
   function bakeArena(zone = 0) {
     arenaZone = zone;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), rect = rectOn(x2);
@@ -536,9 +559,9 @@ const Scene = (() => {
         tw.t += dt; const z = tw.zone, rage = tw.foes.some(q => q.boss && !q.dead && q.hp / q.max < 0.3);
         tw.shield = Math.max(0, tw.shield - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
         // 차사 이동 (바닥을 누른 곳으로)
-        if (reaper.tx != null) { const dx = reaper.tx - reaper.x, dy = reaper.ty - reaper.y, d = Math.hypot(dx, dy); if (d < 1.5) { reaper.tx = null; reaper.st = 'idle'; } else { const v = Math.min(d, 78 * dt); reaper.x += dx / d * v; reaper.y += dy / d * v; reaper.st = 'walk'; reaper.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; reaper.face = dx < 0 ? -1 : 1; } } else reaper.st = 'idle';
+        if (reaper.tx != null) { const d = Math.hypot(reaper.tx - reaper.x, reaper.ty - reaper.y); if (d < 1.5) { reaper.tx = null; reaper.st = 'idle'; } else { const ox = reaper.x, oy = reaper.y, [dx, dy] = twStep(reaper, reaper.tx, reaper.ty, 78 * dt); if (Math.hypot(reaper.x - ox, reaper.y - oy) < 0.01) { reaper.tx = null; } reaper.st = 'walk'; reaper.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; reaper.face = dx < 0 ? -1 : 1; } } else reaper.st = 'idle';
         if (!frozen) tw.foes.forEach((f, i) => { if (f.dead) { f.fade -= dt; return; } f.t += dt;
-          if (f.small) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < 14 || f.x > W - 14) f.vx *= -1; if (f.y < H * 0.25 || f.y > H * 0.62) f.vy *= -1; }
+          if (f.small) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < 14 || f.x > W - 14) f.vx *= -1; if (f.y < H * 0.25 || f.y > H * (arenaZone === 1 ? 0.56 : 0.62)) f.vy *= -1; }
           else f.x = f.x0 + Math.sin(f.t * (rage && f.boss ? 2.2 : 0.9) + i) * (rage && f.boss ? 30 : 18);
           if (f.boss && f.pat) twPattern(f, dt, rage);
           else if (f.shoot) { f.cd -= dt; if (f.cd <= 0) { const S2 = f.shoot; f.cd = S2.every; twShoot(f, true, S2.n, 0.22, S2.sp, TW_ZONE[z].lamp); } } });
@@ -547,14 +570,14 @@ const Scene = (() => {
         tw.warns.forEach(w => { w.t += dt; if (!w.done && w.t >= w.life) { w.done = 1; let hit = false;
             if (w.kind === 'circle') { hit = Math.hypot(reaper.x - w.x, (reaper.y - 6 - w.y) * 1.6) < w.r; for (let k = 0; k < 18; k++) parts.push({ x: w.x + rnd(-w.r, w.r), y: w.y + rnd(-w.r * 0.5, w.r * 0.5), vx: rnd(-30, 30), vy: rnd(-60, -10), life: 0.5, max: 0.5, col: k % 2 ? '#ffd34a' : '#ff5a2a', g: 80 }); shake = 4; }
             if (w.kind === 'col') { hit = Math.abs(reaper.x - w.x) < 7; shake = 2; }
-            if (hit) twHurtNow(); } });
+            if (hit) { if (tw.shield > 0) { for (let k = 0; k < 10; k++) { const q = k / 10 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(q) * 12, y: reaper.y - 8 + Math.sin(q) * 12, vx: Math.cos(q) * 30, vy: Math.sin(q) * 30, life: 0.35, max: 0.35, col: '#9ae8ff', g: 0 }); } } else twHurtNow(); } } });
         tw.warns = tw.warns.filter(w => w.t < w.life + (w.kind === 'col' ? 0.35 : 0.2));
         }
-        if (tw.type === 'loot') { tw.lt -= dt; if (tw.lt <= 0) { tw.lt = 0.62; tw.loot.push({ x: rnd(16, W - 16), y: rnd(H * 0.3, H - 18), t: 0, life: 1.7 }); } tw.loot.forEach(q => q.t += dt); tw.loot = tw.loot.filter(q => !q.got && q.t < q.life); }
+        if (tw.type === 'loot') { tw.lt -= dt; if (tw.lt <= 0) { tw.lt = 0.62; let lx, ly, n = 0; do { lx = rnd(16, W - 16); ly = rnd(H * 0.3, H - 18); } while (twBlocked(lx, ly + 4) && ++n < 20); tw.loot.push({ x: lx, y: ly, t: 0, life: 1.7 }); } tw.loot.forEach(q => q.t += dt); tw.loot = tw.loot.filter(q => !q.got && q.t < q.life); }
         if (!frozen) tw.shots.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)) < (tw.shield > 0 ? 12 : 6)) { q.hit = 1; if (tw.shield > 0) { for (let k = 0; k < 4; k++) parts.push({ x: q.x, y: q.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.3, max: 0.3, col: '#9ae8ff', g: 0 }); } else twHurtNow(); } });
         tw.shots = tw.shots.filter(q => !q.hit && q.t < 6 && q.x > -10 && q.x < W + 10 && q.y < H + 10 && q.y > H * 0.18);
         const main = twTarget();
-        if (main && tw.imps && !frozen) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * 0.6), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
+        if (main && tw.imps && !frozen) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * (arenaZone === 1 ? 0.48 : 0.6)), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
         if (main && !main.small && tw.weakOn) { weakT -= dt; if (!weak && weakT <= 0) weak = { t: 0, life: Math.max(0.9, 1.6 - tw.f * 0.02), dx: rnd(-8, 8) * main.z, dy: rnd(-10, 2) * main.z * 0.6, on: main }; if (weak) { weak.t += dt; if (weak.t > weak.life || weak.on.dead) { weak = null; weakT = rnd(1.6, 2.8); } } }
         if (!tw.cleared && (tw.type === 'fight' || tw.type === 'swarm' || tw.type === 'elite' || tw.type === 'boss') && tw.foes.every(q => q.dead)) { tw.cleared = 1; tw.shots = []; imps = []; weak = null; hooks.twClear && hooks.twClear(); }
       }
@@ -565,7 +588,7 @@ const Scene = (() => {
         if (weak) { weak.t += dt; if (weak.t > weak.life) { weak = null; weakT = rnd(1.6, 2.8); } }
         wraith.rage = rage;
       }
-      if (!(tw && tw.freeze > 0)) imps.forEach(m => { m.t += dt; const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y, d = Math.hypot(dx, dy) || 1; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; if (d < (tw && tw.shield > 0 ? 12 : 8)) { if (tw && tw.shield > 0) m.dead = 1; else { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } } });
+      if (!(tw && tw.freeze > 0)) imps.forEach(m => { m.t += dt; const d = Math.hypot(reaper.x - m.x, reaper.y - 10 - m.y) || 1; if (tw) { const fy = m.y; m.y += 10; twStep(m, reaper.x, reaper.y, m.v * dt); m.y -= 10; m.y += Math.sin(m.t * 6) * 0.3; if (twBlocked(m.x, m.y + 10)) m.y = fy; } else { const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; } if (d < (tw && tw.shield > 0 ? 12 : 8)) { if (tw && tw.shield > 0) m.dead = 1; else { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } } });
       imps = imps.filter(m => !m.hit && !m.dead);
       if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); wraith.x = W / 2 + Math.sin(wraith.t * (wraith.rage ? 2.2 : 0.9)) * (wraith.rage ? 28 : 18); if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
       if (pet) { pet.t += dt; pet.x += ((reaper.x - 16) - pet.x) * Math.min(1, dt * 4); pet.y += ((reaper.y + 2) - pet.y) * Math.min(1, dt * 4); }
@@ -1013,7 +1036,7 @@ const Scene = (() => {
       const L = tw.loot.find(q => Math.abs(x - q.x) < 10 && Math.abs(y - q.y) < 11); if (L) { L.got = 1; for (let k = 0; k < 8; k++) parts.push({ x: L.x, y: L.y, vx: rnd(-40, 40), vy: rnd(-50, 0), life: 0.5, max: 0.5, col: '#ffd34a', g: 60 }); hooks.twLoot && hooks.twLoot(sp.x, sp.y); return; }
       if (weak && weak.sx != null && Math.abs(x - weak.sx) < 9 && Math.abs(y - weak.sy) < 10) { const f = weak.on; weak = null; weakT = rnd(1.4, 2.6); hooks.twTap && hooks.twTap(tw.foes.indexOf(f), true, sp.x, sp.y); return; }
       const f = tw.foes.find(q => !q.dead && q.w && Math.abs(x - q.x) < q.w * 0.5 + 3 && y > q.sy - q.h - 3 && y < q.sy + 3); if (f) { hooks.twTap && hooks.twTap(tw.foes.indexOf(f), false, sp.x, sp.y); return; }
-      reaper.tx = Math.max(8, Math.min(W - 8, x)); reaper.ty = Math.max(H * 0.42, Math.min(H - 6, y + 6)); return;   // 빈 바닥: 차사 이동
+      reaper.tx = Math.max(8, Math.min(W - 8, x)); reaper.ty = Math.max(H * 0.2 + 10, Math.min(H - 6, y + 6)); return;   // 빈 바닥: 차사 이동
     }
     if (arena) {
       const m = imps.find(q => Math.abs(x - q.x) < 9 && Math.abs(y - q.y) < 10); if (m) { m.dead = 1; for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); const sp = scr(x, y); hooks.impTap && hooks.impTap(sp.x, sp.y); return; }
@@ -1095,7 +1118,8 @@ const Scene = (() => {
       Sound.play('wraith');
     },
     twHit(i, dmg) { const f = tw && tw.foes[i]; if (!f || f.dead) return false; f.hp = Math.max(0, f.hp - dmg); f.flash = 0.25; for (let k = 0; k < 5; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (f.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (f.sy - f.h * 0.5 - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); if (f.hp <= 0) { f.dead = 1; f.fade = 0.5; shake = f.boss ? 6 : 3; if (f.boss) tw.foes.forEach(q => { if ((q.decoy || q.add) && !q.dead) { q.dead = 1; q.fade = 0.5; } }); tw.warns = [];  for (let k = 0; k < 16; k++) parts.push({ x: f.x, y: f.sy - f.h * 0.5, vx: rnd(-60, 60), vy: rnd(-60, 30), life: 0.6, max: 0.6, col: k % 2 ? '#ffffff' : (f.aura || '#ff5a7a'), g: 60 }); return true; } return false; },
-    twAuto(dmg) { const f = twTarget(); if (f) this.twHit(tw.foes.indexOf(f), dmg); },
+    // 자동 공격: 차사와 제일 가까운 적부터
+    twAuto(dmg) { if (!tw) return; let f = null, bd = 1e9; tw.foes.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - reaper.x, q.sy - q.h * 0.5 - (reaper.y - 8)); if (d < bd) { bd = d; f = q; } }); if (f) this.twHit(tw.foes.indexOf(f), dmg); },
     twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
     twEnd() { tw = null; imps = []; weak = null; reaper.tx = null; },
     // 차사 스킬: sweep 낫 휘두르기(쫄따구 · 가까운 탄 없앰, 살아 있는 적 번호를 돌려줌) · shield 결계 · freeze 시간 멈춤

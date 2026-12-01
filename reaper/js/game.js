@@ -127,6 +127,9 @@ const Game = (() => {
   const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
   const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };
   function towerStart(ad) { const r = towerRec(); if (r.f >= TOWER_MAX) return false; if (ad) { if (towerAdLeft() <= 0) return false; r.runs.ad++; } else { if (towerRunsLeft() <= 0) return false; r.runs.n++; } save(); return true; }
+  // 쓰러졌을 때 옥 100개로 그 층 다시 도전 (보상은 층마다 한 번뿐이라 늘어나지 않음)
+  const TOWER_REVIVE = 100;
+  function towerRevive() { if ((S.jade || 0) < TOWER_REVIVE) return false; S.jade -= TOWER_REVIVE; save(); return true; }
   function towerClear(f, sec) { const r = towerRec(); if (f !== r.f + 1 || f > TOWER_MAX) return null; r.f = f; r.t = Math.round((r.t + Math.max(0, sec)) * 10) / 10; let rw = {}; if (towerBoss(f)) { S.jade += TOWER_JADE; S.tickets = (S.tickets || 0) + TOWER_TK; rw = { jade: TOWER_JADE, tickets: TOWER_TK }; } save(); return rw; }
   const towerScore = () => { const r = towerRec(); return r.f > 0 ? r.f * 100000 - Math.min(99999, Math.round(r.t)) : 0; };   // 주간 순위: 층이 높을수록, 같은 층이면 빨리 오른 사람이 위
   const stoneExLeft = () => (S.reborn > 0 && S.rbEx !== kstWeek() ? 1 : 0);
@@ -411,7 +414,7 @@ const Game = (() => {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, PERK_RESET_JADE, perkSpent, resetPerks, STONE_EX_JADE, STONE_EX_N, stoneExLeft, buyStones, stoneGain, lateOf,
-    weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
+    weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, TOWER_REVIVE, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
   };
 })();
 
