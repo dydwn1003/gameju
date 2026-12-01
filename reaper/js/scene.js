@@ -56,6 +56,22 @@ const Scene = (() => {
   }
   let tw = null;
   // ===== 탑 스킬 이펙트 =====
+  // ===== 부적: 차사 곁에 떠다님 · 원귀/탑 적을 때리면 부적을 날려 '팡!' =====
+  let chFx = [];
+  const charmPos = () => ({ x: reaper.x + Math.cos(time * 1.6) * 12, y: reaper.y - 22 + Math.sin(time * 3) * 2 });
+  function drawCharm(ox, oy) {
+    const ch = hooks.charm && hooks.charm(); if (!ch) return; const p = charmPos(), cx = p.x - ox, cy = p.y - oy, fl = chFx.some(e => e.k === 'shot' && e.t < 0.12);
+    glow(cx, cy, fl ? 8 : 5, ch.col, (fl ? 0.55 : 0.28) + Math.sin(time * 5) * 0.06);
+    g.drawImage(ch.im, Math.round(cx - ch.im.width / 2), Math.round(cy - ch.im.height / 2));
+    if (fl) { g.globalAlpha = 0.7; g.globalCompositeOperation = 'lighter'; g.drawImage(ch.im, Math.round(cx - ch.im.width / 2), Math.round(cy - ch.im.height / 2)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+  }
+  function drawCharmFx(ox, oy, dt) {
+    chFx.forEach(e => { e.t += dt; const k = Math.min(1, e.t / e.life);
+      if (e.k === 'shot') { const q = Math.min(1, e.t / 0.22), px = e.x1 + (e.x2 - e.x1) * q - ox, py = e.y1 + (e.y2 - e.y1) * q - Math.sin(q * Math.PI) * 10 - oy; g.fillStyle = '#1a0e14'; g.fillRect(Math.round(px) - 2, Math.round(py) - 3, 4, 6); g.fillStyle = e.paper; g.fillRect(Math.round(px) - 1, Math.round(py) - 2, 2, 4); g.fillStyle = '#e0201a'; g.fillRect(Math.round(px) - 1, Math.round(py), 2, 1); glow(px, py, 3, e.col, 0.4);
+        if (q >= 1 && !e.boom) { e.boom = 1; chFx.push({ k: 'pop', x: e.x2, y: e.y2, t: 0, life: 0.35, col: e.col }); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; parts.push({ x: e.x2, y: e.y2, vx: Math.cos(a) * rnd(40, 70), vy: Math.sin(a) * rnd(30, 55), life: 0.4, max: 0.4, col: i % 3 ? e.col : '#ffffff', g: 30 }); } shake = Math.max(shake, 1); } }
+      if (e.k === 'pop') { const r = Math.round(3 + k * 11), cx = Math.round(e.x - ox), cy = Math.round(e.y - oy); g.globalAlpha = 1 - k; g.fillStyle = k < 0.3 ? '#ffffff' : e.col; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.8), 2, 2); } if (k < 0.4) { g.fillStyle = '#ffffff'; g.fillRect(cx - 2, cy - 2, 4, 4); } g.globalAlpha = 1; } });
+    chFx = chFx.filter(e => e.t < e.life);
+  }
   // 불꽃 가루 뿌리기 (x, y, 개수, 색들, 속도, 중력, 수명)
   const spray = (x, y, n, cols, sp, gr, life, up) => { for (let i = 0; i < n; i++) { const a = up ? -Math.PI / 2 + rnd(-0.9, 0.9) : rnd(0, Math.PI * 2), v = rnd(sp * 0.4, sp); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * (up ? 1 : 0.7), life: life || 0.5, max: life || 0.5, col: cols[i % cols.length], g: gr || 0, big: i % 3 === 0 ? 1 : 0 }); } };
   const fxAdd = o => { if (tw) (tw.fx || (tw.fx = [])).push(Object.assign({ t: 0 }, o)); };
@@ -1018,7 +1034,7 @@ const Scene = (() => {
       }
       imps.forEach(m => { const im = SP.wraitht(Math.floor(m.t * 4)); glow(m.x, m.y, 7, '#ff3a5a', 0.18); g.drawImage(im, Math.round(m.x - im.width / 2), Math.round(m.y - im.height / 2 + Math.sin(m.t * 8))); });
       if (pet && petData) { const hop = pet.fly ? -8 + Math.sin(pet.t * 4) * 1.5 : -Math.abs(Math.sin(pet.t * 6)) * 1.2; shadow(pet.x, pet.y, 6); if (petData.aura) glow(pet.x, pet.y - 5 + hop, 5, petData.aura, 0.25); const im = petDeco(SP.petTiny(petData, Math.floor(pet.t * (pet.fly ? 6 : 3)))); drawPetAura(g, pet.x, pet.y + 1 + hop, im.width, im.height, petData.g, petData.star, time, 1, petData.id); g.drawImage(pet.face < 0 ? flipOf(im) : im, Math.round(pet.x - im.width / 2), Math.round(pet.y - im.height + 1 + hop)); }
-      if (tw && hooks.charm) { const ch = hooks.charm(); if (ch) { const q = time * 1.6, cx = reaper.x + Math.cos(q) * 13, cy = reaper.y - 24 + Math.sin(time * 3) * 2; glow(cx, cy, 6, ch.col, 0.3 + Math.sin(time * 5) * 0.08); g.drawImage(ch.im, Math.round(cx - ch.im.width / 2), Math.round(cy - ch.im.height / 2)); if (Math.random() < 0.15) parts.push({ x: cx + rnd(-3, 3), y: cy + 6, vx: 0, vy: rnd(8, 16), life: 0.5, max: 0.5, col: ch.col, g: 0 }); } }   // 저승탑: 장착한 부적이 곁에 떠다님
+      drawCharm(0, 0); drawCharmFx(0, 0, 1 / 60);   // 부적: 곁에 떠다님 + 팡!
       shadow(reaper.x, reaper.y, 10);
       const im = tw ? sprite(SP.tinyReaper(kind, rank, reaper.dir || 'up', reaper.st === 'walk' ? 'walk' : 'idle', Math.floor(reaper.ft * (reaper.st === 'walk' ? 8 : 2.5)), myDeco()), reaper.x, reaper.y, reaper.dir === 'side' && reaper.face < 0) : sprite(SP.tinyReaper(kind, rank, 'up', 'idle', Math.floor(reaper.ft * 2.5), myDeco()), reaper.x, reaper.y, false);
       if (reaper.st === 'reap') glow(reaper.x, reaper.y - 14, 5, '#ffe08a', 0.4);
@@ -1075,6 +1091,7 @@ const Scene = (() => {
         aura(u); }
       if (u.st === 'reap') { const p = handPos(u); glow(p.x - camX, p.y - camY, u.mini ? 3 : 5, '#ffe08a', 0.35); }
     } }); });
+    if (hooks.charm && hooks.charm()) list.push({ y: reaper.y + 1, f: () => { drawCharm(camX, camY); drawCharmFx(camX, camY, 1 / 60); } });   // 부적: 맵에서도 차사 곁에
     if (pet && vis(pet.x, pet.y)) list.push({ y: pet.y, f: () => { const hop = pet.fly ? -8 + Math.sin(pet.t * 4) * 1.5 : -Math.abs(Math.sin(pet.t * 6)) * 1.2; shadow(pet.x, pet.y, 6); if (petData.aura) glow(pet.x - camX, pet.y - camY - 5 + hop, 5, petData.aura, 0.25); const im = petDeco(SP.petTiny(petData, Math.floor(pet.t * (pet.fly ? 6 : 3)))); drawPetAura(g, pet.x - camX, pet.y - camY + 1 + hop, im.width, im.height, petData.g, petData.star, time, 1, petData.id); g.drawImage(pet.face < 0 ? flipOf(im) : im, Math.round(pet.x - camX - im.width / 2), Math.round(pet.y - camY - im.height + 1 + hop)); } });
     for (const s of souls) { const x = s.st === 'pull' ? s.px : s.x, y = s.st === 'pull' ? s.py + s.h : s.y; if (!vis(x, y)) continue; list.push({ y: y + 0.5, f: () => {
       const img = s.pat && hooks.patImg ? hooks.patImg() : s.sp >= 0 ? SP.special(s.sp) : SP.soult(s.tier, Math.floor(time * 6 + s.ph) % 3), fy = y - s.h + (s.st === 'float' ? Math.sin(time * 2 + s.ph) * 1.5 : 0);
@@ -1279,6 +1296,11 @@ const Scene = (() => {
     clueScreen(ch) { const p = clueSpot(ch); return { x: (p.x - camX) * S, y: (p.y - 6 - camY) * S }; },
     propsOnScreen() { return objs.filter(o => o.prop && vis(o.x + o.img.width / 2, o.base, 0)).map(o => ({ kind: o.prop, key: o.key, x: (o.x + o.img.width / 2 - camX) * S, y: (o.base - 6 - camY) * S })); },
     // 저승사자와 가장 가까운 살펴볼 수 있는(반짝이는) 소품으로 화면 이동 → 화면 좌표
+    // 부적 날리기: 저승탑이면 가장 가까운 적, 아니면 원귀에게
+    charmFire() { const ch = hooks.charm && hooks.charm(); if (!ch) return; let t = null;
+      if (tw) { let bd = 1e9; tw.foes.forEach(q => { if (q.dead) return; const c = foeC(q), d = Math.hypot(c.x - reaper.x, c.y - reaper.y); if (d < bd) { bd = d; t = c; } }); }
+      else if (wraith && !wraith.dead) t = { x: wraith.x, y: wraith.y - 10 };
+      if (!t) return; const p = charmPos(); chFx.push({ k: 'shot', x1: p.x, y1: p.y, x2: t.x + rnd(-4, 4), y2: t.y + rnd(-6, 6), t: 0, life: 0.6, col: ch.col, paper: ch.paper }); },
     // 지금 화면에 보이는, 받을 수 있는 소품 (화면 좌표)
     readyProps() { return objs.filter(o => o.prop && hooks.propReady && hooks.propReady(o.key)).map(o => ({ kind: o.prop, x: (o.x + o.img.width / 2 - camX) * S, y: ((o.y + o.base) / 2 - camY) * S })).filter(q => q.x > 0 && q.y > 0 && q.x < W * S && q.y < H * S); },
     focusProp() { const r = objs.filter(o => o.prop && hooks.propReady && hooks.propReady(o.key)).sort((a, b) => Math.hypot(a.x - reaper.x, a.base - reaper.y) - Math.hypot(b.x - reaper.x, b.base - reaper.y))[0]; if (!r) return null; const cx = r.x + r.img.width / 2; camX = cx - W / 2; camY = r.base - H / 2; follow = false; followAt = time + 8; return { x: (cx - camX) * S, y: (r.y - camY) * S }; },

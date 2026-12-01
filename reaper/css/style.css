@@ -1596,3 +1596,5 @@ body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px
 .gs-front .gs-ch { width: 32px; height: 52px; image-rendering: pixelated; }
 .ch-tw { color: #c9b6ff !important; }
 .ch-grid { grid-template-columns: repeat(6, 1fr) !important; }
+.chgrid .pcell .ch-ic { margin: 2px auto 0; }
+.ch-info .ch-ic { margin: 0 auto 4px; }

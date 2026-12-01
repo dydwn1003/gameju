@@ -300,7 +300,7 @@ const UI = (() => {
   // ---------- 시작 ----------
   function initGame() {
     Game.load();
-    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g] } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -384,8 +384,11 @@ const UI = (() => {
     if (who !== 'minion' || now - sndT > 400) { Sound.play('collect', s.tier); sndT = now; }
     // (황금 · 불꽃 혼 알림은 없앰 — 화면에 떠오르는 숫자로만)
   }
+  // 부적 '팡!': 원귀 · 탑 적을 때릴 때 0.7초에 한 번 부적을 날림
+  let zapT = 0;
+  function charmZap() { if (!Charms.eqId()) return; const now = performance.now(); if (now - zapT < 700) return; zapT = now; Scene.charmFire(); }
   function hitW(dmg, x, y, tap) {
-    if (!Scene.wraithAlive()) return;
+    if (!Scene.wraithAlive()) return; dmg *= Charms.wraithMul(); charmZap();   // 부적: 원귀 퇴치 피해 + 팡!
     const killed = Scene.hitWraith(dmg);
     const p = Scene.wraithPos();
     float(x != null ? x : p.x + rnd(-20, 20), y != null ? y : p.y - 30 + rnd(-10, 10), '-' + fmt(dmg), 'dmg');
@@ -2611,24 +2614,36 @@ const UI = (() => {
   }
 
   // ---------- 펫 ----------
-  // ---------- 부적 (저승탑 피해 · 혼 출현량) · 뽑기는 영물 소환과 똑같이 ----------
+  // ---------- 부적 (원귀 퇴치 · 저승탑 피해 · 혼 출현량) · 영물과 똑같이: 뽑기 · 여분 · 별 올리기 · 합성 ----------
   let petSub = 'pet';
-  const chImg = (id, sc, dark) => { const c = Charms.art(id, dark); return `<img class="px ch-ic" src="${c.toDataURL()}" style="width:${16 * sc}px;height:${26 * sc}px">`; };
+  const chImg = (id, sc, dark) => { const c = Charms.art(id, dark); return `<img class="px ch-ic" src="${c.toDataURL()}" style="width:${Math.round(16 * sc)}px;height:${Math.round(26 * sc)}px">`; };
   const chPct = v => '+' + (Math.round(v * 1000) / 10) + '%';
-  const chEff = id => `저승탑 피해 <b>${chPct(Charms.val(id, 'tw'))}</b> · 혼 출현 <b>${chPct(Charms.val(id, 'sp'))}</b>`;
+  const chEff = id => `원귀 퇴치 · 저승탑 피해 <b>${chPct(Charms.val(id, 'tw'))}</b> · 혼 출현 <b>${chPct(Charms.val(id, 'sp'))}</b>`;
   function renderCharm(P) {
-    Charms.ensure(); const s = S(), eq = Charms.eqId() ? Charms.C(s.charmEq) : null, own = CHARMS.filter(c => s.charms[c.id]).length;
-    let h = `<div class="ch-main pbox">${eq ? `${chImg(eq.id, 3)}<div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <b class="ch-st">${'★'.repeat(Charms.star(eq.id))}</b></div><div class="ch-ef">${chEff(eq.id)}</div><small>${eq.d}</small><small class="ch-tw">🗼 저승탑에 들어가면 차사 곁에 떠다녀요</small></div>` : `<div class="info"><div class="nm">장착한 부적이 없어요</div><small>부적을 뽑으면 저승탑 피해와 혼 출현량이 조금 올라가요</small></div>`}</div>
-      <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, CHARM_PITY - (s.charmPity || 0))}회 · SSS 0.2% · SSSS 0.01%는 언제나 그대로 · 같은 부적이 모이면 ★이 올라요</div>
+    Charms.ensure(); const s = S(), eq = Charms.eqId() ? Charms.C(s.charmEq) : null, own = Charms.own();
+    let h = `<div class="ch-main pbox">${eq ? `${chImg(eq.id, 2.5)}<div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.charms[eq.id])}</span></div><div class="ds">${eq.d}</div><div class="ds st">${chEff(eq.id)}</div><small class="ch-tw">📜 맵과 저승탑에서 차사 곁에 떠다니며 원귀 · 탑에서 부적을 날려요</small></div>` : `<div class="info"><div class="nm">장착한 부적이 없어요</div><div class="ds">부적을 뽑으면 원귀 퇴치 · 저승탑 피해와 혼 출현량이 조금 올라가요</div></div>`}</div>
+      <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, CHARM_PITY - (s.charmPity || 0))}회 · SSS 0.2% · SSSS 0.01%는 언제나 그대로 · 같은 부적은 여분으로 쌓여요</div>
         ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-cpull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-cpull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
         <div class="gb3"><button class="btn" data-cpull="ad" ${Charms.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Charms.adLeft()}/2</em></button>
         <button class="btn jade" data-cpull="1" ${s.jade >= CHARM_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[1]} · 1회</button>
         <button class="btn red" data-cpull="10" ${s.jade >= CHARM_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1장 확정</div></div>
-      <div class="ch-col pbox"><div class="gt">부적 도감 <small>${own}/${CHARMS.length}</small></div><div class="ch-grid">${CHARMS.map(c => { const n = s.charms[c.id] || 0; return `<button class="ch-cell ${n ? '' : 'no'} ${s.charmEq === c.id ? 'eq' : ''}" data-ch="${c.id}" style="--gc:${PET_GRADES[c.g].col}">${chImg(c.id, 2, !n)}<span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span>${n ? `<b>${'★'.repeat(Charms.star(c.id))}</b>` : '<b>?</b>'}</button>`; }).join('')}</div>
-      <p class="note">장착한 부적 하나만 효과가 있어요 · 같은 부적 1 · 2 · 4 · 7 · 11장이면 ★1~★5</p></div>`;
-    P.innerHTML = h;
+      <div class="ph"><h3>부적 도감</h3><span class="sub">${own}/${CHARMS.length}종 · 원귀 · 탑 피해 +${+(own * 0.2).toFixed(1)}%</span></div><div class="petgrid chgrid">`;
+    h += CHARMS.map(c => { const st = s.charms[c.id], inv = s.charmInv[c.id] || 0, canUp = st && st < 5 && inv >= Charms.starCost(c.id); return `<button class="pcell pbox ${st ? '' : 'unk'} ${s.charmEq === c.id ? 'eq' : ''}" data-ch="${c.id}" style="--gc:${PET_GRADES[c.g].col}"><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span>${inv ? `<span class="pinv ${canUp ? 'can' : ''}">×${inv}</span>` : ''}${chImg(c.id, 1.5, !st)}<b>${st ? c.name : '???'}</b><small>${st ? '★'.repeat(st) : c.g + '등급'}</small></button>`; }).join('');
+    h += '</div><div class="ph"><h3>부적 합성</h3><span class="sub">같은 등급 여분 3장 → 1장</span></div><div class="fuse pbox">';
+    h += Object.keys(Charms.FUSE_UP).map(g => { const n = Charms.spares(g), k = Math.floor(n / Charms.FUSE_N), nx = PET_ORDER[PET_ORDER.indexOf(g) + 1]; return `<div class="frow"><span class="gb" style="background:${PET_GRADES[g].col}">${g}</span><div class="fi"><b>여분 ${n}장</b><small>${Math.round(Charms.FUSE_UP[g] * 100)}% 확률로 <i style="color:${PET_GRADES[nx].col}">${nx}</i> 등급!</small></div><button class="btn jade" data-cfuse="${g}" ${k ? '' : 'disabled'}>1회</button><button class="btn red" data-cfuseall="${g}" ${k ? '' : 'disabled'}>모두 합성</button></div>`; }).join('');
+    const anyFuse = Object.keys(Charms.FUSE_UP).some(g => Charms.spares(g) >= Charms.FUSE_N);
+    h += `<button class="btn red fuse-all" data-cfuseall="ALL" ${anyFuse ? '' : 'disabled'}>✨ 전체 등급 모두 합성 (C → SS)</button>`;
+    P.innerHTML = h + '</div><p class="note">칸을 누르면 장착 · 별 올리기를 할 수 있어요. 여분은 별 올리기(★2←1장 … ★5←4장)나 합성에 써요. 합성은 ★5 부적의 여분부터 먼저 써요.</p>';
     P.querySelectorAll('[data-cpull]').forEach(b => b.onclick = () => { if (b.dataset.short === 'jade') { Sound.play('no'); toast('옥이 부족해요'); return; } doCharmPull(b.dataset.cpull); });
     P.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => charmInfo(b.dataset.ch));
+    P.querySelectorAll('[data-cfuse]').forEach(b => b.onclick = () => { const r = Charms.fuse(b.dataset.cfuse, 1); if (r) { gachaShow(r, { charm: 1, fuse: b.dataset.cfuse }); render(); } });
+    P.querySelectorAll('[data-cfuseall]').forEach(b => b.onclick = () => charmFuseAllGo(b.dataset.cfuseall === 'ALL' ? Object.keys(Charms.FUSE_UP) : [b.dataset.cfuseall]));
+  }
+  function charmFuseAllGo(grades) {
+    const r = Charms.fuseAll(grades); if (!r) { toast('합성할 여분이 부족해요 (같은 등급 3장 필요)'); return; }
+    const ups = r.filter(x => x.up).length, news = r.filter(x => x.isNew).length;
+    const pick = r.map((x, i) => ({ x, i, k: (x.up ? 100 : 0) + (x.isNew ? 50 : 0) + PET_ORDER.indexOf(Charms.C(x.id).g) })).sort((a, b) => b.k - a.k || a.i - b.i).slice(0, 10).map(o => o.x);
+    gachaShow(pick, { charm: 1, fuse: grades[grades.length - 1], fuseAll: grades, total: r.length, ups, news }); render();
   }
   function doCharmPull(kind, opt) {
     if (kind === 'ad') { ad(() => { const r = Charms.adPull(); if (r) gachaShow(r, { charm: 1 }); render(); }); return; }
@@ -2639,11 +2654,16 @@ const UI = (() => {
     gachaShow(r, { charm: 1 }); render();
   }
   function charmInfo(id) {
-    const c = Charms.C(id), s = S(), n = (s.charms || {})[id] || 0, st = Charms.star(id), next = CHARM_STAR[st];
-    const box = modal(`<div class="ch-info">${chImg(id, 5, !n)}<h2><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span> ${n ? c.name : '???'}</h2>${n ? `<div class="ch-st big">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div><p>${c.d}</p><div class="ch-ef">${chEff(id)}</div><p class="mute">${next ? `모은 장수 ${n} · ★${st + 1}까지 ${next - n}장` : `모은 장수 ${n} · 최고 단계`}</p>` : `<p class="mute">${c.g}등급 부적 · 아직 만나지 못했어요</p>`}</div>
-      <div class="acts">${n ? (s.charmEq === id ? '<button class="btn" disabled>장착 중</button>' : '<button class="btn red" id="ch-eq">장착하기</button>') : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
-    const e = box.querySelector('#ch-eq'); if (e) e.onclick = () => { Charms.equip(id); Sound.play('collect', 2); closeModal(); render(); toast(`📜 ${c.name} 장착!`); };
+    const c = Charms.C(id), s = S(), st = s.charms[id];
+    if (!st) { modal(`<div class="pinfo ch-info">${chImg(id, 4, true)}<h2><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span> ???</h2><p class="mute">${c.g}등급 부적 · 아직 만나지 못했어요</p></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`); return; }
+    const inv = s.charmInv[id] || 0, cost = Charms.starCost(id);
+    const box = modal(`<div class="pinfo ch-info">${chImg(id, 4)}<h2><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span> ${c.name}</h2><div class="stars">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div><p class="lore">${c.d}</p>
+      <p class="mute">${chEff(id)}<br>여분 <b style="color:var(--gold)">${inv}</b>장${st < 5 ? `<br>별 올리기에 ${cost}장 필요` : ' · 최대 별!'}</p></div>
+      <div class="acts"><button class="btn" id="ci-eq" ${s.charmEq === id ? 'disabled' : ''}>${s.charmEq === id ? '장착 중' : '장착하기'}</button><button class="btn red" id="ci-up" ${st < 5 && inv >= cost ? '' : 'disabled'}>★ 올리기</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelector('#ci-eq').onclick = () => { Charms.equip(id); Sound.play('collect', 2); closeModal(); render(); toast(`📜 ${c.name} 장착!`); };
+    box.querySelector('#ci-up').onclick = () => { if (!Charms.starUp(id)) return; Sound.play('promote'); closeModal(); render(); charmInfo(id); toast(`✨ ${c.name} ★${s.charms[id]}!`); };
   }
+
   function renderPet(P) {
     Pets.ensure();
     const s = S(), eq = s.petEq && s.pets[s.petEq] ? Pets.P(s.petEq) : null, own = Object.keys(s.pets).length;
@@ -2710,8 +2730,8 @@ const UI = (() => {
     Sound.play('open');
     const o = overlay(`<div class="gs-bg" style="--c:${col}"></div><div class="gs-motes">${motes}</div>
       <div class="gs-stage" style="--c:${col}">${ring}<div class="gs-talisman"><b>召</b><span></span></div><div class="gs-pillar ${best >= 6 ? 'rainbow ssss' : best >= 4 ? 'rainbow' : ''}"></div><div class="gs-flash"></div></div>
-      <div class="gs-cards n${res.length} ${res.length > 10 ? 'many' : ''}" style="${res.length > 1 && res.length !== 10 ? `grid-template-columns:repeat(${Math.min(5, res.length)},1fr)` : ''}">${res.map((r, i) => { const p = INF(r.id), c = PET_GRADES[p.g].col; return `<div class="gs-card gr-${p.g}" style="--c:${c};--i:${i}"><div class="gs-in"><div class="gs-back"><b>${CH ? '符' : '靈'}</b></div><div class="gs-front"><span class="gb" style="background:${c}">${p.g}</span>${CH ? `<img class="px gs-ch" src="${Charms.art(r.id).toDataURL()}">` : `<canvas width="12" height="11" data-gp="${r.id}"></canvas>`}<b>${p.name}</b><small>${CH ? (r.isNew ? 'NEW!' : r.up ? '★ UP!' : '+1장') : r.up ? (r.isNew ? '등급UP·NEW' : '등급 UP!') : r.isNew ? 'NEW!' : '여분 +1'}</small></div></div></div>`; }).join('')}</div>
-      <button class="gs-skip2" id="gs-skip">건너뛰기 ▶▶</button>${opt.fuse ? `<div class="gs-fuse">${opt.total ? `합성 ${opt.total}회 · 등급 상승 ${opt.ups}${opt.news ? ` · 새 영물 ${opt.news}` : ''}` : res.some(r => r.up) ? '✨ 등급 상승 성공!' : '영물 합성 완료'}</div>` : ''}
+      <div class="gs-cards n${res.length} ${res.length > 10 ? 'many' : ''}" style="${res.length > 1 && res.length !== 10 ? `grid-template-columns:repeat(${Math.min(5, res.length)},1fr)` : ''}">${res.map((r, i) => { const p = INF(r.id), c = PET_GRADES[p.g].col; return `<div class="gs-card gr-${p.g}" style="--c:${c};--i:${i}"><div class="gs-in"><div class="gs-back"><b>${CH ? '符' : '靈'}</b></div><div class="gs-front"><span class="gb" style="background:${c}">${p.g}</span>${CH ? `<img class="px gs-ch" src="${Charms.art(r.id).toDataURL()}">` : `<canvas width="12" height="11" data-gp="${r.id}"></canvas>`}<b>${p.name}</b><small>${r.up ? (r.isNew ? '등급UP·NEW' : '등급 UP!') : r.isNew ? 'NEW!' : '여분 +1'}</small></div></div></div>`; }).join('')}</div>
+      <button class="gs-skip2" id="gs-skip">건너뛰기 ▶▶</button>${opt.fuse ? `<div class="gs-fuse">${opt.total ? `합성 ${opt.total}회 · 등급 상승 ${opt.ups}${opt.news ? ` · 새 ${CH ? '부적' : '영물'} ${opt.news}` : ''}` : res.some(r => r.up) ? '✨ 등급 상승 성공!' : CH ? '부적 합성 완료' : '영물 합성 완료'}</div>` : ''}
       <div class="gs-acts ${opt.fuse ? 'fz' : ''}"><button class="btn jade" id="gs-one">1회 더<em>${S().tickets ? '소환권' : '옥 ' + (CH ? CHARM_COST[1] : PULL_COST[1])}</em></button><button class="btn red" id="gs-ten">10회 더<em>${S().tickets >= 10 ? '소환권 10장' : '옥 ' + (CH ? CHARM_COST[10] : PULL_COST[10])}</em></button><button class="btn dark" id="ga-close">확인</button></div>`);
     o.querySelectorAll('[data-gp]').forEach(c => previews.push({ c, pet: Pets.P(c.dataset.gp), keep: 1 }));
     setTimeout(() => Sound.play('wraith'), 500);
@@ -2723,11 +2743,11 @@ const UI = (() => {
     showActs(2900);
     o.querySelector('#gs-skip').onclick = () => { if (o.classList.contains('skip')) return; o.classList.add('skip'); o.querySelector('#gs-skip').disabled = true; showActs(700); };
     if (opt.fuse) {
-      const fg = opt.fuseAll || [opt.fuse], left = fg.reduce((a, g) => a + Pets.spares(g), 0), again = fg.some(g => Pets.spares(g) >= Pets.FUSE_N);
-      o.querySelector('#gs-one').innerHTML = `1회 더<em>여분 ${Pets.spares(opt.fuse)}</em>`; o.querySelector('#gs-one').disabled = Pets.spares(opt.fuse) < Pets.FUSE_N;
-      o.querySelector('#gs-one').onclick = () => { closeOverlay(); const r = Pets.fuse(opt.fuse, 1); if (r) gachaShow(r, { fuse: opt.fuse }); render(); };
+      const M = CH ? Charms : Pets, fg = opt.fuseAll || [opt.fuse], left = fg.reduce((a, g) => a + M.spares(g), 0), again = fg.some(g => M.spares(g) >= M.FUSE_N);
+      o.querySelector('#gs-one').innerHTML = `1회 더<em>여분 ${M.spares(opt.fuse)}</em>`; o.querySelector('#gs-one').disabled = M.spares(opt.fuse) < M.FUSE_N;
+      o.querySelector('#gs-one').onclick = () => { closeOverlay(); const r = M.fuse(opt.fuse, 1); if (r) gachaShow(r, CH ? { charm: 1, fuse: opt.fuse } : { fuse: opt.fuse }); render(); };
       const te = o.querySelector('#gs-ten'); te.innerHTML = `모두 합성<em>여분 ${left}</em>`; te.disabled = !again; te.removeAttribute('data-short');
-      te.onclick = () => { closeOverlay(); fuseAllGo(fg); };
+      te.onclick = () => { closeOverlay(); (CH ? charmFuseAllGo : fuseAllGo)(fg); };
       return;
     }
     const again = CH ? doCharmPull : doPull;
@@ -2939,7 +2959,7 @@ const UI = (() => {
     for (const k in tower.act) tower.act[k] = Math.max(0, tower.act[k] - dt);
     document.querySelectorAll('#tw-skills [data-sk]').forEach(b => { const id = b.dataset.sk, c = tower.cd[id] || 0, D = TWK()[id]; b.classList.toggle('cool', c > 0); b.classList.toggle('act', tower.act[id] > 0); b.querySelector('i').style.height = (c / twCd(id) * 100) + '%'; b.querySelector('span').textContent = tower.act[id] > 0 ? '⏱' + tower.act[id].toFixed(1) : c > 0 ? Math.ceil(c) + '초' : D.n; });
     const t = tower.type, fight = t === 'fight' || t === 'swarm' || t === 'elite' || t === 'boss';
-    if (fight) { tower.auto += dt; if (tower.auto >= 0.5) { tower.auto = 0; Scene.twAuto(Game.wraithDps() * 0.5 * twAutoMul() * (tower.pow ? 1.3 : 1)); } }
+    if (fight) { tower.auto += dt; if (tower.auto >= 0.5) { tower.auto = 0; Scene.twAuto(Game.wraithDps() * 0.5 * twAutoMul() * (tower.pow ? 1.3 : 1)); charmZap(); } }
     const bar = $('#tower-bar'), left = Math.max(0, tower.limit - tower.el), info = Scene.twInfo();
     bar.querySelector('.tw-f').textContent = tower.f + '층'; bar.querySelector('.tw-b').textContent = t === 'boss' ? ' 보스' : '';
     const l = bar.querySelector('.tw-l'); l.textContent = left.toFixed(1) + '초'; l.classList.toggle('warn', left < 5 && t !== 'dodge');
@@ -2954,7 +2974,7 @@ const UI = (() => {
     if (f >= Game.TOWER_MAX) { setTimeout(() => towerEnd('top'), 1000); return; }
     tower.f = f + 1; setTimeout(() => { if (!tower) return; if (twPending()) { tower.hold = true; twPickNext(() => { if (tower) towerFloor(); }); } else towerFloor(); }, 1000);
   }
-  function twTap(i, isWeak, x, y) { if (!tower || tower.done || !towerTapOk()) return; const inf = Scene.twInfo(), d = Game.towerTap() * twTapMul() * Scene.twMul(i) * (isWeak ? 5 + twP('p_weak') + (inf && inf.eye > 0 ? 3 : 0) : 1) * (twOn('rapid') ? 2 : 1); if (isWeak) { Sound.play('promote'); float(x, y - 20, '약점!', 'big'); } else Sound.play('hit'); float(x + rnd(-14, 14), y - 10, '-' + fmt(d), 'dmg'); Scene.twHit(i, d, 'tap'); }
+  function twTap(i, isWeak, x, y) { if (!tower || tower.done || !towerTapOk()) return; charmZap(); const inf = Scene.twInfo(), d = Game.towerTap() * twTapMul() * Scene.twMul(i) * (isWeak ? 5 + twP('p_weak') + (inf && inf.eye > 0 ? 3 : 0) : 1) * (twOn('rapid') ? 2 : 1); if (isWeak) { Sound.play('promote'); float(x, y - 20, '약점!', 'big'); } else Sound.play('hit'); float(x + rnd(-14, 14), y - 10, '-' + fmt(d), 'dmg'); Scene.twHit(i, d, 'tap'); }
   function twClear() { towerFloorClear(); }
   function twHurt() { if (!tower || tower.done) return; Sound.play('no'); if (tower.type === 'dodge') { tower.hearts--; float(innerWidth / 2, innerHeight * 0.55, '💔', 'dmg'); if (tower.hearts <= 0) towerFail(); } else { const pen = Math.max(0.5, 1.5 - 0.3 * twP('p_tough')); tower.el += pen; float(innerWidth / 2, innerHeight * 0.55, '-' + pen.toFixed(1) + '초', 'dmg'); } }
   function twLoot(x, y) { if (!tower || tower.done) return; tower.loot++; Sound.play('collect', 2); float(x, y - 10, `🏮 ${tower.loot}`, 'big'); if (tower.loot >= 10) towerFloorClear(); }

@@ -1,7 +1,8 @@
-// ===== 부적 소환 (C ~ SSSS · 26종) =====
-// 장착한 부적 하나가 저승탑 피해와 혼 출현량을 조금 올려 줌 · 같은 부적이 겹치면 별이 오름(★5까지, 별마다 +15%)
-// 뽑기 방식은 영물 소환과 똑같음: 광고 무료(하루 2번) · 소환권 1/10회 · 옥 1/10회 · 10회는 A 이상 1장 확정 · 500회째 SS 이상 확정
-const CHARM_GRADES = {   // tw: 저승탑 피해 · sp: 혼 출현량
+// ===== 부적 소환 (C ~ SSSS · 26종) — 영물과 똑같은 규칙 =====
+// 장착한 부적 하나가 원귀 퇴치 · 저승탑 피해와 혼 출현량을 조금 올려 줌 (별마다 +15%) · 도감 종류마다 원귀 · 탑 피해 +0.2%
+// 뽑기: 광고 무료(하루 2번) · 소환권 1/10회 · 옥 1/10회 · 10회는 A 이상 1장 확정 · 500회째 SS 이상 확정
+// 같은 부적은 여분으로 쌓임 → 별 올리기(★2←1장 … ★5←4장) · 합성(같은 등급 여분 3장 → 1장, 낮은 확률로 한 등급 위)
+const CHARM_GRADES = {   // tw: 원귀 퇴치 · 저승탑 피해 · sp: 혼 출현량
   C: { rate: 0.58, tw: 0.01, sp: 0.005 }, B: { rate: 0.28, tw: 0.02, sp: 0.01 }, A: { rate: 0.10, tw: 0.03, sp: 0.015 }, S: { rate: 0.03, tw: 0.05, sp: 0.025 },
   SS: { rate: 0.008, tw: 0.07, sp: 0.035 }, SSS: { rate: 0.002, tw: 0.10, sp: 0.05 }, SSSS: { rate: 0.0001, tw: 0.14, sp: 0.07 },
 };
@@ -35,28 +36,33 @@ const CHARMS = [
   { id: 'cheonha', g: 'SSSS', name: '천하대장군 부적', d: '마을 어귀를 지키던 장승의 힘이 깃들었어요.', paper: '#fff8e0', ink: '#2a5aff' },
   { id: 'jiha', g: 'SSSS', name: '지하여장군 부적', d: '천하대장군과 짝을 이루는 장승. 땅 아래 저승까지 지켜요.', paper: '#fff8e0', ink: '#e03ab0' },
 ];
-const CHARM_STAR = [1, 2, 4, 7, 11];   // 모은 장수 → 별 (1장 ★1 · 2장 ★2 · 4장 ★3 · 7장 ★4 · 11장 ★5)
 const Charms = (() => {
   const S = () => Game.S, C = id => CHARMS.find(c => c.id === id), G = () => (typeof PET_ORDER !== 'undefined' ? PET_ORDER : ['C', 'B', 'A', 'S', 'SS', 'SSS', 'SSSS']);
-  function ensure() { const s = S(); s.charms = s.charms || {}; s.charmEq = s.charmEq || null; s.charmPity = s.charmPity || 0; s.charmAd = s.charmAd || { day: '', n: 0 }; }
-  const star = id => { const n = (S().charms || {})[id] || 0; let st = 0; CHARM_STAR.forEach((v, i) => { if (n >= v) st = i + 1; }); return st; };
+  function ensure() {
+    const s = S(); s.charms = s.charms || {}; s.charmInv = s.charmInv || {}; s.charmEq = s.charmEq || null; s.charmPity = s.charmPity || 0; s.charmAd = s.charmAd || { day: '', n: 0 };
+    if (s.charmV !== 2) { for (const k in s.charms) { const n = s.charms[k] | 0; if (n > 1) s.charmInv[k] = (s.charmInv[k] || 0) + n - 1; s.charms[k] = Math.min(1, n); if (!s.charms[k]) delete s.charms[k]; } s.charmV = 2; }   // (테스트 저장) 장수 → 별 1 + 여분
+  }
+  const star = id => (S().charms || {})[id] || 0;
+  const own = () => Object.keys(S().charms || {}).length;
   const val = (id, k) => { const c = C(id), st = star(id); return c && st ? CHARM_GRADES[c.g][k] * (1 + 0.15 * (st - 1)) : 0; };
   const eqId = () => { const s = S(); return s && s.charmEq && (s.charms || {})[s.charmEq] ? s.charmEq : null; };
-  const towerMul = () => { const id = eqId(); return id ? 1 + val(id, 'tw') : 1; };   // 저승탑 피해
+  const dmgMul = () => { const id = eqId(); return 1 + (id ? val(id, 'tw') : 0) + own() * 0.002; };   // 원귀 퇴치 · 저승탑 피해 (도감 종류마다 +0.2%)
+  const towerMul = dmgMul, wraithMul = dmgMul;
   const spawnMul = () => { const id = eqId(); return id ? 1 + val(id, 'sp') : 1; };   // 혼 출현량 (나타나는 빠르기)
-  function roll(min) {
+  function rollGrade(min) {
     let r = Math.random(), g = 'C';
     for (const k of ['SSSS', 'SSS', 'SS', 'S', 'A', 'B']) { if (r < CHARM_GRADES[k].rate) { g = k; break; } r -= CHARM_GRADES[k].rate; }
-    if (min && G().indexOf(g) < G().indexOf(min)) g = min;
-    const L = CHARMS.filter(c => c.g === g); return L[Math.floor(Math.random() * L.length)];
+    if (min && G().indexOf(g) < G().indexOf(min)) g = min; return g;
   }
+  const pick = g => { const L = CHARMS.filter(c => c.g === g); return L[Math.floor(Math.random() * L.length)]; };
+  // 얻은 부적: 처음이면 도감 등록(★1), 이미 있으면 여분에 쌓임
+  function give(id, up) { const s = S(), had = s.charms[id] || 0; if (!had) s.charms[id] = 1; else s.charmInv[id] = (s.charmInv[id] || 0) + 1; if (!eqId()) s.charmEq = id; return { id, isNew: !had, star: s.charms[id], up: !!up }; }
   function pullOne(min) {
     const s = S(); s.charmPity++;
-    let c = roll(min);
-    if (s.charmPity >= CHARM_PITY && G().indexOf(c.g) < 4) { const r = Math.random(), g = r < CHARM_GRADES.SSSS.rate ? 'SSSS' : r < CHARM_GRADES.SSSS.rate + CHARM_GRADES.SSS.rate ? 'SSS' : 'SS'; const L = CHARMS.filter(x => x.g === g); c = L[Math.floor(Math.random() * L.length)]; }   // 500번째 확정: SS 이상
-    if (G().indexOf(c.g) >= 4) s.charmPity = 0;
-    const before = star(c.id); s.charms[c.id] = (s.charms[c.id] || 0) + 1;
-    return { id: c.id, isNew: !before, up: star(c.id) > before };
+    let g = rollGrade(min);
+    if (s.charmPity >= CHARM_PITY && G().indexOf(g) < 4) { const r = Math.random(); g = r < CHARM_GRADES.SSSS.rate ? 'SSSS' : r < CHARM_GRADES.SSSS.rate + CHARM_GRADES.SSS.rate ? 'SSS' : 'SS'; }   // 500번째 확정: SS 이상
+    if (G().indexOf(g) >= 4) s.charmPity = 0;
+    return give(pick(g).id);
   }
   // n=1 · 10 (10회는 A 이상 1장 확정), free=광고 · 소환권
   function pull(n, free) {
@@ -64,26 +70,44 @@ const Charms = (() => {
     if (!free) { if ((s.jade || 0) < CHARM_COST[n]) return null; s.jade -= CHARM_COST[n]; }
     const res = [];
     for (let i = 0; i < n; i++) res.push(pullOne(n === 10 && i === 9 && !res.some(r => G().indexOf(C(r.id).g) >= 2) ? 'A' : null));
-    if (!eqId()) s.charmEq = res.slice().sort((a, b) => G().indexOf(C(b.id).g) - G().indexOf(C(a.id).g))[0].id;   // 처음이면 가장 좋은 걸 장착
     Game.apply(); Game.save(); return res;
   }
   const adLeft = () => { ensure(); const a = S().charmAd, d = kstDay(); if (a.day !== d) { a.day = d; a.n = 0; } return 2 - a.n; };
   function adPull() { if (adLeft() <= 0) return null; S().charmAd.n++; return pull(1, true); }
   function equip(id) { ensure(); if (!(S().charms || {})[id]) return false; S().charmEq = id; Game.apply(); Game.save(); return true; }
+  // 별 올리기: ★2←1장, ★3←2, ★4←3, ★5←4
+  const starCost = id => (S().charms[id] || 1);
+  function starUp(id) { const s = S(), st = s.charms[id]; if (!st || st >= 5) return false; const c = starCost(id); if ((s.charmInv[id] || 0) < c) return false; s.charmInv[id] -= c; s.charms[id] = st + 1; Game.apply(); Game.save(); return true; }
+  // 합성: 같은 등급 여분 3장 → 1장 (낮은 확률로 한 등급 위)
+  const FUSE_N = 3, FUSE_UP = { C: 0.12, B: 0.08, A: 0.04, S: 0.02, SS: 0.005 };
+  const spares = g => CHARMS.filter(c => c.g === g).reduce((a, c) => a + (S().charmInv[c.id] || 0), 0);
+  function fuse(g, times) {
+    const s = S(); ensure(); if (!(g in FUSE_UP)) return null;
+    const n = Math.min(times, Math.floor(spares(g) / FUSE_N)); if (n <= 0) return null;
+    const res = [];
+    for (let k = 0; k < n; k++) {
+      for (let j = 0; j < FUSE_N; j++) { const pool = CHARMS.filter(c => c.g === g && (s.charmInv[c.id] || 0) > 0).sort((a, b) => ((s.charms[b.id] >= 5) - (s.charms[a.id] >= 5)) || (s.charmInv[b.id] - s.charmInv[a.id])); s.charmInv[pool[0].id]--; }   // ★5라 쓸 데 없는 여분부터
+      const up = Math.random() < FUSE_UP[g], ng = up ? G()[G().indexOf(g) + 1] : g;
+      res.push(give(pick(ng).id, up));
+    }
+    Game.apply(); Game.save(); return res;
+  }
+  function fuseAll(grades) { const res = [], list = G().filter(g => g in FUSE_UP && grades.includes(g)); for (const g of list) { let guard = 0; while (spares(g) >= FUSE_N && guard++ < 5000) { const r = fuse(g, 1); if (!r) break; res.push(...r); } } return res.length ? res : null; }
 
-  // ---------- 도트 그림 (16x24): 끈 · 종이 · 두 겹 테두리 · 머리 글씨 · 가운데 부적 글자 · 붉은 도장 · 술 ----------
+  // ---------- 도트 그림 (16x26): 끈 · 종이 결 · 두 겹 테두리 · 구름 모서리 · 머리 글씨 · 부적 글자(붓끝) · 도장 · 술 · 빛 ----------
   const GCOL = { C: '#a0a6b8', B: '#5ac06a', A: '#4a9aff', S: '#c070ff', SS: '#ffb030', SSS: '#ff4a6a', SSSS: '#6af0ff' };
   const RB = ['#ff4b4b', '#ff9a2e', '#ffe23a', '#3ee06a', '#3aa8ff', '#6b74ff', '#b46bff'];
   const seedOf = id => { let h = 2166136261; for (const ch of id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rng = s => () => { s = (Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5) >>> 0; return (s >>> 8) / 16777216; };
   const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, q = v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0'); return '#' + q(r) + q(g) + q(b); };
-  // 부적 글자: 좌우 대칭 · 가운데 세로획 + 가로획 몇 개 + 흩뿌린 점 (8x10)
+  const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), q = (x, y) => Math.round(x + (y - x) * t).toString(16).padStart(2, '0'); return '#' + q(A >> 16, B >> 16) + q((A >> 8) & 255, (B >> 8) & 255) + q(A & 255, B & 255); };
+  // 부적 글자: 좌우 대칭 · 가운데 세로획 + 가로획 + 갈고리 (6x10, 붓끝은 옅은 먹)
   function glyph(id) {
-    const R = rng(seedOf(id)), half = Array.from({ length: 10 }, () => Array(4).fill(0));
-    for (let y = 0; y < 10; y++) half[y][3] = R() < 0.82 ? 1 : 0;   // 가운데 세로획
-    const bars = 2 + Math.floor(R() * 3); for (let k = 0; k < bars; k++) { const y = 1 + Math.floor(R() * 8), w = 1 + Math.floor(R() * 3); for (let x = 3 - w; x <= 3; x++) half[y][x] = 1; }
-    const hooks = 1 + Math.floor(R() * 3); for (let k = 0; k < hooks; k++) { const x = Math.floor(R() * 3), y0 = Math.floor(R() * 7), L = 2 + Math.floor(R() * 3); for (let y = y0; y < Math.min(10, y0 + L); y++) half[y][x] = 1; }
-    for (let k = 0; k < 3; k++) half[Math.floor(R() * 10)][Math.floor(R() * 3)] = 1;
+    const R = rng(seedOf(id)), half = Array.from({ length: 10 }, () => Array(3).fill(0));
+    for (let y = 0; y < 10; y++) half[y][2] = R() < 0.85 ? 1 : 0;
+    const bars = 2 + Math.floor(R() * 3); for (let k = 0; k < bars; k++) { const y = 1 + Math.floor(R() * 8), w = 1 + Math.floor(R() * 2); for (let x = 2 - w; x <= 2; x++) half[y][x] = 1; }
+    const hooks = 1 + Math.floor(R() * 2); for (let k = 0; k < hooks; k++) { const x = Math.floor(R() * 2), y0 = Math.floor(R() * 7), L = 2 + Math.floor(R() * 3); for (let y = y0; y < Math.min(10, y0 + L); y++) half[y][x] = 1; }
+    half[Math.floor(R() * 10)][Math.floor(R() * 2)] = 1;
     return half.map(r => r.concat(r.slice().reverse()));
   }
   const cache = {};
@@ -91,37 +115,50 @@ const Charms = (() => {
     const k = id + (dark ? 'd' : ''); if (cache[k]) return cache[k]; const c = C(id); if (!c) return null;
     const W = 16, H = 26, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     const P = (a, b, col) => { x.fillStyle = col; x.fillRect(a, b, 1, 1); }, R = (a, b, w, h, col) => { x.fillStyle = col; x.fillRect(a, b, w, h); };
-    const gi = ['C', 'B', 'A', 'S', 'SS', 'SSS', 'SSSS'].indexOf(c.g), gc = GCOL[c.g], ink = c.ink, rainbow = c.g === 'SSSS';
-    // 위 끈 (매듭)
-    R(7, 0, 2, 1, '#2a0e0e'); P(6, 1, '#2a0e0e'); P(9, 1, '#2a0e0e'); R(7, 1, 2, 1, '#d8303a'); R(7, 2, 2, 1, '#a01a2a'); R(6, 2, 1, 1, '#d8303a'); R(9, 2, 1, 1, '#d8303a');
-    // 종이 (바깥선 · 위가 밝고 아래가 살짝 어두움 · 낮은 등급은 얼룩)
+    const gi = G().indexOf(c.g), gc = GCOL[c.g], ink = c.ink, ink2 = mix(ink, c.paper, 0.45), rainbow = c.g === 'SSSS', Rn = rng(seedOf(id + 'p'));
+    // 높은 등급: 바깥 빛 (테두리 바깥 한 칸)
+    if (gi >= 3) { x.globalAlpha = 0.45; for (let yy = 4; yy < 21; yy += 2) { P(1, yy, rainbow ? RB[yy % 7] : gc); P(14, yy + 1, rainbow ? RB[(yy + 3) % 7] : gc); } x.globalAlpha = 1; }
+    // 끈 (매듭 · 고리)
+    P(7, 0, '#5a1018'); P(8, 0, '#5a1018'); P(6, 1, '#a01a2a'); P(9, 1, '#a01a2a'); R(7, 1, 2, 1, '#ff5a5a'); R(7, 2, 2, 1, '#d8303a'); P(6, 2, '#2a0e0e'); P(9, 2, '#2a0e0e');
+    // 종이: 바깥선 · 위가 밝고 아래로 바램 · 종이 결(가는 줄) · 낮은 등급은 얼룩
     R(2, 3, 12, 19, '#1a0e14');
-    for (let yy = 4; yy < 21; yy++) R(3, yy, 10, 1, shade(c.paper, 1.06 - (yy - 4) * 0.012));
-    R(3, 4, 10, 1, shade(c.paper, 1.18));
-    if (gi <= 1) { const Rn = rng(seedOf(id + 's')); for (let i = 0; i < 6; i++) P(3 + Math.floor(Rn() * 10), 5 + Math.floor(Rn() * 15), shade(c.paper, 0.86)); }
-    // 등급 테두리 (바깥선 위에 덧칠) · SSSS 무지개 · SSS 금박
-    for (let yy = 3; yy < 22; yy++) { const col = rainbow ? RB[(yy + 1) % RB.length] : gi >= 5 ? (yy % 2 ? '#ffd34a' : gc) : gc; P(2, yy, col); P(13, yy, col); }
-    for (let xx = 2; xx < 14; xx++) { const col = rainbow ? RB[xx % RB.length] : gc; P(xx, 3, col); P(xx, 21, col); }
-    // 안쪽 먹선 테두리 (두 겹) + 모서리 장식
+    for (let yy = 4; yy < 21; yy++) R(3, yy, 10, 1, shade(c.paper, 1.06 - (yy - 4) * 0.011));
+    R(3, 4, 10, 1, shade(c.paper, 1.16)); R(12, 5, 1, 15, shade(c.paper, 0.9));
+    for (let i = 0; i < 7; i++) P(3 + Math.floor(Rn() * 10), 5 + Math.floor(Rn() * 15), shade(c.paper, gi <= 1 ? 0.84 : 0.95));
+    // 등급 테두리 · SS 이상 금박 무늬 · SSSS 무지개
+    for (let yy = 3; yy < 22; yy++) { const col = rainbow ? RB[(yy + 1) % 7] : gi >= 4 ? (yy % 3 ? gc : '#fff0a0') : gc; P(2, yy, col); P(13, yy, col); }
+    for (let xx = 2; xx < 14; xx++) { const col = rainbow ? RB[xx % 7] : gc; P(xx, 3, col); P(xx, 21, col); }
+    // 안쪽 먹선 두 겹 (바깥 진하게 · 안쪽 옅게)
     for (let xx = 4; xx < 12; xx++) { P(xx, 5, ink); P(xx, 19, ink); }
     for (let yy = 5; yy < 20; yy++) { P(4, yy, ink); P(11, yy, ink); }
-    [[4, 5], [11, 5], [4, 19], [11, 19]].forEach(([a, b]) => P(a, b, gc));
-    // 머리 글씨 (작은 점 세 개)
-    P(6, 7, ink); P(8, 7, ink); P(7, 7, shade(ink, 1.4)); P(9, 7, ink);
-    // 가운데 부적 글자 (8x10 → x 4..11, y 8..17 중 안쪽)
-    glyph(id).forEach((row, yy) => row.forEach((v, xx) => { if (v && xx >= 1 && xx <= 6) P(4 + xx, 8 + yy, ink); }));
-    // 붉은 도장
-    R(7, 18, 2, 1, '#e0201a'); P(6, 18, '#a01010'); P(9, 18, '#a01010');
-    // 아래 술 (등급색)
-    for (let i = 0; i < 4; i++) { const col = rainbow ? RB[i * 2] : i % 2 ? shade(gc, 0.75) : gc; P(6 + i, 22, col); P(6 + i, 23, col); if (i % 2 === 0) P(6 + i, 24, col); }
-    R(6, 22, 4, 1, '#d8303a');
-    // 높은 등급: 반짝임
-    if (gi >= 4) { P(1, 6, '#ffffff'); P(14, 12, '#ffffff'); P(1, 17, gi >= 6 ? '#b46bff' : '#fff0a0'); }
+    for (let xx = 5; xx < 11; xx++) { P(xx, 6, ink2); P(xx, 18, ink2); }
+    // 모서리: 구름무늬(A 이상) / 점
+    [[4, 5, 1, 1], [11, 5, -1, 1], [4, 19, 1, -1], [11, 19, -1, -1]].forEach(([a, b, dx, dy]) => { P(a, b, gc); if (gi >= 2) { P(a + dx, b + dy, gc); P(a + dx * 2, b, gc); } });
+    // 머리 글씨 (勅 비슷한 작은 무늬)
+    P(6, 7, ink); P(7, 7, ink); P(8, 7, ink); P(9, 7, ink); P(7, 8, ink2); P(8, 8, ink2);
+    // 가운데 부적 글자 (붓끝은 옅은 먹)
+    const gl = glyph(id); gl.forEach((row, yy) => row.forEach((v, xx) => { if (!v) return; const end = !(gl[yy + 1] || [])[xx]; P(5 + xx, 9 + yy > 17 ? 17 : 9 + yy, end && yy > 6 ? ink2 : ink); }));
+    // 도장 (SSS 이상은 흰 글자)
+    R(7, 18, 2, 2, '#e0201a'); P(6, 18, '#a01010'); P(9, 19, '#a01010'); if (gi >= 5) P(7, 18, '#ffffff');
+    // 술 (등급색 · 매듭)
+    R(6, 22, 4, 1, '#d8303a'); P(7, 22, '#ff6a6a');
+    for (let i = 0; i < 4; i++) { const col = rainbow ? RB[i * 2] : i % 2 ? shade(gc, 0.72) : gc; P(6 + i, 23, col); P(6 + i, 24, col); if (i % 2 === 0) P(6 + i, 25, shade(col, 0.8)); }
+    // 반짝임
+    if (gi >= 4) { P(1, 6, '#ffffff'); P(14, 13, '#ffffff'); P(1, 18, rainbow ? '#b46bff' : '#fff0a0'); }
     if (dark) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,6,20,.85)'; x.fillRect(0, 0, W, H); }
     return (cache[k] = cv);
   }
-  // 저승탑에서 차사 곁에 떠다니는 작은 부적 (반 크기)
+  // 맵 · 저승탑에서 차사 곁에 떠다니는 작은 부적 (7x11 전용 그림)
   const minis = {};
-  function mini(id) { if (minis[id]) return minis[id]; const a = art(id); if (!a) return null; const c = document.createElement('canvas'); c.width = 8; c.height = 13; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(a, 0, 0, 8, 13); return (minis[id] = c); }
-  return { ensure, star, val, towerMul, spawnMul, pull, adPull, adLeft, equip, art, mini, C, GCOL, eqId };
+  function mini(id) {
+    if (minis[id]) return minis[id]; const c = C(id); if (!c) return null;
+    const cv = document.createElement('canvas'); cv.width = 7; cv.height = 12; const x = cv.getContext('2d'), P = (a, b, col) => { x.fillStyle = col; x.fillRect(a, b, 1, 1); };
+    const gc = GCOL[c.g], rb = c.g === 'SSSS';
+    P(3, 0, '#d8303a');
+    for (let yy = 1; yy < 11; yy++) for (let xx = 0; xx < 7; xx++) { const edge = xx === 0 || xx === 6 || yy === 1 || yy === 10; P(xx, yy, edge ? (rb ? RB[(xx + yy) % 7] : gc) : shade(c.paper, 1.05 - yy * 0.02)); }
+    [[3, 3], [3, 4], [3, 5], [3, 6], [2, 4], [4, 4], [2, 6], [4, 6]].forEach(([a, b]) => P(a, b, c.ink));
+    P(3, 8, '#e0201a'); P(3, 11, gc);
+    return (minis[id] = cv);
+  }
+  return { ensure, star, own, val, dmgMul, towerMul, wraithMul, spawnMul, pull, adPull, adLeft, equip, starUp, starCost, fuse, fuseAll, spares, FUSE_N, FUSE_UP, art, mini, C, GCOL, eqId };
 })();
