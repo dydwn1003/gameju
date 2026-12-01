@@ -48,8 +48,9 @@ const PET_AURA = {
   S: { c: ['#c070ff', '#f0d8ff'], fl: 0.35, n: 10, a: 0.8 },
   SS: { c: ['#ffb030', '#fff0a0', '#ff7a30'], fl: 0.6, n: 9, a: 0.6 },
   SSS: { c: ['#ffd34a', '#fff6c0', '#ff9a30'], fl: 0.95, n: 11, a: 0.75 },
+  SSSS: { c: ['#ff6a8a', '#ffd34a', '#6affb0', '#6ac8ff', '#c88aff', '#ffffff'], fl: 1, n: 14, a: 0.85 },
 };
-function petAuraStage(grade, star) { return grade !== 'SSS' ? 0 : star >= 5 ? 3 : star >= 3 ? 2 : 1; }
+function petAuraStage(grade, star) { return grade === 'SSSS' ? 3 : grade !== 'SSS' ? 0 : star >= 5 ? 3 : star >= 3 ? 2 : 1; }
 function drawPetAura(ctx, cx, by, w, h, grade, star, t, sc) {
   const A = PET_AURA[grade]; if (!A) return;
   sc = sc || 1; const st = petAuraStage(grade, star || 1), big = st === 3 ? 1.35 : st === 2 ? 1.15 : 1;

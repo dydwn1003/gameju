@@ -1445,3 +1445,7 @@ body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 
 .me-wkt.g { color: var(--gold); }
 .pf-wkt { margin: 2px 0 4px; }
 .of-top .wk-t { display: block; }
+/* SSSS 등급 (0.01%) */
+.ssss-t { background: linear-gradient(90deg, #ff6a8a, #ffd34a, #6affb0, #6ac8ff, #c88aff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gs-pillar.ssss { width: 120%; left: -10%; filter: drop-shadow(0 0 18px #fff) saturate(1.4); animation: ssssHue 1.2s linear infinite; }
+@keyframes ssssHue { to { filter: drop-shadow(0 0 18px #fff) saturate(1.4) hue-rotate(360deg); } }

@@ -7,6 +7,7 @@ const PET_GRADES = {
   S: { rate: 0.03, col: '#c070ff', total: 0.32, dup: 30 },
   SS: { rate: 0.008, col: '#ffb030', total: 0.55, dup: 60 },
   SSS: { rate: 0.002, col: '#ff4a6a', total: 0.95, dup: 120 },
+  SSSS: { rate: 0.0001, col: '#6af0ff', total: 1.3, dup: 240 },   // 0.01% — 뽑기로만 (합성으로는 안 나옴)
 };
 // 영물 도감 이야기 (영물을 누르면 보여요)
 const PET_LORE = {
@@ -25,6 +26,8 @@ const PET_LORE = {
  "yeowoo": "바람처럼 날쌘 여우예요. 혼령이 도망쳐도 한달음에 앞질러 길을 막아요.",
  "hak": "천 년을 산다는 학이에요. 우아한 날갯짓 한 번에 흩어진 혼이 모여들어요.",
  "baekho": "서쪽 하늘을 지키는 백호의 새끼예요. 아직 작지만 포효 한 번에 원귀가 움찔해요.",
+ "jebi": "다리를 고쳐 준 은혜를 잊지 않고 박씨를 물어 온 그 제비예요. 지나간 자리마다 금빛 박꽃이 피어 혼이 넘쳐흘러요.",
+ "kkachiho": "민화에서 빠져나온 호랑이와 단짝 까치예요. 까치가 좋은 소식을 물어 오면 호랑이가 성큼성큼 혼을 쓸어 담아요.",
  "samjok": "해 속에 산다는 세 발 까마귀예요. 날개에서 떨어지는 햇살이 혼의 값어치를 높여 줘요.",
  "bulyeo": "꼬리 끝에 여우불을 단 여우예요. 밤길을 밝히며 혼령을 저승사자 쪽으로 이끌어요.",
  "cheongryong": "동쪽 바다를 지키는 청룡의 새끼예요. 푸른 비늘이 반짝일 때마다 손길이 빨라져요.",
@@ -67,7 +70,7 @@ const PET_LORE = {
  "jeongmi": "정미년 첫날, 복주머니 냄새를 따라 저승까지 내려온 붉은 양이에요. 금빛 뿔에 걸린 복을 지나가는 차사들에게 하나씩 나눠 줘요.",
  "yunhoe": "다섯 번 죽고 다섯 번 다시 태어난 불사조예요. 윤회를 다섯 번 이룬 저승사자 곁에만 내려앉아요."
 };
-const PET_ORDER = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
+const PET_ORDER = ['C', 'B', 'A', 'S', 'SS', 'SSS', 'SSSS'];
 // 등급이 높을수록 확률이 가파르게 낮아짐: C 58 · B 28 · A 10 · S 3 · SS 0.8 · SSS 0.2 (%)
 const EMPH = { v: [0.7, 0.15, 0.15], w: [0.2, 0.6, 0.2], r: [0.2, 0.2, 0.6], all: [0.34, 0.33, 0.33] };
 const PETS = [
@@ -125,6 +128,8 @@ const PETS = [
   { id: 'heukryong', name: '아기 흑룡', g: 'SS', kind: 'dragon', e: 'v', pal: {"H": "#2a2440", "B": "#2a2440", "b": "#8a7ab8", "y": "#ff4a5a"}, aura: '#a07aff', desc: '먹구름을 부르는 흑룡의 새끼' },
   { id: 'eungryong', name: '아기 응룡', g: 'SSS', kind: 'dragon', e: 'all', pal: {"H": "#9a6aff", "B": "#9a6aff", "b": "#f0e8ff", "y": "#ffd34a"}, aura: '#c8a0ff', desc: '날개 달린 용, 응룡의 새끼' },
   { id: 'geumsijo', name: '금시조', g: 'SSS', kind: 'bird', e: 'all', pal: {"H": "#ffc83a", "B": "#ffc83a", "b": "#fff4c0", "y": "#ff3a5a"}, aura: '#ffd34a', desc: '용을 잡아먹는 황금 새' },
+  { id: 'jebi', name: '흥부 제비', g: 'SSSS', kind: 'bird', e: 'all', pal: {"H": "#1e2448", "B": "#1e2448", "b": "#f4f4fa", "y": "#ffd34a"}, aura: '#ffe9a0', desc: '박씨를 물어다 준 은혜 갚은 제비' },
+  { id: 'kkachiho', name: '까치호랑이', g: 'SSSS', kind: 'quad', e: 'all', pal: {"H": "#ff9a3a", "B": "#ff9a3a", "b": "#2a1e14", "y": "#3a5cc0"}, aura: '#ffb070', desc: '민화 속 까치와 함께 다니는 호랑이' },
   { id: 'seollok', name: '눈꽃 백록', g: 'SS', ex: 1, mapArt: 1, kind: 'quad', e: 'all', pal: {"H": "#f4f8ff", "B": "#f4f8ff", "b": "#ffffff", "y": "#7ad0ff"}, aura: '#bfe8ff', desc: '동짓날 밤에만 나타나는 흰 사슴 (2026 겨울 이벤트)' },
   { id: 'jeongmi', name: '정미년 붉은 양', g: 'SS', ex: 1, mapArt: 1, mapBob: 1, kind: 'quad', e: 'all', pal: {"H": "#d8323c", "B": "#d8323c", "b": "#ff8a6a", "y": "#ffd34a"}, aura: '#ffb070', desc: '2027 정미년 새해에만 만나는 붉은 양 (2027 새해 이벤트)' },
   { id: 'yunhoe', name: '윤회의 봉황', g: 'SSS', ex: 1, kind: 'bird', e: 'all', pal: {"H": "#f4f0ff", "B": "#f4f0ff", "b": "#b88aff", "y": "#6ac8ff"}, aura: '#e8d8ff', desc: '다섯 번의 생을 함께한 불사조 (5환 전용)' },
@@ -152,14 +157,14 @@ const Pets = (() => {
   }
   function rollGrade(forceMin) {
     let r = Math.random(), g = 'C';
-    for (const k of ['SSS', 'SS', 'S', 'A', 'B']) { if (r < PET_GRADES[k].rate) { g = k; break; } r -= PET_GRADES[k].rate; }
+    for (const k of ['SSSS', 'SSS', 'SS', 'S', 'A', 'B']) { if (r < PET_GRADES[k].rate) { g = k; break; } r -= PET_GRADES[k].rate; }
     if (forceMin && PET_ORDER.indexOf(g) < PET_ORDER.indexOf(forceMin)) g = forceMin;
     return g;
   }
   function pullOne(forceMin) {
     const s = S(); s.pity++;
     let g = rollGrade(forceMin);
-    if (s.pity >= PITY && PET_ORDER.indexOf(g) < 4) g = Math.random() < PET_GRADES.SSS.rate ? 'SSS' : 'SS';   // 500번째 확정: SS 이상 (그중 SSS 는 0.2%)
+    if (s.pity >= PITY && PET_ORDER.indexOf(g) < 4) { const r = Math.random(); g = r < PET_GRADES.SSSS.rate ? 'SSSS' : r < PET_GRADES.SSSS.rate + PET_GRADES.SSS.rate ? 'SSS' : 'SS'; }   // 500번째 확정: SS 이상 (SSS 0.2% · SSSS 0.01% 그대로)
     if (PET_ORDER.indexOf(g) >= 4) s.pity = 0;
     const pool = PETS.filter(p => p.g === g && !p.ex), p = pool[Math.floor(Math.random() * pool.length)]; // ex: 윤회 전용 (뽑기에 안 나옴)
     return give(p.id);
