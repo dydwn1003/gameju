@@ -116,6 +116,19 @@ const Game = (() => {
   function weekRec() { const w = kstWeek(); if (!S.wk || S.wk.id !== w) S.wk = { id: w, combo: 0, wraith: 0 }; return S.wk; }
   function weekCombo(n) { const r = weekRec(); n = Math.min(WEEK_COMBO_MAX, Math.floor(n) || 0); if (n <= r.combo) return false; r.combo = n; save(); return true; }
   function weekWraith() { const r = weekRec(); r.wraith = Math.min(WEEK_WRAITH_MAX, r.wraith + 1); }
+  // ===== 원귀 탑: 주마다 1층부터 · 최대 30층 · 10층마다 보스 (보스를 처음 잡으면 옥 20 · 소환권 1) =====
+  // 층 체력은 '내 원귀 공격력'에 맞춰 커져서 계급 차이보다 연타 실력이 중요 · 하루 3판 + 광고 1판
+  const TOWER_MAX = 30, TOWER_RUNS = 3, TOWER_AD = 1, TOWER_JADE = 20, TOWER_TK = 1;
+  function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
+  const towerBoss = f => f % 10 === 0;
+  const towerLimit = f => (towerBoss(f) ? 30 : 20);
+  const towerHp = f => wraithDps() * 6 * Math.pow(1.075, f - 1) * (towerBoss(f) ? 2 : 1);   // 자동 공격 6초치에서 시작해 층마다 7.5%씩 · 보스는 2배
+  const towerTap = () => wraithDps() * 0.35;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
+  const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
+  const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };
+  function towerStart(ad) { const r = towerRec(); if (r.f >= TOWER_MAX) return false; if (ad) { if (towerAdLeft() <= 0) return false; r.runs.ad++; } else { if (towerRunsLeft() <= 0) return false; r.runs.n++; } save(); return true; }
+  function towerClear(f, sec) { const r = towerRec(); if (f !== r.f + 1 || f > TOWER_MAX) return null; r.f = f; r.t = Math.round((r.t + Math.max(0, sec)) * 10) / 10; let rw = {}; if (towerBoss(f)) { S.jade += TOWER_JADE; S.tickets = (S.tickets || 0) + TOWER_TK; rw = { jade: TOWER_JADE, tickets: TOWER_TK }; } save(); return rw; }
+  const towerScore = () => { const r = towerRec(); return r.f > 0 ? r.f * 100000 - Math.min(99999, Math.round(r.t)) : 0; };   // 주간 순위: 층이 높을수록, 같은 층이면 빨리 오른 사람이 위
   const stoneExLeft = () => (S.reborn > 0 && S.rbEx !== kstWeek() ? 1 : 0);
   function buyStones() { if (!stoneExLeft() || S.jade < STONE_EX_JADE) return false; S.jade -= STONE_EX_JADE; S.rbStone = (S.rbStone || 0) + STONE_EX_N; S.rbEx = kstWeek(); save(); return true; }
   function buyPerk(id) { const P = PERKS.find(x => x.id === id); if (!P || perkLv(id) >= P.max) return false; const c = perkCost(id); if ((S.rbStone || 0) < c) return false; S.rbStone -= c; S.rbPerk = S.rbPerk || {}; S.rbPerk[id] = perkLv(id) + 1; apply(); save(); return true; }
@@ -398,7 +411,7 @@ const Game = (() => {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, PERK_RESET_JADE, perkSpent, resetPerks, STONE_EX_JADE, STONE_EX_N, stoneExLeft, buyStones, stoneGain, lateOf,
-    weekRec, weekCombo, weekWraith, kstWeek, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
+    weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
   };
 })();
 

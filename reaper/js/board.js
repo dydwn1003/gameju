@@ -18,7 +18,7 @@ const Board = (() => {
     if (!ready || !Game.S || !Game.S.kind || !Game.S.nickSet) return; // 닉네임을 정해야 순위에 오른다
     if (owner === null) { await isOwner(); if (owner === null) return; } // 운영자인지 모르면 올리지 않음
     if (owner) { if (!ownerOff) { ownerOff = true; try { await db.doc('rank/' + uid).delete(); } catch (e) {} } return; } // 운영자는 순위에서 빠짐 (올려 둔 기록도 지움)
-    const s = Game.S, row = { score: score(s), lv: Game.level(), rank: s.rank, rb: s.reborn || 0, kind: s.kind, nick: s.name, pet: s.petEq && s.pets && s.pets[s.petEq] ? s.petEq : '', ps: s.petEq && s.pets ? s.pets[s.petEq] || 0 : 0, pt: Math.floor((s.playSec || 0) / 60) * 60, dc: evDeco() }; { const w = Game.weekRec(); row.wk = String(w.id); row.wc = w.combo; row.ww = w.wraith; }   // 주간 순위 (이번 주 기록만) // dc: 꾸미기(목도리 s · 사슴뿔 a) · pt: 실제 접속 시간(분 단위)
+    const s = Game.S, row = { score: score(s), lv: Game.level(), rank: s.rank, rb: s.reborn || 0, kind: s.kind, nick: s.name, pet: s.petEq && s.pets && s.pets[s.petEq] ? s.petEq : '', ps: s.petEq && s.pets ? s.pets[s.petEq] || 0 : 0, pt: Math.floor((s.playSec || 0) / 60) * 60, dc: evDeco() }; { const w = Game.weekRec(), tw = Game.towerRec(); row.wk = String(w.id); row.wc = w.combo; row.ww = w.wraith; row.tf = tw.f; row.tt = tw.t; row.wt = Game.towerScore(); }   // 주간 순위 (이번 주 기록만) // dc: 꾸미기(목도리 s · 사슴뿔 a) · pt: 실제 접속 시간(분 단위)
     const sig = JSON.stringify(row);
     if (sig === lastSent || (!force && Date.now() - lastAt < 60e3)) return;
     lastSent = sig; lastAt = Date.now();
@@ -28,7 +28,7 @@ const Board = (() => {
   let champ = {};
   async function loadChamp() {
     try { const d = await db.doc('week/champ').get(); if (!d.exists) return; const c = d.data() || {}; if (String(c.wk) !== String(Game.weekRec().id - 1)) return;
-      const m = {}; ['wc', 'ww'].forEach(k => (c[k] || []).slice(0, 3).forEach((u, i) => { (m[u] = m[u] || []).push(k + (i + 1)); })); champ = m; } catch (e) {}
+      const m = {}; ['wc', 'ww', 'wt'].forEach(k => (c[k] || []).slice(0, 3).forEach((u, i) => { (m[u] = m[u] || []).push(k + (i + 1)); })); champ = m; } catch (e) {}
   }
   // 상위 50명 + 내 순위
   // by: 'lv' 레벨 순위(윤회 먼저) · 'pt' 플레이 시간 순위
@@ -36,7 +36,7 @@ const Board = (() => {
   async function weekTop(by) {
     if (!ready) return null;
     await push(true);
-    const wk = String(Game.weekRec().id), mine = Game.weekRec()[by === 'wc' ? 'combo' : 'wraith'];
+    const wk = String(Game.weekRec().id), mine = by === 'wt' ? Game.towerScore() : Game.weekRec()[by === 'wc' ? 'combo' : 'wraith'];
     const q = (async () => {
       const snap = await db.collection('rank').where('wk', '==', wk).orderBy(by, 'desc').limit(100).get();
       const rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => (+r[by] || 0) > 0);

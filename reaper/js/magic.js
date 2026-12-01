@@ -51,10 +51,11 @@ const PET_AURA = {
   SSSS: { c: ['#ff6a8a', '#ffd34a', '#6affb0', '#6ac8ff', '#c88aff', '#ffffff'], fl: 1, n: 14, a: 0.85 },
 };
 function petAuraStage(grade, star) { return grade === 'SSSS' ? 3 : grade !== 'SSS' ? 0 : star >= 5 ? 3 : star >= 3 ? 2 : 1; }
-function drawPetAura(ctx, cx, by, w, h, grade, star, t, sc) {
+function drawPetAura(ctx, cx, by, w, h, grade, star, t, sc, id) {
   const A = PET_AURA[grade]; if (!A) return;
   sc = sc || 1; const st = petAuraStage(grade, star || 1), big = st === 3 ? 1.35 : st === 2 ? 1.15 : 1;
-  const cols = st === 3 ? ['#ff4a3a', '#ffd34a', '#fff6c0'] : A.c;
+  const rb = grade === 'SSSS', cols = rb ? [A.c[Math.floor(t * 3) % 5], A.c[(Math.floor(t * 3) + 2) % 5], '#ffffff'] : st === 3 ? ['#ff4a3a', '#ffd34a', '#fff6c0'] : A.c;
+  if (rb && (star || 1) >= 2) ssssUnder(ctx, cx, by, w, h, star || 1, t, sc);
   const rx = w * 0.55 * big, top = by - h * (1 + A.fl * big), cy = by - h * 0.45;
   const px = (x, y, c, a, s) => { ctx.globalAlpha = a; ctx.fillStyle = c; const q = (s || 1) * sc; ctx.fillRect(Math.round(x / sc) * sc, Math.round(y / sc) * sc, q, q); };
   // 몸을 감싸는 은은한 빛 (도트 디더)
@@ -77,6 +78,36 @@ function drawPetAura(ctx, cx, by, w, h, grade, star, t, sc) {
   }
   if (st === 3) { // 솟구치는 불티
     for (let i = 0; i < 10; i++) { const life = (t * 0.9 + i * 0.37) % 1, x = cx + Math.sin(i * 12.9) * rx * 1.1, y = by - life * (by - top) * 1.3; px(x, y, i % 2 ? '#fff6c0' : '#ff7a30', 1 - life); }
+  }
+  ctx.globalAlpha = 1;
+  if (rb) ssssOver(ctx, cx, by, w, h, star || 1, t, sc, id);
+}
+
+// ===== SSSS 영물: 별마다 하나씩 더해지는 이펙트 =====
+// ★1 무지개 기운 · ★2 발밑 무지개 마법진 · ★3 고유 장식(제비 금빛 박꽃잎 · 까치호랑이 까치) · ★4 반짝이는 별가루 · ★5 가끔 내려오는 무지개 빛기둥
+const RAINBOW = ['#ff6a8a', '#ffd34a', '#6affb0', '#6ac8ff', '#c88aff'];
+function ssssUnder(ctx, cx, by, w, h, star, t, sc) {
+  const px = (x, y, c, a, s) => { ctx.globalAlpha = a; ctx.fillStyle = c; const q = (s || 1) * sc; ctx.fillRect(Math.round(x / sc) * sc, Math.round(y / sc) * sc, q, q); };
+  if (star >= 5) { const k = (t % 8) / 8; if (k < 0.22) { const a = Math.sin(k / 0.22 * Math.PI), bw = w * 0.9; for (let i = 0; i < 5; i++) { ctx.globalAlpha = a * 0.22; ctx.fillStyle = RAINBOW[i]; ctx.fillRect(Math.round(cx - bw / 2 + i * bw / 5), 0, Math.ceil(bw / 5), by); } ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx - sc), 0, 2 * sc, by); } }
+  const rx = w * 0.95, ry = rx * 0.38, n = 22;   // 발밑 무지개 마법진 (천천히 돎)
+  for (let i = 0; i < n; i++) { const q = i / n * Math.PI * 2 + t * 0.8; px(cx + Math.cos(q) * rx, by + Math.sin(q) * ry, RAINBOW[i % 5], 0.85); }
+  for (let i = 0; i < 8; i++) { const q = i / 8 * Math.PI * 2 - t * 1.4; px(cx + Math.cos(q) * rx * 0.6, by + Math.sin(q) * ry * 0.6, '#ffffff', 0.6); }
+  ctx.globalAlpha = 1;
+}
+function ssssOver(ctx, cx, by, w, h, star, t, sc, id) {
+  const px = (x, y, c, a, s) => { ctx.globalAlpha = a; ctx.fillStyle = c; const q = (s || 1) * sc; ctx.fillRect(Math.round(x / sc) * sc, Math.round(y / sc) * sc, q, q); };
+  const cy = by - h * 0.5;
+  if (star >= 3) {
+    if (id === 'kkachiho') { // 까치 한 마리가 둘레를 날아다님
+      const q = t * 1.7, x = cx + Math.cos(q) * w * 0.9, y = cy - h * 0.35 + Math.sin(q * 2) * h * 0.15, f = Math.floor(t * 8) % 2;
+      [[0, 0, '#1a1828'], [1, 0, '#1a1828'], [2, 0, '#3a5cc0'], [0, 1, '#ffffff'], [1, 1, '#1a1828'], [2, 1, '#1a1828'], [-1, f ? -1 : 1, '#1a1828'], [3, 1, '#1a1828']].forEach(([dx, dy, c]) => px(x + dx * sc, y + dy * sc, c, 1));
+    } else { // 금빛 박꽃잎이 흩날림
+      for (let i = 0; i < 7; i++) { const life = (t * 0.35 + i * 0.143) % 1, x = cx + Math.sin(i * 7.3 + t * 1.5) * w * 0.8, y = cy - h * 0.6 + life * h * 1.3; px(x, y, i % 2 ? '#ffd34a' : '#fff6c0', 1 - life * 0.8, 2); }
+    }
+  }
+  if (star >= 4) { // 반짝이는 별가루 (십자 반짝이)
+    for (let i = 0; i < 5; i++) { const ph = (t * 1.3 + i * 0.29) % 1, a = Math.sin(ph * Math.PI); if (a < 0.2) continue; const x = cx + Math.cos(i * 2.4) * w * 0.75, y = cy + Math.sin(i * 1.7) * h * 0.55, c = RAINBOW[i % 5];
+      px(x, y, '#ffffff', a); px(x - sc, y, c, a * 0.8); px(x + sc, y, c, a * 0.8); px(x, y - sc, c, a * 0.8); px(x, y + sc, c, a * 0.8); }
   }
   ctx.globalAlpha = 1;
 }

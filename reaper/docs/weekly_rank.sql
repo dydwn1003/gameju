@@ -1,6 +1,6 @@
--- ===== 주간 순위 (백귀야행 최고 콤보 · 직접 잡은 원귀 수) =====
--- 앱 1.0.8 부터 순위 문서(rank)에 wk(주 번호) · wc(콤보) · ww(원귀)를 함께 올려요.
--- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 순위 따로)
+-- ===== 주간 순위 (백귀야행 최고 콤보 · 직접 잡은 원귀 수 · 원귀 탑) =====
+-- 앱 1.0.8 부터 순위 문서(rank)에 wk(주 번호) · wc(콤보) · ww(원귀) · tf(탑 층) · tt(탑 걸린 초) · wt(탑 점수 = 층×100000 − 초)를 함께 올려요.
+-- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 · 탑 순위 따로)
 --   1위 칭호 + 옥 150 + 소환권 5 · 2위 칭호 + 옥 100 + 소환권 4 · 3위 칭호 + 옥 50 + 소환권 3
 --   4~10위 옥 50 + 소환권 2 · 참여(이번 주 기록이 있는 사람) 옥 30
 -- Supabase → SQL Editor 에 이 파일 전체를 붙여 넣고 Run (한 번만)
@@ -11,16 +11,25 @@ language sql stable as $$
   select floor((extract(epoch from ts) * 1000 + 9 * 3600000 + 3 * 86400000) / (7 * 86400000))::bigint
 $$;
 
--- 2) 순위 문서 검사: 이번 주가 아닌 기록은 0으로 · 콤보 150 · 원귀 3000 넘으면 자름
+-- 탑 tf층까지 아무리 빨라도 걸리는 시간(초)의 0.7배 (1초 10번 터치 상한 기준) — 이보다 빠르면 기록을 지움
+create or replace function public.tower_min_sec(p_f int) returns numeric
+language sql immutable as $$
+  select coalesce(sum(6 * power(1.075, f - 1) * (case when f % 10 = 0 then 2 else 1 end) / 4.5), 0) * 0.7 from generate_series(1, least(greatest(p_f, 0), 30)) f
+$$;
+
+-- 2) 순위 문서 검사: 이번 주가 아닌 기록은 0으로 · 콤보 150 · 원귀 3000 · 탑 30층 넘으면 자름 · 탑을 말도 안 되게 빨리 오르면 탑 기록 0
 create or replace function public.week_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare d jsonb := new.data; w text := public.week_id(now())::text;
+declare d jsonb := new.data; w text := public.week_id(now())::text; tf int; tt numeric;
 begin
   if new.col <> 'rank' or auth.uid() is null or not (d ? 'wk') then return new; end if;
-  if d ->> 'wk' <> w then d := d || jsonb_build_object('wk', w, 'wc', 0, 'ww', 0); end if;   -- 기기 시계가 다른 주를 가리키면 이번 주 기록 없음으로
+  if d ->> 'wk' <> w then d := d || jsonb_build_object('wk', w, 'wc', 0, 'ww', 0, 'tf', 0, 'tt', 0, 'wt', 0); end if;   -- 기기 시계가 다른 주를 가리키면 이번 주 기록 없음으로
+  tf := least(greatest(coalesce((d ->> 'tf')::numeric, 0), 0), 30)::int; tt := greatest(coalesce((d ->> 'tt')::numeric, 0), 0);
+  if tf > 0 and tt < public.tower_min_sec(tf) then tf := 0; tt := 0; end if;
   d := d || jsonb_build_object(
     'wc', least(greatest(coalesce((d ->> 'wc')::numeric, 0), 0), 150)::int,
-    'ww', least(greatest(coalesce((d ->> 'ww')::numeric, 0), 0), 3000)::int);
+    'ww', least(greatest(coalesce((d ->> 'ww')::numeric, 0), 0), 3000)::int,
+    'tf', tf, 'tt', round(tt, 1), 'wt', case when tf > 0 then tf * 100000 - least(99999, round(tt))::int else 0 end);
   new.data := d;
   return new;
 end $$;
@@ -39,11 +48,11 @@ declare
   bname text; unit text;
 begin
   if exists (select 1 from docs where path = 'week/done' || ws) then return '이미 마감한 주예요: ' || ws; end if;
-  foreach b in array array['wc', 'ww'] loop
+  foreach b in array array['wc', 'ww', 'wt'] loop
     i := 0; top3 := '{}';
-    bname := case b when 'wc' then '주간 콤보' else '주간 원귀' end; unit := case b when 'wc' then ' 콤보' else '마리' end;
+    bname := case b when 'wc' then '주간 콤보' when 'ww' then '주간 원귀' else '주간 탑' end; unit := case b when 'wc' then ' 콤보' when 'ww' then '마리' else '' end;
     for r in
-      select d.doc_id, d.data ->> 'nick' as nick, (d.data ->> b)::int as v from docs d
+      select d.doc_id, d.data ->> 'nick' as nick, case when b = 'wt' then (d.data ->> 'tf')::int else (d.data ->> b)::int end as v from docs d
       where d.col = 'rank' and d.data ->> 'wk' = ws and coalesce((d.data ->> b)::int, 0) > 0 and coalesce(d.data ->> 'nick', '') <> ''
         and not exists (select 1 from bans x where x.user_id::text = d.doc_id)
       order by (d.data ->> b)::int desc, (d.data ->> 'at')::bigint asc limit 10
@@ -52,10 +61,10 @@ begin
       if i <= 3 then
         top3 := top3 || r.doc_id;
         perform send_mail('🏆 ' || bname || ' ' || i || '위 보상', 'user', p_jade => jade[i], p_tickets => tk[i], p_days => 14,
-          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || unit || ')! 이번 주 동안 이름 옆에 칭호가 붙어요.', p_nicks => array[r.nick]);
+          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')! 이번 주 동안 이름 옆에 칭호가 붙어요.', p_nicks => array[r.nick]);
       else
         perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 50, p_tickets => 2, p_days => 14,
-          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || unit || ')!', p_nicks => array[r.nick]);
+          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')!', p_nicks => array[r.nick]);
       end if;
       n_mail := n_mail + 1; perform pg_sleep(0.005);   -- 우편 번호(밀리초)가 겹치지 않게
     end loop;
@@ -63,7 +72,7 @@ begin
   end loop;
   select array_agg(distinct d.data ->> 'nick') into nicks from docs d
     where d.col = 'rank' and d.data ->> 'wk' = ws and coalesce(d.data ->> 'nick', '') <> ''
-      and (coalesce((d.data ->> 'wc')::int, 0) > 0 or coalesce((d.data ->> 'ww')::int, 0) > 0)
+      and (coalesce((d.data ->> 'wc')::int, 0) > 0 or coalesce((d.data ->> 'ww')::int, 0) > 0 or coalesce((d.data ->> 'wt')::int, 0) > 0)
       and not exists (select 1 from bans x where x.user_id::text = d.doc_id);
   if nicks is not null then
     perform send_mail('🏮 주간 순위 참여 보상', 'user', p_jade => 30, p_days => 14, p_body => '지난주 주간 순위에 참여해 주셔서 고마워요!', p_nicks => nicks);
@@ -85,6 +94,8 @@ revoke all on function public.weekly_close(bigint) from public, anon, authentica
 -- ===== 보기 =====
 -- 이번 주 콤보 순위
 -- select data ->> 'nick' 닉네임, (data ->> 'wc')::int 콤보, (data ->> 'ww')::int 원귀 from docs where col = 'rank' and data ->> 'wk' = public.week_id()::text order by (data ->> 'wc')::int desc limit 20;
+-- 이번 주 탑 순위
+-- select data ->> 'nick' 닉네임, (data ->> 'tf')::int 층, (data ->> 'tt')::numeric 초 from docs where col = 'rank' and data ->> 'wk' = public.week_id()::text order by (data ->> 'wt')::int desc limit 20;
 -- 이번 주 원귀 순위
 -- select data ->> 'nick' 닉네임, (data ->> 'ww')::int 원귀, (data ->> 'wc')::int 콤보 from docs where col = 'rank' and data ->> 'wk' = public.week_id()::text order by (data ->> 'ww')::int desc limit 20;
 -- 자동 마감을 안 켰으면 월요일에 직접: select public.weekly_close();

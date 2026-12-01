@@ -1449,3 +1449,21 @@ body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 
 .ssss-t { background: linear-gradient(90deg, #ff6a8a, #ffd34a, #6affb0, #6ac8ff, #c88aff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .gs-pillar.ssss { width: 120%; left: -10%; filter: drop-shadow(0 0 18px #fff) saturate(1.4); animation: ssssHue 1.2s linear infinite; }
 @keyframes ssssHue { to { filter: drop-shadow(0 0 18px #fff) saturate(1.4) hue-rotate(360deg); } }
+/* 원귀 탑 */
+#tower-bar { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); display: none; align-items: center; gap: 6px; font-size: 11px; padding: 5px 10px; background: rgba(70, 14, 24, 0.92); color: #ffe0e4; white-space: nowrap; border-radius: 999px; z-index: 30; }
+#tower-bar.on { display: flex; }
+#tower-bar i { font-style: normal; color: #ffd34a; }
+#tower-bar .warn { color: #ff7a7a; }
+#tower-bar .tw-hp { width: 70px; height: 6px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
+#tower-bar .tw-hp i { display: block; height: 100%; background: #ff4a5a; }
+#tower-bar button { font: inherit; font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
+.tw-banner.boss b { color: #ff5a6a; }
+.tw-now { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+.tw-now b { font-size: 18px; color: var(--gold); }
+.tw-now small { color: var(--mute); }
+.tw-rws { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
+.tw-rw { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; padding: 3px 7px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); color: var(--mute); }
+.tw-rw b { color: var(--text); margin-right: 2px; }
+.tw-rw.ok { color: #7ee2a0; box-shadow: 0 0 0 1px #3a8a5a; }
+.rk-tabs4 button { font-size: 9px; }
+body.towering #parade-bar { display: none; }
