@@ -1582,3 +1582,12 @@ body.towering #parade-bar { display: none; }
 /* 화면 버튼 숨기기 (👁️ 버튼) */
 body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-off #btn-tgift, body.ui-off #buffs, body.ui-off #labels, body.ui-off #hud .bar .hb:not(#btn-ui) { display: none !important; }
 body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px #ffd34a; }
+
+/* 위쪽 동그란 버튼: 정원 30x30 · 그림 18px 가운데 */
+#hud .bar .hb { flex: none; width: 30px; height: 30px; min-width: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+#hud .bar .hb > img, #hud .bar .hb .hb-ic { width: 18px !important; height: 18px !important; object-fit: contain; image-rendering: pixelated; margin: 0; }
+#hud .bar .hb-cafe .cafe-ic { font-size: 7px; padding: 3px 2px; }
+#hud .bar { gap: 5px; }
+#hud .bar .hb { width: 28px; height: 28px; min-width: 28px; }
+#hud .bar .hb > img, #hud .bar .hb .hb-ic { width: 17px !important; height: 17px !important; }
+#hud .bar .cur { min-width: 0; flex-shrink: 1; }
