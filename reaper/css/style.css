@@ -1551,3 +1551,30 @@ body.towering #parade-bar { display: none; }
 .rkrow .rki { align-items: stretch; }
 .rkrow .rk-sub { align-self: stretch; width: 100%; max-width: 100%; }
 .rkrow .rki b { align-self: stretch; max-width: 100%; }
+
+/* 부적 소환 */
+.pet-sub { margin: 0 0 8px; }
+.ch-ic { image-rendering: pixelated; display: block; }
+.ch-main { display: flex; align-items: center; gap: 12px; text-align: left; }
+.ch-main .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ch-main .nm { font-size: 13px; font-weight: 700; }
+.ch-main small { font-size: 10px; color: var(--mute); }
+.ch-ef { font-size: 11px; color: #e8e0ff; } .ch-ef b { color: var(--gold); }
+.ch-st { color: var(--gold); font-size: 11px; } .ch-st.big { font-size: 16px; letter-spacing: 2px; margin: 4px 0; }
+.ch-col .gt small { font-size: 10px; color: var(--mute); margin-left: 4px; }
+.ch-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 6px; }
+.ch-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0 4px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--gc) 55%, transparent); background: rgba(255,255,255,.04); color: #fff; font-family: inherit; }
+.ch-cell.no { border-color: rgba(255,255,255,.08); }
+.ch-cell.eq { box-shadow: 0 0 0 2px var(--gold), 0 0 10px rgba(255,211,74,.5); }
+.ch-cell .gb { font-size: 7px; padding: 0 3px; border-radius: 4px; color: #120a18; font-weight: 700; }
+.ch-cell b { font-size: 8px; color: var(--gold); line-height: 1; }
+.ch-info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ch-info h2 { display: flex; align-items: center; gap: 6px; }
+.ch-info .gb, .ch-r .gb, .ch-main .gb { font-size: 10px; padding: 1px 5px; border-radius: 5px; color: #120a18; font-weight: 700; }
+.ch-res { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+.ch-res .ch-r { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid var(--gc); animation: chIn .35s both; }
+.ch-res .ch-r small { font-size: 8px; color: #e8e0ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ch-res .ch-r em { position: absolute; top: -6px; right: -4px; font-style: normal; font-size: 8px; padding: 1px 4px; border-radius: 6px; background: var(--gold); color: #120a18; }
+.ch-res .ch-r em.new { background: #ff4a6a; color: #fff; }
+.ch-res.shine .ch-r { box-shadow: 0 0 12px color-mix(in srgb, var(--gc) 60%, transparent); }
+@keyframes chIn { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
