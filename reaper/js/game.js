@@ -116,13 +116,14 @@ const Game = (() => {
   function weekRec() { const w = kstWeek(); if (!S.wk || S.wk.id !== w) S.wk = { id: w, combo: 0, wraith: 0 }; return S.wk; }
   function weekCombo(n) { const r = weekRec(); n = Math.min(WEEK_COMBO_MAX, Math.floor(n) || 0); if (n <= r.combo) return false; r.combo = n; save(); return true; }
   function weekWraith() { const r = weekRec(); r.wraith = Math.min(WEEK_WRAITH_MAX, r.wraith + 1); }
-  // ===== 원귀 탑: 주마다 1층부터 · 최대 30층 · 10층마다 보스 (보스를 처음 잡으면 옥 20 · 소환권 1) =====
+  // ===== 저승탑: 주마다 1층부터 · 최대 30층 · 10층마다 보스 (보스를 처음 잡으면 옥 20 · 소환권 1) =====
   // 층 체력은 '내 원귀 공격력'에 맞춰 커져서 계급 차이보다 연타 실력이 중요 · 하루 3판 + 광고 1판
   const TOWER_MAX = 30, TOWER_RUNS = 3, TOWER_AD = 1, TOWER_JADE = 20, TOWER_TK = 1;
   function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
   const towerBoss = f => f % 10 === 0;
   const towerLimit = f => (towerBoss(f) ? 30 : 20);
-  const towerHp = f => wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? 2.5 : 1);   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
+  const TOWER_BOSS_HP = { 10: 2.5, 20: 5, 30: 3.8 };   // 20층부터 보스는 제대로 키워야 깸
+  const towerHp = f => wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1);   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
   const towerTap = () => wraithDps() * 0.35;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
   const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
   const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };

@@ -10,7 +10,7 @@ const UI = (() => {
   let sub = 'garden', lifeSig = '', lifeT = 0, buffSig = '', parade = null, buffChips = '', buffLive = new Set();
   const BUFF_EFF = { value: '×1.5', spawn: '×1.4', fight: '×3' };
   const S = () => Game.S;
-  let wTapped = false, tower = null;   // tower: 원귀 탑 진행 중 { f: 층, t0: 이 층 시작, total, taps: [] }   // 이번 원귀를 직접 터치했는지 (주간 원귀 순위는 직접 잡은 것만)
+  let wTapped = false, tower = null;   // tower: 저승탑 진행 중 { f: 층, t0: 이 층 시작, total, taps: [] }   // 이번 원귀를 직접 터치했는지 (주간 원귀 순위는 직접 잡은 것만)
   let tab = 'grow', mult = 1, nextWraith = 45, test = null, autoAcc = 0, hitSnd = 0, sndT = 0, stuckT = 0, previews = [];
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -380,7 +380,7 @@ const UI = (() => {
     if (tap || now - hitSnd > 300) { Sound.play('hit'); hitSnd = now; }
     if (killed) onKill(p);
   }
-  // 원귀 탑: 쫄따구 (누르면 원귀에게 1.5배 피해 · 저승사자에게 닿으면 1.5초 깎임) · 약점 부적 (누르면 5배)
+  // 저승탑: 쫄따구 (누르면 원귀에게 1.5배 피해 · 저승사자에게 닿으면 1.5초 깎임) · 약점 부적 (누르면 5배)
   const towerTapOk = () => { const now = performance.now(); tower.taps = tower.taps.filter(q => now - q < 1000); if (tower.taps.length >= 10) return false; tower.taps.push(now); return true; };
   function impTap(x, y) { if (!tower || tower.done || !towerTapOk()) return; Sound.play('collect', 1); impKill(); const d = Game.towerTap() * 1.5 * twTapMul(); float(x, y - 10, '-' + fmt(d), 'dmg'); Scene.twAuto(d, true); }
   function impKill() { if (!tower || tower.done) return; const n = twP('p_imp'); if (n) tower.el = Math.max(0, tower.el - 0.4 * n); }
@@ -1433,7 +1433,7 @@ const UI = (() => {
   }
   const mineProf = () => { const s = S(), w = Game.weekRec(), tw = Game.towerRec(); return { wc: w.combo, ww: w.wraith, wt: Game.towerScore(), tf: tw.f, tt: tw.t, dc: evDeco(), name: s.nickSet ? s.name : '나', kind: s.kind, rank: s.rank, rb: s.reborn || 0, lv: Game.level(), me: true, pet: s.petEq && s.pets && s.pets[s.petEq] ? s.petEq : '', ps: s.petEq && s.pets ? s.pets[s.petEq] || 1 : 1, pt: s.playSec || 0 }; };
   const RK_TABS = [['lv', '레벨'], ['pt', '플레이 시간'], ['wc', '주간 콤보'], ['ww', '주간 원귀'], ['wt', '주간 탑']];
-  const rkDesc = by => by === 'pt' ? '게임을 실제로 켜 둔 시간 순위예요' : by === 'wc' ? '이번 주 백귀야행 최고 콤보 순위예요' : by === 'ww' ? '이번 주 직접 터치해서 잡은 원귀 순위예요' : by === 'wt' ? '이번 주 원귀 탑 순위예요 · 같은 층이면 빨리 오른 차사가 위' : '레벨 순위 · 윤회한 차사가 먼저예요';
+  const rkDesc = by => by === 'pt' ? '게임을 실제로 켜 둔 시간 순위예요' : by === 'wc' ? '이번 주 백귀야행 최고 콤보 순위예요' : by === 'ww' ? '이번 주 직접 터치해서 잡은 원귀 순위예요' : by === 'wt' ? '이번 주 저승탑 순위예요 · 같은 층이면 빨리 오른 차사가 위' : '레벨 순위 · 윤회한 차사가 먼저예요';
   // 다음 주간 순위 초기화까지 (한국 시간 월요일 0시)
   const weekLeft = () => { const W = 7 * 864e5, now = Date.now() + 9 * 3600e3 + 3 * 864e5; return W - (now % W); };
   const weekLeftTxt = () => { const t = Math.floor(weekLeft() / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600); return d ? `${d}일 ${h}시간` : fmtTime(t); };
@@ -1449,7 +1449,7 @@ const UI = (() => {
     if (!Board.online()) { setTimeout(() => { bindLogin(); L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', () => { Sound.play('open'); profileModal(mineProf(), 0); })); }, 0); L.innerHTML = rankRow(mine, 0, by) + `<p class="note">로그인하면 다른 차사들과 순위를 겨룰 수 있어요. 지금은 내 기록만 보여요.</p>${Cloud.ready() ? `<div class="acts">${loginBtn()}</div>` : ''}`; return; }
     try {
       const r = wk ? await Board.weekTop(by) : await Board.top(by); if (!document.body.contains(L)) return;
-      if (!r || !r.rows.length) { L.innerHTML = wk ? rankRow(mine, 0, by) + `<div class="rkload">${by === 'wc' ? '이번 주 아직 기록이 없어요. 백귀야행에서 첫 기록을 세워 보세요!' : by === 'wt' ? '이번 주 아직 기록이 없어요. 원귀 탑에 도전해 보세요!' : '이번 주 아직 기록이 없어요. 원귀를 직접 터치해서 잡아 보세요!'}</div>` : '<div class="rkload">아직 순위에 오른 차사가 없어요</div>'; return; }
+      if (!r || !r.rows.length) { L.innerHTML = wk ? rankRow(mine, 0, by) + `<div class="rkload">${by === 'wc' ? '이번 주 아직 기록이 없어요. 백귀야행에서 첫 기록을 세워 보세요!' : by === 'wt' ? '이번 주 아직 기록이 없어요. 저승탑에 도전해 보세요!' : '이번 주 아직 기록이 없어요. 원귀를 직접 터치해서 잡아 보세요!'}</div>` : '<div class="rkload">아직 순위에 오른 차사가 없어요</div>'; return; }
       { const sub = box.querySelector('p.mute'); if (sub && r.total) sub.textContent = `${rkDesc(by)} · 전체 ${r.total}명`; }   // 순위에 오른 전체 인원
       L.innerHTML = r.rows.map((x, i) => rankRow(x, i + 1, by)).join('') + (r.rows.some(x => x.me) ? '' : `<div class="rkgap">⋯</div>${rankRow(mine, r.my, by)}`);
       L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-visit]')) return; const k = +el.dataset.prof, x = k >= 1 && k <= r.rows.length ? r.rows[k - 1] : mine; Sound.play('open'); profileModal(x.me ? Object.assign({}, mineProf(), { id: x.id }) : x, k); }));
@@ -2743,17 +2743,17 @@ const UI = (() => {
       <div class="acts"><button class="btn dark" data-act="close">확인</button><button class="btn red" id="pa-x2">광고 보고 보너스 2배<em>AD</em></button></div>`, true);
     box.querySelector('#pa-x2').onclick = () => { closeModal(); ad(() => { Game.gain(p.gained + bonus); got(`백귀야행 보상 2배! +${fmt(p.gained + bonus)}`, { ic: 'soul' }); }); };
   }
-  // ===== 원귀 탑 =====
+  // ===== 저승탑 =====
   const towerRw = () => [10, 20, 30].map(f => `<span class="tw-rw ${Game.towerRec().f >= f ? 'ok' : ''}"><b>${f}층</b>${RIC('jade')}${Game.TOWER_JADE} ${RIC('tk')}${Game.TOWER_TK}${Game.towerRec().f >= f ? ' ✓' : ''}</span>`).join('');
-  // 원귀 탑 창: 도트 머리 그림 + 탭 (도전 · 순위 · 보상)
+  // 저승탑 창: 도트 머리 그림 + 탭 (도전 · 순위 · 보상)
   function towerAsk(tab) {
     tab = tab || 'go';
     const tw = Game.towerRec(), done = tw.f >= Game.TOWER_MAX, rl = Game.towerRunsLeft(), al = Game.towerAdLeft();
-    const head = `<div class="tw-ban"><img class="px" src="${TOWER_ART.banner().toDataURL()}" alt=""><b>원귀 탑</b><span>${tw.f} / ${Game.TOWER_MAX}층</span></div><div class="subtabs tw-tabs">${[['go', '⚔️ 도전'], ['rk', '🏆 순위'], ['rw', '🎁 보상']].map(([k, n]) => `<button data-twt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    const head = `<div class="tw-ban"><img class="px" src="${TOWER_ART.banner().toDataURL()}" alt=""><b>저승탑</b></div><div class="subtabs tw-tabs">${[['go', '⚔️ 도전'], ['rk', '🏆 순위'], ['rw', '🎁 보상']].map(([k, n]) => `<button data-twt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     let body = '';
     if (tab === 'go') body = `<p>원귀를 잡을 때마다 한 층씩 올라가요. <b style="color:var(--gold)">10층마다 보스</b>!<br>제한 시간 안에 못 잡으면 그 판은 끝나요. 다음 판은 이어서 올라가요.</p>
       <div class="tw-now"><span>이번 주</span><b>${tw.f} / ${Game.TOWER_MAX}층</b>${tw.f ? `<small>걸린 시간 ${fmtTime(tw.t)}</small>` : ''}</div>
-      <ul class="tw-tips"><li>🗺️ 저승 입구 → 삼도천 → 불지옥, 10층마다 보스 (도깨비 대장 · 천년 구미호 · 저승왕)</li><li>⚔️ 층마다 달라요: 일반 · 무리 · 탄 피하기 · 정예 · 보스</li><li>🏃 바닥을 누르면 차사가 움직여요. 날아오는 탄을 피하세요 (맞으면 -1.5초)</li><li>✨ 반짝이는 <b>약점 부적</b>은 5배 피해 · 👻 다가오는 <b>쫄따구</b>는 먼저 잡기</li><li>🌙 기본 스킬 3개로 시작 · 층을 깰 때마다 <b>강화</b> 1개 · 보스를 잡으면 <b>새 스킬</b> 1개</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
+      <ul class="tw-tips"><li>🗺️ 저승 입구 → 삼도천 → 불지옥, 10층마다 보스 (도깨비 대장 · 천년 구미호 · 저승왕)</li><li>⚔️ 층마다 달라요: 일반 · 무리 · 탄 피하기 · 정예 · 보스</li><li>🕹️ 바닥을 누른 채 끌면 조이스틱이 나와요. 날아오는 탄을 피하세요 (맞으면 -1.5초)</li><li>✨ 반짝이는 <b>약점 부적</b>은 5배 피해 · 👻 다가오는 <b>쫄따구</b>는 먼저 잡기</li><li>🌙 기본 스킬 3개로 시작 · 층을 깰 때마다 <b>강화</b> 1개 · 보스를 잡으면 <b>새 스킬</b> 1개</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
       <div class="acts col">${done ? '<button class="btn" disabled>이번 주 30층 정복! 🎉</button>' : rl > 0 ? `<button class="btn red" id="tw-go">${tw.f + 1}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전을 모두 했어요</button>'}
         <button class="btn dark" id="tw-book">📜 내 스킬 · 스킬 도감</button><button class="btn dark" data-act="close">닫기</button></div>`;
     if (tab === 'rk') body = `<div class="rk-week"><span>월요일 0시에 새로 시작해요</span></div><div id="tw-rk-list" class="rk-list"><div class="rkload">불러오는 중…</div></div><div class="acts"><button class="btn dark" id="tw-rk-all">🏆 전체 순위 보기</button><button class="btn dark" data-act="close">닫기</button></div>`;
@@ -2769,7 +2769,7 @@ const UI = (() => {
       box.querySelector('#tw-rk-all').onclick = () => { closeModal(); rankModal('wt'); };
       const L = box.querySelector('#tw-rk-list'), mine = mineProf();
       if (!Board.online()) { L.innerHTML = rankRow(mine, 0, 'wt') + '<p class="note">로그인하면 다른 차사들과 순위를 겨룰 수 있어요.</p>'; return; }
-      Board.weekTop('wt').then(r => { if (!document.body.contains(L)) return; if (!r || !r.rows.length) { L.innerHTML = rankRow(mine, 0, 'wt') + '<div class="rkload">이번 주 아직 기록이 없어요. 원귀 탑에 도전해 보세요!</div>'; return; }
+      Board.weekTop('wt').then(r => { if (!document.body.contains(L)) return; if (!r || !r.rows.length) { L.innerHTML = rankRow(mine, 0, 'wt') + '<div class="rkload">이번 주 아직 기록이 없어요. 저승탑에 도전해 보세요!</div>'; return; }
         const top = r.rows.slice(0, 10); L.innerHTML = top.map((x, i) => rankRow(x, i + 1, 'wt')).join('') + (top.some(x => x.me) ? '' : `<div class="rkgap">⋯</div>${rankRow(mine, r.my, 'wt')}`);
         L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-visit]')) return; const k = +el.dataset.prof, x = k >= 1 && k <= top.length ? top[k - 1] : mine; Sound.play('open'); profileModal(x.me ? Object.assign({}, mineProf(), { id: x.id }) : x, k); }));
         L.querySelectorAll('[data-visit]').forEach(b => b.onclick = () => { closeModal(); visitOffice(b.dataset.visit); });
@@ -2855,7 +2855,7 @@ const UI = (() => {
   const TW_TYPE = { 1: 'fight', 2: 'fight', 3: 'swarm', 4: 'fight', 5: 'dodge', 6: 'fight', 7: 'fight', 8: 'swarm', 9: 'elite', 10: 'boss' };
   const TW_ROSTER = [[{ kind: 'wraith', pal: 0, z: 1, name: '원귀' }, { kind: 'art', id: 'oneeye', z: 1, name: '외눈 도깨비' }], [{ kind: 'wraith', pal: 1, z: 1, name: '물귀신' }, { kind: 'art', id: 'serpent', z: 1, name: '수귀 이무기' }], [{ kind: 'wraith', pal: 2, z: 1, name: '불원귀' }, { kind: 'art', id: 'lavagolem', z: 1, name: '용암 불가사리' }]];
   const TW_BOSS = { 10: { kind: 'art', id: 'gobking', pat: 'gobking', z: 1, name: '도깨비 대장', aura: '#ffb040' }, 20: { kind: 'art', id: 'foxqueen', pat: 'foxqueen', z: 1, name: '천년 구미호', aura: '#ff6ad0' }, 30: { kind: 'art', id: 'deathking', pat: 'deathking', z: 1, name: '저승왕', aura: '#a04aff' } };
-  const TW_MSG = { fight: '20초 안에 쓰러뜨리세요', swarm: '무리를 모두 잡으세요!', dodge: '탄을 피해 12초 버티세요! (바닥을 눌러 이동)', loot: '금빛 등불 10개를 모으세요!', elite: '정예 둘! 25초', boss: '보스! 30초' };
+  const TW_MSG = { fight: '20초 안에 쓰러뜨리세요', swarm: '무리를 모두 잡으세요!', dodge: '탄을 피해 12초 버티세요! (바닥을 끌어 이동)', loot: '금빛 등불 10개를 모으세요!', elite: '정예 둘! 25초', boss: '보스! 30초' };
   function towerCfg(f) {
     const zone = f > 20 ? 2 : f > 10 ? 1 : 0, k = f % 10 || 10, type = TW_TYPE[k], hp = Game.towerHp(f), R = TW_ROSTER[zone], every = [2.8, 2.3, 1.9][zone], sp = [36, 42, 48][zone];
     const sh = { every, n: 1, sp };
@@ -2914,7 +2914,7 @@ const UI = (() => {
     if (!tower) return; const t = tower; tower = null;
     Scene.exitArena(); document.body.classList.remove('parading', 'towering'); $('#tower-bar').classList.remove('on'); $('#tw-skills').classList.remove('on'); $('#tw-skills').innerHTML = ''; $('#tower-bar').innerHTML = ''; Game.save(); Board.push(true);
     const tw = Game.towerRec();
-    modal(`<h2>${why === 'top' ? '🎉 30층 정복!' : why === 'quit' ? '원귀 탑에서 나왔어요' : `${t.f}층에서 멈췄어요`}</h2><p>이번 판 <b style="color:var(--gold)">${t.cleared}층</b> 돌파 · 이번 주 <b style="color:var(--gold)">${tw.f} / ${Game.TOWER_MAX}층</b><br>걸린 시간 ${fmtTime(tw.t)}</p><div class="tw-rws">${towerRw()}</div>
+    modal(`<h2>${why === 'top' ? '🎉 30층 정복!' : why === 'quit' ? '저승탑에서 나왔어요' : `${t.f}층에서 멈췄어요`}</h2><p>이번 판 <b style="color:var(--gold)">${t.cleared}층</b> 돌파 · 이번 주 <b style="color:var(--gold)">${tw.f} / ${Game.TOWER_MAX}층</b><br>걸린 시간 ${fmtTime(tw.t)}</p><div class="tw-rws">${towerRw()}</div>
       <p class="mute">남은 도전 ${Game.towerRunsLeft()}/${Game.TOWER_RUNS}${Game.towerAdLeft() ? ' · 광고 1판' : ''}</p><div class="acts"><button class="btn dark" data-act="close">확인</button></div>`);
   }
   function checkOffline() {

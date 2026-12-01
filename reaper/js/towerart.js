@@ -1,4 +1,4 @@
-// ===== 원귀 탑 적 그림 (전용 도트) =====
+// ===== 저승탑 적 그림 (전용 도트) =====
 // 일반: 외눈 도깨비(저승 입구) · 수귀 이무기(삼도천) · 용암 불가사리(불지옥)
 // 보스: 도깨비 대장(10층) · 천년 구미호(20층) · 저승왕(30층) — 더 촘촘한 도트로 원래 크기(z 1)로 그림
 // 글자 = 색 (K 외곽선). mirror(): 왼쪽 절반만 그리고 좌우 대칭
@@ -63,7 +63,7 @@ const TOWER_ART = (() => {
     if (typeof shadeSprite === 'function' && D.boss) shadeSprite(c);   // 보스: 명암
     return (cache[k] = c);
   }
-  // 원귀 탑 입장 아이콘: 붉은 지붕 탑 + 가운데 창에서 저승왕이 내다봄
+  // 저승탑 입장 아이콘: 붉은 지붕 탑 + 가운데 창에서 저승왕이 내다봄
   const ICON = ["..........KK..........", ".........KYYK.........", ".........KYYK.........", "..........KK..........", ".......KKKKKKKK.......", ".....KKRRRRRRRRKK.....", "...KKRRRRRRRRRRRRKK...", ".KRRRRrrrrrrrrrrRRRRK.", ".KK...KKKKKKKKKK...KK.", "......KDDDDDDDDK......", "......KDDKYYKDDK......", "......KDDKYYKDDK......", "....KKKKKKKKKKKKKK....", "..KKRRRRRRRRRRRRRRKK..", ".KRRRrrrrrrrrrrrrRRRK.", ".KKKKKKKKKKKKKKKKKKKK.", "....KDDKYKYYKYKDDK....", "....KDDKYYYYYYKDDK....", "....KDDKSSSSSSKDDK....", "....KDDKSESSESKDDK....", "....KDDKShhhhSKDDK....", "..KKKKKKKKKKKKKKKKKK..", ".KGGGGGGGGGGGGGGGGGGK.", "KGgGGGgGGGggGGGgGGGgGK", "KKKKKKKKKKKKKKKKKKKKKK"];
   const ICON_PAL = { K: '#0a0610', R: '#b0283a', r: '#7a1424', D: '#3a2450', Y: '#ffd34a', H: '#140c1c', S: '#e0d8f0', E: '#ff2e4a', h: '#2a2034', G: '#5a5a6a', g: '#3a3a48' };
   let iconC = null, bannerC = null;
