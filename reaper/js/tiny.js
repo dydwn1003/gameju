@@ -107,5 +107,5 @@ const Tiny = (() => {
   function wraith(i) { return bake(i % 2 ? patch(WRAITH, 0, 12, ['___KiiK_____', '____KK______']) : WRAITH, Object.assign({}, TINY_PAL, { A: '#16141a', i: '#f2f4f8', e: '#ff2e4a' })); }
   const SOUL = [['...q...', '..qQ...', '..qQq..', '.qQzQ..', '.qQzQq.', 'qQzZzQ.', 'qQzzzQq', '.qQzQq.', '..qqq..'], ['....q..', '...qQ..', '..qQq..', '.qQzQ..', '.qQzQq.', 'qQzZzQ.', 'qQzzzQq', '.qQzQq.', '..qqq..'], ['..q....', '..qQ...', '..qQq..', '.qQzQ..', '.qQzQq.', 'qQzZzQ.', 'qQzzzQq', '.qQzQq.', '..qqq..']];
   function soul(pal, i) { return bake(SOUL[i % 3], Object.assign({ Z: '#ffffff' }, pal)); }
-  return { reaper, npc, mini, wraith, soul };
+  return { reaper, npc, mini, wraith, soul, person };
 })();

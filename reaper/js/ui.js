@@ -300,7 +300,7 @@ const UI = (() => {
   // ---------- 시작 ----------
   function initGame() {
     Game.load();
-    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, weakTap, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -381,15 +381,14 @@ const UI = (() => {
   }
   // 원귀 탑: 쫄따구 (누르면 원귀에게 1.5배 피해 · 저승사자에게 닿으면 1.5초 깎임) · 약점 부적 (누르면 5배)
   const towerTapOk = () => { const now = performance.now(); tower.taps = tower.taps.filter(q => now - q < 1000); if (tower.taps.length >= 10) return false; tower.taps.push(now); return true; };
-  function impTap(x, y) { if (!tower || !towerTapOk()) return; Sound.play('collect', 1); hitW(Game.towerTap() * 1.5, x, y, true); }
-  function impHit() { if (!tower) return; tower.el += 1.5; Sound.play('no'); float(innerWidth / 2, innerHeight * 0.55, '-1.5초', 'dmg'); }
+  function impTap(x, y) { if (!tower || tower.done || !towerTapOk()) return; Sound.play('collect', 1); const d = Game.towerTap() * 1.5; float(x, y - 10, '-' + fmt(d), 'dmg'); Scene.twAuto(d); }
+  function impHit() { twHurt(); }
   function weakTap(x, y) { if (!tower || !towerTapOk()) return; Sound.play('promote'); float(x, y - 20, '약점!', 'big'); hitW(Game.towerTap() * 5, x, y, true); }
   function wraithTap(x, y) {
     if (tower) { if (towerTapOk()) hitW(Game.towerTap(), x, y, true); return; }   // 탑: 1초에 10번까지만 셈
     if (Scene.wraithAlive()) wTapped = true; hitW(Game.tapDmg(), x, y, true);
   }
   function onKill(p) {
-    if (tower) { towerKill(); return; }
     Sound.play('kill');
     S().stats.wraith++; Life.qEvent('wraith'); if (wTapped) Game.weekWraith(); wTapped = false;
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
@@ -400,7 +399,7 @@ const UI = (() => {
     got(`👻 원귀 퇴치! +${fmt(amt)} 혼${jade ? ` · 옥 +${jade}` : ''}`, { soft: true, emo: '👻', actions: Game.adLeft('wraith') > 0 ? [{ label: `광고 보고 3배 (${Game.adLeft('wraith')})`, cls: 'jade', fn: () => { if (Game.adLeft('wraith') <= 0) return; ad(() => { Game.useAd('wraith'); Game.gain(amt * 2); got(`보상 3배! +${fmt(amt * 2)}`, { ic: 'soul' }); }); } }] : [] });
     Game.save();
   }
-  function wraithGone() { if (tower) towerEnd('fail'); }
+  function wraithGone() {}
   let lastTickAt = 0;
   // 이벤트 끝나는 시각을 서버에서 바꿀 수 있게: docs 'config/event' { winterEnd: '2026-12-31T23:59:59+09:00' }
   let evCfgTry = 0;
@@ -2749,7 +2748,7 @@ const UI = (() => {
     const box = modal(`<h2>👻 원귀 탑</h2><p>원귀를 잡을 때마다 한 층씩 올라가요. <b style="color:var(--gold)">10층마다 보스</b>!<br>제한 시간 안에 못 잡으면 그 판은 끝나요. 다음 판은 이어서 올라가요.</p>
       <div class="tw-now"><span>이번 주</span><b>${tw.f} / ${Game.TOWER_MAX}층</b>${tw.f ? `<small>걸린 시간 ${fmtTime(tw.t)}</small>` : ''}</div>
       <div class="tw-rws">${towerRw()}</div>
-      <ul class="tw-tips"><li>✨ 반짝이는 <b>약점 부적</b>을 누르면 5배 피해</li><li>👻 다가오는 <b>쫄따구</b>를 잡으세요. 닿으면 시간 -1.5초</li><li>😡 체력 30% 아래면 원귀가 <b>분노</b>해서 빨라져요</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
+      <ul class="tw-tips"><li>🗺️ 저승 입구 → 삼도천 → 불지옥, 10층마다 보스 (도깨비 대장 · 천년 구미호 · 저승왕)</li><li>⚔️ 층마다 달라요: 일반 · 무리 · 탄 피하기 · 보물 모으기 · 정예</li><li>🏃 바닥을 누르면 차사가 움직여요. 날아오는 탄을 피하세요 (맞으면 -1.5초)</li><li>✨ 반짝이는 <b>약점 부적</b>은 5배 피해 · 👻 다가오는 <b>쫄따구</b>는 먼저 잡기</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
       <div class="acts col">${done ? '<button class="btn" disabled>이번 주 30층 정복! 🎉</button>' : rl > 0 ? `<button class="btn red" id="tw-go">${tw.f + 1}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전을 모두 했어요</button>'}
         <button class="btn dark" id="tw-rank">🏆 주간 탑 순위</button><button class="btn dark" data-act="close">닫기</button></div>`);
     const go = box.querySelector('#tw-go'); if (go) go.onclick = () => { if (!Game.towerStart(false)) return; closeModal(); towerBegin(); };
@@ -2758,33 +2757,59 @@ const UI = (() => {
   }
   function towerBegin() {
     if (sheetOpen()) closeSheet();
-    tower = { f: Game.towerRec().f + 1, t0: 0, el: 0, taps: [], cleared: 0 };
+    tower = { f: Game.towerRec().f + 1, el: 0, taps: [], cleared: 0, auto: 0 };
     document.body.classList.add('parading', 'towering'); const bar = $('#tower-bar'); bar.classList.add('on');
-    bar.innerHTML = '👻 <b class="tw-f"></b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><button id="tw-quit">포기</button>';
+    bar.innerHTML = '<b class="tw-f"></b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><span class="tw-x"></span><button id="tw-quit">포기</button>';
     bar.querySelector('#tw-quit').onclick = () => towerEnd('quit');
     Scene.enterArena(); towerFloor();
   }
+  // 층 구성: 구간(1~10 저승 입구 · 11~20 삼도천 · 21~30 불지옥) × 층 순서(1·2·4·6 일반 · 3·8 무리 · 5 피하기 · 7 보물 · 9 정예 · 10 보스)
+  const TW_TYPE = { 1: 'fight', 2: 'fight', 3: 'swarm', 4: 'fight', 5: 'dodge', 6: 'fight', 7: 'loot', 8: 'swarm', 9: 'elite', 10: 'boss' };
+  const TW_ROSTER = [[{ kind: 'wraith', pal: 0, z: 1, name: '원귀' }, { kind: 'gob', z: 2, name: '떠돌이 도깨비' }], [{ kind: 'wraith', pal: 1, z: 1, name: '물귀신' }, { kind: 'pet', id: 'imugi', z: 2, name: '타락한 이무기' }], [{ kind: 'wraith', pal: 2, z: 1, name: '불원귀' }, { kind: 'pet', id: 'bulgasari', z: 2, name: '타락한 불가사리' }]];
+  const TW_BOSS = { 10: { kind: 'gob', z: 3, name: '도깨비 대장', aura: '#ffb040' }, 20: { kind: 'pet', id: 'gumiho', z: 3, name: '천년 구미호', aura: '#ff6ad0' }, 30: { kind: 'king', z: 3, name: '저승왕', aura: '#a04aff' } };
+  const TW_MSG = { fight: '20초 안에 쓰러뜨리세요', swarm: '무리를 모두 잡으세요!', dodge: '탄을 피해 12초 버티세요! (바닥을 눌러 이동)', loot: '금빛 등불 10개를 모으세요!', elite: '정예 둘! 25초', boss: '보스! 30초' };
+  function towerCfg(f) {
+    const zone = f > 20 ? 2 : f > 10 ? 1 : 0, k = f % 10 || 10, type = TW_TYPE[k], hp = Game.towerHp(f), R = TW_ROSTER[zone], every = [2.8, 2.3, 1.9][zone], sp = [36, 42, 48][zone];
+    const sh = { every, n: 1, sp };
+    let foes = [], limit = 20, imps = true, weakOn = true;
+    if (type === 'fight') foes = [Object.assign({}, R[k % 2], { hp, main: 1, shoot: sh })];
+    if (type === 'swarm') { foes = Array.from({ length: 5 }, () => ({ kind: 'small', z: 1, small: 1, hp: hp / 5 })); imps = false; weakOn = false; }
+    if (type === 'elite') { limit = 25; foes = R.map((r, i) => Object.assign({}, r, { hp: hp * 0.6, main: i === 0 ? 1 : 0, shoot: { every: every * 1.2, n: 1, sp } })); }
+    if (type === 'boss') { limit = 30; foes = [Object.assign({}, TW_BOSS[f], { hp, main: 1, boss: 1, shoot: { every: every * 0.85, n: 3, sp: sp * 1.05 } })]; }
+    if (type === 'dodge') { limit = 12; imps = false; weakOn = false; }
+    if (type === 'loot') { limit = 15; imps = false; weakOn = false; }
+    return { f, zone, type, limit, foes, imps, weakOn };
+  }
   function towerFloor() {
-    const f = tower.f, boss = Game.towerBoss(f); tower.el = 0; tower.limit = Game.towerLimit(f); tower.hp = Game.towerHp(f);
-    Scene.setFoe({ f, tier: f > 20 ? 2 : f > 10 ? 1 : 0, boss: boss ? f : 0 }); Scene.spawnWraith(tower.hp, tower.limit + 60);   // 시간 판정은 탑이 직접 (쫄따구에게 깎이는 시간 포함)
-    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${f}층</b><small>${boss ? ({ 10: '보스 · 물귀신 대장!', 20: '보스 · 불원귀!', 30: '최종 보스 · 원귀왕!' })[f] + ' 30초' : '20초 안에 잡으세요'}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1400);
+    const c = towerCfg(tower.f); tower.el = 0; tower.limit = c.limit; tower.type = c.type; tower.hearts = 3; tower.loot = 0; tower.done = false;
+    Scene.twStage(c);
+    const zn = ['저승 입구', '삼도천', '불지옥'][c.zone], boss = c.type === 'boss';
+    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${tower.f}층 · ${boss ? TW_BOSS[tower.f].name : zn}</b><small>${TW_MSG[c.type]}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1700);
     if (boss) Sound.play('promote');
   }
   function towerTick(dt) {
-    if (!tower) return;
-    if (Scene.wraithAlive()) tower.el += dt;
-    const bar = $('#tower-bar'), left = Math.max(0, tower.limit - tower.el), hp = Scene.wraithHp() / tower.hp;
-    bar.querySelector('.tw-f').textContent = tower.f + '층'; bar.querySelector('.tw-b').textContent = Game.towerBoss(tower.f) ? ' 보스' : '';
-    const l = bar.querySelector('.tw-l'); l.textContent = left.toFixed(1) + '초'; l.classList.toggle('warn', left < 5);
-    bar.querySelector('.tw-hp i').style.width = Math.max(0, Math.min(1, hp)) * 100 + '%';
-    if (left <= 0 && Scene.wraithAlive()) towerEnd('fail');   // 쫄따구에게 시간을 깎여 0초가 되면 끝
+    if (!tower || tower.done) return;
+    tower.el += dt;
+    const t = tower.type, fight = t === 'fight' || t === 'swarm' || t === 'elite' || t === 'boss';
+    if (fight) { tower.auto += dt; if (tower.auto >= 0.5) { tower.auto = 0; Scene.twAuto(Game.wraithDps() * 0.5); } }
+    const bar = $('#tower-bar'), left = Math.max(0, tower.limit - tower.el), info = Scene.twInfo();
+    bar.querySelector('.tw-f').textContent = tower.f + '층'; bar.querySelector('.tw-b').textContent = t === 'boss' ? ' 보스' : '';
+    const l = bar.querySelector('.tw-l'); l.textContent = left.toFixed(1) + '초'; l.classList.toggle('warn', left < 5 && t !== 'dodge');
+    const hpI = bar.querySelector('.tw-hp i'); hpI.parentNode.hidden = !fight; if (fight && info) hpI.style.width = Math.max(0, Math.min(1, info.hp / info.max)) * 100 + '%';
+    bar.querySelector('.tw-x').textContent = t === 'dodge' ? '❤️'.repeat(tower.hearts) + '🖤'.repeat(3 - tower.hearts) : t === 'loot' ? `🏮 ${tower.loot}/10` : t === 'swarm' && info ? `👻 ${info.alive}` : '';
+    if (left <= 0) { if (t === 'dodge') towerFloorClear(); else towerEnd('fail'); }
   }
-  function towerKill() {
+  function towerFloorClear() {
+    if (!tower || tower.done) return; tower.done = true;
     const f = tower.f, rw = Game.towerClear(f, tower.el); tower.cleared++; Sound.play('kill'); Board.push(true);
     if (rw && rw.jade) toast(`👻 ${f}층 보스 처치! ${RIC('jade')}옥 +${rw.jade} · ${RIC('tk')}소환권 +${rw.tickets}`, 2600); else float(innerWidth / 2, innerHeight * 0.35, `${f}층 돌파!`, 'big');
-    if (f >= Game.TOWER_MAX) { setTimeout(() => towerEnd('top'), 900); return; }
-    tower.f = f + 1; setTimeout(() => { if (tower) towerFloor(); }, 900);
+    if (f >= Game.TOWER_MAX) { setTimeout(() => towerEnd('top'), 1000); return; }
+    tower.f = f + 1; setTimeout(() => { if (tower) towerFloor(); }, 1000);
   }
+  function twTap(i, isWeak, x, y) { if (!tower || tower.done || !towerTapOk()) return; const d = Game.towerTap() * (isWeak ? 5 : 1); if (isWeak) { Sound.play('promote'); float(x, y - 20, '약점!', 'big'); } else Sound.play('hit'); float(x + rnd(-14, 14), y - 10, '-' + fmt(d), 'dmg'); Scene.twHit(i, d); }
+  function twClear() { towerFloorClear(); }
+  function twHurt() { if (!tower || tower.done) return; Sound.play('no'); if (tower.type === 'dodge') { tower.hearts--; float(innerWidth / 2, innerHeight * 0.55, '💔', 'dmg'); if (tower.hearts <= 0) towerEnd('fail'); } else { tower.el += 1.5; float(innerWidth / 2, innerHeight * 0.55, '-1.5초', 'dmg'); } }
+  function twLoot(x, y) { if (!tower || tower.done) return; tower.loot++; Sound.play('collect', 2); float(x, y - 10, `🏮 ${tower.loot}`, 'big'); if (tower.loot >= 10) towerFloorClear(); }
   function towerEnd(why) {
     if (!tower) return; const t = tower; tower = null;
     Scene.exitArena(); document.body.classList.remove('parading', 'towering'); $('#tower-bar').classList.remove('on'); $('#tower-bar').innerHTML = ''; Game.save(); Board.push(true);
