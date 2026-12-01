@@ -149,7 +149,7 @@ const Art3 = (() => {
     'eeKAaKiiiiIiiiiiiKAK....', 'eoKAaKiiiiIiiiiiiKAK....', 'oeKAKiiiiiiIiiiiiKAK....', 'e.KAKiiiiiiIiiiiiiKK....', '..KKiiiiiiiIiiiiiiK.....',
     '...KiiIiiiiIiiiiIiK.....', '...KiiIiiiiiIiiiIiiK....', '..KiiiIiiiiiIiiiIiiK....', '..KkiiIkiiiiIkiiIkiK....', '...KkKKkKKKKkKKKkKK.....'];
   const WRAITH2 = patch(WRAITH, 0, 13, ['_o', 'oe', 'eeo', 'oee', 'eoe', '_oe', 'o_', 'e_']);
-  function wraith(i) { return compose(26, 28, [[i % 2 ? WRAITH2 : WRAITH, 1, 1]], Object.assign({}, A3_PAL, { A: '#16141a', a: '#34303c', i: '#f2f4f8', I: '#c4ccd8', k: '#8e98ac', e: '#3a5ad0', o: '#8aa8ff', E: '#ff2e4a' })); }
+  function wraith(i, pal) { return compose(26, 28, [[i % 2 ? WRAITH2 : WRAITH, 1, 1]], Object.assign({}, A3_PAL, { A: '#16141a', a: '#34303c', i: '#f2f4f8', I: '#c4ccd8', k: '#8e98ac', e: '#3a5ad0', o: '#8aa8ff', E: '#ff2e4a' }, pal || {})); }
   // ---- 혼불 (12x14) ----
   const SOUL = [['.....q......', '....qQ......', '....qQq.....', '...qQzQ.....', '...qQzQq....', '..qQzzzQ....', '..qQzZzQq...', '.qQzzZzzQ...', '.qQzZZZzQq..', 'qQzzZZZzzQ..', 'qQzzzZzzzQq.', '.qQzzzzzQq..', '..qQQQQQq...', '....qqq.....'],
     ['......q.....', '.....qQ.....', '.....qQq....', '....qQzQ....', '...qQzQq....', '..qQzzzQ....', '..qQzZzQq...', '.qQzzZzzQ...', '.qQzZZZzQq..', 'qQzzZZZzzQ..', 'qQzzzZzzzQq.', '.qQzzzzzQq..', '..qQQQQQq...', '....qqq.....'],

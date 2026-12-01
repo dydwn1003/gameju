@@ -300,7 +300,7 @@ const UI = (() => {
   // ---------- 시작 ----------
   function initGame() {
     Game.load();
-    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, weakTap, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -379,8 +379,13 @@ const UI = (() => {
     if (tap || now - hitSnd > 300) { Sound.play('hit'); hitSnd = now; }
     if (killed) onKill(p);
   }
+  // 원귀 탑: 쫄따구 (누르면 원귀에게 1.5배 피해 · 저승사자에게 닿으면 1.5초 깎임) · 약점 부적 (누르면 5배)
+  const towerTapOk = () => { const now = performance.now(); tower.taps = tower.taps.filter(q => now - q < 1000); if (tower.taps.length >= 10) return false; tower.taps.push(now); return true; };
+  function impTap(x, y) { if (!tower || !towerTapOk()) return; Sound.play('collect', 1); hitW(Game.towerTap() * 1.5, x, y, true); }
+  function impHit() { if (!tower) return; tower.el += 1.5; Sound.play('no'); float(innerWidth / 2, innerHeight * 0.55, '-1.5초', 'dmg'); }
+  function weakTap(x, y) { if (!tower || !towerTapOk()) return; Sound.play('promote'); float(x, y - 20, '약점!', 'big'); hitW(Game.towerTap() * 5, x, y, true); }
   function wraithTap(x, y) {
-    if (tower) { const now = performance.now(); tower.taps = tower.taps.filter(q => now - q < 1000); if (tower.taps.length >= 10) return; tower.taps.push(now); hitW(Game.towerTap(), x, y, true); return; }   // 탑: 1초에 10번까지만 셈
+    if (tower) { if (towerTapOk()) hitW(Game.towerTap(), x, y, true); return; }   // 탑: 1초에 10번까지만 셈
     if (Scene.wraithAlive()) wTapped = true; hitW(Game.tapDmg(), x, y, true);
   }
   function onKill(p) {
@@ -604,7 +609,7 @@ const UI = (() => {
     // (초당 혼 표시는 없앰 — 실제 수확량은 혼령을 거둘 때마다 들어와 예상치와 차이가 나서)
     const R = RANKS[S().rank], badge = $('#rank-badge');
     badge.textContent = R.name; badge.classList.remove('reborn'); badge.dataset.r = '';
-    { const w = $('#me-wkt'); if (w) { const k = Board.champOf(Board.myId())[0], txt = k ? CHAMP_T[k] : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (k && k.endsWith('1') ? ' g' : ''); w.hidden = !k; } }
+    { const w = $('#me-wkt'); if (w) { const ks = Board.champOf(Board.myId()), c = ks.length ? champText(ks) : null, txt = c ? c.t + (c.more > 0 ? ` +${c.more}` : '') : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (c && c.g ? ' g' : ''); w.hidden = !c; } }
     { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
     $('#region').textContent = REGIONS[R.region].name;
     const b = Game.boosting();
@@ -1108,7 +1113,7 @@ const UI = (() => {
     const pet = s.petEq && s.pets && s.pets[s.petEq] ? Pets.P(s.petEq) : null, pst = pet ? Pets.stats(pet.id) : [0, 0, 0];
     const buffs = [Game.boosting() ? `2배 부적 ×2` : '', Game.sealLeft() > 0 ? `염라의 인장 ×2 (${fmtDays(Game.sealLeft())})` : '', Life.fortuneMul() > 1 ? `운세 ${s.fortune.last} ×${Life.fortuneMul()}` : '', Winter.giftOn() ? `산타의 선물 +10% (${fmtClock(Winter.giftLeft())})` : '', NewYear.giftOn() ? `떡국 한 그릇 +10% (${fmtClock(NewYear.giftLeft())})` : '', ...['value', 'spawn', 'fight'].filter(k => Life.buffLeft(k) > 0).map(k => `${BUFF_NAME[k]} ${fmtClock(Life.buffLeft(k))}`)].filter(Boolean);
     const row = (k, v, sub) => `<div class="st-row"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const box = modal(`<div class="st-head"><canvas id="st-por" class="pf-mini" width="120" height="84"></canvas><div><b class="${rbCls(s.reborn)}">${esc(s.name || '')}</b>${s.reborn ? `<small class="rk-t ${rbCls(s.reborn)}">${rbTitle(s.reborn)}</small>` : ''}${champTags({ me: true })}<span class="badge">${R.name}</span><small>Lv.${Game.level()} · ${REGIONS[R.region].name}</small>${N ? `<div class="prog"><i style="width:${Math.min(100, Game.level() / N.lv * 100)}%"></i></div><small>다음 계급 <b style="color:var(--gold)">${N.name}</b>까지 Lv.${N.lv}</small>` : '<small style="color:var(--gold)">최고 계급!</small>'}</div></div>
+    const box = modal(`<div class="st-head"><canvas id="st-por" class="pf-mini" width="120" height="84"></canvas><div><b class="${rbCls(s.reborn)}">${esc(s.name || '')}</b>${s.reborn ? `<small class="rk-t ${rbCls(s.reborn)}">${rbTitle(s.reborn)}</small>` : ''}${champTags({ me: true }, true)}<span class="badge">${R.name}</span><small>Lv.${Game.level()} · ${REGIONS[R.region].name}</small>${N ? `<div class="prog"><i style="width:${Math.min(100, Game.level() / N.lv * 100)}%"></i></div><small>다음 계급 <b style="color:var(--gold)">${N.name}</b>까지 Lv.${N.lv}</small>` : '<small style="color:var(--gold)">최고 계급!</small>'}</div></div>
       ${itemsSection()}
       <div class="st-sec">⚡ 수확</div>
       ${row('혼 1개 가치', fmt(Game.value() * Game.avgTier()), `평균 등급 ×${f1(Game.avgTier())}`)}
@@ -1391,7 +1396,11 @@ const UI = (() => {
   const WEEK_REWARD = [['1위', 1, 150, 5], ['2위', 1, 100, 4], ['3위', 1, 50, 3], ['4~10위', 0, 50, 2], ['참여', 0, 30, 0]];
   const weekRewardTable = by => `<table class="rk-rwt"><tbody>${WEEK_REWARD.map(([n, t, j, k], i) => `<tr><th>${n}</th><td>${t ? `<span class="wk-t ${i === 0 ? 'g' : ''}">${CHAMP_T[by + (i + 1)]}</span> ` : ''}<span class="rw-i">${RIC('jade')}옥 ${j}</span>${k ? ` <span class="rw-i">${RIC('tk')}소환권 ${k}</span>` : ''}</td></tr>`).join('')}</tbody></table><p class="rk-rw-n">칭호는 다음 한 주 동안 이름 옆에 붙어요 · 콤보 · 원귀 · 탑 순위 보상은 따로 받아요 · 월요일에 우편으로 보내 드려요</p>`;
   const CHAMP_T = { wc1: '🏮 주간 콤보왕', wc2: '🏮 주간 콤보 2위', wc3: '🏮 주간 콤보 3위', ww1: '👻 주간 원귀 사냥왕', ww2: '👻 주간 원귀 2위', ww3: '👻 주간 원귀 3위', wt1: '🗼 주간 탑 정복자', wt2: '🗼 주간 탑 2위', wt3: '🗼 주간 탑 3위' };
-  const champTags = r => Board.champOf(r.me ? Board.myId() : r.id).map(k => `<small class="wk-t ${k.endsWith('1') ? 'g' : ''}">${CHAMP_T[k]}</small>`).join('');
+  // 주간 칭호: 1위가 2개 이상이면 '👑 주간 N관왕' 하나로 · 좁은 곳은 가장 높은 칭호 하나 + 나머지 개수 · 프로필(all)은 전부
+  const champText = ks => { const n1 = ks.filter(k => k.endsWith('1')).length; if (n1 >= 2) return { t: `👑 주간 ${n1}관왕`, g: 1, more: ks.length - n1 }; const b = ks.slice().sort((x, y) => x.slice(-1) - y.slice(-1))[0]; return { t: CHAMP_T[b], g: b.endsWith('1') ? 1 : 0, more: ks.length - 1 }; };
+  const champTags = (r, all) => { const ks = Board.champOf(r.me ? Board.myId() : r.id); if (!ks.length) return '';
+    if (all) { const n1 = ks.filter(k => k.endsWith('1')).length; return (n1 >= 2 ? `<small class="wk-t g">👑 주간 ${n1}관왕</small>` : '') + ks.slice().sort((x, y) => x.slice(-1) - y.slice(-1)).map(k => `<small class="wk-t ${k.endsWith('1') ? 'g' : ''}">${CHAMP_T[k]}</small>`).join(''); }
+    const c = champText(ks); return `<small class="wk-t ${c.g ? 'g' : ''}">${c.t}${c.more > 0 ? ` <em>+${c.more}</em>` : ''}</small>`; };
   function rankRow(r, place, by) {
     const wk = by === 'wc' || by === 'ww' || by === 'wt', t = wk ? (place >= 1 && place <= 3 ? place : 0) : Board.tierOf(place); return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b><span class="${rbCls(r.rb)}">${esc(r.name)}</span>${r.me && r.name !== '나' ? ' <em>나</em>' : ''}</b>${r.rb ? `<small class="rk-t ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}${champTags(r)}<small>${RANKS[Math.min(8, r.rank || 0)].name}${r.pt != null && by === 'lv' ? ` · ⏱ ${fmtPlay(r.pt)}` : ''}</small></div><span class="rklv">${by === 'wt' ? '👻 ' + (r.tf || 0) + '층 · ' + fmtTime(r.tt || 0) : by === 'wc' ? '🏮 ' + (r.wc || 0) + ' 콤보' : by === 'ww' ? '👻 ' + (r.ww || 0) + '마리' : by === 'pt' ? '⏱ ' + (r.pt != null ? fmtPlay(r.pt) : '-') : 'Lv.' + r.lv}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : ''}</div>`;
   }
@@ -1401,7 +1410,7 @@ const UI = (() => {
   function profileModal(r, place) {
     const R = RANKS[Math.min(8, r.rank || 0)], pet = r.pet ? PETS.find(p => p.id === r.pet) : null;
     const row = (k, v) => `<div class="st-row"><span>${k}</span><b>${v}</b></div>`;
-    const box = modal(`<div class="pf"><canvas id="pf-cv" width="120" height="84"></canvas><h2><span class="${rbCls(r.rb)}">${esc(r.me ? (S().name || r.name) : r.name)}</span>${r.me && (S().name || r.name) !== '나' ? ' <em>나</em>' : ''}</h2>${r.rb ? `<small class="rk-t pf-rbt ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}${champTags(r) ? `<div class="pf-wkt">${champTags(r)}</div>` : ''}<span class="badge">${R.name}</span>
+    const box = modal(`<div class="pf"><canvas id="pf-cv" width="120" height="84"></canvas><h2><span class="${rbCls(r.rb)}">${esc(r.me ? (S().name || r.name) : r.name)}</span>${r.me && (S().name || r.name) !== '나' ? ' <em>나</em>' : ''}</h2>${r.rb ? `<small class="rk-t pf-rbt ${rbCls(r.rb)}">${rbTitle(r.rb)}</small>` : ''}${champTags(r) ? `<div class="pf-wkt">${champTags(r, true)}</div>` : ''}<span class="badge">${R.name}</span>
       <div class="pf-rows">${row('순위', place ? place + '위' : '-')}${row('레벨', 'Lv.' + (r.lv || 1))}${row('플레이 시간', r.pt != null ? fmtPlay(r.pt) : '-')}${row('함께하는 영물', pet ? `${pet.name} ★${r.ps || 1} <small>(${pet.g})</small>` : '없음')}</div></div>
       <div class="acts">${r.id && !r.me ? `<button class="btn red" id="pf-visit">🏘️ 집무실 놀러 가기</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     previews.push({ c: box.querySelector('#pf-cv'), prof: { kind: r.kind || 'm', rank: r.rank || 0, pet, star: r.ps || 1, me: !!r.me, dc: r.dc || '' } });
@@ -2740,7 +2749,7 @@ const UI = (() => {
     const box = modal(`<h2>👻 원귀 탑</h2><p>원귀를 잡을 때마다 한 층씩 올라가요. <b style="color:var(--gold)">10층마다 보스</b>!<br>제한 시간 안에 못 잡으면 그 판은 끝나요. 다음 판은 이어서 올라가요.</p>
       <div class="tw-now"><span>이번 주</span><b>${tw.f} / ${Game.TOWER_MAX}층</b>${tw.f ? `<small>걸린 시간 ${fmtTime(tw.t)}</small>` : ''}</div>
       <div class="tw-rws">${towerRw()}</div>
-      <p class="mute">층이 오를수록 원귀가 단단해져요. 원귀를 마구 터치해서 빨리 잡으세요 · 월요일 0시에 1층부터 새로 시작해요</p>
+      <ul class="tw-tips"><li>✨ 반짝이는 <b>약점 부적</b>을 누르면 5배 피해</li><li>👻 다가오는 <b>쫄따구</b>를 잡으세요. 닿으면 시간 -1.5초</li><li>😡 체력 30% 아래면 원귀가 <b>분노</b>해서 빨라져요</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
       <div class="acts col">${done ? '<button class="btn" disabled>이번 주 30층 정복! 🎉</button>' : rl > 0 ? `<button class="btn red" id="tw-go">${tw.f + 1}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전을 모두 했어요</button>'}
         <button class="btn dark" id="tw-rank">🏆 주간 탑 순위</button><button class="btn dark" data-act="close">닫기</button></div>`);
     const go = box.querySelector('#tw-go'); if (go) go.onclick = () => { if (!Game.towerStart(false)) return; closeModal(); towerBegin(); };
@@ -2750,21 +2759,25 @@ const UI = (() => {
   function towerBegin() {
     if (sheetOpen()) closeSheet();
     tower = { f: Game.towerRec().f + 1, t0: 0, el: 0, taps: [], cleared: 0 };
-    document.body.classList.add('parading', 'towering'); $('#tower-bar').classList.add('on');
+    document.body.classList.add('parading', 'towering'); const bar = $('#tower-bar'); bar.classList.add('on');
+    bar.innerHTML = '👻 <b class="tw-f"></b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><button id="tw-quit">포기</button>';
+    bar.querySelector('#tw-quit').onclick = () => towerEnd('quit');
     Scene.enterArena(); towerFloor();
   }
   function towerFloor() {
     const f = tower.f, boss = Game.towerBoss(f); tower.el = 0; tower.limit = Game.towerLimit(f); tower.hp = Game.towerHp(f);
-    Scene.spawnWraith(tower.hp, tower.limit);
-    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${f}층</b><small>${boss ? '보스 원귀! 30초' : '20초 안에 잡으세요'}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1400);
+    Scene.setFoe({ f, tier: f > 20 ? 2 : f > 10 ? 1 : 0, boss: boss ? f : 0 }); Scene.spawnWraith(tower.hp, tower.limit + 60);   // 시간 판정은 탑이 직접 (쫄따구에게 깎이는 시간 포함)
+    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${f}층</b><small>${boss ? ({ 10: '보스 · 물귀신 대장!', 20: '보스 · 불원귀!', 30: '최종 보스 · 원귀왕!' })[f] + ' 30초' : '20초 안에 잡으세요'}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1400);
     if (boss) Sound.play('promote');
   }
   function towerTick(dt) {
     if (!tower) return;
     if (Scene.wraithAlive()) tower.el += dt;
     const bar = $('#tower-bar'), left = Math.max(0, tower.limit - tower.el), hp = Scene.wraithHp() / tower.hp;
-    bar.innerHTML = `👻 <b>${tower.f}층</b>${Game.towerBoss(tower.f) ? ' <i>보스</i>' : ''} · <b class="${left < 5 ? 'warn' : ''}">${left.toFixed(1)}초</b><span class="tw-hp"><i style="width:${Math.max(0, Math.min(1, hp)) * 100}%"></i></span><button id="tw-quit">그만</button>`;
-    const q = bar.querySelector('#tw-quit'); if (q) q.onclick = () => towerEnd('quit');
+    bar.querySelector('.tw-f').textContent = tower.f + '층'; bar.querySelector('.tw-b').textContent = Game.towerBoss(tower.f) ? ' 보스' : '';
+    const l = bar.querySelector('.tw-l'); l.textContent = left.toFixed(1) + '초'; l.classList.toggle('warn', left < 5);
+    bar.querySelector('.tw-hp i').style.width = Math.max(0, Math.min(1, hp)) * 100 + '%';
+    if (left <= 0 && Scene.wraithAlive()) towerEnd('fail');   // 쫄따구에게 시간을 깎여 0초가 되면 끝
   }
   function towerKill() {
     const f = tower.f, rw = Game.towerClear(f, tower.el); tower.cleared++; Sound.play('kill'); Board.push(true);

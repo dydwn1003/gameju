@@ -29,6 +29,11 @@ const Scene = (() => {
   let camX = 0, camY = 0, follow = true, followAt = 0;
   let hooks = {}, cfg = { spawn: 2, maxSouls: 6, walk: 30, reap: 0.8, minions: 0, mWalk: 18, mReap: 1.4, roll: () => ({ tier: 0, sp: -1 }), speed: 1, merchant: false };
   const reaper = { x: 13 * T, y: 16 * T, st: 'idle', t: 0, ft: 0, face: 1, dir: 'down', target: null };
+  // 원귀 탑: 층마다 다른 원귀 색 · 보스 3종 · 쫄따구(다가와 닿으면 시간 깎임) · 약점(빛나는 부적, 누르면 큰 피해)
+  const FOE_PAL = [null, { A: '#0e1a20', a: '#1e3038', i: '#d4ecec', I: '#8ab8b8', k: '#5a8a8a', e: '#2a9aa0', o: '#7ae0d8', E: '#ff3a4a' }, { A: '#2a0a10', a: '#4a1820', i: '#f4d4d0', I: '#c88a8a', k: '#9a5a5a', e: '#c8323c', o: '#ff8a5a', E: '#ffd34a' }];
+  const BOSS = { 10: { name: '물귀신 대장', pal: FOE_PAL[1], aura: '#2ad0e0', deco: 'water' }, 20: { name: '불원귀', pal: FOE_PAL[2], aura: '#ff5a2a', deco: 'fire' }, 30: { name: '원귀왕', pal: { A: '#120a1c', a: '#2a1840', i: '#e0d0f4', I: '#9a7ac8', k: '#6a4a9a', e: '#8a3aff', o: '#d08aff', E: '#ffd34a' }, aura: '#a04aff', deco: 'king' } };
+  let foe = null, imps = [], impT = 0, weak = null, weakT = 2;
+  const foeImg = (i, boss) => { const k = 'foe' + (foe ? foe.tier : 0) + (boss || '') + (i % 2); return foeCache[k] || (foeCache[k] = Art3.wraith(i, boss ? BOSS[boss].pal : FOE_PAL[foe ? foe.tier : 0])); }, foeCache = {};
   let arena = false, arenaC = null, arenaLamps = [], saved = null, fade = 0, office = false, officeTier = 0, staff = [], docsPos = null;
   let minions = [], souls = [], parts = [], flies = [], wraith = null, spawnT = 0, time = 0, shake = 0, pet = null, petData = null, ghosts = [];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map(r => r.map(v => (v + 0.5) / 16));
@@ -451,7 +456,16 @@ const Scene = (() => {
     if (arena) {
       time += dt; fade = Math.max(0, fade - dt * 1.5); reaper.ft += dt; reaper.st = wraith && !wraith.dead ? 'reap' : 'idle'; reaper.dir = 'up';
       parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
-      if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); wraith.x = W / 2 + Math.sin(wraith.t * 0.9) * 18; if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
+      if (foe && wraith && !wraith.dead) {
+        const rage = wraith.hp / wraith.max < 0.3;   // 체력 30% 아래: 분노 (빨라짐 · 쫄따구 더 많이)
+        impT -= dt; if (impT <= 0 && imps.length < (foe.boss ? 7 : 4)) { impT = (foe.boss ? 0.9 : 1.5) * (rage ? 0.6 : 1) * Math.max(0.55, 1 - foe.f * 0.012); const fromL = Math.random() < 0.5; imps.push({ x: fromL ? 6 : W - 6, y: rnd(H * 0.3, H * 0.6), t: 0, v: rnd(14, 20) + foe.f * 0.4 }); }
+        weakT -= dt; if (!weak && weakT <= 0) { weak = { t: 0, life: Math.max(0.9, 1.6 - foe.f * 0.02), dx: rnd(-10, 10), dy: rnd(-12, 4) }; }
+        if (weak) { weak.t += dt; if (weak.t > weak.life) { weak = null; weakT = rnd(1.6, 2.8); } }
+        wraith.rage = rage;
+      }
+      imps.forEach(m => { m.t += dt; const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y, d = Math.hypot(dx, dy) || 1; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; if (d < 8) { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } });
+      imps = imps.filter(m => !m.hit && !m.dead);
+      if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); wraith.x = W / 2 + Math.sin(wraith.t * (wraith.rage ? 2.2 : 0.9)) * (wraith.rage ? 28 : 18); if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
       if (pet) { pet.t += dt; pet.x += ((reaper.x - 16) - pet.x) * Math.min(1, dt * 4); pet.y += ((reaper.y + 2) - pet.y) * Math.min(1, dt * 4); }
       shake = Math.max(0, shake - dt * 20); camX = 0; camY = 0; return;
     }
@@ -710,14 +724,29 @@ const Scene = (() => {
       for (const l of arenaLamps) glow(l.x, l.y, l.r + Math.round(Math.sin(time * 6 + l.x) * 0.8), l.col, l.a);
       glow(W / 2, H * 0.4, 30, '#ff3a4a', 0.08 + Math.sin(time * 3) * 0.03);
       if (wraith) {
-        const img = SP.wraith(Math.floor(wraith.t * 3)), y = wraith.y + Math.sin(wraith.t * 2) * 3;
+        const boss = foe && foe.boss ? foe.boss : 0, B = boss ? BOSS[boss] : null, base = foe ? foeImg(Math.floor(wraith.t * 3), boss) : SP.wraith(Math.floor(wraith.t * 3));
+        let img = base;
+        if (boss) { const k = 'B' + boss + (Math.floor(wraith.t * 3) % 2); if (!foeCache[k]) { const z = 2, c = document.createElement('canvas'); c.width = base.width * z; c.height = base.height * z; const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; x2.drawImage(base, 0, 0, c.width, c.height); foeCache[k] = c; } img = foeCache[k]; }
+        const y = wraith.y + Math.sin(wraith.t * 2) * 3;
+        if (boss && !wraith.dead) { // 보스 기운 · 장식
+          glow(wraith.x, y, 46, B.aura, 0.22 + Math.sin(time * 4) * 0.06);
+          for (let i = 0; i < 14; i++) { const q = i / 14 * Math.PI * 2 + time * (wraith.rage ? 2.4 : 1.2), rr = 30 + Math.sin(time * 3 + i) * 3; g.fillStyle = i % 2 ? B.aura : '#ffffff'; g.globalAlpha = 0.7; g.fillRect(Math.round(wraith.x + Math.cos(q) * rr), Math.round(y + Math.sin(q) * rr * 0.5), 2, 2); }
+          g.globalAlpha = 1;
+          if (B.deco === 'fire') for (let i = 0; i < 8; i++) { const k = (time * 1.4 + i / 8) % 1; g.globalAlpha = 1 - k; g.fillStyle = i % 2 ? '#ffb040' : '#ff5a2a'; g.fillRect(Math.round(wraith.x - 18 + i * 5), Math.round(y - img.height / 2 - k * 16), 2, 3); }
+          if (B.deco === 'water') for (let i = 0; i < 6; i++) { const k = (time * 0.9 + i / 6) % 1; g.globalAlpha = 1 - k; g.fillStyle = '#7ae0d8'; g.fillRect(Math.round(wraith.x - 14 + i * 6), Math.round(y + img.height / 2 - 6 + k * 14), 1, 2); }
+          g.globalAlpha = 1;
+        }
         g.globalAlpha = wraith.dead ? Math.max(0, wraith.fade / 0.6) : Math.min(1, wraith.t * 2);
         glow(wraith.x, y, 22, '#ff2e4a', 0.16);
         g.drawImage(img, Math.round(wraith.x - img.width / 2 + (wraith.flash ? rnd(-1, 1) : 0)), Math.round(y - img.height / 2));
         if (wraith.flash) { g.globalAlpha = wraith.flash * 3; g.globalCompositeOperation = 'lighter'; g.drawImage(img, Math.round(wraith.x - img.width / 2), Math.round(y - img.height / 2)); g.globalCompositeOperation = 'source-over'; }
         g.globalAlpha = 1;
+        if (foe && foe.boss === 30 && !wraith.dead) { const cx = Math.round(wraith.x), top = Math.round(y - img.height / 2) + 2; [[-8, 0], [-4, -3], [0, -6], [4, -3], [8, 0]].forEach(([dx, dy]) => { g.fillStyle = '#0f0c18'; g.fillRect(cx + dx - 2, top + dy - 1, 4, 8 - dy); g.fillStyle = '#ffd34a'; g.fillRect(cx + dx - 1, top + dy, 2, 7 - dy); }); g.fillStyle = '#ff3a5a'; g.fillRect(cx - 1, top - 3, 2, 2); }
+        if (weak && !wraith.dead) { const wx = Math.round(wraith.x + weak.dx), wy = Math.round(y + weak.dy), pulse = 1 + Math.sin(time * 14) * 0.3; glow(wx, wy, 8 * pulse, '#ffd34a', 0.5); g.fillStyle = '#0f0c18'; g.fillRect(wx - 3, wy - 4, 6, 8); g.fillStyle = '#f4e4b0'; g.fillRect(wx - 2, wy - 3, 4, 6); g.fillStyle = '#d8323c'; g.fillRect(wx - 1, wy - 2, 2, 1); g.fillRect(wx - 1, wy, 2, 1); g.globalAlpha = 1 - weak.t / weak.life; g.strokeStyle = '#ffd34a'; g.strokeRect(wx - 6 - weak.t * 4, wy - 7 - weak.t * 4, 12 + weak.t * 8, 14 + weak.t * 8); g.globalAlpha = 1; }
+        if (foe && !wraith.dead) { const nm0 = foe.boss ? BOSS[foe.boss].name : '', nm = nm0 && typeof I18N !== 'undefined' && I18N.on ? I18N.t(nm0) : nm0; if (nm) { g.font = '8px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#0f0c18'; g.fillText(nm, W / 2 + 1, Math.round(H * 0.22) - 1); g.fillStyle = BOSS[foe.boss].aura; g.fillText(nm, W / 2, Math.round(H * 0.22) - 2); g.textAlign = 'left'; } }
         if (!wraith.dead) { const bw = Math.round(W * 0.6), bx = Math.round((W - bw) / 2), by = Math.round(H * 0.22) + 4; g.fillStyle = '#0f0c18'; g.fillRect(bx - 1, by - 1, bw + 2, 6); g.fillStyle = '#4a1020'; g.fillRect(bx, by, bw, 4); g.fillStyle = '#ff3a5a'; g.fillRect(bx, by, Math.round(bw * wraith.hp / wraith.max), 4); g.fillStyle = '#ff9aaa'; g.fillRect(bx, by, Math.round(bw * wraith.hp / wraith.max), 1); }
       }
+      imps.forEach(m => { const im = SP.wraitht(Math.floor(m.t * 4)); glow(m.x, m.y, 7, '#ff3a5a', 0.18); g.drawImage(im, Math.round(m.x - im.width / 2), Math.round(m.y - im.height / 2 + Math.sin(m.t * 8))); });
       if (pet && petData) { const im = petDeco(SP.petTiny(petData, Math.floor(pet.t * 3))); drawPetAura(g, pet.x, pet.y + 1, im.width, im.height, petData.g, petData.star, time, 1, petData.id); g.drawImage(im, Math.round(pet.x - im.width / 2), Math.round(pet.y - im.height + 1)); }
       shadow(reaper.x, reaper.y, 10);
       const im = sprite(SP.tinyReaper(kind, rank, 'up', 'idle', Math.floor(reaper.ft * 2.5), myDeco()), reaper.x, reaper.y, false);
@@ -849,7 +878,12 @@ const Scene = (() => {
     if (arena || office) return; const d = drag; drag = null; if (d && !d.moved) tap(e); }
   function tap(e) {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / S + camX, y = (e.clientY - r.top) / S + camY;
-    if (arena) { if (wraith && !wraith.dead && Math.abs(x - wraith.x) < 22 && Math.abs(y - wraith.y) < 24) { const sp = scr(x, y); hooks.wraithTap && hooks.wraithTap(sp.x, sp.y); } return; }
+    if (arena) {
+      const m = imps.find(q => Math.abs(x - q.x) < 9 && Math.abs(y - q.y) < 10); if (m) { m.dead = 1; for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); const sp = scr(x, y); hooks.impTap && hooks.impTap(sp.x, sp.y); return; }
+      if (weak && wraith && !wraith.dead) { const wy = wraith.y + Math.sin(wraith.t * 2) * 3 + weak.dy; if (Math.abs(x - (wraith.x + weak.dx)) < 9 && Math.abs(y - wy) < 10) { weak = null; weakT = rnd(1.4, 2.6); const sp = scr(x, y); hooks.weakTap && hooks.weakTap(sp.x, sp.y); return; } }
+      const R = foe && foe.boss ? 34 : 22;
+      if (wraith && !wraith.dead && Math.abs(x - wraith.x) < R && Math.abs(y - wraith.y) < R + 2) { const sp = scr(x, y); hooks.wraithTap && hooks.wraithTap(sp.x, sp.y); } return;
+    }
     if (wraith && !wraith.dead && Math.abs(x - wraith.x) < 10 && Math.abs(y - wraith.y) < 12) { const sp = scr(x, y); hooks.wraithTap && hooks.wraithTap(sp.x, sp.y); return; }
     if (cfg.parade) { // 백귀야행: 귀신 → 혼령 순으로 가까운 것을 잡고, 빈 곳을 눌러도 걷지 않는다
       let gb = null, gd = 15; for (const gh of ghosts) { const d = Math.hypot(gh.x - x, gh.y - 8 - y); if (d < gd) { gd = d; gb = gh; } }
@@ -892,7 +926,7 @@ const Scene = (() => {
     pillar() { for (let i = 0; i < 60; i++) parts.push({ x: reaper.x + rnd(-5, 5), y: reaper.y - rnd(0, 30), vx: rnd(-4, 4), vy: -rnd(20, 50), life: rnd(0.8, 1.6), max: 1.6, col: Math.random() < 0.6 ? '#ffd34a' : '#ffffff', g: 0 }); follow = true; },
     config(c) { Object.assign(cfg, c); },
     enterArena() { arena = true; saved = { x: reaper.x, y: reaper.y }; arenaC = bakeArena(); reaper.x = W / 2; reaper.y = Math.round(H * 0.86); reaper.manual = null; reaper.target = null; if (pet) { pet.x = reaper.x - 16; pet.y = reaper.y; } parts = []; fade = 1; camX = 0; camY = 0; },
-    exitArena() { if (!arena) return; arena = false; if (saved) { reaper.x = saved.x; reaper.y = saved.y; } reaper.st = 'idle'; reaper.dir = 'down'; wraith = null; follow = true; camX = reaper.x - W / 2; camY = reaper.y - H / 2; },
+    exitArena() { if (!arena) return; arena = false; foe = null; imps = []; weak = null; if (saved) { reaper.x = saved.x; reaper.y = saved.y; } reaper.st = 'idle'; reaper.dir = 'down'; wraith = null; follow = true; camX = reaper.x - W / 2; camY = reaper.y - H / 2; },
     inArena: () => arena || office,
     enterOffice(t, v) { office = true; visit = v || null; officeTier = Math.max(0, Math.min(8, t)); officeData = bakeOffice(officeTier, W, H); fade = 1; parts = [];
       staff = officeData.seats.map((p, k) => ({ x: p.x, y: p.y, sx: p.x, sy: p.y, ft: rnd(0, 3), t: rnd(2, 8), walk: false, dir: 'up', judge: officeTier >= 5 && k < 2 }));
@@ -916,7 +950,8 @@ const Scene = (() => {
     officeThumb(t, w, h) { const tt = Math.max(0, Math.min(8, t)), o = bakeOffice(tt, w, h), x2 = o.c.getContext('2d');
       o.seats.forEach((p, k) => { const im = tt >= 5 && k < 2 ? SP.tinyReaper('m', 5, 'down', 'idle', 0) : SP.minit('up', 'idle', k); x2.drawImage(im, Math.round(p.x - im.width / 2), Math.round(p.y - im.height + 1)); });
       const im = SP.tinyReaper(kind, tt, 'down', 'idle', 0); x2.drawImage(im, Math.round(o.desk.x - im.width / 2), Math.round(o.desk.y - 6 - im.height + 1)); return o.c; },
-    spawnWraith(hp, life) { if (arena) { wraith = { x: W / 2, y: Math.round(H * 0.4), hp, max: hp, t: 0, life, flash: 0, boss: 1 }; Sound.play('wraith'); return; } wraith = { x: Math.max(20, Math.min(MW - 20, reaper.x + rnd(-30, 30))), y: Math.max(30, reaper.y - rnd(10, 30)), hp, max: hp, t: 0, life, flash: 0 }; follow = true; Sound.play('wraith'); },
+    setFoe(o) { foe = o; imps = []; impT = 1.2; weak = null; weakT = 1.5; },
+    spawnWraith(hp, life) { if (arena) { wraith = { x: W / 2, y: Math.round(H * (foe && foe.boss ? 0.36 : 0.4)), hp, max: hp, t: 0, life, flash: 0, boss: 1 }; weak = null; weakT = 1.5; imps = []; impT = 1.2; Sound.play('wraith'); return; } wraith = { x: Math.max(20, Math.min(MW - 20, reaper.x + rnd(-30, 30))), y: Math.max(30, reaper.y - rnd(10, 30)), hp, max: hp, t: 0, life, flash: 0 }; follow = true; Sound.play('wraith'); },
     hitWraith(dmg) { if (!wraith || wraith.dead) return false; if (arena) { for (let k = 0; k < 6; k++) { const t = k / 6; parts.push({ x: reaper.x + rnd(-2, 2), y: reaper.y - 14, vx: (wraith.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (wraith.y - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4 - t * 0.05, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); } } wraith.hp = Math.max(0, wraith.hp - dmg); wraith.flash = 0.15; shake = Math.max(shake, 1.5); burst(wraith.x + rnd(-5, 5), wraith.y + rnd(-6, 6), '#ffffff', 4, 25); if (wraith.hp <= 0) { wraith.dead = true; wraith.fade = 0.8; burst(wraith.x, wraith.y, '#ff6a8a', 30, 50); burst(wraith.x, wraith.y, '#ffffff', 20, 40); return true; } return false; },
     wraithAlive: () => !!(wraith && !wraith.dead), wraithHp: () => wraith ? wraith.hp : 0, wraithPos: () => wraith ? scr(wraith.x, wraith.y) : null,
     labels: () => arena || office ? [] : POIS.filter(p => ['office', 'stall', 'stele', 'garden'].includes(p.id)).map(p => ({ id: p.id, x: (p.x + p.w / 2 - camX) * S, y: (p.y - 3 - camY) * S, vis: vis(p.x + p.w / 2, p.y, 4) }))

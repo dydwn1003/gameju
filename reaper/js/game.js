@@ -122,7 +122,7 @@ const Game = (() => {
   function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
   const towerBoss = f => f % 10 === 0;
   const towerLimit = f => (towerBoss(f) ? 30 : 20);
-  const towerHp = f => wraithDps() * 6 * Math.pow(1.075, f - 1) * (towerBoss(f) ? 2 : 1);   // 자동 공격 6초치에서 시작해 층마다 7.5%씩 · 보스는 2배
+  const towerHp = f => wraithDps() * 7 * Math.pow(1.085, f - 1) * (towerBoss(f) ? 2.5 : 1);   // 자동 공격 7초치에서 시작해 층마다 8.5%씩 · 보스는 2.5배
   const towerTap = () => wraithDps() * 0.35;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
   const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
   const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };

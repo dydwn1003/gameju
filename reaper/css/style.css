@@ -1467,3 +1467,7 @@ body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 
 .tw-rw.ok { color: #7ee2a0; box-shadow: 0 0 0 1px #3a8a5a; }
 .rk-tabs4 button { font-size: 9px; }
 body.towering #parade-bar { display: none; }
+.tw-tips { list-style: none; margin: 6px 0; padding: 0; font-size: 11px; line-height: 1.7; text-align: left; display: inline-block; }
+.tw-tips b { color: var(--gold); }
+.wk-t em { font-style: normal; font-size: 8px; padding: 0 3px; border-radius: 6px; background: rgba(255,255,255,0.12); color: var(--text); }
+.pf-wkt { display: flex; flex-wrap: wrap; gap: 2px 6px; justify-content: center; }
