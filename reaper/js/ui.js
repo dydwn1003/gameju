@@ -641,7 +641,7 @@ const UI = (() => {
     $('#parade-t').textContent = parade ? '진행 중' : pdn ? (PARADE_BUY - paradeDay().buy > 0 ? `+${PARADE_BUY - paradeDay().buy}` : '내일') : pl > 0 ? fmtClock(pl) : '';
     $('#btn-parade .dot').classList.toggle('on', !parade && pl <= 0);
     $('#btn-parade').classList.toggle('active', !!parade);
-    { const tw = Game.towerRec(); $('#tower-t').textContent = tower ? '도전 중' : `${tw.f}/${Game.TOWER_MAX}층`; $('#btn-tower .dot').classList.toggle('on', !tower && tw.f < Game.TOWER_MAX && Game.towerRunsLeft() > 0); $('#btn-tower').classList.toggle('active', !!tower); }
+    { const tw = Game.towerRec(); $('#tower-t').textContent = tower ? '도전 중' : ''; $('#btn-tower .dot').classList.toggle('on', !tower && tw.f < Game.TOWER_MAX && Game.towerRunsLeft() > 0); $('#btn-tower').classList.toggle('active', !!tower); }
     const al = Life.alerts(); dot('life', al.garden || al.expe);
     $('#btn-quest .dot').classList.toggle('on', Life.qReady());
     $('#btn-office .dot').classList.toggle('on', Life.docsCount() > 0 || Life.judgeLeft() > 0);
@@ -2798,7 +2798,8 @@ const UI = (() => {
     const sk = $('#tw-skills'); sk.classList.add('on'); const own = TW_ORDER.filter(id => twA(id));
     sk.innerHTML = own.map(id => { const D = TWK()[id]; return `<button data-sk="${id}">${SkillIcon.img(id)}<span>${D.n}</span><em>Lv${twA(id)}</em><i></i></button>`; }).join('') +
       `<div class="tw-buy"><button id="tw-pow">💪 이번 층 피해 +30%<em>${RIC('jade')}${Game.TOWER_POW}</em></button><button id="tw-rs">⟲ 스킬 다시 찍기<em>${RIC('jade')}${Game.TOWER_RESPEC}</em></button></div>`;
-    sk.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => twSkillUse(b.dataset.sk));
+    // 누르는 순간 발동 (조이스틱을 쥔 채 다른 손가락으로 눌러도 되게 · click은 두 손가락일 때 안 올 수 있음)
+    sk.querySelectorAll('[data-sk]').forEach(b => { b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); twSkillUse(b.dataset.sk); }; b.onclick = e => e.preventDefault(); });
     sk.querySelector('#tw-pow').onclick = () => { if (!tower || tower.done || tower.pow) return; if (!Game.towerPow()) { toast('옥이 부족해요'); return; } tower.pow = 1; twSetMods(); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '💪 피해 +30%', 'big'); twBuyState(); };
     sk.querySelector('#tw-rs').onclick = () => twRespecAsk();
     twBuyState();

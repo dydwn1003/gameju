@@ -1523,3 +1523,6 @@ body.towering #parade-bar { display: none; }
 .tw-h4 { margin: 10px 0 6px; font-size: 12px; color: #ffd34a; text-align: left; }
 #tw-rk-list { max-height: 46vh; overflow-y: auto; }
 #btn-tower img { image-rendering: pixelated; }
+
+#tw-skills, #tw-skills button { touch-action: none; -webkit-user-select: none; user-select: none; }
+#cv { touch-action: none; }

@@ -1140,12 +1140,12 @@ const Scene = (() => {
         const placed = hooks.decorPlaced ? hooks.decorPlaced() : []; for (let i = placed.length - 1; i >= 0; i--) { const q = placed[i], r = decoRect(q.id, q.gx, q.gy); if (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y - (Decor.D(q.id).wall ? 0 : 10) && p.y < r.y + r.h) { press = { i, id: q.id, x0: e.clientX, y0: e.clientY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); return; } } return; }
       officeTap(p.x, p.y); return; } if (arena) { tap(e); return; } drag = { x: e.clientX, y: e.clientY, cx: camX, cy: camY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); }
   function move(e) {
-    if (joy && arena && tw) { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / S + camX, y = (e.clientY - r.top) / S + camY, dx = x - joy.bx, dy = y - joy.by, d = Math.hypot(dx, dy), R0 = 16, k = d > R0 ? R0 / d : 1; joy.kx = dx * k; joy.ky = dy * k; joy.vx = joy.kx / R0; joy.vy = joy.ky / R0; return; }
+    if (joy && arena && tw && e.pointerId === joy.id) { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / S + camX, y = (e.clientY - r.top) / S + camY, dx = x - joy.bx, dy = y - joy.by, d = Math.hypot(dx, dy), R0 = 16, k = d > R0 ? R0 / d : 1; joy.kx = dx * k; joy.ky = dy * k; joy.vx = joy.kx / R0; joy.vy = joy.ky / R0; return; }
     if (office && press) { if (!press.moved && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) { press.moved = true; if (!press.pend) { const q = (hooks.decorPlaced ? hooks.decorPlaced() : [])[press.i]; pend = { id: press.id, gx: q.gx, gy: q.gy, from: press.i }; press.pend = true; } hooks.pendMoved && hooks.pendMoved(); }
       if (press.moved && pend) { const p = toOffice(e), c = cellAt(pend.id, p.x, p.y); pend.gx = c.gx; pend.gy = c.gy; } return; }
     if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true; if (drag.moved) { camX = drag.cx - dx / S; camY = drag.cy - dy / S; follow = false; followAt = time + 6; } }
   function up(e) {
-    if (joy) { joy = null; return; }
+    if (joy) { if (e.pointerId === joy.id) joy = null; return; }   // 조이스틱 손가락을 뗄 때만 멈춤
     if (office && press) { const pr = press; press = null; if (pr.pend) { if (pr.moved) hooks.pendMoved && hooks.pendMoved(true); else hooks.pendTap && hooks.pendTap(); } else if (!pr.moved) hooks.decorPick && hooks.decorPick(pr.i); return; }
     if (arena || office) return; const d = drag; drag = null; if (d && !d.moved) tap(e); }
   function tap(e) {
@@ -1156,6 +1156,7 @@ const Scene = (() => {
       const L = tw.loot.find(q => Math.abs(x - q.x) < 10 && Math.abs(y - q.y) < 11); if (L) { L.got = 1; for (let k = 0; k < 8; k++) parts.push({ x: L.x, y: L.y, vx: rnd(-40, 40), vy: rnd(-50, 0), life: 0.5, max: 0.5, col: '#ffd34a', g: 60 }); hooks.twLoot && hooks.twLoot(sp.x, sp.y); return; }
       if (weak && weak.sx != null && Math.abs(x - weak.sx) < 9 && Math.abs(y - weak.sy) < 10) { const f = weak.on; weak = null; weakT = rnd(1.4, 2.6); hooks.twTap && hooks.twTap(tw.foes.indexOf(f), true, sp.x, sp.y); return; }
       const f = tw.foes.find(q => !q.dead && q.w && Math.abs(x - q.x) < q.w * 0.5 + 3 && y > q.sy - q.h - 3 && y < q.sy + 3); if (f) { hooks.twTap && hooks.twTap(tw.foes.indexOf(f), false, sp.x, sp.y); return; }
+      if (joy) return;   // 조이스틱을 쥔 채 다른 손가락으로 바닥을 누르면 무시
       joy = { bx: x, by: y, vx: 0, vy: 0, kx: 0, ky: 0, id: e.pointerId }; reaper.tx = null; try { cv.setPointerCapture(e.pointerId); } catch (_) {} return;   // 빈 바닥: 조이스틱
     }
     if (arena) {
@@ -1191,7 +1192,7 @@ const Scene = (() => {
       resize(); camX = reaper.x - W / 2; camY = reaper.y - H / 2;
       window.addEventListener('resize', resize);
       if (window.ResizeObserver) { let lw = 0, lh = 0; new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - lw) > 2 || Math.abs(r.height - lh) > 2) { lw = r.width; lh = r.height; resize(); } }).observe(cv); }
-      cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; joy = null; });
+      cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { drag = null; if (!joy || e.pointerId === joy.id) joy = null; });
       requestAnimationFrame(loop);
     },
     resize,
