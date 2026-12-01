@@ -14,7 +14,7 @@ $$;
 -- 탑 tf층까지 아무리 빨라도 걸리는 시간(초)의 0.7배 (1초 10번 터치 · 약점 부적까지 노린 최대 화력 기준) — 이보다 빠르면 기록을 지움
 create or replace function public.tower_min_sec(p_f int) returns numeric
 language sql immutable as $$
-  select coalesce(sum(case when f % 10 = 5 then 12 when f % 10 = 7 then 6 else 7 * power(1.085, f - 1) * (case when f % 10 = 0 then 2.5 else 1 end) / 11.5 end), 0) * 0.7 from generate_series(1, least(greatest(p_f, 0), 30)) f   -- 5층대 피하기 12초 · 7층대 보물 최소 6초
+  select coalesce(sum(case when f % 10 = 5 then 12 else 7 * power(1.085, f - 1) * (case when f % 10 = 0 then 2.5 else 1 end) / 11.5 end), 0) * 0.7 from generate_series(1, least(greatest(p_f, 0), 30)) f   -- 5층대 피하기 12초
 $$;
 
 -- 2) 순위 문서 검사: 이번 주가 아닌 기록은 0으로 · 콤보 150 · 원귀 3000 · 탑 30층 넘으면 자름 · 탑을 말도 안 되게 빨리 오르면 탑 기록 0

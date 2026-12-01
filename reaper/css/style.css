@@ -1455,7 +1455,8 @@ body.parading #cur-jade i { display: none; }   /* 행렬 중엔 옥 + 버튼도 
 #tower-bar i { font-style: normal; color: #ffd34a; }
 #tower-bar .warn { color: #ff7a7a; }
 #tower-bar .tw-hp { width: 70px; height: 6px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
-#tower-bar .tw-hp i { display: block; height: 100%; background: #ff4a5a; }
+#tower-bar .tw-hp i { display: block; height: 100%; background: linear-gradient(90deg, #6fb0ff, #c4ecff); transition: width 0.25s linear; }
+#tower-bar .tw-hp.low i { background: #ff4a5a; }
 #tower-bar button { font: inherit; font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); }
 .tw-banner.boss b { color: #ff5a6a; }
 .tw-now { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 6px 0; font-size: 12px; }

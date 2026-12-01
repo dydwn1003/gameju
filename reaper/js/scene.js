@@ -331,6 +331,18 @@ const Scene = (() => {
     if (a === 0 || (a !== b && onBridge)) return [mid, ty];
     return [tx, ty];
   }
+  // 적 돌아다니기: 위아래 · 양옆으로 목표 지점을 골라 천천히 걸어감 (물 · 용암은 피하고 다리로 건넘)
+  function twWander(f, dt, rage) {
+    f.wt = (f.wt || 0) - dt;
+    const near = f.wx != null && Math.hypot(f.wx - f.x, f.wy - f.y) < 2;
+    if (f.wx == null || near || f.wt <= 0) {
+      const y0 = H * 0.2 + (f.boss ? 30 : 22), y1 = f.boss ? H * 0.66 : H - 8;
+      let n = 0; do { f.wx = rnd(18, W - 18); f.wy = rnd(y0, y1); } while (twBlocked(f.wx, f.wy) && ++n < 20);
+      f.wt = rnd(2, 4);
+    }
+    const v = f.small ? 26 : f.boss ? (rage ? 26 : 12) : 15;
+    twStep(f, f.wx, f.wy, v * dt);
+  }
   function twStep(o, tx, ty, v) {   // 장애물을 피해 한 걸음 (막히면 한 축씩 미끄러짐)
     const [gx, gy] = twVia(o.x, o.y, tx, ty), dx = gx - o.x, dy = gy - o.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, v);
     const nx = o.x + dx / d * s, ny = o.y + dy / d * s;
@@ -555,14 +567,13 @@ const Scene = (() => {
     if (arena) {
       time += dt; fade = Math.max(0, fade - dt * 1.5); reaper.ft += dt; if (!tw) { reaper.st = wraith && !wraith.dead ? 'reap' : 'idle'; reaper.dir = 'up'; }
       parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
-      if (tw) {
+      if (tw && !tw.pause) {
         tw.t += dt; const z = tw.zone, rage = tw.foes.some(q => q.boss && !q.dead && q.hp / q.max < 0.3);
         tw.shield = Math.max(0, tw.shield - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
         // 차사 이동 (바닥을 누른 곳으로)
         if (reaper.tx != null) { const d = Math.hypot(reaper.tx - reaper.x, reaper.ty - reaper.y); if (d < 1.5) { reaper.tx = null; reaper.st = 'idle'; } else { const ox = reaper.x, oy = reaper.y, [dx, dy] = twStep(reaper, reaper.tx, reaper.ty, 78 * dt); if (Math.hypot(reaper.x - ox, reaper.y - oy) < 0.01) { reaper.tx = null; } reaper.st = 'walk'; reaper.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; reaper.face = dx < 0 ? -1 : 1; } } else reaper.st = 'idle';
         if (!frozen) tw.foes.forEach((f, i) => { if (f.dead) { f.fade -= dt; return; } f.t += dt;
-          if (f.small) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < 14 || f.x > W - 14) f.vx *= -1; if (f.y < H * 0.25 || f.y > H * (arenaZone === 1 ? 0.56 : 0.62)) f.vy *= -1; }
-          else f.x = f.x0 + Math.sin(f.t * (rage && f.boss ? 2.2 : 0.9) + i) * (rage && f.boss ? 30 : 18);
+          twWander(f, dt, rage);
           if (f.boss && f.pat) twPattern(f, dt, rage);
           else if (f.shoot) { f.cd -= dt; if (f.cd <= 0) { const S2 = f.shoot; f.cd = S2.every; twShoot(f, true, S2.n, 0.22, S2.sp, TW_ZONE[z].lamp); } } });
         if (frozen) { /* 시간 멈춤: 적 · 탄 · 쫄따구 · 경고가 멈춤 */ } else {
@@ -588,7 +599,7 @@ const Scene = (() => {
         if (weak) { weak.t += dt; if (weak.t > weak.life) { weak = null; weakT = rnd(1.6, 2.8); } }
         wraith.rage = rage;
       }
-      if (!(tw && tw.freeze > 0)) imps.forEach(m => { m.t += dt; const d = Math.hypot(reaper.x - m.x, reaper.y - 10 - m.y) || 1; if (tw) { const fy = m.y; m.y += 10; twStep(m, reaper.x, reaper.y, m.v * dt); m.y -= 10; m.y += Math.sin(m.t * 6) * 0.3; if (twBlocked(m.x, m.y + 10)) m.y = fy; } else { const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; } if (d < (tw && tw.shield > 0 ? 12 : 8)) { if (tw && tw.shield > 0) m.dead = 1; else { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } } });
+      if (!(tw && (tw.freeze > 0 || tw.pause))) imps.forEach(m => { m.t += dt; const d = Math.hypot(reaper.x - m.x, reaper.y - 10 - m.y) || 1; if (tw) { const fy = m.y; m.y += 10; twStep(m, reaper.x, reaper.y, m.v * dt); m.y -= 10; m.y += Math.sin(m.t * 6) * 0.3; if (twBlocked(m.x, m.y + 10)) m.y = fy; } else { const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; } if (d < (tw && tw.shield > 0 ? 12 : 8)) { if (tw && tw.shield > 0) m.dead = 1; else { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } } });
       imps = imps.filter(m => !m.hit && !m.dead);
       if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); wraith.x = W / 2 + Math.sin(wraith.t * (wraith.rage ? 2.2 : 0.9)) * (wraith.rage ? 28 : 18); if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
       if (pet) { pet.t += dt; pet.x += ((reaper.x - 16) - pet.x) * Math.min(1, dt * 4); pet.y += ((reaper.y + 2) - pet.y) * Math.min(1, dt * 4); }
@@ -1119,7 +1130,12 @@ const Scene = (() => {
     },
     twHit(i, dmg) { const f = tw && tw.foes[i]; if (!f || f.dead) return false; f.hp = Math.max(0, f.hp - dmg); f.flash = 0.25; for (let k = 0; k < 5; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (f.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (f.sy - f.h * 0.5 - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); if (f.hp <= 0) { f.dead = 1; f.fade = 0.5; shake = f.boss ? 6 : 3; if (f.boss) tw.foes.forEach(q => { if ((q.decoy || q.add) && !q.dead) { q.dead = 1; q.fade = 0.5; } }); tw.warns = [];  for (let k = 0; k < 16; k++) parts.push({ x: f.x, y: f.sy - f.h * 0.5, vx: rnd(-60, 60), vy: rnd(-60, 30), life: 0.6, max: 0.6, col: k % 2 ? '#ffffff' : (f.aura || '#ff5a7a'), g: 60 }); return true; } return false; },
     // 자동 공격: 차사와 제일 가까운 적부터
-    twAuto(dmg) { if (!tw) return; let f = null, bd = 1e9; tw.foes.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - reaper.x, q.sy - q.h * 0.5 - (reaper.y - 8)); if (d < bd) { bd = d; f = q; } }); if (f) this.twHit(tw.foes.indexOf(f), dmg); },
+    twAuto(dmg, foesOnly) { if (!tw) return; let f = null, bd = 1e9; tw.foes.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - reaper.x, (q.sy || q.y) - (q.h || 0) * 0.5 - (reaper.y - 8)); if (d < bd) { bd = d; f = q; } });
+      const m = foesOnly ? null : imps.reduce((b, q) => { if (q.dead || q.hit) return b; const d = Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)); return d < bd ? (bd = d, q) : b; }, null);   // 쫄따구가 더 가까우면 쫄따구부터
+      if (m) { m.dead = 1; for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); for (let k = 0; k < 3; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (m.x - reaper.x) * 2.4, vy: (m.y - reaper.y + 14) * 2.4, life: 0.4, max: 0.4, col: '#c4ecff', g: 0, big: 1 }); return; }
+      if (f) this.twHit(tw.foes.indexOf(f), dmg); },
+    // 재도전 창이 떠 있는 동안 멈춤 · 다시 시작하면 탄을 지우고 잠깐 결계
+    twPause(on) { if (!tw) return; tw.pause = !!on; if (!on) { tw.shots = []; tw.warns = []; imps = []; tw.shield = Math.max(tw.shield, 1.5); } },
     twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
     twEnd() { tw = null; imps = []; weak = null; reaper.tx = null; },
     // 차사 스킬: sweep 낫 휘두르기(쫄따구 · 가까운 탄 없앰, 살아 있는 적 번호를 돌려줌) · shield 결계 · freeze 시간 멈춤

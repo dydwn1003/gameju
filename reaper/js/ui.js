@@ -381,7 +381,7 @@ const UI = (() => {
   }
   // 원귀 탑: 쫄따구 (누르면 원귀에게 1.5배 피해 · 저승사자에게 닿으면 1.5초 깎임) · 약점 부적 (누르면 5배)
   const towerTapOk = () => { const now = performance.now(); tower.taps = tower.taps.filter(q => now - q < 1000); if (tower.taps.length >= 10) return false; tower.taps.push(now); return true; };
-  function impTap(x, y) { if (!tower || tower.done || !towerTapOk()) return; Sound.play('collect', 1); const d = Game.towerTap() * 1.5; float(x, y - 10, '-' + fmt(d), 'dmg'); Scene.twAuto(d); }
+  function impTap(x, y) { if (!tower || tower.done || !towerTapOk()) return; Sound.play('collect', 1); const d = Game.towerTap() * 1.5; float(x, y - 10, '-' + fmt(d), 'dmg'); Scene.twAuto(d, true); }
   function impHit() { twHurt(); }
   function weakTap(x, y) { if (!tower || !towerTapOk()) return; Sound.play('promote'); float(x, y - 20, '약점!', 'big'); hitW(Game.towerTap() * 5, x, y, true); }
   function wraithTap(x, y) {
@@ -2748,7 +2748,7 @@ const UI = (() => {
     const box = modal(`<h2>👻 원귀 탑</h2><p>원귀를 잡을 때마다 한 층씩 올라가요. <b style="color:var(--gold)">10층마다 보스</b>!<br>제한 시간 안에 못 잡으면 그 판은 끝나요. 다음 판은 이어서 올라가요.</p>
       <div class="tw-now"><span>이번 주</span><b>${tw.f} / ${Game.TOWER_MAX}층</b>${tw.f ? `<small>걸린 시간 ${fmtTime(tw.t)}</small>` : ''}</div>
       <div class="tw-rws">${towerRw()}</div>
-      <ul class="tw-tips"><li>🗺️ 저승 입구 → 삼도천 → 불지옥, 10층마다 보스 (도깨비 대장 · 천년 구미호 · 저승왕)</li><li>⚔️ 층마다 달라요: 일반 · 무리 · 탄 피하기 · 보물 모으기 · 정예</li><li>🏃 바닥을 누르면 차사가 움직여요. 날아오는 탄을 피하세요 (맞으면 -1.5초)</li><li>✨ 반짝이는 <b>약점 부적</b>은 5배 피해 · 👻 다가오는 <b>쫄따구</b>는 먼저 잡기</li><li>🌙 스킬: 낫 휘두르기(모두 공격) · 🛡️ 결계(3초 무적) · ⏳ 시간 멈춤(2.5초)</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
+      <ul class="tw-tips"><li>🗺️ 저승 입구 → 삼도천 → 불지옥, 10층마다 보스 (도깨비 대장 · 천년 구미호 · 저승왕)</li><li>⚔️ 층마다 달라요: 일반 · 무리 · 탄 피하기 · 정예 · 보스</li><li>🏃 바닥을 누르면 차사가 움직여요. 날아오는 탄을 피하세요 (맞으면 -1.5초)</li><li>✨ 반짝이는 <b>약점 부적</b>은 5배 피해 · 👻 다가오는 <b>쫄따구</b>는 먼저 잡기</li><li>🌙 스킬: 낫 휘두르기(모두 공격) · 🛡️ 결계(3초 무적) · ⏳ 시간 멈춤(2.5초)</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
       <div class="acts col">${done ? '<button class="btn" disabled>이번 주 30층 정복! 🎉</button>' : rl > 0 ? `<button class="btn red" id="tw-go">${tw.f + 1}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전을 모두 했어요</button>'}
         <button class="btn dark" id="tw-rank">🏆 주간 탑 순위</button><button class="btn dark" data-act="close">닫기</button></div>`);
     const go = box.querySelector('#tw-go'); if (go) go.onclick = () => { if (!Game.towerStart(false)) return; closeModal(); towerBegin(); };
@@ -2773,7 +2773,7 @@ const UI = (() => {
     else Scene.twSkill(id, K.dur);
   }
   // 층 구성: 구간(1~10 저승 입구 · 11~20 삼도천 · 21~30 불지옥) × 층 순서(1·2·4·6 일반 · 3·8 무리 · 5 피하기 · 7 보물 · 9 정예 · 10 보스)
-  const TW_TYPE = { 1: 'fight', 2: 'fight', 3: 'swarm', 4: 'fight', 5: 'dodge', 6: 'fight', 7: 'loot', 8: 'swarm', 9: 'elite', 10: 'boss' };
+  const TW_TYPE = { 1: 'fight', 2: 'fight', 3: 'swarm', 4: 'fight', 5: 'dodge', 6: 'fight', 7: 'fight', 8: 'swarm', 9: 'elite', 10: 'boss' };
   const TW_ROSTER = [[{ kind: 'wraith', pal: 0, z: 1, name: '원귀' }, { kind: 'art', id: 'oneeye', z: 1, name: '외눈 도깨비' }], [{ kind: 'wraith', pal: 1, z: 1, name: '물귀신' }, { kind: 'art', id: 'serpent', z: 1, name: '수귀 이무기' }], [{ kind: 'wraith', pal: 2, z: 1, name: '불원귀' }, { kind: 'art', id: 'lavagolem', z: 1, name: '용암 불가사리' }]];
   const TW_BOSS = { 10: { kind: 'art', id: 'gobking', pat: 'gobking', z: 1, name: '도깨비 대장', aura: '#ffb040' }, 20: { kind: 'art', id: 'foxqueen', pat: 'foxqueen', z: 1, name: '천년 구미호', aura: '#ff6ad0' }, 30: { kind: 'art', id: 'deathking', pat: 'deathking', z: 1, name: '저승왕', aura: '#a04aff' } };
   const TW_MSG = { fight: '20초 안에 쓰러뜨리세요', swarm: '무리를 모두 잡으세요!', dodge: '탄을 피해 12초 버티세요! (바닥을 눌러 이동)', loot: '금빛 등불 10개를 모으세요!', elite: '정예 둘! 25초', boss: '보스! 30초' };
@@ -2806,7 +2806,7 @@ const UI = (() => {
     const bar = $('#tower-bar'), left = Math.max(0, tower.limit - tower.el), info = Scene.twInfo();
     bar.querySelector('.tw-f').textContent = tower.f + '층'; bar.querySelector('.tw-b').textContent = t === 'boss' ? ' 보스' : '';
     const l = bar.querySelector('.tw-l'); l.textContent = left.toFixed(1) + '초'; l.classList.toggle('warn', left < 5 && t !== 'dodge');
-    const hpI = bar.querySelector('.tw-hp i'); hpI.parentNode.hidden = !fight; if (fight && info) hpI.style.width = Math.max(0, Math.min(1, info.hp / info.max)) * 100 + '%';
+    const hpI = bar.querySelector('.tw-hp i'); hpI.style.width = Math.max(0, Math.min(1, left / tower.limit)) * 100 + '%'; hpI.parentNode.classList.toggle('low', left < 5 && t !== 'dodge');   // 남은 시간 바
     bar.querySelector('.tw-x').textContent = t === 'dodge' ? '❤️'.repeat(tower.hearts) + '🖤'.repeat(3 - tower.hearts) : t === 'loot' ? `🏮 ${tower.loot}/10` : t === 'swarm' && info ? `👻 ${info.alive}` : '';
     if (left <= 0) { if (t === 'dodge') towerFloorClear(); else towerFail(); }
   }
@@ -2823,12 +2823,12 @@ const UI = (() => {
   function twLoot(x, y) { if (!tower || tower.done) return; tower.loot++; Sound.play('collect', 2); float(x, y - 10, `🏮 ${tower.loot}`, 'big'); if (tower.loot >= 10) towerFloorClear(); }
   // 쓰러짐: 옥 100개로 지금 층부터 다시 할지 물어봄 (실패한 시간은 기록에 더해서 순위가 유리해지지 않게)
   function towerFail() {
-    if (!tower || tower.done) return; if (tower.rv) { towerEnd('fail'); return; } tower.done = true; Sound.play('no');
+    if (!tower || tower.done) return; if (tower.rv) { towerEnd('fail'); return; } tower.done = true; Scene.twPause(true); Sound.play('no');
     const cost = Game.TOWER_REVIVE, ok = (Game.S.jade || 0) >= cost;
-    const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 ${tower.f}층부터 다시 도전할까요?<br><span class="mute">한 판에 한 번만 · 도전 횟수는 줄지 않아요 · 보유 옥 ${fmt(Game.S.jade || 0)}개</span></p>
-      <div class="acts col"><button class="btn jade" id="tw-rv"${ok ? '' : ' disabled'}>${ok ? `옥 ${cost}개로 다시 도전` : '옥이 부족해요'}</button><button class="btn dark" id="tw-no">그만하기</button></div>`, true);
+    const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 지금 상태 그대로 이어서 할까요?<br><span class="mute">적 체력 그대로 · 시간은 처음부터 · 한 판에 한 번만 · 도전 횟수는 줄지 않아요 · 보유 옥 ${fmt(Game.S.jade || 0)}개</span></p>
+      <div class="acts col"><button class="btn jade" id="tw-rv"${ok ? '' : ' disabled'}>${ok ? `옥 ${cost}개로 이어하기` : '옥이 부족해요'}</button><button class="btn dark" id="tw-no">그만하기</button></div>`, true);
     box.querySelector('#tw-no').onclick = () => { closeModal(); towerEnd('fail'); };
-    box.querySelector('#tw-rv').onclick = () => { if (!tower || !Game.towerRevive()) return; closeModal(); tower.rv = 1; tower.pen = (tower.pen || 0) + tower.el; for (const k in tower.cd) tower.cd[k] = 0; Sound.play('promote'); towerFloor(); };
+    box.querySelector('#tw-rv').onclick = () => { if (!tower || !Game.towerRevive()) return; closeModal(); tower.rv = 1; tower.pen = (tower.pen || 0) + tower.el; tower.el = 0; tower.hearts = 3; for (const k in tower.cd) tower.cd[k] = 0; tower.done = false; Scene.twPause(false); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '이어하기!', 'big'); };
   }
   function towerEnd(why) {
     if (!tower) return; const t = tower; tower = null;
