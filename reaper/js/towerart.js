@@ -19,6 +19,15 @@ const TOWER_ART = (() => {
     deathking: { boss: 1, rows: mirror(["..KKKKKKKKKKKKKK", ".KYYYYYYYYYYYYYY", "..KKKKKKKKKKKKKK", "..KR.KR.KHHHHHHH", "..Ky.Ky.KHHHHHHH", "..KR.KR.KHYYYYYY", "..Ky.Ky.KHYRYYYY", "..KR.KR.KSSSSSSS", ".......KSSSSSSSS", ".......KSKKKSSSS", ".......KSKEEKSSS", ".......KSSKKSSSs", ".......KsSSSSSSS", ".......KSShhhSSS", "........KShhSkkk", "........KSSSShhh", ".........KKSKhhh", ".....KKKKKKKKhhh", "...KKYYYYYKKKKhh", "..KRRRRRYYYYKKKh", "..KRRRRRRRRYYYKK", ".KRRrRRRRRRRRYYK", ".KRRrRRRRRRRRRYK", "KRRRrRRRRRRRRRKV", "KRRRrRRRRRRRRRKV", "KRRRrRRRRRRRKSSV", "KRRRrRRRRRRRKSSV", "KRRRrRRRRRRRRRKV", "KRRRrRRRRRRRRRKV", "KRRRrRRRRRRRRYGG", "KRRRrRRRRRRRRYGG", "KRRRRRRRRRRRRYRR", "KYYYYYYYYYYYYYRR", ".KKKKKKKKKKKKKKK"]),
       pal: { K: '#0a0610', R: '#3a1450', r: '#200a30', Y: '#ffd34a', y: '#ff4a5a', H: '#140c1c', S: '#d8d0e8', s: '#a898c0', E: '#ff2e4a', k: '#3a1020', h: '#1a1424', V: '#f4ecd0', G: '#ff4a5a' } },
   };
+  // 보는 방향 (faceDir)
+  const FACE = {
+    oneeye: { side: [[9, 9, 4, 13, 'E', 'W', 2]], up: [[7, 14, 3, 14, 'S'], [6, 6, 2, 15, 'A']] },
+    lavagolem: { side: [[5, 6, 2, 17, 'E', 'R', 1]], up: [[4, 9, 2, 17, 'R']] },
+    gobking: { side: [[12, 13, 8, 25, 'E', 'W', 1]], up: [[9, 16, 6, 27, 'H'], [17, 18, 7, 26, 'S']] },
+    foxqueen: { side: [[11, 11, 4, 19, 'k', 'E', 1]], up: [[7, 16, 2, 21, 'P']] },
+    deathking: { side: [[10, 10, 9, 22, 'E', 'K', 1]], up: [[8, 16, 8, 23, 'H']] },
+    serpent: null,
+  };
   const cache = {};
   // 구미호 꼬리 (부채꼴, 끝이 분홍)
   function tailsOn(x, n, cx, by) {
@@ -30,10 +39,10 @@ const TOWER_ART = (() => {
       pts.forEach(([px, py, k]) => { x.fillStyle = k >= L - 3 ? '#ff6ad0' : '#f4e4f0'; const s = k < 3 ? 2 : 3; x.fillRect(Math.round(px - s / 2), Math.round(py - s / 2), s, s); });
     }
   }
-  function art(id, i) {
-    const k = id + (i % 2); if (cache[k]) return cache[k];
+  function art(id, i, dir) {
+    const k = id + (i % 2) + (dir || 'down'); if (cache[k]) return cache[k];
     const D = A[id], pal = Object.assign({ K: '#120a0e' }, D.pal, D.xtraPal || {});
-    let rows = D.rows.slice();
+    let rows = faceDir(D.rows.slice(), FACE[id], dir);
     const w = D.w || rows[0].length, h = D.h || rows.length;
     let c;
     if (D.tails) {   // 구미호: 꼬리 + 몸

@@ -122,11 +122,47 @@ const Game = (() => {
   function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
   const towerBoss = f => f % 10 === 0;
   const towerLimit = f => (towerBoss(f) ? 30 : 20);
-  const towerHp = f => wraithDps() * 7 * Math.pow(1.085, f - 1) * (towerBoss(f) ? 2.5 : 1);   // 자동 공격 7초치에서 시작해 층마다 8.5%씩 · 보스는 2.5배
+  const towerHp = f => wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? 2.5 : 1);   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
   const towerTap = () => wraithDps() * 0.35;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
   const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
   const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };
   function towerStart(ad) { const r = towerRec(); if (r.f >= TOWER_MAX) return false; if (ad) { if (towerAdLeft() <= 0) return false; r.runs.ad++; } else { if (towerRunsLeft() <= 0) return false; r.runs.n++; } save(); return true; }
+  // ===== 탑 스킬 (한 주 동안 이어짐 · 월요일에 처음부터) =====
+  // 기본 스킬 3개로 시작 · 일반 층을 깰 때마다 강화 1번(3개 중 고르기) · 보스를 잡을 때마다 새 스킬 1개
+  // a: 액티브(누르는 스킬) 최대 5레벨 · p: 패시브(늘 켜짐)
+  const TW_SK = {
+    sweep: { a: 1, base: 1, ic: '🌙', n: '낫 휘두르기', d: '모든 적에게 터치 6배 피해 · 쫄따구와 가까운 탄 없앰', up: '피해 +30% · 쿨타임 -0.8초', cd: 10 },
+    shield: { a: 1, base: 1, ic: '🛡️', n: '결계', d: '3초 동안 모든 공격을 막음 · 결계 안에서 터치 피해 +50%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 14, dur: 3 },
+    freeze: { a: 1, base: 1, ic: '⏳', n: '시간 멈춤', d: '2.5초 동안 적 · 탄 · 제한 시간이 멈춤 · 멈춘 적은 피해 +50%', up: '시간 +0.4초 · 쿨타임 -1초', cd: 18, dur: 2.5 },
+    rapid: { a: 1, ic: '⚡', n: '연속 베기', d: '4초 동안 터치 한 번에 두 번 벰', up: '시간 +0.6초 · 쿨타임 -1초', cd: 15, dur: 4 },
+    spirit: { a: 1, ic: '🔥', n: '혼불 소환', d: '8초 동안 자동 공격 3배', up: '자동 공격 배율 +0.5 · 쿨타임 -1초', cd: 20, dur: 8 },
+    chain: { a: 1, ic: '⛓️', n: '저승 사슬', d: '3초 동안 보스 패턴을 묶고 모든 적이 받는 피해 +30%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 18, dur: 3 },
+    eye: { a: 1, ic: '👁️', n: '약점 간파', d: '5초 동안 약점 부적이 계속 뜨고 진짜 적에게만 붙음 · 약점 피해 +3배', up: '시간 +1초 · 쿨타임 -1초', cd: 16, dur: 5 },
+    bomb: { a: 1, ic: '💥', n: '혼 폭탄', d: '가장 강한 적에게 터치 10배 피해 · 쫄따구 · 탄 · 경고를 모두 없앰', up: '피해 +30% · 쿨타임 -1초', cd: 14 },
+    p_tap: { ic: '🗡️', n: '날 선 낫', d: '터치 피해 +12%', max: 5 },
+    p_auto: { ic: '🔵', n: '혼의 기운', d: '자동 공격 +15%', max: 5 },
+    p_boss: { ic: '👑', n: '보스 사냥꾼', d: '보스에게 주는 피해 +15%', max: 5 },
+    p_time: { ic: '⌛', n: '여유', d: '제한 시간 +1.5초 (피하기 층 제외)', max: 4 },
+    p_tough: { ic: '🧱', n: '단단함', d: '맞았을 때 깎이는 시간 -0.3초', max: 3 },
+    p_imp: { ic: '👻', n: '흡혼', d: '쫄따구를 잡을 때마다 +0.4초', max: 3 },
+    p_weak: { ic: '✨', n: '약점 연구', d: '약점 부적 피해 +1배', max: 4 },
+    p_cd: { ic: '🌀', n: '명상', d: '모든 스킬 쿨타임 -6%', max: 4 },
+  };
+  const TW_A_MAX = 5, TOWER_POW = 30, TOWER_RESPEC = 50;
+  const twSkBase = () => ({ a: { sweep: 1, shield: 1, freeze: 1 }, p: {}, su: 0, sn: 0 });
+  function towerSk() { const r = towerRec(); if (!r.sk || !r.sk.a) r.sk = twSkBase(); return r.sk; }
+  // 얻은 고르기 횟수는 이번 주에 깬 층으로 계산 (일반 층 = 강화 · 10·20층 보스 = 새 스킬)
+  function towerPicks() { const r = towerRec(), k = towerSk(), nw = Math.min(2, Math.floor(Math.min(r.f, 29) / 10)), up = r.f - Math.floor(r.f / 10); return { up: Math.max(0, up - k.su), nw: Math.max(0, nw - k.sn) }; }
+  function towerCanUp(id) { const k = towerSk(), D = TW_SK[id]; if (!D) return false; if (D.a) return !!k.a[id] && k.a[id] < TW_A_MAX; return (k.p[id] || 0) < D.max; }
+  function towerPick(kind, id) {
+    const k = towerSk(), P = towerPicks(), D = TW_SK[id]; if (!D) return false;
+    if (kind === 'nw') { if (P.nw <= 0 || !D.a || k.a[id]) return false; k.a[id] = 1; k.sn++; }
+    else { if (P.up <= 0 || !towerCanUp(id)) return false; if (D.a) k.a[id]++; else k.p[id] = (k.p[id] || 0) + 1; k.su++; }
+    save(); return true;
+  }
+  // 스킬 다시 찍기 (옥 · 한 판에 한 번): 기본 스킬 3개로 돌아가고 고르기 횟수를 모두 돌려받음
+  function towerRespec() { if ((S.jade || 0) < TOWER_RESPEC) return false; S.jade -= TOWER_RESPEC; towerRec().sk = twSkBase(); save(); return true; }
+  function towerPow() { if ((S.jade || 0) < TOWER_POW) return false; S.jade -= TOWER_POW; save(); return true; }   // 이번 층만 피해 +30%
   // 쓰러졌을 때 옥 100개로 그 층 다시 도전 (보상은 층마다 한 번뿐이라 늘어나지 않음)
   const TOWER_REVIVE = 100;
   function towerRevive() { if ((S.jade || 0) < TOWER_REVIVE) return false; S.jade -= TOWER_REVIVE; save(); return true; }
@@ -414,7 +450,7 @@ const Game = (() => {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, PERK_RESET_JADE, perkSpent, resetPerks, STONE_EX_JADE, STONE_EX_N, stoneExLeft, buyStones, stoneGain, lateOf,
-    weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, TOWER_REVIVE, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
+    weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, TOWER_REVIVE, TW_SK, TW_A_MAX, TOWER_POW, TOWER_RESPEC, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
   };
 })();
 

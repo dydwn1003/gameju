@@ -43,18 +43,27 @@ const Scene = (() => {
   const twCache = {};
   function twTint(c, col, a) { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, o.width, o.height); return o; }
   function twScale(c, z) { if (z === 1) return c; const o = document.createElement('canvas'); o.width = Math.round(c.width * z); o.height = Math.round(c.height * z); const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, o.width, o.height); return o; }
-  function twImg(f, i) {   // 적 그림 (종류 · 색 · 크기별로 한 번만 만들어 둠)
-    const k = f.kind + (f.id || '') + (f.pal || 0) + f.z + (i % 2);
+  function twImg(f, i, dir) {   // 적 그림 (종류 · 색 · 크기 · 보는 방향별로 한 번만 만들어 둠)
+    dir = dir || 'down'; const k = f.kind + (f.id || '') + (f.pal || 0) + f.z + (i % 2) + dir;
     if (twCache[k]) return twCache[k];
     let c;
-    if (f.kind === 'wraith') c = Art3.wraith(i, FOE_PAL[f.pal || 0]);
-    else if (f.kind === 'small') c = Tiny.wraith(i);
+    if (f.kind === 'wraith') c = Art3.wraith(i, FOE_PAL[f.pal || 0], dir);
+    else if (f.kind === 'small') c = Tiny.wraith(i, dir);
     else if (f.kind === 'pet') c = twTint(petArt3(f.id, i), '#3a0a30', 0.38);   // 타락한 영물 (검붉게)
-    else if (f.kind === 'art') c = TOWER_ART.art(f.id, i);   // 탑 전용 도트 (towerart.js)
-    else c = Tiny.person(TW_SPEC[f.kind], 'down', 'idle', i);
+    else if (f.kind === 'art') c = TOWER_ART.art(f.id, i, dir);   // 탑 전용 도트 (towerart.js)
+    else c = Tiny.person(TW_SPEC[f.kind], dir, 'walk', i);
     return (twCache[k] = twScale(c, f.z));
   }
   let tw = null;
+  // 적 그리기: 왼쪽을 볼 땐 뒤집고, 걸을 땐 아래쪽(다리)을 한 칸씩 엇갈리게, 떠다니는 귀신은 가는 쪽으로 살짝 기울임
+  function twDrawFoe(im, x, y, flip, step, lean) {
+    const h = im.height, w = im.width, cut = Math.round(h * 0.8);
+    g.save(); if (flip) { g.translate(x * 2 + w, 0); g.scale(-1, 1); }
+    if (lean) { g.translate(x + w / 2, y + h); g.transform(1, 0, -0.08 * lean * (flip ? -1 : 1), 1, 0, 0); g.translate(-(x + w / 2), -(y + h)); }
+    if (step) { g.drawImage(im, 0, 0, w, cut, x, y, w, cut); g.drawImage(im, 0, cut, w, h - cut, x + step, y + cut, w, h - cut); }
+    else g.drawImage(im, x, y);
+    g.restore();
+  }
   function twHurtNow() { shake = 3; for (let k = 0; k < 6; k++) parts.push({ x: reaper.x, y: reaper.y - 8, vx: rnd(-40, 40), vy: rnd(-40, 10), life: 0.4, max: 0.4, col: '#ff5a5a', g: 60 }); hooks.twHurt && hooks.twHurt(); }
   // 보스 패턴: 도깨비 대장(방망이 내려찍기 · 부채꼴 도깨비불 · 금화 비) · 천년 구미호(여우불 소용돌이 · 분신 · 세 갈래) · 저승왕(심판의 빛기둥 · 저승사자 소환 · 겹 고리)
   const TW_PAT = { gobking: ['smash', 'fan', 'smash', 'coins'], foxqueen: ['spiral', 'fan3', 'clones', 'spiral'], deathking: ['pillars', 'ring', 'summon', 'pillars'] };
@@ -340,8 +349,12 @@ const Scene = (() => {
       let n = 0; do { f.wx = rnd(18, W - 18); f.wy = rnd(y0, y1); } while (twBlocked(f.wx, f.wy) && ++n < 20);
       f.wt = rnd(2, 4);
     }
-    const v = f.small ? 26 : f.boss ? (rage ? 26 : 12) : 15;
+    const v = f.small ? 26 : f.boss ? (rage ? 26 : 12) : 15, ox = f.x, oy = f.y;
     twStep(f, f.wx, f.wy, v * dt);
+    const mx = f.x - ox, my = f.y - oy; f.moving = Math.hypot(mx, my) > v * dt * 0.3;
+    if (f.moving) { f.ax = (f.ax || 0) * 0.85 + mx * 0.15; f.ay = (f.ay || 0) * 0.85 + my * 0.15;   // 방향이 떨리지 않게 부드럽게
+      const ax = f.ax, ay = f.ay; f.dir = Math.abs(ax) > Math.abs(ay) * 1.1 ? 'side' : ay < 0 ? 'up' : 'down'; if (Math.abs(ax) > 0.02) f.face = ax < 0 ? -1 : 1; }
+    else { f.dir = 'down'; }
   }
   function twStep(o, tx, ty, v) {   // 장애물을 피해 한 걸음 (막히면 한 축씩 미끄러짐)
     const [gx, gy] = twVia(o.x, o.y, tx, ty), dx = gx - o.x, dy = gy - o.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, v);
@@ -569,12 +582,12 @@ const Scene = (() => {
       parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
       if (tw && !tw.pause) {
         tw.t += dt; const z = tw.zone, rage = tw.foes.some(q => q.boss && !q.dead && q.hp / q.max < 0.3);
-        tw.shield = Math.max(0, tw.shield - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
+        tw.shield = Math.max(0, tw.shield - dt); tw.chain = Math.max(0, (tw.chain || 0) - dt); tw.eye = Math.max(0, (tw.eye || 0) - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
         // 차사 이동 (바닥을 누른 곳으로)
         if (reaper.tx != null) { const d = Math.hypot(reaper.tx - reaper.x, reaper.ty - reaper.y); if (d < 1.5) { reaper.tx = null; reaper.st = 'idle'; } else { const ox = reaper.x, oy = reaper.y, [dx, dy] = twStep(reaper, reaper.tx, reaper.ty, 78 * dt); if (Math.hypot(reaper.x - ox, reaper.y - oy) < 0.01) { reaper.tx = null; } reaper.st = 'walk'; reaper.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; reaper.face = dx < 0 ? -1 : 1; } } else reaper.st = 'idle';
         if (!frozen) tw.foes.forEach((f, i) => { if (f.dead) { f.fade -= dt; return; } f.t += dt;
           twWander(f, dt, rage);
-          if (f.boss && f.pat) twPattern(f, dt, rage);
+          if (f.boss && f.pat) { if (!(tw.chain > 0)) twPattern(f, dt, rage); }
           else if (f.shoot) { f.cd -= dt; if (f.cd <= 0) { const S2 = f.shoot; f.cd = S2.every; twShoot(f, true, S2.n, 0.22, S2.sp, TW_ZONE[z].lamp); } } });
         if (frozen) { /* 시간 멈춤: 적 · 탄 · 쫄따구 · 경고가 멈춤 */ } else {
         if (tw.type === 'dodge') { tw.rain -= dt; if (tw.rain <= 0) { tw.rain = Math.max(0.16, 0.42 - tw.t * 0.018); const x = rnd(10, W - 10); tw.shots.push({ x, y: H * 0.22, vx: rnd(-8, 8), vy: rnd(38, 56), t: 0, col: TW_ZONE[z].lamp }); if (Math.random() < 0.35) { const l = Math.random() < 0.5; tw.shots.push({ x: l ? 2 : W - 2, y: rnd(H * 0.5, H - 10), vx: l ? 48 : -48, vy: 0, t: 0, col: '#ff5a7a' }); } } }
@@ -589,7 +602,7 @@ const Scene = (() => {
         tw.shots = tw.shots.filter(q => !q.hit && q.t < 6 && q.x > -10 && q.x < W + 10 && q.y < H + 10 && q.y > H * 0.18);
         const main = twTarget();
         if (main && tw.imps && !frozen) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * (arenaZone === 1 ? 0.48 : 0.6)), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
-        if (main && !main.small && tw.weakOn) { weakT -= dt; if (!weak && weakT <= 0) weak = { t: 0, life: Math.max(0.9, 1.6 - tw.f * 0.02), dx: rnd(-8, 8) * main.z, dy: rnd(-10, 2) * main.z * 0.6, on: main }; if (weak) { weak.t += dt; if (weak.t > weak.life || weak.on.dead) { weak = null; weakT = rnd(1.6, 2.8); } } }
+        if (main && !main.small && (tw.weakOn || tw.eye > 0)) { weakT -= dt; if (tw.eye > 0 && !weak) weakT = 0; if (!weak && weakT <= 0) weak = { t: 0, life: tw.eye > 0 ? 1.2 : Math.max(0.9, 1.6 - tw.f * 0.02), dx: rnd(-8, 8) * main.z, dy: rnd(-10, 2) * main.z * 0.6, on: main }; if (weak) { weak.t += dt; if (weak.t > weak.life || weak.on.dead) { weak = null; weakT = rnd(1.6, 2.8); } } }
         if (!tw.cleared && (tw.type === 'fight' || tw.type === 'swarm' || tw.type === 'elite' || tw.type === 'boss') && tw.foes.every(q => q.dead)) { tw.cleared = 1; tw.shots = []; imps = []; weak = null; hooks.twClear && hooks.twClear(); }
       }
       if (foe && wraith && !wraith.dead) {
@@ -866,12 +879,14 @@ const Scene = (() => {
         if (Z.fx === 'ember') { for (let i = 0; i < 14; i++) { const k = (time * 0.35 + i / 14) % 1; g.globalAlpha = 1 - k; g.fillStyle = i % 2 ? '#ffb040' : '#ff5a2a'; g.fillRect(Math.round((i * 53) % W), Math.round(H - k * H * 0.8), 1, 2); } g.globalAlpha = 1; for (let i = 0; i < 5; i++) glow((i * 71 + 30) % W, H * (0.5 + (i % 3) * 0.15), 10, '#ff4a1a', 0.07 + Math.sin(time * 2 + i) * 0.03); }
         if (Z.fx === 'dust') for (let i = 0; i < 10; i++) { const k = (time * 0.15 + i / 10) % 1; g.globalAlpha = 0.5 * Math.sin(k * Math.PI); g.fillStyle = '#c8b0ff'; g.fillRect(Math.round((i * 47 + Math.sin(time + i) * 6) % W), Math.round(H * 0.9 - k * H * 0.6), 1, 1); } g.globalAlpha = 1;
         tw.loot.forEach(q => { const a = Math.min(1, q.t * 5, (q.life - q.t) * 3); g.globalAlpha = a; glow(q.x, q.y, 9, '#ffd34a', 0.35); g.fillStyle = '#0f0c18'; g.fillRect(Math.round(q.x) - 4, Math.round(q.y) - 6, 8, 11); g.fillStyle = '#d8323c'; g.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 5, 6, 4); g.fillStyle = '#ffd34a'; g.fillRect(Math.round(q.x) - 3, Math.round(q.y) - 1, 6, 4); g.fillStyle = '#fff4c0'; g.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 4, 2, 6); g.globalAlpha = 1; });
-        tw.foes.forEach(f => { if (f.dead && f.fade <= 0) return; const im = twImg(f, Math.floor(f.t * 3)), y = f.y + Math.sin(f.t * 2) * 2;
+        tw.foes.forEach(f => { if (f.dead && f.fade <= 0) return; const fly = f.kind === 'wraith' || f.kind === 'small', walk = f.moving && !f.dead && !(tw.freeze > 0);
+          const im = twImg(f, Math.floor(f.t * (walk ? 6 : 3)), f.dead ? 'down' : f.dir), y = f.y + (fly ? Math.sin(f.t * 2) * 2 : walk ? -Math.abs(Math.sin(f.t * 9)) * 1.5 : Math.sin(f.t * 2) * 1);
+          const flip = f.dir === 'side' && f.face < 0, step = walk && !fly ? (Math.floor(f.t * 9) % 2 ? 1 : -1) : 0;
           g.globalAlpha = f.dead ? Math.max(0, f.fade / 0.5) : Math.min(1, f.t * 3);
           if (f.boss) { glow(f.x, y - im.height * 0.35, Math.round(im.width * 0.7), f.aura, 0.2 + Math.sin(time * 4) * 0.05); for (let i = 0; i < 14; i++) { const q = i / 14 * Math.PI * 2 + time * 1.4, rr = im.width * 0.55; g.fillStyle = i % 2 ? f.aura : '#ffffff'; g.fillRect(Math.round(f.x + Math.cos(q) * rr), Math.round(y - im.height * 0.35 + Math.sin(q) * rr * 0.45), 2, 2); } }
           else glow(f.x, y - im.height * 0.4, Math.round(im.width * 0.45), '#ff2e4a', 0.1);
-          g.drawImage(im, Math.round(f.x - im.width / 2 + (f.flash > 0 ? rnd(-1, 1) : 0)), Math.round(y - im.height));
-          if (f.flash > 0) { f.flash -= 1 / 60; g.globalAlpha = f.flash * 3; g.globalCompositeOperation = 'lighter'; g.drawImage(im, Math.round(f.x - im.width / 2), Math.round(y - im.height)); g.globalCompositeOperation = 'source-over'; }
+          twDrawFoe(im, Math.round(f.x - im.width / 2 + (f.flash > 0 ? rnd(-1, 1) : 0)), Math.round(y - im.height), flip, step, fly && walk ? (f.face || 1) : 0);
+          if (f.flash > 0) { f.flash -= 1 / 60; g.globalAlpha = f.flash * 3; g.globalCompositeOperation = 'lighter'; twDrawFoe(im, Math.round(f.x - im.width / 2), Math.round(y - im.height), flip, step, 0); g.globalCompositeOperation = 'source-over'; }
           g.globalAlpha = 1;
           if (!f.dead && !f.main) { const bw = Math.max(14, Math.round(im.width * 0.8)); g.fillStyle = '#0f0c18'; g.fillRect(Math.round(f.x - bw / 2) - 1, Math.round(y - im.height) - 5, bw + 2, 4); g.fillStyle = '#ff3a5a'; g.fillRect(Math.round(f.x - bw / 2), Math.round(y - im.height) - 4, Math.round(bw * f.hp / f.max), 2); }
           f.sy = y; f.h = im.height; f.w = im.width; });
@@ -1132,20 +1147,30 @@ const Scene = (() => {
     // 자동 공격: 차사와 제일 가까운 적부터
     twAuto(dmg, foesOnly) { if (!tw) return; let f = null, bd = 1e9; tw.foes.forEach(q => { if (q.dead) return; const d = Math.hypot(q.x - reaper.x, (q.sy || q.y) - (q.h || 0) * 0.5 - (reaper.y - 8)); if (d < bd) { bd = d; f = q; } });
       const m = foesOnly ? null : imps.reduce((b, q) => { if (q.dead || q.hit) return b; const d = Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)); return d < bd ? (bd = d, q) : b; }, null);   // 쫄따구가 더 가까우면 쫄따구부터
-      if (m) { m.dead = 1; for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); for (let k = 0; k < 3; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (m.x - reaper.x) * 2.4, vy: (m.y - reaper.y + 14) * 2.4, life: 0.4, max: 0.4, col: '#c4ecff', g: 0, big: 1 }); return; }
+      if (m) { m.dead = 1; hooks.impKill && hooks.impKill(); for (let k = 0; k < 6; k++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); for (let k = 0; k < 3; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (m.x - reaper.x) * 2.4, vy: (m.y - reaper.y + 14) * 2.4, life: 0.4, max: 0.4, col: '#c4ecff', g: 0, big: 1 }); return; }
       if (f) this.twHit(tw.foes.indexOf(f), dmg); },
     // 재도전 창이 떠 있는 동안 멈춤 · 다시 시작하면 탄을 지우고 잠깐 결계
     twPause(on) { if (!tw) return; tw.pause = !!on; if (!on) { tw.shots = []; tw.warns = []; imps = []; tw.shield = Math.max(tw.shield, 1.5); } },
-    twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
+    twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, shield: tw.shield, chain: tw.chain || 0, eye: tw.eye || 0, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
     twEnd() { tw = null; imps = []; weak = null; reaper.tx = null; },
     // 차사 스킬: sweep 낫 휘두르기(쫄따구 · 가까운 탄 없앰, 살아 있는 적 번호를 돌려줌) · shield 결계 · freeze 시간 멈춤
     twSkill(k, sec) { if (!tw) return [];
       if (k === 'shield') { tw.shield = sec; return []; }
       if (k === 'freeze') { tw.freeze = sec; return []; }
-      if (k === 'sweep') { imps.forEach(m => { m.dead = 1; for (let i = 0; i < 4; i++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); }); tw.shots = tw.shots.filter(q => Math.hypot(q.x - reaper.x, q.y - reaper.y) > 50); shake = 4;
+      if (k === 'sweep') { imps.forEach(m => { m.dead = 1; hooks.impKill && hooks.impKill(); for (let i = 0; i < 4; i++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); }); tw.shots = tw.shots.filter(q => Math.hypot(q.x - reaper.x, q.y - reaper.y) > 50); shake = 4;
         for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(a) * 6, y: reaper.y - 10 + Math.sin(a) * 4, vx: Math.cos(a) * 140, vy: Math.sin(a) * 70, life: 0.45, max: 0.45, col: i % 2 ? '#ffffff' : '#9ab8ff', g: 0, big: 1 }); }
         return tw.foes.map((q, i) => q.dead ? -1 : i).filter(i => i >= 0); }
+      const burst = (col, n, sp) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; parts.push({ x: reaper.x, y: reaper.y - 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6, life: 0.5, max: 0.5, col, g: 0, big: 1 }); } };
+      if (k === 'chain') { tw.chain = sec; burst('#c8c8d8', 24, 90); tw.foes.forEach(q => { if (!q.dead) for (let i = 0; i < 8; i++) parts.push({ x: q.x + rnd(-8, 8), y: q.sy - q.h * rnd(0.2, 0.9), vx: 0, vy: 0, life: 0.8, max: 0.8, col: '#9a9aa8', g: 0 }); }); return []; }
+      if (k === 'eye') { tw.eye = sec; weak = null; weakT = 0; burst('#ffd34a', 20, 70); return []; }
+      if (k === 'rapid') { burst('#fff070', 16, 80); return []; }
+      if (k === 'spirit') { burst('#ff8a3a', 24, 60); return []; }
+      if (k === 'bomb') { imps.forEach(m => { m.dead = 1; hooks.impKill && hooks.impKill(); }); tw.shots = []; tw.warns = []; shake = 6; burst('#ff6a3a', 40, 160); burst('#ffffff', 20, 100);
+        let best = -1; tw.foes.forEach((q, i) => { if (!q.dead && (best < 0 || q.hp > tw.foes[best].hp)) best = i; }); return best >= 0 ? [best] : []; }
       return []; },
+    // 피해 배율 (보스 · 시간 멈춤 · 저승 사슬 · 옥 부적) — UI에서 곱해서 숫자를 띄움
+    twMods(m) { if (tw) tw.mods = Object.assign(tw.mods || {}, m); },
+    twMul(i) { const f = tw && tw.foes[i]; if (!f) return 1; const M = tw.mods || {}; return (M.all || 1) * (f.boss ? (M.boss || 1) : 1) * (tw.freeze > 0 ? 1.5 : 1) * (tw.chain > 0 ? 1.3 : 1); },
     setFoe(o) { foe = o; imps = []; impT = 1.2; weak = null; weakT = 1.5; },
     spawnWraith(hp, life) { if (arena) { wraith = { x: W / 2, y: Math.round(H * (foe && foe.boss ? 0.36 : 0.4)), hp, max: hp, t: 0, life, flash: 0, boss: 1 }; weak = null; weakT = 1.5; imps = []; impT = 1.2; Sound.play('wraith'); return; } wraith = { x: Math.max(20, Math.min(MW - 20, reaper.x + rnd(-30, 30))), y: Math.max(30, reaper.y - rnd(10, 30)), hp, max: hp, t: 0, life, flash: 0 }; follow = true; Sound.play('wraith'); },
     hitWraith(dmg) { if (!wraith || wraith.dead) return false; if (arena) { for (let k = 0; k < 6; k++) { const t = k / 6; parts.push({ x: reaper.x + rnd(-2, 2), y: reaper.y - 14, vx: (wraith.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (wraith.y - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4 - t * 0.05, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); } } wraith.hp = Math.max(0, wraith.hp - dmg); wraith.flash = 0.15; shake = Math.max(shake, 1.5); burst(wraith.x + rnd(-5, 5), wraith.y + rnd(-6, 6), '#ffffff', 4, 25); if (wraith.hp <= 0) { wraith.dead = true; wraith.fade = 0.8; burst(wraith.x, wraith.y, '#ff6a8a', 30, 50); burst(wraith.x, wraith.y, '#ffffff', 20, 40); return true; } return false; },

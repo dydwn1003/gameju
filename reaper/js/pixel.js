@@ -21,6 +21,18 @@ const PAL = {
 };
 
 const mirror = rows => rows.map(r => r + [...r].reverse().join(''));
+// 보는 방향: 'side'(오른쪽 · 왼쪽은 그릴 때 뒤집음)는 눈동자를 옮기고, 'up'(뒷모습)은 얼굴을 머리색으로 덮음
+// F = { side: [[r0, r1, c0, c1, 눈동자 글자, 바탕 글자, dx]], up: [[r0, r1, c0, c1, 덮을 글자]] }
+function faceDir(rows, F, dir) {
+  if (!F || !dir || dir === 'down') return rows;
+  const o = rows.map(r => [...r]), g = rows.map(r => [...r]);
+  if (dir === 'up') (F.up || []).forEach(([r0, r1, c0, c1, ch]) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (g[r] && g[r][c] && g[r][c] !== '.') g[r][c] = ch; });
+  else (F.side || []).forEach(([r0, r1, c0, c1, keys, bg, dx]) => {
+    const cells = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (o[r] && keys.includes(o[r][c])) { cells.push([r, c]); g[r][c] = bg[0]; }
+    cells.forEach(([r, c]) => { const t = c + dx; if (t >= c0 && t <= c1 && (bg.includes(o[r][t]) || keys.includes(o[r][t]))) g[r][t] = o[r][c]; else g[r][c] = o[r][c]; });
+  });
+  return g.map(r => r.join(''));
+}
 function patch(rows, x, y, pr) {
   const out = rows.slice();
   pr.forEach((line, dy) => {

@@ -11,10 +11,10 @@ language sql stable as $$
   select floor((extract(epoch from ts) * 1000 + 9 * 3600000 + 3 * 86400000) / (7 * 86400000))::bigint
 $$;
 
--- 탑 tf층까지 아무리 빨라도 걸리는 시간(초)의 0.7배 (1초 10번 터치 · 약점 부적까지 노린 최대 화력 기준) — 이보다 빠르면 기록을 지움
+-- 탑 tf층까지 아무리 빨라도 걸리는 시간(초)의 0.7배 (탑 스킬 · 옥 부적 · 1초 10번 터치까지 모두 겹친 최대 화력 기준) — 이보다 빠르면 기록을 지움
 create or replace function public.tower_min_sec(p_f int) returns numeric
 language sql immutable as $$
-  select coalesce(sum(case when f % 10 = 5 then 12 else 7 * power(1.085, f - 1) * (case when f % 10 = 0 then 2.5 else 1 end) / 11.5 end), 0) * 0.7 from generate_series(1, least(greatest(p_f, 0), 30)) f   -- 5층대 피하기 12초
+  select coalesce(sum(case when f % 10 = 5 then 12 else 7 * power(1.11, f - 1) * (case when f % 10 = 0 then 2.5 else 1 end) / 60 end), 0) * 0.7 from generate_series(1, least(greatest(p_f, 0), 30)) f   -- 5층대 피하기 12초
 $$;
 
 -- 2) 순위 문서 검사: 이번 주가 아닌 기록은 0으로 · 콤보 150 · 원귀 3000 · 탑 30층 넘으면 자름 · 탑을 말도 안 되게 빨리 오르면 탑 기록 0
@@ -44,7 +44,7 @@ declare
   w bigint := coalesce(p_wk, public.week_id(now()) - 1); ws text := w::text;
   b text; r record; i int; top3 text[]; nicks text[]; n_mail int := 0;
   champ jsonb := jsonb_build_object('wk', w, 'at', floor(extract(epoch from now()) * 1000)::bigint);
-  jade int[] := array[150, 100, 50]; tk int[] := array[5, 4, 3];
+  jade int[] := array[50, 30, 20]; tk int[] := array[8, 6, 5];   -- 옥은 줄이고 소환권(1장 ≈ 옥 50)을 늘림
   bname text; unit text;
 begin
   if exists (select 1 from docs where path = 'week/done' || ws) then return '이미 마감한 주예요: ' || ws; end if;
@@ -63,7 +63,7 @@ begin
         perform send_mail('🏆 ' || bname || ' ' || i || '위 보상', 'user', p_jade => jade[i], p_tickets => tk[i], p_days => 14,
           p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')! 이번 주 동안 이름 옆에 칭호가 붙어요.', p_nicks => array[r.nick]);
       else
-        perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 50, p_tickets => 2, p_days => 14,
+        perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 10, p_tickets => 3, p_days => 14,
           p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')!', p_nicks => array[r.nick]);
       end if;
       n_mail := n_mail + 1; perform pg_sleep(0.005);   -- 우편 번호(밀리초)가 겹치지 않게
@@ -75,7 +75,7 @@ begin
       and (coalesce((d.data ->> 'wc')::int, 0) > 0 or coalesce((d.data ->> 'ww')::int, 0) > 0 or coalesce((d.data ->> 'wt')::int, 0) > 0)
       and not exists (select 1 from bans x where x.user_id::text = d.doc_id);
   if nicks is not null then
-    perform send_mail('🏮 주간 순위 참여 보상', 'user', p_jade => 30, p_days => 14, p_body => '지난주 주간 순위에 참여해 주셔서 고마워요!', p_nicks => nicks);
+    perform send_mail('🏮 주간 순위 참여 보상', 'user', p_jade => 10, p_tickets => 1, p_days => 14, p_body => '지난주 주간 순위에 참여해 주셔서 고마워요!', p_nicks => nicks);
     n_mail := n_mail + 1;
   end if;
   insert into docs (path, col, doc_id, owner, data) values ('week/champ', 'week', 'champ', null, champ)
