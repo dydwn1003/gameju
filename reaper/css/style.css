@@ -1548,3 +1548,6 @@ body.towering #parade-bar { display: none; }
 .rkrow .rki, .rkrow .rki b, .rkrow .rk-sub { text-align: left; align-items: flex-start; justify-content: flex-start; }
 .rkrow .rki b { align-items: center; }
 .rkrow .rki { align-self: center; }
+.rkrow .rki { align-items: stretch; }
+.rkrow .rk-sub { align-self: stretch; width: 100%; max-width: 100%; }
+.rkrow .rki b { align-self: stretch; max-width: 100%; }
