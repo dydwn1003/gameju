@@ -1544,3 +1544,7 @@ body.towering #parade-bar { display: none; }
 .rkrow .rk-visit { flex: none; width: 28px; height: 28px; padding: 0; font-size: 13px; }
 .rkrow .nb-like { flex: none; font-size: 11px; white-space: nowrap; }
 .rkrow > .btn[data-visit] { flex: none; padding: 6px 9px; font-size: 11px; white-space: nowrap; }
+/* 순위 줄은 어느 창에서든 왼쪽 정렬 (창이 가운데 정렬이어도) */
+.rkrow .rki, .rkrow .rki b, .rkrow .rk-sub { text-align: left; align-items: flex-start; justify-content: flex-start; }
+.rkrow .rki b { align-items: center; }
+.rkrow .rki { align-self: center; }
