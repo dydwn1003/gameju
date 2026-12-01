@@ -1471,3 +1471,9 @@ body.towering #parade-bar { display: none; }
 .tw-tips b { color: var(--gold); }
 .wk-t em { font-style: normal; font-size: 8px; padding: 0 3px; border-radius: 6px; background: rgba(255,255,255,0.12); color: var(--text); }
 .pf-wkt { display: flex; flex-wrap: wrap; gap: 2px 6px; justify-content: center; }
+#tw-skills { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: translateX(-50%); display: none; gap: 8px; z-index: 30; }
+#tw-skills.on { display: flex; }
+#tw-skills button { position: relative; overflow: hidden; width: 70px; padding: 6px 2px 5px; border-radius: 14px; background: rgba(20, 14, 40, 0.92); color: #fff; border: 2px solid #8a7ad0; font-family: inherit; font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+#tw-skills button b { font-size: 20px; line-height: 1.1; }
+#tw-skills button i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.6); pointer-events: none; }
+#tw-skills button.cool { border-color: #4a4466; color: #9a92b8; }

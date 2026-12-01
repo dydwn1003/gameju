@@ -35,7 +35,7 @@ const Scene = (() => {
   let foe = null, imps = [], impT = 0, weak = null, weakT = 2;
   const foeImg = (i, boss) => { const k = 'foe' + (foe ? foe.tier : 0) + (boss || '') + (i % 2); return foeCache[k] || (foeCache[k] = Art3.wraith(i, boss ? BOSS[boss].pal : FOE_PAL[foe ? foe.tier : 0])); }, foeCache = {};
   // ===== 원귀 탑 무대 (tw): 층 구간마다 무대 · 층마다 종류(일반 · 무리 · 피하기 · 보물 · 정예 · 보스) · 차사 이동 · 탄 피하기 =====
-  const TW_ZONE = [{ name: '저승 입구', tint: null, lamp: '#ff9a4a', fx: 'dust' }, { name: '삼도천', tint: 'rgba(20,80,130,0.30)', lamp: '#7ae0d8', fx: 'water' }, { name: '불지옥', tint: 'rgba(150,30,10,0.32)', lamp: '#ff6a2a', fx: 'ember' }];
+  const TW_ZONE = [{ name: '저승 입구', tint: null, lamp: '#ff9a4a', fx: 'dust' }, { name: '삼도천', tint: 'rgba(20,80,130,0.10)', lamp: '#7ae0d8', fx: 'water' }, { name: '불지옥', tint: 'rgba(150,30,10,0.10)', lamp: '#ff6a2a', fx: 'ember' }];
   const TW_SPEC = {
     gob: { kind: 'm', hat: 'horns', pal: { S: '#c8302a', s: '#7a1810', t: '#5a1008', E: '#ffe040', A: '#15121a', a: '#2e2834', R: '#e8a030', r: '#a86a18', L: '#ffc860', l: '#ffe08a', B: '#2a1a10', c: '#1a1008', o: '#4a3018', U: '#e8a030', u: '#ffc860', Y: '#f0e0c0', W: '#e8dcc0' } },
     king: { kind: 'm', hat: 'myeon', pal: { S: '#c8c0d8', s: '#8a7aa0', E: '#ff2e4a', A: '#0a0810', a: '#1e1828', R: '#1a1024', r: '#0c0814', L: '#4a2a6a', l: '#7a4aa0', B: '#8a1a26', c: '#4e1018', o: '#ffd34a', U: '#2a1840', u: '#6a3a9a', H: '#0a0810', h: '#2a2034', j: '#000000', J: '#1a1424', Y: '#ffd34a', O: '#a07010' } },
@@ -50,10 +50,29 @@ const Scene = (() => {
     if (f.kind === 'wraith') c = Art3.wraith(i, FOE_PAL[f.pal || 0]);
     else if (f.kind === 'small') c = Tiny.wraith(i);
     else if (f.kind === 'pet') c = twTint(petArt3(f.id, i), '#3a0a30', 0.38);   // 타락한 영물 (검붉게)
+    else if (f.kind === 'art') c = TOWER_ART.art(f.id, i);   // 탑 전용 도트 (towerart.js)
     else c = Tiny.person(TW_SPEC[f.kind], 'down', 'idle', i);
     return (twCache[k] = twScale(c, f.z));
   }
   let tw = null;
+  function twHurtNow() { shake = 3; for (let k = 0; k < 6; k++) parts.push({ x: reaper.x, y: reaper.y - 8, vx: rnd(-40, 40), vy: rnd(-40, 10), life: 0.4, max: 0.4, col: '#ff5a5a', g: 60 }); hooks.twHurt && hooks.twHurt(); }
+  // 보스 패턴: 도깨비 대장(방망이 내려찍기 · 부채꼴 도깨비불 · 금화 비) · 천년 구미호(여우불 소용돌이 · 분신 · 세 갈래) · 저승왕(심판의 빛기둥 · 저승사자 소환 · 겹 고리)
+  const TW_PAT = { gobking: ['smash', 'fan', 'smash', 'coins'], foxqueen: ['spiral', 'fan3', 'clones', 'spiral'], deathking: ['pillars', 'ring', 'summon', 'pillars'] };
+  function twPattern(f, dt, rage) {
+    if (f.spiral > 0) { f.spiral -= dt; f.sa = (f.sa || 0) + dt * 5.5; f.st2 = (f.st2 || 0) - dt; if (f.st2 <= 0) { f.st2 = 0.07; for (let k = 0; k < 2; k++) { const a = f.sa + k * Math.PI; tw.shots.push({ x: f.x, y: f.sy - f.h * 0.5, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, t: 0, col: '#ff6ad0' }); } } return; }
+    f.pc -= dt; if (f.pc > 0) return;
+    const L = TW_PAT[f.pat], p = L[f.pi++ % L.length]; f.pc = (rage ? 1.6 : 2.5);
+    const fy = f.sy - f.h * 0.5;
+    if (p === 'smash') { tw.warns.push({ kind: 'circle', x: reaper.x, y: reaper.y - 6, r: 18, t: 0, life: 0.95 }); if (rage) tw.warns.push({ kind: 'circle', x: reaper.x + rnd(-30, 30), y: reaper.y - 6 + rnd(-10, 10), r: 18, t: -0.4, life: 0.95 }); }
+    if (p === 'fan') twShoot({ x: f.x, y: fy }, true, rage ? 7 : 5, 0.24, 48, '#ffb040');
+    if (p === 'fan3') twShoot({ x: f.x, y: fy }, true, 3, 0.18, 56, '#ff6ad0');
+    if (p === 'coins') for (let k = 0; k < (rage ? 12 : 8); k++) tw.shots.push({ x: rnd(10, W - 10), y: H * 0.22 - k * 6, vx: 0, vy: rnd(40, 58), t: 0, col: '#ffd34a' });
+    if (p === 'spiral') { f.spiral = rage ? 2 : 1.4; }
+    if (p === 'clones' && !tw.foes.some(q => q.decoy && !q.dead)) [-1, 1].forEach(sd => { const c = { kind: 'art', id: 'foxqueen', z: 1, decoy: 1, hp: f.max * 0.05, max: f.max * 0.05, t: 0, flash: 0, fade: 0.5, x0: W / 2 + sd * 52, x: W / 2 + sd * 52, y: Math.round(H * 0.46), shoot: { every: 2.2, n: 1, sp: 44 }, cd: 1, name: '' }; tw.foes.push(c); });
+    if (p === 'pillars') { const n = rage ? 5 : 3; for (let k = 0; k < n; k++) tw.warns.push({ kind: 'col', x: k === 0 ? reaper.x : rnd(14, W - 14), t: 0, life: 1.0 }); }
+    if (p === 'ring') { twShoot({ x: f.x, y: fy }, false, 12, 0, 40, '#c88aff'); setTimeout(() => { if (tw && !f.dead) twShoot({ x: f.x, y: fy }, false, 12, 0, 34, '#ff5a7a'); }, 420); }
+    if (p === 'summon' && tw.foes.filter(q => q.add && !q.dead).length < 2) for (let k = 0; k < 2; k++) tw.foes.push({ kind: 'small', z: 1, small: 1, add: 1, hp: f.max * 0.04, max: f.max * 0.04, t: 0, flash: 0, fade: 0.5, x0: W * (0.3 + 0.4 * k), x: W * (0.3 + 0.4 * k), y: Math.round(H * 0.46), vx: rnd(-20, 20) || 10, vy: rnd(-8, 8), cd: 0 });
+  }
   function twTarget() { return tw && tw.foes.find(q => !q.dead && q.main) || tw && tw.foes.find(q => !q.dead); }
   function twShoot(f, aimed, n, spread, sp, col) {
     const base = aimed ? Math.atan2(reaper.y - 10 - f.y, reaper.x - f.x) : 0;
@@ -293,23 +312,55 @@ const Scene = (() => {
   }
 
   // ---------- 승진 시험장 (명부전) ----------
-  function bakeArena() {
+  // 결투장: zone 0 저승 입구(붉은 기둥 · 홍살문 · 카펫) · 1 삼도천(물길 · 나무다리 · 연꽃 · 나룻배) · 2 불지옥(용암 틈 · 사슬 · 화로)
+  let arenaZone = 0;
+  function bakeArena(zone = 0) {
+    arenaZone = zone;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), rect = rectOn(x2);
-    const im = x2.createImageData(W, H), d = im.data, st = ['#2a2434', '#342c42', '#221c2c'].map(hex);
+    const FL = [['#2a2434', '#342c42', '#221c2c'], ['#22303a', '#2c3c48', '#18242e'], ['#2a1614', '#3a1e1a', '#1a0c0a']][zone];
+    const im = x2.createImageData(W, H), d = im.data, st = FL.map(hex);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, gx = x % 16, gy = (y + ((x / 16 | 0) % 2) * 8) % 16, b = BAYER[y & 3][x & 3]; const col = gx === 0 || gy === 0 ? st[2] : b > 0.8 ? st[1] : st[0]; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255; }
     x2.putImageData(im, 0, 0);
-    const wallH = Math.round(H * 0.2);
-    rect(0, 0, W, wallH, '#160f1e'); rect(0, wallH - 3, W, 3, '#3a2a44'); rect(0, wallH, W, 1, '#0b0810');
-    for (let x = 10; x < W; x += 34) { rect(x, 0, 6, wallH, '#8a2030'); rect(x, 0, 2, wallH, '#c83a4a'); rect(x - 2, wallH - 4, 10, 4, '#5a1420'); }
-    for (let x = 27; x < W - 10; x += 34) { rect(x, 4, 8, 14, '#c8a040'); rect(x + 1, 5, 6, 12, '#7a1a26'); rect(x + 3, 8, 2, 6, '#ffd34a'); }
-    // 붉은 카펫 + 법진
-    const cx = W / 2, cy = H * 0.4;
-    rect(cx - 12, cy, 24, H - cy, '#7a1a26'); rect(cx - 12, cy, 2, H - cy, '#d8a838'); rect(cx + 10, cy, 2, H - cy, '#d8a838');
-    for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; rect(cx + Math.cos(a) * 34, cy + Math.sin(a) * 15, 1, 1, '#ffd34a'); if (k % 2 === 0) rect(cx + Math.cos(a) * 24, cy + Math.sin(a) * 10, 1, 1, '#ff6a5a'); }
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rect(cx + Math.cos(a) * 29 - 1, cy + Math.sin(a) * 12.5 - 1, 3, 2, '#ffd34a'); }
-    // 화로
+    const wallH = Math.round(H * 0.2), cx = W / 2, cy = H * 0.4;
+    if (zone === 0) {
+      rect(0, 0, W, wallH, '#160f1e'); rect(0, wallH - 3, W, 3, '#3a2a44'); rect(0, wallH, W, 1, '#0b0810');
+      for (let x = 10; x < W; x += 34) { rect(x, 0, 6, wallH, '#8a2030'); rect(x, 0, 2, wallH, '#c83a4a'); rect(x - 2, wallH - 4, 10, 4, '#5a1420'); }
+      // 홍살문 (가운데)
+      rect(cx - 22, 6, 3, wallH - 6, '#c8323c'); rect(cx + 19, 6, 3, wallH - 6, '#c8323c'); rect(cx - 26, 6, 52, 3, '#c8323c'); rect(cx - 26, 10, 52, 2, '#8a1a26');
+      for (let x = cx - 20; x <= cx + 18; x += 3) rect(x, 2, 1, 4, '#c8323c');
+      rect(cx - 3, 0, 6, 6, '#ffd34a'); rect(cx - 2, 1, 4, 4, '#c8323c');
+      // 깃발
+      [[28, '#3a5ad0'], [W - 34, '#3a5ad0'], [62, '#ffd34a'], [W - 68, '#ffd34a']].forEach(([x, col]) => { rect(x, 4, 1, wallH - 6, '#5a4030'); rect(x + 1, 5, 6, 9, col); rect(x + 1, 14, 3, 2, col); });
+      // 붉은 카펫 + 법진
+      rect(cx - 12, cy, 24, H - cy, '#7a1a26'); rect(cx - 12, cy, 2, H - cy, '#d8a838'); rect(cx + 10, cy, 2, H - cy, '#d8a838');
+      for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; rect(cx + Math.cos(a) * 34, cy + Math.sin(a) * 15, 1, 1, '#ffd34a'); if (k % 2 === 0) rect(cx + Math.cos(a) * 24, cy + Math.sin(a) * 10, 1, 1, '#ff6a5a'); }
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; rect(cx + Math.cos(a) * 29 - 1, cy + Math.sin(a) * 12.5 - 1, 3, 2, '#ffd34a'); }
+    } else if (zone === 1) {
+      rect(0, 0, W, wallH, '#0c1620'); rect(0, wallH - 3, W, 3, '#2a4050'); rect(0, wallH, W, 1, '#060c12');
+      for (let x = 6; x < W; x += 28) { rect(x, 2, 10, wallH - 2, '#1a2a36'); rect(x + 1, 3, 3, wallH - 4, '#2a3e4c'); }   // 안개 낀 바위
+      for (let i = 0; i < 6; i++) { const x = (i * 41 + 12) % W; for (let k = 0; k < 9; k++) rect(x + Math.sin(k) * 2, wallH - 2 + k * 2, 1, 2, '#2a5a3a'); }   // 늘어진 버들
+      const wy = Math.round(H * 0.6), wh = Math.round(H * 0.12);   // 물길
+      rect(0, wy, W, wh, '#13324a'); rect(0, wy, W, 2, '#3a7aa0'); rect(0, wy + wh - 1, W, 1, '#0a1a28');
+      for (let i = 0; i < 18; i++) rect((i * 23) % W, wy + 3 + (i % 4) * 4, 7, 1, '#2a6a90');
+      [[24, wy + 4], [W - 40, wy + 6], [70, wy + 8]].forEach(([x, y]) => { rect(x, y, 9, 4, '#2a7a4a'); rect(x + 1, y + 1, 3, 2, '#3aa05a'); rect(x + 3, y - 2, 3, 3, '#ff9ab8'); rect(x + 4, y - 1, 1, 1, '#fff0f4'); });   // 연꽃
+      rect(W - 30, wy + wh - 6, 22, 4, '#5a3a20'); rect(W - 28, wy + wh - 8, 18, 2, '#7a5030'); rect(W - 18, wy - 10, 1, 12, '#7a5030');   // 나룻배
+      rect(cx - 12, wy - 2, 24, wh + 4, '#6a4a2a'); for (let x = cx - 12; x < cx + 12; x += 4) rect(x, wy - 2, 1, wh + 4, '#4a3018'); rect(cx - 13, wy - 3, 26, 1, '#8a6a40'); rect(cx - 13, wy + wh + 2, 26, 1, '#8a6a40');   // 나무다리
+      rect(cx - 10, cy, 20, wy - cy, '#3a4a56'); rect(cx - 10, wy + wh + 3, 20, H - wy - wh, '#3a4a56');   // 돌길
+      for (let y = cy; y < H; y += 6) rect(cx - 10, y, 20, 1, '#2a3640');
+    } else {
+      rect(0, 0, W, wallH, '#1a0806'); rect(0, wallH - 3, W, 3, '#5a1a10'); rect(0, wallH, W, 1, '#0a0302');
+      for (let x = 12; x < W; x += 30) { for (let k = 0; k < wallH - 4; k += 3) { rect(x, k, 2, 2, '#6a6a78'); rect(x + 1, k + 1, 1, 1, '#9a9aa8'); } rect(x - 2, wallH - 6, 6, 4, '#4a4a58'); }   // 사슬
+      for (let i = 0; i < 5; i++) { const x = (i * 57 + 20) % W; rect(x, 6, 6, 5, '#e8e0d0'); rect(x + 1, 8, 1, 1, '#1a0806'); rect(x + 4, 8, 1, 1, '#1a0806'); }   // 해골
+      // 용암 틈 (지그재그)
+      const crack = (x, y, n) => { let px = x, py = y; for (let k = 0; k < n; k++) { const nx = px + rnd(-6, 6), ny = py + rnd(4, 8); for (let t = 0; t <= 1; t += 0.1) { const xx = px + (nx - px) * t, yy = py + (ny - py) * t; rect(xx - 1, yy, 3, 1, '#7a1a08'); rect(xx, yy, 1, 1, '#ff8a2a'); } px = nx; py = ny; } };
+      crack(30, wallH + 10, 10); crack(W - 40, wallH + 20, 9); crack(90, H * 0.6, 6); crack(W - 90, H * 0.55, 7);
+      rect(4, H - 22, 34, 18, '#7a1a08'); rect(6, H - 20, 30, 14, '#ff6a1a'); rect(10, H - 17, 18, 4, '#ffb040');   // 용암 웅덩이
+      rect(W - 38, H - 20, 34, 16, '#7a1a08'); rect(W - 36, H - 18, 30, 12, '#ff6a1a'); rect(W - 30, H - 15, 16, 3, '#ffb040');
+      rect(cx - 11, cy, 22, H - cy, '#2a1614'); for (let y = cy; y < H; y += 7) rect(cx - 11, y, 22, 1, '#1a0c0a'); rect(cx - 12, cy, 1, H - cy, '#5a1a10'); rect(cx + 11, cy, 1, H - cy, '#5a1a10');
+      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; rect(cx + Math.cos(a) * 32, cy + Math.sin(a) * 14, 1, 1, '#ff6a1a'); }
+    }
     arenaLamps = [];
-    [[18, H * 0.34], [W - 26, H * 0.34], [18, H * 0.78], [W - 26, H * 0.78]].forEach(([x, y]) => { stoneLamp(x2, x, y); arenaLamps.push({ x: x + 4, y: y - 14, col: '#ff9a4a', r: 12, a: 0.28 }); });
+    [[18, H * 0.34], [W - 26, H * 0.34], [18, H * 0.78], [W - 26, H * 0.78]].forEach(([x, y]) => { if (zone === 2) { rect(x, y - 6, 8, 6, '#3a2a28'); rect(x - 1, y - 8, 10, 2, '#5a4a48'); rect(x + 1, y - 12, 6, 4, '#ff6a1a'); rect(x + 2, y - 14, 4, 2, '#ffd34a'); } else stoneLamp(x2, x, y); arenaLamps.push({ x: x + 4, y: y - 14, col: '#ff9a4a', r: 12, a: 0.28 }); });
     return c;
   }
 
@@ -483,18 +534,27 @@ const Scene = (() => {
       parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
       if (tw) {
         tw.t += dt; const z = tw.zone, rage = tw.foes.some(q => q.boss && !q.dead && q.hp / q.max < 0.3);
+        tw.shield = Math.max(0, tw.shield - dt); const frozen = tw.freeze > 0; tw.freeze = Math.max(0, tw.freeze - dt);
         // 차사 이동 (바닥을 누른 곳으로)
         if (reaper.tx != null) { const dx = reaper.tx - reaper.x, dy = reaper.ty - reaper.y, d = Math.hypot(dx, dy); if (d < 1.5) { reaper.tx = null; reaper.st = 'idle'; } else { const v = Math.min(d, 78 * dt); reaper.x += dx / d * v; reaper.y += dy / d * v; reaper.st = 'walk'; reaper.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; reaper.face = dx < 0 ? -1 : 1; } } else reaper.st = 'idle';
-        tw.foes.forEach((f, i) => { if (f.dead) { f.fade -= dt; return; } f.t += dt;
+        if (!frozen) tw.foes.forEach((f, i) => { if (f.dead) { f.fade -= dt; return; } f.t += dt;
           if (f.small) { f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < 14 || f.x > W - 14) f.vx *= -1; if (f.y < H * 0.25 || f.y > H * 0.62) f.vy *= -1; }
           else f.x = f.x0 + Math.sin(f.t * (rage && f.boss ? 2.2 : 0.9) + i) * (rage && f.boss ? 30 : 18);
-          if (f.shoot) { f.cd -= dt; if (f.cd <= 0) { const S2 = f.shoot; f.cd = S2.every * (rage && f.boss ? 0.6 : 1); twShoot(f, true, S2.n, 0.22, S2.sp, TW_ZONE[z].lamp); if (f.boss && (Math.floor(f.t / S2.every) % 3 === 2)) twShoot(f, false, 10, 0, S2.sp * 0.8, '#ff5a7a'); } } });
+          if (f.boss && f.pat) twPattern(f, dt, rage);
+          else if (f.shoot) { f.cd -= dt; if (f.cd <= 0) { const S2 = f.shoot; f.cd = S2.every; twShoot(f, true, S2.n, 0.22, S2.sp, TW_ZONE[z].lamp); } } });
+        if (frozen) { /* 시간 멈춤: 적 · 탄 · 쫄따구 · 경고가 멈춤 */ } else {
         if (tw.type === 'dodge') { tw.rain -= dt; if (tw.rain <= 0) { tw.rain = Math.max(0.16, 0.42 - tw.t * 0.018); const x = rnd(10, W - 10); tw.shots.push({ x, y: H * 0.22, vx: rnd(-8, 8), vy: rnd(38, 56), t: 0, col: TW_ZONE[z].lamp }); if (Math.random() < 0.35) { const l = Math.random() < 0.5; tw.shots.push({ x: l ? 2 : W - 2, y: rnd(H * 0.5, H - 10), vx: l ? 48 : -48, vy: 0, t: 0, col: '#ff5a7a' }); } } }
+        tw.warns.forEach(w => { w.t += dt; if (!w.done && w.t >= w.life) { w.done = 1; let hit = false;
+            if (w.kind === 'circle') { hit = Math.hypot(reaper.x - w.x, (reaper.y - 6 - w.y) * 1.6) < w.r; for (let k = 0; k < 18; k++) parts.push({ x: w.x + rnd(-w.r, w.r), y: w.y + rnd(-w.r * 0.5, w.r * 0.5), vx: rnd(-30, 30), vy: rnd(-60, -10), life: 0.5, max: 0.5, col: k % 2 ? '#ffd34a' : '#ff5a2a', g: 80 }); shake = 4; }
+            if (w.kind === 'col') { hit = Math.abs(reaper.x - w.x) < 7; shake = 2; }
+            if (hit) twHurtNow(); } });
+        tw.warns = tw.warns.filter(w => w.t < w.life + (w.kind === 'col' ? 0.35 : 0.2));
+        }
         if (tw.type === 'loot') { tw.lt -= dt; if (tw.lt <= 0) { tw.lt = 0.62; tw.loot.push({ x: rnd(16, W - 16), y: rnd(H * 0.3, H - 18), t: 0, life: 1.7 }); } tw.loot.forEach(q => q.t += dt); tw.loot = tw.loot.filter(q => !q.got && q.t < q.life); }
-        tw.shots.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)) < 6) { q.hit = 1; shake = 3; for (let k = 0; k < 6; k++) parts.push({ x: reaper.x, y: reaper.y - 8, vx: rnd(-40, 40), vy: rnd(-40, 10), life: 0.4, max: 0.4, col: '#ff5a5a', g: 60 }); hooks.twHurt && hooks.twHurt(); } });
+        if (!frozen) tw.shots.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)) < (tw.shield > 0 ? 12 : 6)) { q.hit = 1; if (tw.shield > 0) { for (let k = 0; k < 4; k++) parts.push({ x: q.x, y: q.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.3, max: 0.3, col: '#9ae8ff', g: 0 }); } else twHurtNow(); } });
         tw.shots = tw.shots.filter(q => !q.hit && q.t < 6 && q.x > -10 && q.x < W + 10 && q.y < H + 10 && q.y > H * 0.18);
         const main = twTarget();
-        if (main && tw.imps) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * 0.6), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
+        if (main && tw.imps && !frozen) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * 0.6), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
         if (main && !main.small && tw.weakOn) { weakT -= dt; if (!weak && weakT <= 0) weak = { t: 0, life: Math.max(0.9, 1.6 - tw.f * 0.02), dx: rnd(-8, 8) * main.z, dy: rnd(-10, 2) * main.z * 0.6, on: main }; if (weak) { weak.t += dt; if (weak.t > weak.life || weak.on.dead) { weak = null; weakT = rnd(1.6, 2.8); } } }
         if (!tw.cleared && (tw.type === 'fight' || tw.type === 'swarm' || tw.type === 'elite' || tw.type === 'boss') && tw.foes.every(q => q.dead)) { tw.cleared = 1; tw.shots = []; imps = []; weak = null; hooks.twClear && hooks.twClear(); }
       }
@@ -505,7 +565,7 @@ const Scene = (() => {
         if (weak) { weak.t += dt; if (weak.t > weak.life) { weak = null; weakT = rnd(1.6, 2.8); } }
         wraith.rage = rage;
       }
-      imps.forEach(m => { m.t += dt; const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y, d = Math.hypot(dx, dy) || 1; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; if (d < 8) { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } });
+      if (!(tw && tw.freeze > 0)) imps.forEach(m => { m.t += dt; const dx = reaper.x - m.x, dy = reaper.y - 10 - m.y, d = Math.hypot(dx, dy) || 1; m.x += dx / d * m.v * dt; m.y += dy / d * m.v * dt + Math.sin(m.t * 6) * 0.3; if (d < (tw && tw.shield > 0 ? 12 : 8)) { if (tw && tw.shield > 0) m.dead = 1; else { m.hit = 1; hooks.impHit && hooks.impHit(); shake = 3; } } });
       imps = imps.filter(m => !m.hit && !m.dead);
       if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); wraith.x = W / 2 + Math.sin(wraith.t * (wraith.rage ? 2.2 : 0.9)) * (wraith.rage ? 28 : 18); if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
       if (pet) { pet.t += dt; pet.x += ((reaper.x - 16) - pet.x) * Math.min(1, dt * 4); pet.y += ((reaper.y + 2) - pet.y) * Math.min(1, dt * 4); }
@@ -785,6 +845,11 @@ const Scene = (() => {
         if (m) { const bw = Math.round(W * 0.62), bx = Math.round((W - bw) / 2), by = Math.round(H * 0.22) + 4; g.fillStyle = '#0f0c18'; g.fillRect(bx - 1, by - 1, bw + 2, 6); g.fillStyle = '#4a1020'; g.fillRect(bx, by, bw, 4); g.fillStyle = m.boss ? m.aura : '#ff3a5a'; g.fillRect(bx, by, Math.round(bw * m.hp / m.max), 4);
           const nm = m.name && typeof I18N !== 'undefined' && I18N.on ? I18N.t(m.name) : m.name; if (nm) { g.font = '8px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#0f0c18'; g.fillText(nm, W / 2 + 1, by - 3); g.fillStyle = m.boss ? m.aura : '#ffd8de'; g.fillText(nm, W / 2, by - 4); g.textAlign = 'left'; } }
         if (weak && !weak.on.dead) { const f = weak.on, wx = Math.round(f.x + weak.dx), wy = Math.round(f.sy - f.h * 0.5 + weak.dy), pulse = 1 + Math.sin(time * 14) * 0.3; weak.sx = wx; weak.sy = wy; glow(wx, wy, 8 * pulse, '#ffd34a', 0.5); g.fillStyle = '#0f0c18'; g.fillRect(wx - 3, wy - 4, 6, 8); g.fillStyle = '#f4e4b0'; g.fillRect(wx - 2, wy - 3, 4, 6); g.fillStyle = '#d8323c'; g.fillRect(wx - 1, wy - 2, 2, 1); g.fillRect(wx - 1, wy, 2, 1); g.globalAlpha = 1 - weak.t / weak.life; g.strokeStyle = '#ffd34a'; g.strokeRect(wx - 6 - weak.t * 4, wy - 7 - weak.t * 4, 12 + weak.t * 8, 14 + weak.t * 8); g.globalAlpha = 1; }
+        tw.warns.forEach(w => { const k = Math.min(1, w.t / w.life); if (w.t < 0) return;
+          if (w.kind === 'circle') { if (!w.done) { g.globalAlpha = 0.18 + 0.25 * k; g.fillStyle = '#ff3a2a'; for (let yy = -w.r * 0.6; yy <= w.r * 0.6; yy++) { const hw = Math.sqrt(Math.max(0, 1 - (yy / (w.r * 0.6)) ** 2)) * w.r * k; g.fillRect(Math.round(w.x - hw), Math.round(w.y + yy), Math.round(hw * 2), 1); } g.globalAlpha = 1; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.fillStyle = '#ff5a3a'; g.fillRect(Math.round(w.x + Math.cos(a) * w.r), Math.round(w.y + Math.sin(a) * w.r * 0.6), 1, 1); } } else { glow(w.x, w.y, w.r, '#ffb040', 0.5); } }
+          if (w.kind === 'col') { if (!w.done) { g.globalAlpha = 0.15 + 0.3 * k; g.fillStyle = '#c88aff'; g.fillRect(Math.round(w.x - 6), Math.round(H * 0.22), 12, H); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(Math.round(w.x), Math.round(H * 0.22), 1, H); } else { g.globalAlpha = 0.85; g.fillStyle = '#f0e0ff'; g.fillRect(Math.round(w.x - 7), Math.round(H * 0.22), 14, H); g.fillStyle = '#c88aff'; g.fillRect(Math.round(w.x - 9), Math.round(H * 0.22), 2, H); g.fillRect(Math.round(w.x + 7), Math.round(H * 0.22), 2, H); g.globalAlpha = 1; } } });
+        if (tw.shield > 0) { const a = Math.min(1, tw.shield) * (0.6 + 0.2 * Math.sin(time * 10)); for (let i = 0; i < 28; i++) { const q = i / 28 * Math.PI * 2 + time * 2; g.globalAlpha = a; g.fillStyle = i % 2 ? '#9ae8ff' : '#ffffff'; g.fillRect(Math.round(reaper.x + Math.cos(q) * 12), Math.round(reaper.y - 9 + Math.sin(q) * 13), 1, 1); } g.globalAlpha = 1; glow(reaper.x, reaper.y - 9, 11, '#6ac8ff', 0.12 * a); }
+        if (tw.freeze > 0) { g.fillStyle = `rgba(120,190,255,${0.16 * Math.min(1, tw.freeze)})`; g.fillRect(0, 0, W, H); }
         tw.shots.forEach(q => { glow(q.x, q.y, 4, q.col, 0.45); g.fillStyle = '#ffffff'; g.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, 2, 2); g.fillStyle = q.col; g.fillRect(Math.round(q.x) - 2, Math.round(q.y), 1, 1); g.fillRect(Math.round(q.x) + 1, Math.round(q.y) - 1, 1, 1); });
       }
       if (wraith && !tw) {
@@ -1024,14 +1089,23 @@ const Scene = (() => {
       const im = SP.tinyReaper(kind, tt, 'down', 'idle', 0); x2.drawImage(im, Math.round(o.desk.x - im.width / 2), Math.round(o.desk.y - 6 - im.height + 1)); return o.c; },
     // 탑 무대 시작: cfg = { f, zone, type, imps, weak, foes: [{ kind, id, pal, z, hp, boss, main, name, aura, shoot: { every, n, sp } }] }
     twStage(cfg) {
-      tw = Object.assign({ shots: [], loot: [], t: 0, rain: 0.8, lt: 0.4, cleared: 0 }, cfg); imps = []; impT = 1.4; weak = null; weakT = 1.6; reaper.tx = null; reaper.x = W / 2; reaper.y = Math.round(H * 0.86);
-      const n = tw.foes.length; tw.foes.forEach((f, i) => { f.max = f.hp; f.t = 0; f.flash = 0; f.fade = 0.5; f.x0 = n === 1 ? W / 2 : W * (0.2 + 0.6 * i / Math.max(1, n - 1)); f.x = f.x0; f.y = Math.round(H * (f.boss ? 0.52 : f.small ? rnd(0.36, 0.56) : 0.48)); if (f.small) { f.vx = rnd(-22, 22) || 12; f.vy = rnd(-10, 10); } f.cd = f.shoot ? f.shoot.every * rnd(0.5, 1) : 0; });
+      if ((cfg.zone || 0) !== arenaZone || !arenaC) arenaC = bakeArena(cfg.zone || 0);
+      tw = Object.assign({ shots: [], loot: [], warns: [], t: 0, rain: 0.8, lt: 0.4, cleared: 0, shield: 0, freeze: 0 }, cfg); imps = []; impT = 1.4; weak = null; weakT = 1.6; reaper.tx = null; reaper.x = W / 2; reaper.y = Math.round(H * 0.86);
+      const n = tw.foes.length; tw.foes.forEach((f, i) => { f.max = f.hp; f.t = 0; f.flash = 0; f.fade = 0.5; f.x0 = n === 1 ? W / 2 : W * (0.2 + 0.6 * i / Math.max(1, n - 1)); f.x = f.x0; f.y = Math.round(H * (f.boss ? 0.52 : f.small ? rnd(0.36, 0.56) : 0.48)); if (f.small) { f.vx = rnd(-22, 22) || 12; f.vy = rnd(-10, 10); } f.cd = f.shoot ? f.shoot.every * rnd(0.5, 1) : 0; f.pc = 2.2; f.pi = 0; });
       Sound.play('wraith');
     },
-    twHit(i, dmg) { const f = tw && tw.foes[i]; if (!f || f.dead) return false; f.hp = Math.max(0, f.hp - dmg); f.flash = 0.25; for (let k = 0; k < 5; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (f.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (f.sy - f.h * 0.5 - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); if (f.hp <= 0) { f.dead = 1; f.fade = 0.5; shake = f.boss ? 6 : 3; for (let k = 0; k < 16; k++) parts.push({ x: f.x, y: f.sy - f.h * 0.5, vx: rnd(-60, 60), vy: rnd(-60, 30), life: 0.6, max: 0.6, col: k % 2 ? '#ffffff' : (f.aura || '#ff5a7a'), g: 60 }); return true; } return false; },
+    twHit(i, dmg) { const f = tw && tw.foes[i]; if (!f || f.dead) return false; f.hp = Math.max(0, f.hp - dmg); f.flash = 0.25; for (let k = 0; k < 5; k++) parts.push({ x: reaper.x, y: reaper.y - 14, vx: (f.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (f.sy - f.h * 0.5 - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); if (f.hp <= 0) { f.dead = 1; f.fade = 0.5; shake = f.boss ? 6 : 3; if (f.boss) tw.foes.forEach(q => { if ((q.decoy || q.add) && !q.dead) { q.dead = 1; q.fade = 0.5; } }); tw.warns = [];  for (let k = 0; k < 16; k++) parts.push({ x: f.x, y: f.sy - f.h * 0.5, vx: rnd(-60, 60), vy: rnd(-60, 30), life: 0.6, max: 0.6, col: k % 2 ? '#ffffff' : (f.aura || '#ff5a7a'), g: 60 }); return true; } return false; },
     twAuto(dmg) { const f = twTarget(); if (f) this.twHit(tw.foes.indexOf(f), dmg); },
-    twInfo() { if (!tw) return null; const m = twTarget(); return { hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
+    twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
     twEnd() { tw = null; imps = []; weak = null; reaper.tx = null; },
+    // 차사 스킬: sweep 낫 휘두르기(쫄따구 · 가까운 탄 없앰, 살아 있는 적 번호를 돌려줌) · shield 결계 · freeze 시간 멈춤
+    twSkill(k, sec) { if (!tw) return [];
+      if (k === 'shield') { tw.shield = sec; return []; }
+      if (k === 'freeze') { tw.freeze = sec; return []; }
+      if (k === 'sweep') { imps.forEach(m => { m.dead = 1; for (let i = 0; i < 4; i++) parts.push({ x: m.x, y: m.y, vx: rnd(-30, 30), vy: rnd(-30, 10), life: 0.4, max: 0.4, col: '#ff8a9a', g: 40 }); }); tw.shots = tw.shots.filter(q => Math.hypot(q.x - reaper.x, q.y - reaper.y) > 50); shake = 4;
+        for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(a) * 6, y: reaper.y - 10 + Math.sin(a) * 4, vx: Math.cos(a) * 140, vy: Math.sin(a) * 70, life: 0.45, max: 0.45, col: i % 2 ? '#ffffff' : '#9ab8ff', g: 0, big: 1 }); }
+        return tw.foes.map((q, i) => q.dead ? -1 : i).filter(i => i >= 0); }
+      return []; },
     setFoe(o) { foe = o; imps = []; impT = 1.2; weak = null; weakT = 1.5; },
     spawnWraith(hp, life) { if (arena) { wraith = { x: W / 2, y: Math.round(H * (foe && foe.boss ? 0.36 : 0.4)), hp, max: hp, t: 0, life, flash: 0, boss: 1 }; weak = null; weakT = 1.5; imps = []; impT = 1.2; Sound.play('wraith'); return; } wraith = { x: Math.max(20, Math.min(MW - 20, reaper.x + rnd(-30, 30))), y: Math.max(30, reaper.y - rnd(10, 30)), hp, max: hp, t: 0, life, flash: 0 }; follow = true; Sound.play('wraith'); },
     hitWraith(dmg) { if (!wraith || wraith.dead) return false; if (arena) { for (let k = 0; k < 6; k++) { const t = k / 6; parts.push({ x: reaper.x + rnd(-2, 2), y: reaper.y - 14, vx: (wraith.x - reaper.x) * 2.4 + rnd(-8, 8), vy: (wraith.y - reaper.y + 14) * 2.4 + rnd(-8, 8), life: 0.4 - t * 0.05, max: 0.4, col: k % 2 ? '#6fb0ff' : '#c4ecff', g: 0, big: 1 }); } } wraith.hp = Math.max(0, wraith.hp - dmg); wraith.flash = 0.15; shake = Math.max(shake, 1.5); burst(wraith.x + rnd(-5, 5), wraith.y + rnd(-6, 6), '#ffffff', 4, 25); if (wraith.hp <= 0) { wraith.dead = true; wraith.fade = 0.8; burst(wraith.x, wraith.y, '#ff6a8a', 30, 50); burst(wraith.x, wraith.y, '#ffffff', 20, 40); return true; } return false; },
