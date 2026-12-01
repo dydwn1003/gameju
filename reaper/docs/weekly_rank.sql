@@ -1,0 +1,91 @@
+-- ===== 주간 순위 (백귀야행 최고 콤보 · 직접 잡은 원귀 수) =====
+-- 앱 1.0.8 부터 순위 문서(rank)에 wk(주 번호) · wc(콤보) · ww(원귀)를 함께 올려요.
+-- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 순위 따로)
+--   1위 칭호 + 옥 300 + 소환권 5 · 2위 칭호 + 옥 200 + 소환권 4 · 3위 칭호 + 옥 150 + 소환권 3
+--   4~10위 옥 80 + 소환권 2 · 참여(이번 주 기록이 있는 사람) 옥 30
+-- Supabase → SQL Editor 에 이 파일 전체를 붙여 넣고 Run (한 번만)
+
+-- 1) 주 번호 (게임과 같은 계산)
+create or replace function public.week_id(ts timestamptz default now()) returns bigint
+language sql stable as $$
+  select floor((extract(epoch from ts) * 1000 + 9 * 3600000 + 3 * 86400000) / (7 * 86400000))::bigint
+$$;
+
+-- 2) 순위 문서 검사: 이번 주가 아닌 기록은 0으로 · 콤보 150 · 원귀 3000 넘으면 자름
+create or replace function public.week_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare d jsonb := new.data; w text := public.week_id(now())::text;
+begin
+  if new.col <> 'rank' or auth.uid() is null or not (d ? 'wk') then return new; end if;
+  if d ->> 'wk' <> w then d := d || jsonb_build_object('wk', w, 'wc', 0, 'ww', 0); end if;   -- 기기 시계가 다른 주를 가리키면 이번 주 기록 없음으로
+  d := d || jsonb_build_object(
+    'wc', least(greatest(coalesce((d ->> 'wc')::numeric, 0), 0), 150)::int,
+    'ww', least(greatest(coalesce((d ->> 'ww')::numeric, 0), 0), 3000)::int);
+  new.data := d;
+  return new;
+end $$;
+drop trigger if exists docs_weekguard on public.docs;
+create trigger docs_weekguard before insert or update on public.docs
+  for each row execute function public.week_guard();
+
+-- 3) 지난주 마감: 보상 우편 + 1~3위 칭호(week/champ) · 같은 주는 한 번만
+create or replace function public.weekly_close(p_wk bigint default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  w bigint := coalesce(p_wk, public.week_id(now()) - 1); ws text := w::text;
+  b text; r record; i int; top3 text[]; nicks text[]; n_mail int := 0;
+  champ jsonb := jsonb_build_object('wk', w, 'at', floor(extract(epoch from now()) * 1000)::bigint);
+  jade int[] := array[300, 200, 150]; tk int[] := array[5, 4, 3];
+  bname text; unit text;
+begin
+  if exists (select 1 from docs where path = 'week/done' || ws) then return '이미 마감한 주예요: ' || ws; end if;
+  foreach b in array array['wc', 'ww'] loop
+    i := 0; top3 := '{}';
+    bname := case b when 'wc' then '주간 콤보' else '주간 원귀' end; unit := case b when 'wc' then ' 콤보' else '마리' end;
+    for r in
+      select d.doc_id, d.data ->> 'nick' as nick, (d.data ->> b)::int as v from docs d
+      where d.col = 'rank' and d.data ->> 'wk' = ws and coalesce((d.data ->> b)::int, 0) > 0 and coalesce(d.data ->> 'nick', '') <> ''
+        and not exists (select 1 from bans x where x.user_id::text = d.doc_id)
+      order by (d.data ->> b)::int desc, (d.data ->> 'at')::bigint asc limit 10
+    loop
+      i := i + 1;
+      if i <= 3 then
+        top3 := top3 || r.doc_id;
+        perform send_mail('🏆 ' || bname || ' ' || i || '위 보상', 'user', p_jade => jade[i], p_tickets => tk[i], p_days => 14,
+          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || unit || ')! 이번 주 동안 이름 옆에 칭호가 붙어요.', p_nicks => array[r.nick]);
+      else
+        perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 80, p_tickets => 2, p_days => 14,
+          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || unit || ')!', p_nicks => array[r.nick]);
+      end if;
+      n_mail := n_mail + 1; perform pg_sleep(0.005);   -- 우편 번호(밀리초)가 겹치지 않게
+    end loop;
+    champ := champ || jsonb_build_object(b, to_jsonb(top3));
+  end loop;
+  select array_agg(distinct d.data ->> 'nick') into nicks from docs d
+    where d.col = 'rank' and d.data ->> 'wk' = ws and coalesce(d.data ->> 'nick', '') <> ''
+      and (coalesce((d.data ->> 'wc')::int, 0) > 0 or coalesce((d.data ->> 'ww')::int, 0) > 0)
+      and not exists (select 1 from bans x where x.user_id::text = d.doc_id);
+  if nicks is not null then
+    perform send_mail('🏮 주간 순위 참여 보상', 'user', p_jade => 30, p_days => 14, p_body => '지난주 주간 순위에 참여해 주셔서 고마워요!', p_nicks => nicks);
+    n_mail := n_mail + 1;
+  end if;
+  insert into docs (path, col, doc_id, owner, data) values ('week/champ', 'week', 'champ', null, champ)
+    on conflict (path) do update set data = excluded.data, updated_at = now();
+  insert into docs (path, col, doc_id, owner, data) values ('week/done' || ws, 'week', 'done' || ws, null, jsonb_build_object('at', floor(extract(epoch from now()) * 1000)::bigint, 'mails', n_mail))
+    on conflict (path) do nothing;
+  return '주 ' || ws || ' 마감 · 우편 ' || n_mail || '통 · 참여 ' || coalesce(array_length(nicks, 1), 0) || '명';
+end $$;
+revoke all on function public.weekly_close(bigint) from public, anon, authenticated;
+
+-- 4) 매주 월요일 0시 5분(한국 시간)에 자동 마감
+--    Supabase → Database → Extensions 에서 pg_cron 을 켠 뒤 아래 두 줄을 실행
+-- create extension if not exists pg_cron;
+-- select cron.schedule('weekly-close', '5 15 * * 0', $$select public.weekly_close()$$);   -- UTC 일요일 15:05 = 한국 월요일 00:05
+
+-- ===== 보기 =====
+-- 이번 주 콤보 순위
+-- select data ->> 'nick' 닉네임, (data ->> 'wc')::int 콤보, (data ->> 'ww')::int 원귀 from docs where col = 'rank' and data ->> 'wk' = public.week_id()::text order by (data ->> 'wc')::int desc limit 20;
+-- 이번 주 원귀 순위
+-- select data ->> 'nick' 닉네임, (data ->> 'ww')::int 원귀, (data ->> 'wc')::int 콤보 from docs where col = 'rank' and data ->> 'wk' = public.week_id()::text order by (data ->> 'ww')::int desc limit 20;
+-- 자동 마감을 안 켰으면 월요일에 직접: select public.weekly_close();
+-- 마감 기록: select path, data from docs where col = 'week' order by updated_at desc;

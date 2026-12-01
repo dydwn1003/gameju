@@ -10,7 +10,7 @@ const Board = (() => {
       else if (typeof Cloud !== 'undefined' && Cloud.signedIn()) { db = Cloud.db; user = Cloud.user; } // 우리 서버(Supabase)
       else return;
       if (db && user) { uid = await user.id(); ready = !!uid; } if (ready) await isOwner(); // 운영자인지 먼저 확인 (운영자는 순위에 올리지 않음)
-      if (ready) { await push(true); refresh(); setInterval(refresh, 3 * 60e3); myLikes(); }
+      if (ready) { await push(true); refresh(); setInterval(refresh, 3 * 60e3); myLikes(); loadChamp(); }
     } catch (e) { db = null; ready = false; }
   }
   // 내 기록 올리기 (바뀌었을 때만, 최대 1분에 한 번 · 승진 직후엔 바로)
@@ -18,14 +18,35 @@ const Board = (() => {
     if (!ready || !Game.S || !Game.S.kind || !Game.S.nickSet) return; // 닉네임을 정해야 순위에 오른다
     if (owner === null) { await isOwner(); if (owner === null) return; } // 운영자인지 모르면 올리지 않음
     if (owner) { if (!ownerOff) { ownerOff = true; try { await db.doc('rank/' + uid).delete(); } catch (e) {} } return; } // 운영자는 순위에서 빠짐 (올려 둔 기록도 지움)
-    const s = Game.S, row = { score: score(s), lv: Game.level(), rank: s.rank, rb: s.reborn || 0, kind: s.kind, nick: s.name, pet: s.petEq && s.pets && s.pets[s.petEq] ? s.petEq : '', ps: s.petEq && s.pets ? s.pets[s.petEq] || 0 : 0, pt: Math.floor((s.playSec || 0) / 60) * 60, dc: evDeco() }; // dc: 꾸미기(목도리 s · 사슴뿔 a) · pt: 실제 접속 시간(분 단위)
+    const s = Game.S, row = { score: score(s), lv: Game.level(), rank: s.rank, rb: s.reborn || 0, kind: s.kind, nick: s.name, pet: s.petEq && s.pets && s.pets[s.petEq] ? s.petEq : '', ps: s.petEq && s.pets ? s.pets[s.petEq] || 0 : 0, pt: Math.floor((s.playSec || 0) / 60) * 60, dc: evDeco() }; { const w = Game.weekRec(); row.wk = String(w.id); row.wc = w.combo; row.ww = w.wraith; }   // 주간 순위 (이번 주 기록만) // dc: 꾸미기(목도리 s · 사슴뿔 a) · pt: 실제 접속 시간(분 단위)
     const sig = JSON.stringify(row);
     if (sig === lastSent || (!force && Date.now() - lastAt < 60e3)) return;
     lastSent = sig; lastAt = Date.now();
     try { await db.doc('rank/' + uid).set(Object.assign(row, { at: Date.now() })); } catch (e) { lastSent = ''; }
   }
+  // 지난주 주간 순위 1~3위 (서버가 월요일에 week/champ 에 적음) → 이번 주 동안 이름 옆 칭호
+  let champ = {};
+  async function loadChamp() {
+    try { const d = await db.doc('week/champ').get(); if (!d.exists) return; const c = d.data() || {}; if (String(c.wk) !== String(Game.weekRec().id - 1)) return;
+      const m = {}; ['wc', 'ww'].forEach(k => (c[k] || []).slice(0, 3).forEach((u, i) => { (m[u] = m[u] || []).push(k + (i + 1)); })); champ = m; } catch (e) {}
+  }
   // 상위 50명 + 내 순위
   // by: 'lv' 레벨 순위(윤회 먼저) · 'pt' 플레이 시간 순위
+  // 주간 순위: by 'wc' 백귀야행 최고 콤보 · 'ww' 직접 잡은 원귀 수 (이번 주 기록이 있는 사람만)
+  async function weekTop(by) {
+    if (!ready) return null;
+    await push(true);
+    const wk = String(Game.weekRec().id), mine = Game.weekRec()[by === 'wc' ? 'combo' : 'wraith'];
+    const q = (async () => {
+      const snap = await db.collection('rank').where('wk', '==', wk).orderBy(by, 'desc').limit(100).get();
+      const rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => (+r[by] || 0) > 0);
+      let my = rows.findIndex(r => r.id === uid) + 1;
+      if (!my && mine > 0 && !owner) { const above = await db.collection('rank').where('wk', '==', wk).where(by, '>', mine).limit(1000).get(); my = above.size + 1; }
+      let names = {}; try { names = await user.profiles(rows.map(r => r.id)); } catch (e) {}
+      return { rows: rows.map(r => Object.assign(r, { dc: typeof r.dc === 'string' ? r.dc.replace(/[^as]/g, '').slice(0, 2) : '', name: r.nick || (names[r.id] && names[r.id].name) || '이름 모를 차사', me: r.id === uid })), my: mine > 0 ? my : 0, total: rows.length };
+    })();
+    return Promise.race([q, new Promise((res, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+  }
   async function top(by) {
     const byPt = by === 'pt';
     if (!ready) return null;
@@ -150,5 +171,5 @@ const Board = (() => {
   async function refresh() { try { await top(); } catch (e) {} }
   // 순위 구간: 1 = 1위, 2 = 2~5위, 3 = 6~10위, 0 = 그 밖
   const tierOf = p => (p === 1 ? 1 : p >= 2 && p <= 5 ? 2 : p >= 6 && p <= 10 ? 3 : 0);
-  return { init, push, top, nickTaken, isOwner: () => owner, checkOwner: isOwner, notices, postNotice, delNotice, mails, sendMail, delMail, uidsByNick, total: () => total, pushOffice, offices, office, like, note, delNote, ownerDel, block, unblockAll, blockedCount, report, modHide, myLikes, guestbook, friends, toggleFriend, officesByIds, myId: () => uid, tierOf, online: () => ready, canMail: () => !!mailDb(), place: () => place, listen: f => (onPlace = f), _set: setPlace };
+  return { init, push, top, nickTaken, isOwner: () => owner, checkOwner: isOwner, notices, postNotice, delNotice, mails, sendMail, delMail, uidsByNick, total: () => total, pushOffice, offices, office, like, note, delNote, ownerDel, block, unblockAll, blockedCount, report, modHide, myLikes, guestbook, friends, toggleFriend, officesByIds, myId: () => uid, tierOf, online: () => ready, canMail: () => !!mailDb(), place: () => place, listen: f => (onPlace = f), _set: setPlace, weekTop, champOf: id => champ[id] || [] };
 })();
