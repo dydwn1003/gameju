@@ -1514,3 +1514,12 @@ body.towering #parade-bar { display: none; }
 @keyframes skAct { from { box-shadow: 0 0 6px rgba(255, 211, 74, 0.5); } to { box-shadow: 0 0 16px rgba(255, 211, 74, 0.95); } }
 .tw-al > .sk-ic { width: 30px; height: 30px; }
 .tw-card .sk-ic { margin-bottom: 2px; }
+/* 원귀 탑 창 머리 그림 + 탭 */
+.tw-ban { position: relative; margin: 0 0 8px; border-radius: 12px; overflow: hidden; border: 2px solid #6a3a5a; box-shadow: 0 0 18px rgba(255, 60, 60, 0.25); }
+.tw-ban img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.tw-ban b { position: absolute; left: 10px; top: 8px; font-size: 18px; color: #ffd34a; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; letter-spacing: 1px; }
+.tw-ban span { position: absolute; right: 8px; top: 9px; font-size: 11px; color: #fff; background: rgba(0, 0, 0, 0.55); padding: 2px 8px; border-radius: 8px; }
+.tw-tabs { margin-bottom: 8px; }
+.tw-h4 { margin: 10px 0 6px; font-size: 12px; color: #ffd34a; text-align: left; }
+#tw-rk-list { max-height: 46vh; overflow-y: auto; }
+#btn-tower img { image-rendering: pixelated; }

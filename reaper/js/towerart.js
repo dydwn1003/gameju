@@ -63,5 +63,33 @@ const TOWER_ART = (() => {
     if (typeof shadeSprite === 'function' && D.boss) shadeSprite(c);   // 보스: 명암
     return (cache[k] = c);
   }
-  return { art, ids: Object.keys(A) };
+  // 원귀 탑 입장 아이콘: 붉은 지붕 탑 + 가운데 창에서 저승왕이 내다봄
+  const ICON = ["..........KK..........", ".........KYYK.........", ".........KYYK.........", "..........KK..........", ".......KKKKKKKK.......", ".....KKRRRRRRRRKK.....", "...KKRRRRRRRRRRRRKK...", ".KRRRRrrrrrrrrrrRRRRK.", ".KK...KKKKKKKKKK...KK.", "......KDDDDDDDDK......", "......KDDKYYKDDK......", "......KDDKYYKDDK......", "....KKKKKKKKKKKKKK....", "..KKRRRRRRRRRRRRRRKK..", ".KRRRrrrrrrrrrrrrRRRK.", ".KKKKKKKKKKKKKKKKKKKK.", "....KDDKYKYYKYKDDK....", "....KDDKYYYYYYKDDK....", "....KDDKSSSSSSKDDK....", "....KDDKSESSESKDDK....", "....KDDKShhhhSKDDK....", "..KKKKKKKKKKKKKKKKKK..", ".KGGGGGGGGGGGGGGGGGGK.", "KGgGGGgGGGggGGGgGGGgGK", "KKKKKKKKKKKKKKKKKKKKKK"];
+  const ICON_PAL = { K: '#0a0610', R: '#b0283a', r: '#7a1424', D: '#3a2450', Y: '#ffd34a', H: '#140c1c', S: '#e0d8f0', E: '#ff2e4a', h: '#2a2034', G: '#5a5a6a', g: '#3a3a48' };
+  let iconC = null, bannerC = null;
+  function icon() { return iconC || (iconC = bake(ICON, ICON_PAL)); }
+  // 탑 창 머리 그림 (도트 일러스트): 달 뜬 저승 하늘 · 산 · 탑 · 보스 셋 · 용암 바닥
+  function banner() {
+    if (bannerC) return bannerC;
+    const W = 160, H = 84, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const B = [[0, '#120a24'], [0.35, '#2a1240'], [0.6, '#5a1a3a'], [0.8, '#8a2a2a']];
+    for (let y = 0; y < H; y++) { const t = y / H; let i = 0; while (i < B.length - 1 && t > B[i + 1][0]) i++; for (let xx = 0; xx < W; xx++) { const dith = (xx + y) % 2 && i < B.length - 1 && t > B[i + 1][0] - 0.04; x.fillStyle = dith ? B[i + 1][1] : B[i][1]; x.fillRect(xx, y, 1, 1); } }
+    // 별 · 달
+    for (let i = 0; i < 40; i++) { const sx = (i * 53) % W, sy = (i * 29) % 34; x.fillStyle = i % 5 ? '#8a7aa8' : '#ffffff'; x.fillRect(sx, sy, 1, 1); }
+    x.fillStyle = '#ff9a8a'; for (let yy = -9; yy <= 9; yy++) { const w = Math.round(Math.sqrt(81 - yy * yy)); x.fillRect(132 - w, 16 + yy, w * 2, 1); }
+    x.fillStyle = '#ffc8b8'; for (let yy = -7; yy <= 7; yy++) { const w = Math.round(Math.sqrt(49 - yy * yy)); x.fillRect(131 - w, 15 + yy, w * 2 - 2, 1); }
+    // 먼 산 두 겹
+    [[46, '#1e0e2a', 0.08, 10], [56, '#2a0e22', 0.13, 7]].forEach(([base, col, f, amp]) => { x.fillStyle = col; for (let xx = 0; xx < W; xx++) { const h = Math.round(base - Math.abs(Math.sin(xx * f + base)) * amp - Math.sin(xx * f * 2.3) * 3); x.fillRect(xx, h, 1, H - h); } });
+    // 탑 (아이콘 2배) + 뒤쪽 붉은 빛
+    const ic = icon(); for (let r = 26; r > 0; r -= 2) { x.fillStyle = `rgba(255,70,60,${0.03})`; x.beginPath(); x.arc(W / 2, 40, r, 0, Math.PI * 2); x.fill(); }
+    x.imageSmoothingEnabled = false; x.drawImage(ic, W / 2 - ic.width, 4, ic.width * 2, ic.height * 2);
+    // 바닥 (용암 틈)
+    x.fillStyle = '#1a0806'; x.fillRect(0, 70, W, H - 70); x.fillStyle = '#3a1210'; x.fillRect(0, 70, W, 1);
+    for (let i = 0; i < 9; i++) { const lx = (i * 41 + 7) % W; x.fillStyle = '#ff6a1a'; x.fillRect(lx, 74 + (i % 3) * 3, 6 + (i % 4) * 2, 1); x.fillStyle = '#ffb040'; x.fillRect(lx + 2, 74 + (i % 3) * 3, 2, 1); }
+    // 보스 셋: 왼쪽 도깨비 대장 · 오른쪽 천년 구미호 · 가운데 앞 저승왕
+    const put = (cv, cx, by, sc) => x.drawImage(cv, Math.round(cx - cv.width * sc / 2), Math.round(by - cv.height * sc), Math.round(cv.width * sc), Math.round(cv.height * sc));
+    put(art('gobking', 0, 'down'), 28, 78, 1); put(art('foxqueen', 0, 'down'), 133, 80, 1); put(art('deathking', 0, 'down'), W / 2, 84, 1);
+    return (bannerC = c);
+  }
+  return { art, ids: Object.keys(A), icon, banner };
 })();

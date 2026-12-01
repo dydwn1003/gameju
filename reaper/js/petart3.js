@@ -83,6 +83,6 @@ function petArt3(id, i) {
   // base: 다른 영물의 그림을 빌려 색만 바꾼 영물 (petart4.js)
   const Base = A.base ? PET3[A.base] : null, rows = A.rows || (Base && Base.rows); if (!rows) return null;
   // frames: 날갯짓처럼 두 장을 번갈아 (흥부 제비)
-  if (A.frames) return shadeSprite(compose(20, 16, [[A.frames[i % 2], 2, 2]], Object.assign({ K: '#0b0a0e', E: '#1a1024', w: '#ffffff' }, A.pal)));
+  if (A.frames) return shadeSprite(compose(20, 16, [[A.frames[i % 2], Math.round((20 - A.frames[0][0].length) / 2), 15 - A.frames[0].length]], Object.assign({ K: '#0b0a0e', E: '#1a1024', w: '#ffffff' }, A.pal)));
   return shadeSprite(compose(20, 16, [[rows, 1, i % 2 ? 2 : 1]], Object.assign({ K: '#0b0a0e', E: '#1a1024', w: '#ffffff', P: '#ff9ab0' }, Base ? Base.pal : {}, A.pal)));
 }

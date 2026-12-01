@@ -316,6 +316,7 @@ const UI = (() => {
     $('#btn-quest').addEventListener('click', questModal);
     $('#btn-parade').addEventListener('click', paradeAsk);
     $('#btn-tower').addEventListener('click', () => { if (!parade && !tower) towerAsk(); });
+    { const im = $('#btn-tower img'); if (im && typeof TOWER_ART !== 'undefined') { im.removeAttribute('data-ui'); im.src = TOWER_ART.icon().toDataURL(); } }   // 탑 아이콘 (저승왕 + 탑)
     $('#btn-winter').addEventListener('click', winterBox); $('#btn-wattend').addEventListener('click', winterAttBox); Winter.onSpawn(() => { winterHud(true); Sound.play('open'); }); NewYear.onSpawn(() => { winterHud(true); Sound.play('open'); });
     $('#btn-office').addEventListener('click', enterOffice);
     $('#btn-rankb').addEventListener('click', rankModal);
@@ -2744,18 +2745,36 @@ const UI = (() => {
   }
   // ===== 원귀 탑 =====
   const towerRw = () => [10, 20, 30].map(f => `<span class="tw-rw ${Game.towerRec().f >= f ? 'ok' : ''}"><b>${f}층</b>${RIC('jade')}${Game.TOWER_JADE} ${RIC('tk')}${Game.TOWER_TK}${Game.towerRec().f >= f ? ' ✓' : ''}</span>`).join('');
-  function towerAsk() {
+  // 원귀 탑 창: 도트 머리 그림 + 탭 (도전 · 순위 · 보상)
+  function towerAsk(tab) {
+    tab = tab || 'go';
     const tw = Game.towerRec(), done = tw.f >= Game.TOWER_MAX, rl = Game.towerRunsLeft(), al = Game.towerAdLeft();
-    const box = modal(`<h2>👻 원귀 탑</h2><p>원귀를 잡을 때마다 한 층씩 올라가요. <b style="color:var(--gold)">10층마다 보스</b>!<br>제한 시간 안에 못 잡으면 그 판은 끝나요. 다음 판은 이어서 올라가요.</p>
+    const head = `<div class="tw-ban"><img class="px" src="${TOWER_ART.banner().toDataURL()}" alt=""><b>원귀 탑</b><span>${tw.f} / ${Game.TOWER_MAX}층</span></div><div class="subtabs tw-tabs">${[['go', '⚔️ 도전'], ['rk', '🏆 순위'], ['rw', '🎁 보상']].map(([k, n]) => `<button data-twt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    let body = '';
+    if (tab === 'go') body = `<p>원귀를 잡을 때마다 한 층씩 올라가요. <b style="color:var(--gold)">10층마다 보스</b>!<br>제한 시간 안에 못 잡으면 그 판은 끝나요. 다음 판은 이어서 올라가요.</p>
       <div class="tw-now"><span>이번 주</span><b>${tw.f} / ${Game.TOWER_MAX}층</b>${tw.f ? `<small>걸린 시간 ${fmtTime(tw.t)}</small>` : ''}</div>
-      <div class="tw-rws">${towerRw()}</div>
       <ul class="tw-tips"><li>🗺️ 저승 입구 → 삼도천 → 불지옥, 10층마다 보스 (도깨비 대장 · 천년 구미호 · 저승왕)</li><li>⚔️ 층마다 달라요: 일반 · 무리 · 탄 피하기 · 정예 · 보스</li><li>🏃 바닥을 누르면 차사가 움직여요. 날아오는 탄을 피하세요 (맞으면 -1.5초)</li><li>✨ 반짝이는 <b>약점 부적</b>은 5배 피해 · 👻 다가오는 <b>쫄따구</b>는 먼저 잡기</li><li>🌙 기본 스킬 3개로 시작 · 층을 깰 때마다 <b>강화</b> 1개 · 보스를 잡으면 <b>새 스킬</b> 1개</li></ul><p class="mute">월요일 0시에 1층부터 새로 시작해요</p>
       <div class="acts col">${done ? '<button class="btn" disabled>이번 주 30층 정복! 🎉</button>' : rl > 0 ? `<button class="btn red" id="tw-go">${tw.f + 1}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전을 모두 했어요</button>'}
-        <button class="btn dark" id="tw-book">📜 내 스킬 · 스킬 도감</button><button class="btn dark" id="tw-rank">🏆 주간 탑 순위</button><button class="btn dark" data-act="close">닫기</button></div>`);
-    const go = box.querySelector('#tw-go'); if (go) go.onclick = () => { if (!Game.towerStart(false)) return; closeModal(); towerBegin(); };
-    const ab = box.querySelector('#tw-ad'); if (ab) ab.onclick = () => { closeModal(); ad(() => { if (Game.towerStart(true)) towerBegin(); }); };
-    box.querySelector('#tw-rank').onclick = () => { closeModal(); rankModal('wt'); };
-    box.querySelector('#tw-book').onclick = () => twBook();
+        <button class="btn dark" id="tw-book">📜 내 스킬 · 스킬 도감</button><button class="btn dark" data-act="close">닫기</button></div>`;
+    if (tab === 'rk') body = `<div class="rk-week"><span>월요일 0시에 새로 시작해요</span></div><div id="tw-rk-list" class="rk-list"><div class="rkload">불러오는 중…</div></div><div class="acts"><button class="btn dark" id="tw-rk-all">🏆 전체 순위 보기</button><button class="btn dark" data-act="close">닫기</button></div>`;
+    if (tab === 'rw') body = `<h4 class="tw-h4">👑 보스 처치 보상 (10 · 20 · 30층)</h4><div class="tw-rws">${towerRw()}</div><h4 class="tw-h4">🏆 주간 탑 순위 보상</h4>${weekRewardTable('wt')}<p class="mute">순위 보상과 칭호는 월요일 0시에 우편으로 보내 드려요.</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`;
+    const box = modal(head + body);
+    box.querySelectorAll('[data-twt]').forEach(b => b.onclick = () => { if (b.dataset.twt === tab) return; Sound.play('open'); towerAsk(b.dataset.twt); });
+    if (tab === 'go') {
+      const go = box.querySelector('#tw-go'); if (go) go.onclick = () => { if (!Game.towerStart(false)) return; closeModal(); towerBegin(); };
+      const ab = box.querySelector('#tw-ad'); if (ab) ab.onclick = () => { closeModal(); ad(() => { if (Game.towerStart(true)) towerBegin(); }); };
+      box.querySelector('#tw-book').onclick = () => twBook();
+    }
+    if (tab === 'rk') {
+      box.querySelector('#tw-rk-all').onclick = () => { closeModal(); rankModal('wt'); };
+      const L = box.querySelector('#tw-rk-list'), mine = mineProf();
+      if (!Board.online()) { L.innerHTML = rankRow(mine, 0, 'wt') + '<p class="note">로그인하면 다른 차사들과 순위를 겨룰 수 있어요.</p>'; return; }
+      Board.weekTop('wt').then(r => { if (!document.body.contains(L)) return; if (!r || !r.rows.length) { L.innerHTML = rankRow(mine, 0, 'wt') + '<div class="rkload">이번 주 아직 기록이 없어요. 원귀 탑에 도전해 보세요!</div>'; return; }
+        const top = r.rows.slice(0, 10); L.innerHTML = top.map((x, i) => rankRow(x, i + 1, 'wt')).join('') + (top.some(x => x.me) ? '' : `<div class="rkgap">⋯</div>${rankRow(mine, r.my, 'wt')}`);
+        L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', e => { if (e.target.closest('[data-visit]')) return; const k = +el.dataset.prof, x = k >= 1 && k <= top.length ? top[k - 1] : mine; Sound.play('open'); profileModal(x.me ? Object.assign({}, mineProf(), { id: x.id }) : x, k); }));
+        L.querySelectorAll('[data-visit]').forEach(b => b.onclick = () => { closeModal(); visitOffice(b.dataset.visit); });
+      }).catch(() => { if (document.body.contains(L)) L.innerHTML = rankRow(mine, 0, 'wt') + '<p class="note">순위를 불러오지 못했어요. 잠시 뒤 다시 열어 보세요.</p>'; });
+    }
   }
   function towerBegin() {
     if (sheetOpen()) closeSheet();
