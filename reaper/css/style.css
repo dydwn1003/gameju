@@ -1506,7 +1506,7 @@ body.towering #parade-bar { display: none; }
 #tw-skills button.cool { border-color: #4a4466; color: #9a92b8; }
 
 /* 탑 스킬 아이콘 (skillicons.js) */
-.sk-ic { width: 30px; height: 30px; image-rendering: auto; display: block; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.sk-ic { width: 30px; height: 30px; image-rendering: pixelated; display: block; flex: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
 .sk-ic.big { width: 46px; height: 46px; }
 #tw-skills [data-sk] .sk-ic { width: 32px; height: 32px; margin-bottom: 1px; }
 #tw-skills [data-sk].cool .sk-ic { filter: grayscale(0.7) brightness(0.6); }
