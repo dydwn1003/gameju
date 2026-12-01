@@ -300,7 +300,7 @@ const UI = (() => {
   // ---------- 시작 ----------
   function initGame() {
     Game.load();
-    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g] } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -385,7 +385,7 @@ const UI = (() => {
     // (황금 · 불꽃 혼 알림은 없앰 — 화면에 떠오르는 숫자로만)
   }
   function hitW(dmg, x, y, tap) {
-    if (!Scene.wraithAlive()) return; dmg *= Charms.mul();   // 부적: 원귀 퇴치 피해
+    if (!Scene.wraithAlive()) return;
     const killed = Scene.hitWraith(dmg);
     const p = Scene.wraithPos();
     float(x != null ? x : p.x + rnd(-20, 20), y != null ? y : p.y - 30 + rnd(-10, 10), '-' + fmt(dmg), 'dmg');
@@ -2611,31 +2611,38 @@ const UI = (() => {
   }
 
   // ---------- 펫 ----------
-  // ---------- 부적 (원귀 퇴치 · 저승탑 피해) ----------
+  // ---------- 부적 (저승탑 피해 · 혼 출현량) · 뽑기는 영물 소환과 똑같이 ----------
   let petSub = 'pet';
-  const chImg = (id, sc, dark) => { const c = Charms.art(id, dark); return `<img class="px ch-ic" src="${c.toDataURL()}" style="width:${12 * sc}px;height:${16 * sc}px">`; };
-  const chPct = id => '+' + (Math.round(Charms.bonus(id) * 1000) / 10) + '%';
+  const chImg = (id, sc, dark) => { const c = Charms.art(id, dark); return `<img class="px ch-ic" src="${c.toDataURL()}" style="width:${16 * sc}px;height:${26 * sc}px">`; };
+  const chPct = v => '+' + (Math.round(v * 1000) / 10) + '%';
+  const chEff = id => `저승탑 피해 <b>${chPct(Charms.val(id, 'tw'))}</b> · 혼 출현 <b>${chPct(Charms.val(id, 'sp'))}</b>`;
   function renderCharm(P) {
-    Charms.ensure(); const s = S(), eq = s.charmEq && s.charms[s.charmEq] ? Charms.C(s.charmEq) : null, own = CHARMS.filter(c => s.charms[c.id]).length;
-    let h = `<div class="ch-main pbox">${eq ? `${chImg(eq.id, 4)}<div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <b class="ch-st">${'★'.repeat(Charms.star(eq.id))}</b></div><div class="ch-ef">원귀 퇴치 · 저승탑 피해 <b>${chPct(eq.id)}</b></div><small>${eq.d}</small></div>` : `<div class="info"><div class="nm">장착한 부적이 없어요</div><small>부적을 뽑으면 원귀 퇴치 · 저승탑에서 피해가 조금 올라가요</small></div>`}</div>
-      <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b style="color:${PET_GRADES.SSSS.col}">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b></div>
-        <div class="gb3"><button class="btn jade" data-cpull="1"><img class="px" src="${IC('jade', 2)}">${CHARM_COST[1]} · 1회</button><button class="btn red" data-cpull="10"><img class="px" src="${IC('jade', 2)}">${CHARM_COST[10]} · 10회</button></div><div class="gd">10회 소환은 1장 이상 A 등급 이상 · 같은 부적이 모이면 ★이 올라요 (★5까지)</div></div>
-      <div class="ch-col pbox"><div class="gt">부적 도감 <small>${own}/${CHARMS.length}</small></div><div class="ch-grid">${CHARMS.map(c => { const n = s.charms[c.id] || 0; return `<button class="ch-cell ${n ? '' : 'no'} ${s.charmEq === c.id ? 'eq' : ''}" data-ch="${c.id}" style="--gc:${PET_GRADES[c.g].col}">${chImg(c.id, 3, !n)}<span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span>${n ? `<b>${'★'.repeat(Charms.star(c.id))}</b>` : '<b>?</b>'}</button>`; }).join('')}</div>
-      <p class="note">장착한 부적 하나만 효과가 있어요 · 수확량에는 영향이 없어요</p></div>`;
+    Charms.ensure(); const s = S(), eq = Charms.eqId() ? Charms.C(s.charmEq) : null, own = CHARMS.filter(c => s.charms[c.id]).length;
+    let h = `<div class="ch-main pbox">${eq ? `${chImg(eq.id, 3)}<div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <b class="ch-st">${'★'.repeat(Charms.star(eq.id))}</b></div><div class="ch-ef">${chEff(eq.id)}</div><small>${eq.d}</small><small class="ch-tw">🗼 저승탑에 들어가면 차사 곁에 떠다녀요</small></div>` : `<div class="info"><div class="nm">장착한 부적이 없어요</div><small>부적을 뽑으면 저승탑 피해와 혼 출현량이 조금 올라가요</small></div>`}</div>
+      <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, CHARM_PITY - (s.charmPity || 0))}회 · SSS 0.2% · SSSS 0.01%는 언제나 그대로 · 같은 부적이 모이면 ★이 올라요</div>
+        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-cpull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-cpull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
+        <div class="gb3"><button class="btn" data-cpull="ad" ${Charms.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Charms.adLeft()}/2</em></button>
+        <button class="btn jade" data-cpull="1" ${s.jade >= CHARM_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[1]} · 1회</button>
+        <button class="btn red" data-cpull="10" ${s.jade >= CHARM_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1장 확정</div></div>
+      <div class="ch-col pbox"><div class="gt">부적 도감 <small>${own}/${CHARMS.length}</small></div><div class="ch-grid">${CHARMS.map(c => { const n = s.charms[c.id] || 0; return `<button class="ch-cell ${n ? '' : 'no'} ${s.charmEq === c.id ? 'eq' : ''}" data-ch="${c.id}" style="--gc:${PET_GRADES[c.g].col}">${chImg(c.id, 2, !n)}<span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span>${n ? `<b>${'★'.repeat(Charms.star(c.id))}</b>` : '<b>?</b>'}</button>`; }).join('')}</div>
+      <p class="note">장착한 부적 하나만 효과가 있어요 · 같은 부적 1 · 2 · 4 · 7 · 11장이면 ★1~★5</p></div>`;
     P.innerHTML = h;
-    P.querySelectorAll('[data-cpull]').forEach(b => b.onclick = () => { const n = +b.dataset.cpull; if ((s.jade || 0) < CHARM_COST[n]) { Sound.play('no'); toast('옥이 부족해요'); return; } const r = Charms.pull(n); if (!r) return; Sound.play('promote'); charmShow(r); render(); });
+    P.querySelectorAll('[data-cpull]').forEach(b => b.onclick = () => { if (b.dataset.short === 'jade') { Sound.play('no'); toast('옥이 부족해요'); return; } doCharmPull(b.dataset.cpull); });
     P.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => charmInfo(b.dataset.ch));
+  }
+  function doCharmPull(kind, opt) {
+    if (kind === 'ad') { ad(() => { const r = Charms.adPull(); if (r) gachaShow(r, { charm: 1 }); render(); }); return; }
+    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; const r = Charms.pull(1, true); gachaShow(r, { charm: 1 }); render(); return; }
+    if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; const r = Charms.pull(10, true); gachaShow(r, { charm: 1 }); render(); return; }
+    if (!opt || !opt.ok) { askBuy('부적 소환', `부적을 ${kind}회 소환할까요?`, CHARM_COST[kind], 0, () => doCharmPull(kind, { ok: true })); return; }
+    const r = Charms.pull(+kind); if (!r) { Sound.play('no'); toast('옥이 부족해요'); return; }
+    gachaShow(r, { charm: 1 }); render();
   }
   function charmInfo(id) {
     const c = Charms.C(id), s = S(), n = (s.charms || {})[id] || 0, st = Charms.star(id), next = CHARM_STAR[st];
-    const box = modal(`<div class="ch-info">${chImg(id, 6, !n)}<h2><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span> ${n ? c.name : '???'}</h2>${n ? `<div class="ch-st big">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div><p>${c.d}</p><div class="ch-ef">원귀 퇴치 · 저승탑 피해 <b>${chPct(id)}</b></div><p class="mute">${next ? `모은 장수 ${n} · ★${st + 1}까지 ${next - n}장` : `모은 장수 ${n} · 최고 단계`}</p>` : '<p class="mute">아직 만나지 못한 부적이에요</p>'}</div>
+    const box = modal(`<div class="ch-info">${chImg(id, 5, !n)}<h2><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span> ${n ? c.name : '???'}</h2>${n ? `<div class="ch-st big">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div><p>${c.d}</p><div class="ch-ef">${chEff(id)}</div><p class="mute">${next ? `모은 장수 ${n} · ★${st + 1}까지 ${next - n}장` : `모은 장수 ${n} · 최고 단계`}</p>` : `<p class="mute">${c.g}등급 부적 · 아직 만나지 못했어요</p>`}</div>
       <div class="acts">${n ? (s.charmEq === id ? '<button class="btn" disabled>장착 중</button>' : '<button class="btn red" id="ch-eq">장착하기</button>') : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     const e = box.querySelector('#ch-eq'); if (e) e.onclick = () => { Charms.equip(id); Sound.play('collect', 2); closeModal(); render(); toast(`📜 ${c.name} 장착!`); };
-  }
-  function charmShow(res) {
-    const best = res.reduce((a, r) => Math.max(a, PET_ORDER.indexOf(r.c.g)), 0);
-    modal(`<h2>📜 부적 소환</h2><div class="ch-res ${best >= 4 ? 'shine' : ''}">${res.map((r, i) => `<div class="ch-r" style="--gc:${PET_GRADES[r.c.g].col};animation-delay:${i * 0.06}s">${chImg(r.c.id, 3)}<span class="gb" style="background:${PET_GRADES[r.c.g].col}">${r.c.g}</span><small>${r.c.name}</small>${r.isNew ? '<em class="new">NEW</em>' : r.up ? '<em>★UP</em>' : ''}</div>`).join('')}</div><div class="acts"><button class="btn dark" data-act="close">확인</button></div>`);
-    if (best >= 5) Sound.play('kill');
   }
   function renderPet(P) {
     Pets.ensure();
@@ -2696,15 +2703,16 @@ const UI = (() => {
   }
   function gachaShow(res, opt) {
     opt = opt || {};
-    const best = res.reduce((m, r) => Math.max(m, PET_ORDER.indexOf(Pets.P(r.id).g)), 0), bg = PET_ORDER[best], col = PET_GRADES[bg].col;
+    const CH = !!opt.charm, INF = id => CH ? Charms.C(id) : Pets.P(id);   // 부적 소환도 같은 연출
+    const best = res.reduce((m, r) => Math.max(m, PET_ORDER.indexOf(INF(r.id).g)), 0), bg = PET_ORDER[best], col = PET_GRADES[bg].col;
     const motes = Array.from({ length: 26 }, () => `<i style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 3).toFixed(2)}s;animation-duration:${(2.5 + Math.random() * 2).toFixed(2)}s"></i>`).join('');
     const ring = `<svg viewBox="0 0 200 200" class="gs-ring"><circle cx="100" cy="100" r="92" /><circle cx="100" cy="100" r="78" class="thin"/>${Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4, x = 100 + Math.cos(a) * 85, y = 100 + Math.sin(a) * 85; return `<g transform="translate(${x} ${y}) rotate(${k * 45 + 90})"><rect x="-5" y="-1.5" width="10" height="3"/><rect x="-5" y="2.5" width="4" height="3"/><rect x="1" y="2.5" width="4" height="3"/></g>`; }).join('')}<circle cx="100" cy="100" r="40" class="thin"/></svg>`;
     Sound.play('open');
     const o = overlay(`<div class="gs-bg" style="--c:${col}"></div><div class="gs-motes">${motes}</div>
       <div class="gs-stage" style="--c:${col}">${ring}<div class="gs-talisman"><b>召</b><span></span></div><div class="gs-pillar ${best >= 6 ? 'rainbow ssss' : best >= 4 ? 'rainbow' : ''}"></div><div class="gs-flash"></div></div>
-      <div class="gs-cards n${res.length} ${res.length > 10 ? 'many' : ''}" style="${res.length > 1 && res.length !== 10 ? `grid-template-columns:repeat(${Math.min(5, res.length)},1fr)` : ''}">${res.map((r, i) => { const p = Pets.P(r.id), c = PET_GRADES[p.g].col; return `<div class="gs-card gr-${p.g}" style="--c:${c};--i:${i}"><div class="gs-in"><div class="gs-back"><b>靈</b></div><div class="gs-front"><span class="gb" style="background:${c}">${p.g}</span><canvas width="12" height="11" data-gp="${r.id}"></canvas><b>${p.name}</b><small>${r.up ? (r.isNew ? '등급UP·NEW' : '등급 UP!') : r.isNew ? 'NEW!' : '여분 +1'}</small></div></div></div>`; }).join('')}</div>
+      <div class="gs-cards n${res.length} ${res.length > 10 ? 'many' : ''}" style="${res.length > 1 && res.length !== 10 ? `grid-template-columns:repeat(${Math.min(5, res.length)},1fr)` : ''}">${res.map((r, i) => { const p = INF(r.id), c = PET_GRADES[p.g].col; return `<div class="gs-card gr-${p.g}" style="--c:${c};--i:${i}"><div class="gs-in"><div class="gs-back"><b>${CH ? '符' : '靈'}</b></div><div class="gs-front"><span class="gb" style="background:${c}">${p.g}</span>${CH ? `<img class="px gs-ch" src="${Charms.art(r.id).toDataURL()}">` : `<canvas width="12" height="11" data-gp="${r.id}"></canvas>`}<b>${p.name}</b><small>${CH ? (r.isNew ? 'NEW!' : r.up ? '★ UP!' : '+1장') : r.up ? (r.isNew ? '등급UP·NEW' : '등급 UP!') : r.isNew ? 'NEW!' : '여분 +1'}</small></div></div></div>`; }).join('')}</div>
       <button class="gs-skip2" id="gs-skip">건너뛰기 ▶▶</button>${opt.fuse ? `<div class="gs-fuse">${opt.total ? `합성 ${opt.total}회 · 등급 상승 ${opt.ups}${opt.news ? ` · 새 영물 ${opt.news}` : ''}` : res.some(r => r.up) ? '✨ 등급 상승 성공!' : '영물 합성 완료'}</div>` : ''}
-      <div class="gs-acts ${opt.fuse ? 'fz' : ''}"><button class="btn jade" id="gs-one">1회 더<em>${S().tickets ? '소환권' : '옥 ' + PULL_COST[1]}</em></button><button class="btn red" id="gs-ten">10회 더<em>${S().tickets >= 10 ? '소환권 10장' : '옥 ' + PULL_COST[10]}</em></button><button class="btn dark" id="ga-close">확인</button></div>`);
+      <div class="gs-acts ${opt.fuse ? 'fz' : ''}"><button class="btn jade" id="gs-one">1회 더<em>${S().tickets ? '소환권' : '옥 ' + (CH ? CHARM_COST[1] : PULL_COST[1])}</em></button><button class="btn red" id="gs-ten">10회 더<em>${S().tickets >= 10 ? '소환권 10장' : '옥 ' + (CH ? CHARM_COST[10] : PULL_COST[10])}</em></button><button class="btn dark" id="ga-close">확인</button></div>`);
     o.querySelectorAll('[data-gp]').forEach(c => previews.push({ c, pet: Pets.P(c.dataset.gp), keep: 1 }));
     setTimeout(() => Sound.play('wraith'), 500);
     setTimeout(() => Sound.play(best >= 4 ? 'promote' : best >= 2 ? 'kill' : 'buy'), 1500);
@@ -2722,10 +2730,11 @@ const UI = (() => {
       te.onclick = () => { closeOverlay(); fuseAllGo(fg); };
       return;
     }
-    o.querySelector('#gs-one').onclick = () => { closeOverlay(); doPull(S().tickets ? 'ticket' : '1'); };
-    o.querySelector('#gs-ten').onclick = () => { closeOverlay(); doPull(S().tickets >= 10 ? 'ticket10' : '10'); };
-    if (!S().tickets && S().jade < PULL_COST[1]) o.querySelector('#gs-one').dataset.short = 'jade';
-    if (S().tickets < 10 && S().jade < PULL_COST[10]) o.querySelector('#gs-ten').dataset.short = 'jade';
+    const again = CH ? doCharmPull : doPull;
+    o.querySelector('#gs-one').onclick = () => { closeOverlay(); again(S().tickets ? 'ticket' : '1'); };
+    o.querySelector('#gs-ten').onclick = () => { closeOverlay(); again(S().tickets >= 10 ? 'ticket10' : '10'); };
+    if (!S().tickets && S().jade < (CH ? CHARM_COST : PULL_COST)[1]) o.querySelector('#gs-one').dataset.short = 'jade';
+    if (S().tickets < 10 && S().jade < (CH ? CHARM_COST : PULL_COST)[10]) o.querySelector('#gs-ten').dataset.short = 'jade';
   }
   // ---------- 백귀야행 ----------
   // 백귀야행: 하루 5번 + 옥 120개로 하루 3번 더
@@ -2838,8 +2847,8 @@ const UI = (() => {
   function twCd(id) { const D = TWK()[id], lv = twA(id); return Math.max(4, (D.cd - (id === 'sweep' ? 0.8 : 1) * (lv - 1)) * (1 - 0.06 * twP('p_cd'))); }
   function twDur(id) { const D = TWK()[id], lv = twA(id) - 1; return (D.dur || 0) + lv * ({ shield: 0.5, freeze: 0.4, rapid: 0.6, chain: 0.5, eye: 1 }[id] || 0); }
   const twOn = id => tower && tower.act[id] > 0;
-  function twTapMul() { return (1 + 0.12 * twP('p_tap')) * (twOn('shield') ? 1.5 : 1) * Charms.mul(); }   // 부적: 저승탑 피해
-  function twAutoMul() { return Charms.mul() * (1 + 0.15 * twP('p_auto')) * (twOn('spirit') ? 3 + 0.5 * (twA('spirit') - 1) : 1); }
+  function twTapMul() { return (1 + 0.12 * twP('p_tap')) * (twOn('shield') ? 1.5 : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
+  function twAutoMul() { return Charms.towerMul() * (1 + 0.15 * twP('p_auto')) * (twOn('spirit') ? 3 + 0.5 * (twA('spirit') - 1) : 1); }
   function twSetMods() { Scene.twMods({ all: tower && tower.pow ? 1.3 : 1, boss: 1 + 0.15 * twP('p_boss') }); }
   function twButtons() {
     const sk = $('#tw-skills'); sk.classList.add('on'); const own = TW_ORDER.filter(id => twA(id));

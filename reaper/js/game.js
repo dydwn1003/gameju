@@ -178,7 +178,7 @@ const Game = (() => {
   const boosting = () => Date.now() < S.boostUntil;
   const value = () => valueBase() * (typeof Winter !== 'undefined' ? Winter.giftMul() * NewYear.giftMul() : 1) * (boosting() ? 2 : 1) * (Life.buffLeft('value') > 0 ? 1.5 : 1) * Life.fortuneMul();
   const walk = () => (30 + le('step') * 3) * Life.mul('spawn') * Pets.mul('walk');
-  const spawn = () => Math.max(0.1, 0.7 * Math.pow(0.93, le('call'))) / Life.mul('spawn');
+  const spawn = () => Math.max(0.1, 0.7 * Math.pow(0.93, le('call'))) / Life.mul('spawn') / (typeof Charms !== 'undefined' ? Charms.spawnMul() : 1);   // 부적: 혼 출현량
   const reap = () => Math.max(0.12, 0.9 * Math.pow(0.93, le('hand')) / Pets.mul('reap'));
   const minions = () => lv('minion');
   // 졸개 정원: 처음 20명, 옥으로 5명씩 늘려 최대 40명
