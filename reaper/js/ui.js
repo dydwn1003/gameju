@@ -315,6 +315,10 @@ const UI = (() => {
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-quest').addEventListener('click', questModal);
     $('#btn-parade').addEventListener('click', paradeAsk);
+    // 화면 버튼 숨기기/보이기 (맵을 넓게 보고 소품을 누르기 쉽게) · 이 기기에 기억
+    const uiOff = on => { document.body.classList.toggle('ui-off', on); $('#btn-ui b').textContent = on ? '🙈' : '👁️'; try { localStorage.setItem('reaper_uioff', on ? '1' : '0'); } catch (e) {} };
+    try { if (localStorage.getItem('reaper_uioff') === '1') uiOff(true); } catch (e) {}
+    $('#btn-ui').addEventListener('click', () => { const on = !document.body.classList.contains('ui-off'); uiOff(on); Sound.play('open'); toast(on ? '화면 버튼을 숨겼어요 (🙈를 누르면 다시 보여요)' : '화면 버튼을 다시 보여요', 1800); });
     $('#btn-tower').addEventListener('click', () => { if (!parade && !tower) towerAsk(); });
     { const im = $('#btn-tower img'); if (im && typeof TOWER_ART !== 'undefined') { im.removeAttribute('data-ui'); im.src = TOWER_ART.icon().toDataURL(); } }   // 탑 아이콘 (저승왕 + 탑)
     $('#btn-winter').addEventListener('click', winterBox); $('#btn-wattend').addEventListener('click', winterAttBox); Winter.onSpawn(() => { winterHud(true); Sound.play('open'); }); NewYear.onSpawn(() => { winterHud(true); Sound.play('open'); });

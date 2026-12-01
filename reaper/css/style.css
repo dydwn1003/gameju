@@ -1578,3 +1578,7 @@ body.towering #parade-bar { display: none; }
 .ch-res .ch-r em.new { background: #ff4a6a; color: #fff; }
 .ch-res.shine .ch-r { box-shadow: 0 0 12px color-mix(in srgb, var(--gc) 60%, transparent); }
 @keyframes chIn { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
+
+/* 화면 버튼 숨기기 (👁️ 버튼) */
+body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-off #btn-tgift, body.ui-off #buffs, body.ui-off #labels, body.ui-off #hud .bar .hb:not(#btn-ui) { display: none !important; }
+body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px #ffd34a; }

@@ -1175,6 +1175,8 @@ const Scene = (() => {
     if (xmas) for (const n of NPCS) { if (n.cond !== 'xmas') continue; const hw = n.id === 'deer' ? 24 : 12; if (Math.abs(x - n.x) < hw && y > n.y - 26 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 산타 · 썰매 · 순록: 그림 전체를 넉넉히 눌리게
     if (ny) for (const n of NPCS) { if (n.cond !== 'ny') continue; if (Math.abs(x - n.x) < 18 && y > n.y - 24 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 떡국상: 상 전체를 넉넉히
     for (const n of NPCS) { if (n.cond === 'merchant' && !cfg.merchant) continue; if (n.cond === 'xmas' || n.cond === 'ny') continue; if (Math.abs(x - n.x) < 7 && y > n.y - 20 && y < n.y + 3) { hooks.poi && hooks.poi(n.id === 'gob' ? 'merchant' : n.id); return; } }
+    // 반짝이는(받을 수 있는) 나무 · 항아리 · 장승은 주변 혼령보다 먼저 눌림 (혼령이 많으면 소품이 안 눌리던 문제)
+    for (let k = objs.length - 1; k >= 0; k--) { const o = objs[k]; if (o.prop && hooks.propReady && hooks.propReady(o.key) && x > o.x - 5 && x < o.x + o.img.width + 5 && y > o.y - 8 && y < o.base + 6) { const lamps = objs.filter(q => q.prop === 'lamp'); hooks.poi && hooks.poi('prop', { kind: o.prop, key: o.key, x: (o.x + o.img.width / 2 - camX) * S, y: (o.y - camY) * S, wx: o.x + o.img.width / 2, wy: o.base, lampsAll: lamps.length, lampsLit: lamps.filter(q => !hooks.propReady(q.key)).length }); if (o.prop === 'tree') { shake = Math.max(shake, 1); for (let i = 0; i < 6; i++) parts.push({ x: o.x + rnd(4, o.img.width - 4), y: o.y + rnd(4, 12), vx: rnd(-6, 6), vy: rnd(-4, 4), life: 0.8, max: 0.8, col: '#6aa84a', g: 30 }); } return; } }
     let best = null, bd = cfg.parade ? 18 : 10;
     for (const s of souls) if (s.st === 'float') { const d = Math.hypot(s.x - x, s.y - s.h - y); if (d < bd) { bd = d; best = s; } }
     if (best) { if (best.who && best.who.target === best) best.who.target = null; const tp = { face: 1, tap: true }; Object.defineProperty(tp, 'x', { get: () => reaper.x }); Object.defineProperty(tp, 'y', { get: () => reaper.y }); best.who = tp; best.st = 'pull'; best.t = 0; best.sx = best.x; best.sy = best.y - best.h; best.dur = 0.35; Sound.play('tap'); return; }
@@ -1276,6 +1278,8 @@ const Scene = (() => {
     clueScreen(ch) { const p = clueSpot(ch); return { x: (p.x - camX) * S, y: (p.y - 6 - camY) * S }; },
     propsOnScreen() { return objs.filter(o => o.prop && vis(o.x + o.img.width / 2, o.base, 0)).map(o => ({ kind: o.prop, key: o.key, x: (o.x + o.img.width / 2 - camX) * S, y: (o.base - 6 - camY) * S })); },
     // 저승사자와 가장 가까운 살펴볼 수 있는(반짝이는) 소품으로 화면 이동 → 화면 좌표
+    // 지금 화면에 보이는, 받을 수 있는 소품 (화면 좌표)
+    readyProps() { return objs.filter(o => o.prop && hooks.propReady && hooks.propReady(o.key)).map(o => ({ kind: o.prop, x: (o.x + o.img.width / 2 - camX) * S, y: ((o.y + o.base) / 2 - camY) * S })).filter(q => q.x > 0 && q.y > 0 && q.x < W * S && q.y < H * S); },
     focusProp() { const r = objs.filter(o => o.prop && hooks.propReady && hooks.propReady(o.key)).sort((a, b) => Math.hypot(a.x - reaper.x, a.base - reaper.y) - Math.hypot(b.x - reaper.x, b.base - reaper.y))[0]; if (!r) return null; const cx = r.x + r.img.width / 2; camX = cx - W / 2; camY = r.base - H / 2; follow = false; followAt = time + 8; return { x: (cx - camX) * S, y: (r.y - camY) * S }; },
     focusClue(ch) { const p = clueSpot(ch); camX = p.x - W / 2; camY = p.y - H / 2; follow = false; followAt = time + 8; },
     focus(id) { const p = POIS.find(q => q.id === id) || POIS.find(q => q.id === 'stall'); if (p) { camX = p.x + p.w / 2 - W / 2; camY = p.y + p.h / 2 - H / 2; follow = false; followAt = time + 8; } },
