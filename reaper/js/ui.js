@@ -315,7 +315,7 @@ const UI = (() => {
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-quest').addEventListener('click', questModal);
     $('#btn-parade').addEventListener('click', paradeAsk);
-    // 위쪽 동그란 버튼 도트 아이콘 (우편 · 순위 · 눈 / 사선 친 눈)
+    // 눈 버튼 도트 아이콘 (눈 / 사선 친 눈)
     const HUDI = {
       mail: [['............', '.KKKKKKKKKK.', '.KWWWWWWWWK.', '.KRWWWWWWRK.', '.KWRWWWWRWK.', '.KWWRRRRWWK.', '.KWWWWWWWWK.', '.KWWWWWWWWK.', '.KKKKKKKKKK.', '............'], { K: '#2a1a14', W: '#f4ecd8', R: '#d8403a' }],
       rank: [['.KKKKKKKKKK.', 'KYYYYYYYYYYK', 'KYKYWYYYYKYK', 'KYKYWYYYYKYK', '.KKYYYYYYKK.', '..KKYYYYKK..', '....KYYK....', '.....KK.....', '....KYYK....', '...KOOOOK...', '...KKKKKK...'], { K: '#3a2408', Y: '#ffd34a', W: '#fff4c0', O: '#c87a10' }],
@@ -323,8 +323,6 @@ const UI = (() => {
       eyeoff: [['..........RR', '....KKKK.RR.', '..KKWWWWRRK.', '.KWWWKKRRWK.', 'KWWWKBRRKWWK', 'KWWWKRRKWWWK', '.KWWRRKWWWK.', '..KRRWWWKK..', '.RRKKKK.....', 'RR..........'], { K: '#14101e', W: '#9a96a8', B: '#5a5a7a', R: '#ff4a5a' }],
     };
     const hudIc = k => { const [rows, pal] = HUDI[k]; return bake(rows, pal).toDataURL(); };
-    $('#btn-mail').insertAdjacentHTML('afterbegin', `<img class="px hb-ic" src="${hudIc('mail')}" alt="">`); { const e = $('#btn-mail .emo-s'); if (e) e.remove(); }
-    $('#btn-rankb').insertAdjacentHTML('afterbegin', `<img class="px hb-ic" src="${hudIc('rank')}" alt="">`); { const e = $('#btn-rankb .emo-s'); if (e) e.remove(); }
     $('#btn-ui').innerHTML = `<img class="px hb-ic" src="${hudIc('eye')}" alt="">`;
     // 화면 버튼 숨기기/보이기 (맵을 넓게 보고 소품을 누르기 쉽게) · 이 기기에 기억
     const uiOff = on => { document.body.classList.toggle('ui-off', on); $('#btn-ui img').src = hudIc(on ? 'eyeoff' : 'eye'); try { localStorage.setItem('reaper_uioff', on ? '1' : '0'); } catch (e) {} };

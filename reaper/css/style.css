@@ -1591,3 +1591,4 @@ body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px
 #hud .bar .hb { width: 28px; height: 28px; min-width: 28px; }
 #hud .bar .hb > img, #hud .bar .hb .hb-ic { width: 17px !important; height: 17px !important; }
 #hud .bar .cur { min-width: 0; flex-shrink: 1; }
+#hud .bar .hb .emo-s { font-size: 15px; line-height: 1; display: block; }
