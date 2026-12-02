@@ -211,7 +211,7 @@ const Pets = (() => {
     Game.apply(); Game.save(); return res;
   }
   const today = () => kstDay();
-  const adLeft = () => { const a = S().petAd; if (a.day !== today()) { a.day = today(); a.n = 0; } return 2 - a.n; };
+  const adLeft = () => { const a = S().petAd; if (a.day !== today()) { a.day = today(); a.n = 0; } return BAL.PET_AD_DAY - a.n; };
   function adPull() { if (adLeft() <= 0) return null; S().petAd.n++; return pull(1, true); }
   function equip(id) { if (!S().pets[id]) return false; S().petEq = id; Game.apply(); Game.save(); return true; }
   // 모두 합성: 여분이 3마리 미만이 될 때까지 계속 (합성으로 새로 나온 여분 포함).

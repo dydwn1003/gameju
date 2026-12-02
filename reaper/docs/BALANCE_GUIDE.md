@@ -25,7 +25,7 @@ select reset_balance();                                                -- 전부
 - 저승탑 체력을 낮추면(`towerHpMul` · `towerHard` 1 미만) 서버의 탑 기록 검사 기준도 자동으로 같이 낮아져요.
 - 주간 순위 보상(`weekReward`)은 앱의 보상표와 서버의 월요일 마감 우편이 같은 값을 써요.
 
-## 낱개 숫자 (키: 기본값 — 설명)
+## 낱개 숫자 (키 · 기본값 · 설명)
 
 | 키 | 기본값 | 설명 |
 |---|---|---|
@@ -60,9 +60,33 @@ select reset_balance();                                                -- 전부
 | `PARADE_FREE` | 5 | 백귀야행 하루 무료 횟수 |
 | `PARADE_BUY` | 3 | 백귀야행 옥으로 더 하는 횟수 |
 | `PARADE_JADE` | 120 | 백귀야행 1번 더 (옥) |
+| `FREE_JADE` | 20 | 상점 무료 옥 · 광고 옥 1번에 받는 양 |
+| `QUEST_BONUS` | 35 | 일일 의뢰를 모두 끝내면 보너스 옥 |
+| `OFFER_S_JADE` | 10 | 산신당 작은 공양 옥 |
+| `OFFER_S_N` | 3 | 작은 공양 하루 횟수 |
+| `OFFER_B_JADE` | 50 | 큰 공양 옥 |
+| `OFFER_B_TK` | 1 | 큰 공양 소환권 |
+| `OFFER_B_N` | 1 | 큰 공양 하루 횟수 |
+| `JUDGE_BONUS` | 15 | 하루 심판 모두 명판결 보너스 옥 |
+| `SKIP_JADE` | 20 | 시간 단축 10분당 옥 |
+| `WRAITH_JADE_P` | 0.25 | 원귀 퇴치 때 옥이 나올 확률 |
+| `WRAITH_JADE_MIN` | 2 | 그때 옥 최소 |
+| `WRAITH_JADE_MAX` | 7 | 그때 옥 최대 |
+| `VISIT_JADE` | 5 | 이웃 집무실 방문 보상 옥 |
+| `VISIT_N` | 3 | 하루 방문 보상 곳 수 |
+| `TUT_JADE` | 50 | 튜토리얼 완료 옥 |
+| `OTUT_JADE` | 30 | 집무실 안내 완료 옥 |
+| `OTUT_TK` | 1 | 집무실 안내 완료 소환권 |
+| `AD_BOOST_MIN` | 10 | 광고 1번 = 2배 부적 몇 분 |
+| `BOOST_CAP_MIN` | 180 | 2배 부적 최대로 쌓이는 분 |
+| `OFF_BASE_H` | 2 | 자리 비움 최대 시간: 기본 (시간) |
+| `OFF_ADD_H` | 6 | 자리 비움 최대 시간: 저승 장부로 더해지는 최대 (시간) |
+| `STONE_BASE` | 2 | 윤회석: 이 값 + 지금 환 개수 |
+| `PET_AD_DAY` | 2 | 영물 광고 무료 소환 하루 횟수 |
+| `CHARM_AD_DAY` | 2 | 부적 광고 무료 소환 하루 횟수 |
 | `weekReward` | (없음) | 주간 순위 보상 `{"top":[[옥,소환권],[..],[..]],"rest":[옥,소환권],"join":[옥,소환권]}` · 기본 1~3위 50+8 · 30+6 · 20+5 / 4~10위 10+3 / 참여 10+1 |
 
-## 표 (키 — 설명 — 지금 기본값)
+## 표 (키 · 설명 · 지금 기본값)
 
 ### `rankCost` — [9] 2환부터 계급별 수련 비용 배수
 ```json
@@ -237,6 +261,16 @@ select reset_balance();                                                -- 전부
 ### `PROP` — 맵 소품 보상
 ```json
 {"tree":{"cd":900,"name":"나무"},"jars":{"cd":1800,"name":"항아리"},"jangseung":{"cd":14400,"name":"장승"},"cairn":{"cd":21600,"name":"돌탑"},"statue":{"cd":7200,"name":"망각의 석상"},"lamp":{"cd":3600,"name":"석등"},"cauldron":{"cd":3600,"name":"가마솥"},"boat":{"cd":3600,"name":"빈 나룻배"}}
+```
+
+### `TOWER_SEC` — 저승탑 층 종류별 제한 시간(초) — 탑 안내 문구도 같이 바뀜
+```json
+{"fight":20,"elite":25,"boss":30,"dodge":12,"loot":15}
+```
+
+### `TG` — 접속 선물 (jade 옥 · tickets 소환권 · mins 혼 몇 분치)
+```json
+{"jade":30,"mins":30,"tickets":1}
 ```
 
 ### `PET_FUSE_UP` — 영물 합성 시 윗등급 확률

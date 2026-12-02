@@ -72,7 +72,7 @@ const Charms = (() => {
     for (let i = 0; i < n; i++) res.push(pullOne(n === 10 && i === 9 && !res.some(r => G().indexOf(C(r.id).g) >= 2) ? 'A' : null));
     Game.apply(); Game.save(); return res;
   }
-  const adLeft = () => { ensure(); const a = S().charmAd, d = kstDay(); if (a.day !== d) { a.day = d; a.n = 0; } return 2 - a.n; };
+  const adLeft = () => { ensure(); const a = S().charmAd, d = kstDay(); if (a.day !== d) { a.day = d; a.n = 0; } return BAL.CHARM_AD_DAY - a.n; };
   function adPull() { if (adLeft() <= 0) return null; S().charmAd.n++; return pull(1, true); }
   function equip(id) { ensure(); if (!(S().charms || {})[id]) return false; S().charmEq = id; Game.apply(); Game.save(); return true; }
   // 별 올리기: ★2←1장, ★3←2, ★4←3, ★5←4

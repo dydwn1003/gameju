@@ -34,10 +34,35 @@ var BAL = {
   PARADE_FREE: 5,      // 백귀야행 하루 무료 횟수
   PARADE_BUY: 3,       // 백귀야행 옥으로 더 하는 횟수
   PARADE_JADE: 120,    // 백귀야행 1번 더 (옥)
+  FREE_JADE: 20,       // 상점 무료 옥 · 광고 옥 1번에 받는 양
+  QUEST_BONUS: 35,     // 일일 의뢰를 모두 끝내면 보너스 옥
+  OFFER_S_JADE: 10,    // 산신당 작은 공양 옥
+  OFFER_S_N: 3,        // 작은 공양 하루 횟수
+  OFFER_B_JADE: 50,    // 큰 공양 옥
+  OFFER_B_TK: 1,       // 큰 공양 소환권
+  OFFER_B_N: 1,        // 큰 공양 하루 횟수
+  JUDGE_BONUS: 15,     // 하루 심판 모두 명판결 보너스 옥
+  SKIP_JADE: 20,       // 시간 단축 10분당 옥
+  WRAITH_JADE_P: 0.25, // 원귀 퇴치 때 옥이 나올 확률
+  WRAITH_JADE_MIN: 2,  // 그때 옥 최소
+  WRAITH_JADE_MAX: 7,  // 그때 옥 최대
+  VISIT_JADE: 5,       // 이웃 집무실 방문 보상 옥
+  VISIT_N: 3,          // 하루 방문 보상 곳 수
+  TUT_JADE: 50,        // 튜토리얼 완료 옥
+  OTUT_JADE: 30,       // 집무실 안내 완료 옥
+  OTUT_TK: 1,          // 집무실 안내 완료 소환권
+  AD_BOOST_MIN: 10,    // 광고 1번 = 2배 부적 몇 분
+  BOOST_CAP_MIN: 180,  // 2배 부적 최대로 쌓이는 분
+  OFF_BASE_H: 2,       // 자리 비움 최대 시간: 기본 (시간)
+  OFF_ADD_H: 6,        // 자리 비움 최대 시간: 저승 장부로 더해지는 최대 (시간)
+  STONE_BASE: 2,       // 윤회석: 이 값 + 지금 환 개수
+  PET_AD_DAY: 2,       // 영물 광고 무료 소환 하루 횟수
+  CHARM_AD_DAY: 2,     // 부적 광고 무료 소환 하루 횟수
 };
+BAL.TOWER_SEC = { fight: 20, elite: 25, boss: 30, dodge: 12, loot: 15 };   // 저승탑 층 종류별 제한 시간(초)
 const Remote = (() => {
   const KEY = 'reaper_bal';
-  const BASE = Object.assign({}, BAL);
+  const BASE = Object.assign({}, BAL); delete BASE.TOWER_SEC; const extra = { TOWER_SEC: BAL.TOWER_SEC };   // 표는 extra/refs 로
   let orig = null, sig = '';
   const num = v => typeof v === 'number' && isFinite(v) && v >= 0;
   // 표 · 목록 (각 파일에 있는 객체를 그 자리에서 바꿔요)
@@ -74,6 +99,7 @@ const Remote = (() => {
       NEWYEAR: typeof NEWYEAR !== 'undefined' ? NEWYEAR : null,                               // 설날 이벤트
       LATE: G.LATE || null, PERKS: G.PERKS || null, MINION_CAP_JADE: G.MINION_CAP_JADE || null, TW_SK: G.TW_SK || null,
       DOC_SEC: L.DOC_SEC || null, JUDGE_SEC: L.JUDGE_SEC || null, SLOT_JADE: L.SLOT_JADE || null, PROP: L.PROP || null,
+      TOWER_SEC: extra.TOWER_SEC, TG: extra.TG || null,
       PET_FUSE_UP: typeof Pets !== 'undefined' ? Pets.FUSE_UP : null, CHARM_FUSE_UP: typeof Charms !== 'undefined' ? Charms.FUSE_UP : null,
     };
   };
@@ -120,5 +146,7 @@ const Remote = (() => {
   }
   // 지금 기본값 전부 (숫자만 · SQL 안내서용)
   function defaults() { const R = refs(), o = Object.assign({}, BASE); const strip = v => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'id' || k === 'name') && typeof x === 'string' ? x : strip(x)]).filter(([, x]) => x !== undefined && !(x && typeof x === 'object' && !Object.keys(x).length))) : typeof v === 'number' ? v : (v === undefined ? undefined : undefined); for (const k in R) if (R[k]) o[k] = strip(orig && orig[k] ? orig[k] : R[k]); return o; }
-  return { boot, load, apply, defaults, current: () => cur };
+  // 다른 파일 안쪽 표 등록 (예: 접속 선물)
+  const addRef = (name, obj) => { extra[name] = obj; };
+  return { boot, load, apply, defaults, addRef, current: () => cur };
 })();

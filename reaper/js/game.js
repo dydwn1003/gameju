@@ -53,7 +53,7 @@ const JADE_SHOP = [
 ];
 const ATTEND = [20, 30, 40, 50, 60, 80, 150];
 const AD_LIMIT = { boost: 8, jade: 3, jfree: 2, skip: 12, wraith: 5 }; // skip: 광고로 시간 단축은 하루 12번 (광고 제거 사용자도 같은 횟수) // 하루 횟수 (jfree: 광고 없이 무료로 받는 옥)
-const FREE_JADE = 20; // 상점 무료 옥 · 광고 옥 1번에 받는 양
+// BAL.FREE_JADE: BAL.FREE_JADE (서버로 조정)
 
 const Game = (() => {
   const KEY = 'jeoseung_v1';
@@ -102,7 +102,7 @@ const Game = (() => {
   ];
   const perkLv = id => (S.rbPerk && S.rbPerk[id]) || 0;
   const perkCost = id => 2 * (perkLv(id) + 1); // 1레벨 2개 · 2레벨 4개 · 3레벨 6개 …
-  const stoneGain = () => 2 + S.reborn; // 이번 윤회로 받는 윤회석 (1환 3개 · 2환 4개 …)
+  const stoneGain = () => BAL.STONE_BASE + S.reborn; // 이번 윤회로 받는 윤회석 (1환 3개 · 2환 4개 …)
   // 윤회 특성 초기화 (옥 300): 찍은 특성에 쓴 윤회석을 모두 돌려받음 (Lv.L 까지 쓴 돌 = 2+4+…+2L = L(L+1))
   // 특성 초기화 옥: BAL.PERK_RESET_JADE
   const perkSpent = () => PERKS.reduce((a, P) => { const L = perkLv(P.id); return a + L * (L + 1); }, 0);
@@ -120,7 +120,7 @@ const Game = (() => {
   const TOWER_MAX = 30;   // 하루 판 수 · 광고 판 · 보스 보상은 BAL (서버 config/balance 로 조정)
   function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
   const towerBoss = f => f % 10 === 0;
-  const towerLimit = f => (towerBoss(f) ? 30 : 20);
+  const towerLimit = f => (towerBoss(f) ? BAL.TOWER_SEC.boss : BAL.TOWER_SEC.fight);
   const TOWER_BOSS_HP = { 10: 2.5, 20: 5, 30: 3.8 };   // 20층부터 보스는 제대로 키워야 깸
   // 층마다 체력 배율 (좋은 스킬 조합 · 1초 8번 기준): 10층은 SS★1 · 20층은 SS★2~3 · 30층은 SSS★1 부적이 있어야 간신히
   const TOWER_HARD = [5.08, 5.0, 4.5, 4.18, 4.08, 3.67, 3.4, 3.36, 3.32, 6.54, 6.84, 6.26, 5.96, 5.93, 5.62, 5.43, 4.98, 4.73, 4.87, 2.34, 3.76, 3.61, 3.3, 3.12, 3.07, 2.93, 2.91, 2.93, 2.73, 1.85];
@@ -206,7 +206,7 @@ const Game = (() => {
   const drillMulOf = L => 0.5 + 0.5 * (1 - Math.exp(-L / 80)); // 졸개 훈련 효율: 50% → 100% (처음 강화가 크게)
   const drillMul = () => drillMulOf(lv('drill'));
   // BAL.OFFLINE_RATE: 자리 비운 동안 받는 비율 (켜 둔 실제 수입 대비 12%, 복귀 2배 광고로 24%)
-  const offHoursOf = L => 2 + 6 * (1 - Math.exp(-L / 12)) / (1 - Math.exp(-40 / 12)); // 처음 강화가 크게, 최대 8시간
+  const offHoursOf = L => BAL.OFF_BASE_H + BAL.OFF_ADD_H * (1 - Math.exp(-L / 12)) / (1 - Math.exp(-40 / 12)); // 처음 강화가 크게, 최대 8시간
   const offHours = () => Math.min(8, offHoursOf(lv('ledger'))) + 0.5 * perkLv('ledger'); // 특성으로 8시간 넘게
   function tierProbs() {
     const L = le('luck');
@@ -330,7 +330,7 @@ const Game = (() => {
     gain(v); return v;
   }
   // 2배 부적: 광고 · 옥 구매 · 패키지 모두 일일 의뢰 '2배 부적 쓰기'에 셈
-  function addBoost(min) { S.boostUntil = Math.max(Date.now(), S.boostUntil) + min * 60000; S.boostUntil = Math.min(S.boostUntil, Date.now() + 180 * 60000); if (typeof Life !== 'undefined') Life.qEvent('ad'); apply(); save(); }
+  function addBoost(min) { S.boostUntil = Math.max(Date.now(), S.boostUntil) + min * 60000; S.boostUntil = Math.min(S.boostUntil, Date.now() + BAL.BOOST_CAP_MIN * 60000); if (typeof Life !== 'undefined') Life.qEvent('ad'); apply(); save(); }
 
   function apply() {
     Scene.config({ spawn: spawn(), walk: walk(), reap: reap(), minions: minions(), mWalk: mWalk(), mReap: mReap(), roll, maxSouls: 18 + Math.min(18, Math.floor(le('call') / 2)), reapR: Math.min(26, 14 + le('hand') * 0.4), reapMax: 3 + Math.floor(le('hand') / 6), speed: boosting() ? 1.3 : 1 });

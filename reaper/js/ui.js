@@ -412,7 +412,7 @@ const UI = (() => {
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
     Game.gain(amt);
     let jade = 0;
-    if (Math.random() < 0.25) { jade = 2 + Math.floor(Math.random() * 6); S().jade += jade; }
+    if (Math.random() < BAL.WRAITH_JADE_P) { jade = BAL.WRAITH_JADE_MIN + Math.floor(Math.random() * (BAL.WRAITH_JADE_MAX - BAL.WRAITH_JADE_MIN + 1)); S().jade += jade; }
     float(p.x, p.y - 40, '+' + fmt(amt), 'big');
     got(`👻 원귀 퇴치! +${fmt(amt)} 혼${jade ? ` · 옥 +${jade}` : ''}`, { soft: true, emo: '👻', actions: Game.adLeft('wraith') > 0 ? [{ label: `광고 보고 3배 (${Game.adLeft('wraith')})`, cls: 'jade', fn: () => { if (Game.adLeft('wraith') <= 0) return; ad(() => { Game.useAd('wraith'); Game.gain(amt * 2); got(`보상 3배! +${fmt(amt * 2)}`, { ic: 'soul' }); }); } }] : [] });
     Game.save();
@@ -832,9 +832,9 @@ const UI = (() => {
   function renderShop(P) {
     const s = S();
     let h = `<div class="sec">무료 보상</div><div class="grid2">
-      <div class="card pbox"><img class="px" src="${IC('luck', 3)}"><div class="nm">2배 부적 10분</div><div class="ds">혼 수확·화력 2배</div>
+      <div class="card pbox"><img class="px" src="${IC('luck', 3)}"><div class="nm">2배 부적 ${BAL.AD_BOOST_MIN}분</div><div class="ds">혼 수확·화력 2배</div>
         <button class="btn" data-act="boostAd" ${Game.adLeft('boost') > 0 ? '' : 'disabled'}>광고 보기<em>${Game.adLeft('boost')}/${AD_LIMIT.boost}</em></button></div>
-      <div class="card pbox"><img class="px" src="${IC('jade', 4)}"><div class="nm">옥 ${FREE_JADE}개</div><div class="ds">매일 무료 ${AD_LIMIT.jfree}번 · 광고 ${AD_LIMIT.jade}번</div>
+      <div class="card pbox"><img class="px" src="${IC('jade', 4)}"><div class="nm">옥 ${BAL.FREE_JADE}개</div><div class="ds">매일 무료 ${AD_LIMIT.jfree}번 · 광고 ${AD_LIMIT.jade}번</div>
         ${Game.adLeft('jfree') > 0 ? `<button class="btn jade" data-act="jadeFree">무료 받기<em>${Game.adLeft('jfree')}/${AD_LIMIT.jfree}</em></button>` : `<button class="btn jade" data-act="jadeAd" ${Game.adLeft('jade') > 0 ? '' : 'disabled'}>광고 보기<em>${Game.adLeft('jade')}/${AD_LIMIT.jade}</em></button>`}</div>
     </div><div class="sec">옥 상점</div><div class="grid2">`;
     h += JADE_SHOP.map(J => `<div class="card pbox"><img class="px" src="${IC(J.hours ? 'scroll' : J.boost ? 'luck' : 'minion', J.hours ? 4 : 3)}"><div class="nm">${J.name}</div><div class="ds">${J.desc}${J.hours ? `<br><b style="color:var(--soul)">+${fmt(Game.incomePerSec(true) * 3600 * J.hours)}</b>` : ''}</div>
@@ -921,8 +921,8 @@ const UI = (() => {
     else if (a === 'perks') perkModal();
     else if (a === 'rbpv') rbPreview();
     else if (a === 'boostAd') { closeModal(); boostAd(); }
-    else if (a === 'jadeFree') { if (Game.adLeft('jfree') <= 0) return; Game.useAd('jfree'); S().jade += FREE_JADE; Game.save(); Sound.play('buy'); got(`옥 +${FREE_JADE}`, { ic: 'jade' }); render(); }
-    else if (a === 'jadeAd') { if (Game.adLeft('jade') <= 0) return; ad(() => { Game.useAd('jade'); S().jade += FREE_JADE; Game.save(); got(`옥 +${FREE_JADE}`, { ic: 'jade' }); render(); }); }
+    else if (a === 'jadeFree') { if (Game.adLeft('jfree') <= 0) return; Game.useAd('jfree'); S().jade += BAL.FREE_JADE; Game.save(); Sound.play('buy'); got(`옥 +${BAL.FREE_JADE}`, { ic: 'jade' }); render(); }
+    else if (a === 'jadeAd') { if (Game.adLeft('jade') <= 0) return; ad(() => { Game.useAd('jade'); S().jade += BAL.FREE_JADE; Game.save(); got(`옥 +${BAL.FREE_JADE}`, { ic: 'jade' }); render(); }); }
     else if (a === 'close') closeModal();
   }
 
@@ -972,14 +972,14 @@ const UI = (() => {
   function offerModal() {
     const o = Life.offerState(), s = S();
     const box = modal(`<h2>산신령 · 공양</h2><p>"혼을 바치면 옥으로 보답하마."</p>
-      <div class="offer pbox"><div class="info"><b>작은 공양</b><div class="mute" style="font-size:10px">10분치 혼 → 옥 10 · 오늘 ${o.small}/3번</div></div><button class="btn" id="of-s" ${o.small <= 0 ? 'disabled' : s.souls >= o.smallCost ? '' : 'data-short="souls"'}><img class="px" src="${IC('soul', 2)}">${fmt(o.smallCost)}</button></div>
-      <div class="offer pbox"><div class="info"><b>큰 공양</b><div class="mute" style="font-size:10px">1시간치 혼 → 옥 50 + 소환권 1 · 오늘 ${o.big}/1번</div></div><button class="btn red" id="of-b" ${o.big <= 0 ? 'disabled' : s.souls >= o.bigCost ? '' : 'data-short="souls"'}><img class="px" src="${IC('soul', 2)}">${fmt(o.bigCost)}</button></div>
+      <div class="offer pbox"><div class="info"><b>작은 공양</b><div class="mute" style="font-size:10px">10분치 혼 → 옥 ${BAL.OFFER_S_JADE} · 오늘 ${o.small}/${BAL.OFFER_S_N}번</div></div><button class="btn" id="of-s" ${o.small <= 0 ? 'disabled' : s.souls >= o.smallCost ? '' : 'data-short="souls"'}><img class="px" src="${IC('soul', 2)}">${fmt(o.smallCost)}</button></div>
+      <div class="offer pbox"><div class="info"><b>큰 공양</b><div class="mute" style="font-size:10px">1시간치 혼 → 옥 ${BAL.OFFER_B_JADE} + 소환권 ${BAL.OFFER_B_TK} · 오늘 ${o.big}/${BAL.OFFER_B_N}번</div></div><button class="btn red" id="of-b" ${o.big <= 0 ? 'disabled' : s.souls >= o.bigCost ? '' : 'data-short="souls"'}><img class="px" src="${IC('soul', 2)}">${fmt(o.bigCost)}</button></div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
-    box.querySelector('#of-s').onclick = () => { closeModal(); askBuy('작은 공양', '혼을 바치고 옥 10을 받을까요?', 0, Life.offerState().smallCost, () => { if (Life.offer('small')) { Sound.play('buy'); got('공양을 올렸다. 옥 +10', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
-    box.querySelector('#of-b').onclick = () => { closeModal(); askBuy('큰 공양', '혼을 바치고 옥 50 + 소환권 1을 받을까요?', 0, Life.offerState().bigCost, () => { if (Life.offer('big')) { Sound.play('promote'); got('큰 공양! 옥 +50 · 소환권 +1', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
+    box.querySelector('#of-s').onclick = () => { closeModal(); askBuy('작은 공양', `혼을 바치고 옥 ${BAL.OFFER_S_JADE}개를 받을까요?`, 0, Life.offerState().smallCost, () => { if (Life.offer('small')) { Sound.play('buy'); got('공양을 올렸다. 옥 +10', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
+    box.querySelector('#of-b').onclick = () => { closeModal(); askBuy('큰 공양', `혼을 바치고 옥 ${BAL.OFFER_B_JADE}개 + 소환권 ${BAL.OFFER_B_TK}장을 받을까요?`, 0, Life.offerState().bigCost, () => { if (Life.offer('big')) { Sound.play('promote'); got('큰 공양! 옥 +50 · 소환권 +1', { ic: 'jade' }); } else { Sound.play('no'); toast('혼이 부족해요'); } offerModal(); }, offerModal); };
   }
   // ---------- 접속 선물: 왼쪽 위 🎁 버튼(늘 보임) → 시간별 버튼. 한국 시간 8~9시 · 12~13시 · 18~19시에만 받기 (하루 3번) ----------
-  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG_RANGE = { 8: '아침 8시 ~ 9시', 12: '낮 12시 ~ 1시', 18: '저녁 6시 ~ 7시' }, TG = { jade: 30, mins: 30, tickets: 1 };
+  const TG_SLOTS = { 8: '아침 선물', 12: '점심 선물', 18: '저녁 선물' }, TG_RANGE = { 8: '아침 8시 ~ 9시', 12: '낮 12시 ~ 1시', 18: '저녁 6시 ~ 7시' }, TG = { jade: 30, mins: 30, tickets: 1 }; Remote.addRef('TG', TG);
   let tgShown = '';
   const tgNow = () => Date.now() + (Native.isApp() ? 0 : window.__evShift || 0);   // 미리보기(웹)에서만 시간 옮겨 시험
   const tgK = () => new Date(tgNow() + 9 * 3600e3);   // 한국 시간 (getUTC* 로 읽음)
@@ -1034,7 +1034,7 @@ const UI = (() => {
         <div class="sk-card pbox" id="sk-card">
           <div class="sk-res" id="sk-res"></div>
           <div class="sk-adds"><button class="sk-add" data-sk="1">+10분</button><button class="sk-add" data-sk="3">+30분</button><button class="sk-add" data-sk="6">+1시간</button></div>
-          <div class="sk-sub"><button class="sk-max" id="sk-clr">초기화</button><span>옥 20개 = 10분</span><button class="sk-max" id="sk-all">전부</button></div>
+          <div class="sk-sub"><button class="sk-max" id="sk-clr">초기화</button><span>옥 ${BAL.SKIP_JADE}개 = 10분</span><button class="sk-max" id="sk-all">전부</button></div>
           <div class="sk-cost"><img class="px" src="${IC('jade', 3)}"><b id="sk-j">0</b><small id="sk-have"></small></div>
           <button class="btn jade sk-go" id="sk-jade"><span id="sk-lb">단축하기</span></button>
           ${kind === 'docs' ? `<small class="sk-note">결재 서류 옥 단축 오늘 ${Life.docsJadeLeft()}/${Life.DOCS_JADE_DAY}번 남음</small>` : ''}
@@ -1497,7 +1497,7 @@ const UI = (() => {
     if (!Board.online()) { modal(`<h2>🏘️ 이웃 집무실</h2><p>다른 차사의 집무실은 <b>로그인</b>하면 놀러 갈 수 있어요.<br><span class="mute">지금은 이 기기에만 저장 중이라 이웃이 없어요.</span></p><div class="acts">${loginBtn()}<button class="btn dark" data-act="close">닫기</button></div>`); bindLogin(); return; }
     const box = modal(`<h2>🏘️ 이웃 집무실</h2><button class="btn red nb-rand" id="nb-rand">🎲 랜덤으로 놀러 가기</button>
       <div class="ds-cats"><button data-nbt="recent" class="${nbTab === 'recent' ? 'on' : ''}">최근 꾸민 곳</button><button data-nbt="pop" class="${nbTab === 'pop' ? 'on' : ''}">🏆 인기 순위</button><button data-nbt="friends" class="${nbTab === 'friends' ? 'on' : ''}">👥 내 이웃</button></div>
-      <p class="mute" style="font-size:10px">하루 3곳까지 처음 놀러 가면 옥 +5 (오늘 ${visitR().ids.length}/3)</p><div class="rklist" id="nb-list"><div class="rkload">불러오는 중…</div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+      <p class="mute" style="font-size:10px">하루 ${BAL.VISIT_N}곳까지 처음 놀러 가면 옥 +${BAL.VISIT_JADE} (오늘 ${visitR().ids.length}/${BAL.VISIT_N})</p><div class="rklist" id="nb-list"><div class="rkload">불러오는 중…</div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-nbt]').forEach(b => b.onclick = () => { closeModal(); neighborsModal(b.dataset.nbt); });
     box.querySelector('#nb-rand').onclick = () => { closeModal(); randomVisit(); };
     const L = box.querySelector('#nb-list');
@@ -1538,7 +1538,7 @@ const UI = (() => {
     $('#vs-rand').onclick = () => randomVisit();
     $('#vs-fr').onclick = async () => { const added = await Board.toggleFriend(o.id); const b = $('#vs-fr'); b.textContent = added ? '👥 이웃' : '➕ 이웃 추가'; b.classList.toggle('dark', added); Sound.play(added ? 'buy' : 'open'); toast(added ? `${esc(o.name)}님을 이웃으로 추가했어요! 이웃 목록에서 바로 놀러 갈 수 있어요` : '이웃에서 뺐어요'); };
     // 방문 보상: 하루 3곳까지 처음 놀러 간 집무실마다 옥 +5
-    const R = visitR(); if (!R.ids.includes(o.id) && R.ids.length < 3) { R.ids.push(o.id); S().jade += 5; Game.save(); setTimeout(() => got(`🎁 방문 보상 옥 +5 (오늘 ${R.ids.length}/3)`, { ic: 'jade', soft: true }), 900); }
+    const R = visitR(); if (!R.ids.includes(o.id) && R.ids.length < BAL.VISIT_N) { R.ids.push(o.id); S().jade += BAL.VISIT_JADE; Game.save(); setTimeout(() => got(`🎁 방문 보상 옥 +${BAL.VISIT_JADE} (오늘 ${R.ids.length}/${BAL.VISIT_N})`, { ic: 'jade', soft: true }), 900); }
     else setTimeout(() => toast(`${esc(o.name)}님의 집무실에 놀러 왔어요! 빈 의자에 앉아 볼 수 있어요`, 2600), 900);
   }
   // 방명록: 내 글은 고치기 · 지우기, 남의 글은 신고 · 차단 (구글 플레이 · 앱스토어 사용자 콘텐츠 정책)
@@ -1794,7 +1794,7 @@ const UI = (() => {
     const box = modal(`<h2>오늘의 의뢰</h2><p>게시판에 붙은 저승 의뢰예요. 매일 새로 바뀌어요.</p>
       ${q.list.map((x, i) => { const P = QUEST_POOL.find(p => p.id === x.id), ok = x.have >= x.need; return `<div class="qrow pbox"><div class="info"><b>${P.name}</b> <span class="mute">${x.have}/${x.need}</span><div class="bar"><i style="width:${Math.min(100, (x.have / x.need) * 100)}%"></i></div></div>
         <button class="btn jade" data-q="${i}" ${ok && !x.claimed ? '' : 'disabled'}>${x.claimed ? '완료' : `<img class="px" src="${IC('jade', 2)}">${P.jade}`}</button></div>`; }).join('')}
-      <div class="qrow pbox"><div class="info"><b>모든 의뢰 완료 보너스</b></div><button class="btn red" data-qb="1" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '받음' : `옥 ${QUEST_BONUS}`}</button></div>
+      <div class="qrow pbox"><div class="info"><b>모든 의뢰 완료 보너스</b></div><button class="btn red" data-qb="1" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '받음' : `옥 ${BAL.QUEST_BONUS}`}</button></div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const j = Life.qClaim(+b.dataset.q); if (j) { Sound.play('buy'); got(`의뢰 완료! 옥 +${j}`, { ic: 'jade', then: questModal }); } else questModal(); });
     const bb = box.querySelector('[data-qb]'); if (bb) bb.onclick = () => { const j = Life.qBonus(); if (j) { Sound.play('promote'); const qd = Decor.grantQuest(); got(`오늘 의뢰를 모두 끝냈다! 옥 +${j}${qd ? ` · 🏮 의뢰 보상 소품 「${qd.name}」` : ''}`, { ic: 'jade', then: questModal }); } else questModal(); };
@@ -1923,13 +1923,13 @@ const UI = (() => {
   // 화면의 2배 부적 버튼: 먼저 물어보고 광고 보기
   function boostAsk() {
     const n = Game.adLeft('boost'), left = Game.boosting() ? Math.max(0, (S().boostUntil - Date.now()) / 1000) : 0;
-    const box = modal(`<h2>🧧 2배 부적 10분</h2><p>광고를 보면 10분 동안 혼 수확·화력이 2배가 돼요.<br><span class="mute">하루 ${AD_LIMIT.boost}번까지 · 남은 시간에 이어서 늘어나요</span></p>${left ? `<p>지금 남은 시간 <b style="color:var(--gold)">${fmtClock(left)}</b></p>` : ''}
+    const box = modal(`<h2>🧧 2배 부적 ${BAL.AD_BOOST_MIN}분</h2><p>광고를 보면 ${BAL.AD_BOOST_MIN}분 동안 혼 수확·화력이 2배가 돼요.<br><span class="mute">하루 ${AD_LIMIT.boost}번까지 · 남은 시간에 이어서 늘어나요</span></p>${left ? `<p>지금 남은 시간 <b style="color:var(--gold)">${fmtClock(left)}</b></p>` : ''}
       <div class="acts"><button class="btn red" id="bs-ad" ${n > 0 ? '' : 'disabled'}>광고 보기<em>${n}/${AD_LIMIT.boost}</em></button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelector('#bs-ad').onclick = () => { closeModal(); boostAd(); };
   }
   function boostAd() {
     if (Game.adLeft('boost') <= 0) { toast('오늘 광고 부적을 모두 썼어요. 상점에서 옥으로 살 수 있어요'); return; }
-    const min = 10; // 광고 1번 = 2배 부적 10분 (하루 8번)
+    const min = BAL.AD_BOOST_MIN; // 광고 1번 = 2배 부적 (서버로 조정)
     ad(() => { Game.useAd('boost'); Game.addBoost(min); Sound.play('promote'); got(`2배 부적 ${min}분! 수확·화력 2배`, { ic: 'luck' }); render(); });
   }
 
@@ -1968,7 +1968,7 @@ const UI = (() => {
     const row = P => `<div class="bp-row"><img class="px" src="${IC(P.icon || 'jade', 3)}"><div><b>${P.name}</b><small>${P.desc || ''}</small></div>${P.tag ? `<em>${P.tag}</em>` : ''}<button class="btn red" data-bp="${P.id}">${priceOf(P.id)}</button></div>`;
     const jadeOpts = !jadeKind ? JADE_SHOP.filter(J => J.hours || J.boost).map(J => { const c = Game.jadeCost(J.id); return c == null ? '' : `<div class="bp-row"><img class="px" src="${IC(J.hours ? 'scroll' : 'luck', 3)}"><div><b>${J.name}</b><small>${J.desc}${J.hours ? ' · +' + fmt(Game.incomePerSec(true) * 3600 * J.hours) : ''}</small></div><button class="btn jade" data-bj="${J.id}" ${s.jade >= c ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${c}</button></div>`; }).join('') : '';
     const box = modal(`<div class="bp-head"><b>${jadeKind ? `${RIC('jade', 3)}옥이 부족해요` : `${RIC('soul', 3)}혼이 부족해요`}</b><small>보유 ${jadeKind ? `옥 <i class="red">${fmt(s.jade)}</i>` : `혼 <i class="red">${fmt(s.souls)}</i>`}</small></div>
-      ${jadeKind ? (Game.adLeft('jfree') > 0 ? `<div class="bp-ad"><span>🎁 매일 무료 옥 ${FREE_JADE}개</span><button class="btn" id="bp-free">받기<em>${Game.adLeft('jfree')}/${AD_LIMIT.jfree}</em></button></div>` : `<div class="bp-ad"><span>📺 광고 보고 옥 ${FREE_JADE}개</span><button class="btn" id="bp-ad" ${Game.adLeft('jade') > 0 ? '' : 'disabled'}>무료<em>${Game.adLeft('jade')}/${AD_LIMIT.jade}</em></button></div>`) : `<div class="bp-ad"><span>📺 광고 보고 2배 부적</span><button class="btn" id="bp-ad" ${Game.adLeft('boost') > 0 ? '' : 'disabled'}>무료<em>${Game.adLeft('boost')}/${AD_LIMIT.boost}</em></button></div>${jadeOpts}`}
+      ${jadeKind ? (Game.adLeft('jfree') > 0 ? `<div class="bp-ad"><span>🎁 매일 무료 옥 ${BAL.FREE_JADE}개</span><button class="btn" id="bp-free">받기<em>${Game.adLeft('jfree')}/${AD_LIMIT.jfree}</em></button></div>` : `<div class="bp-ad"><span>📺 광고 보고 옥 ${BAL.FREE_JADE}개</span><button class="btn" id="bp-ad" ${Game.adLeft('jade') > 0 ? '' : 'disabled'}>무료<em>${Game.adLeft('jade')}/${AD_LIMIT.jade}</em></button></div>`) : `<div class="bp-ad"><span>📺 광고 보고 2배 부적</span><button class="btn" id="bp-ad" ${Game.adLeft('boost') > 0 ? '' : 'disabled'}>무료<em>${Game.adLeft('boost')}/${AD_LIMIT.boost}</em></button></div>${jadeOpts}`}
       <div class="sec">${jadeKind ? '옥 충전' : '빠르게 성장하기'}</div><div class="bp-list">${packs.map(row).join('')}</div>
       ${payNote()}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => { closeModal(); pay(b.dataset.bp); });
@@ -2467,8 +2467,8 @@ const UI = (() => {
   }
   function tutEnd(done) {
     S()[TK] = 'done'; if (tutEl) { tutEl.remove(); tutEl = null; }
-    if (done && TK === 'tut') { S().jade += 50; toast('튜토리얼 완료! 옥 +50', 3000); }
-    if (done && TK === 'otut') { S().jade += 30; S().tickets = (S().tickets || 0) + 1; setTimeout(() => toast('집무실 안내 완료! 옥 +30 · 소환권 +1<br>승진할수록 집무실이 넓어지고 부하가 늘어나요', 4000), 600); }
+    if (done && TK === 'tut') { S().jade += BAL.TUT_JADE; toast(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, 3000); }
+    if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }
     TL = TUT; TK = 'tut'; Game.save();
   }
   // ---------- 승진 연출 ----------
@@ -2628,7 +2628,7 @@ const UI = (() => {
     let h = `<div class="petmain pbox">${eq ? `<div class="ch-art">${chImg(eq.id, 2.54)}</div><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.charms[eq.id])}</span></div><div class="ds">${eq.d}</div><div class="ds st">${chEff(eq.id)}</div><div class="ds ch-tw">📜 맵과 저승탑에서 차사 곁에 떠다니며 원귀 · 탑에서 부적을 날려요</div></div>` : `<div class="info"><div class="nm">장착한 부적이 없어요</div><div class="ds">부적을 뽑으면 원귀 퇴치 · 저승탑 피해와 혼 출현량이 조금 올라가요</div></div>`}</div>
       <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, BAL.charmPity - (s.charmPity || 0))}회 · SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(2)}% · SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%는 언제나 그대로 · 같은 부적은 여분으로 쌓여요</div>
         ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-cpull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-cpull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
-        <div class="gb3"><button class="btn" data-cpull="ad" ${Charms.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Charms.adLeft()}/2</em></button>
+        <div class="gb3"><button class="btn" data-cpull="ad" ${Charms.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Charms.adLeft()}/${BAL.CHARM_AD_DAY}</em></button>
         <button class="btn jade" data-cpull="1" ${s.jade >= CHARM_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[1]} · 1회</button>
         <button class="btn red" data-cpull="10" ${s.jade >= CHARM_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1장 확정</div></div>
       <div class="ph"><h3>부적 도감</h3><span class="sub">${own}/${CHARMS.length}종 · 원귀 · 탑 피해 +${+(own * 0.2).toFixed(1)}%</span></div><div class="petgrid chgrid">`;
@@ -2675,7 +2675,7 @@ const UI = (() => {
     let h = `<div class="petmain pbox">${eq ? `<canvas id="pet-big" ${PET_AURA[eq.g] ? 'class="pa" width="40" height="40"' : 'width="12" height="11"'}></canvas><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.pets[eq.id])}</span></div><div class="ds">${eq.desc}</div><div class="ds st">${stTxt(eq.id)}</div></div>` : '<div class="info"><div class="nm">소환한 영물이 없어요</div><div class="ds">아래에서 영물을 소환해 보세요. 소환하면 수확을 도와줘요.</div></div>'}</div>
       <div class="gacha pbox"><div class="gt">영물 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(PET_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, BAL.petPity - (s.pity || 0))}회 · SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(2)}% · SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%는 언제나 그대로 · 같은 영물은 여분으로 쌓여요</div>
         ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
-        <div class="gb3"><button class="btn" data-pull="ad" ${Pets.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Pets.adLeft()}/2</em></button>
+        <div class="gb3"><button class="btn" data-pull="ad" ${Pets.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Pets.adLeft()}/${BAL.PET_AD_DAY}</em></button>
         <button class="btn jade" data-pull="1" ${s.jade >= PULL_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[1]} · 1회</button>
         <button class="btn red" data-pull="10" ${s.jade >= PULL_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1마리 확정</div></div>
       <div class="ph"><h3>영물 도감</h3><span class="sub">${own}/${PETS.filter(petSeen).length}종 · 수확량 +${+(own * 0.5).toFixed(1)}%</span></div><div class="petgrid">`;
@@ -2942,24 +2942,24 @@ const UI = (() => {
   const TW_TYPE = { 1: 'fight', 2: 'fight', 3: 'swarm', 4: 'fight', 5: 'dodge', 6: 'fight', 7: 'fight', 8: 'swarm', 9: 'elite', 10: 'boss' };
   const TW_ROSTER = [[{ kind: 'wraith', pal: 0, z: 1, name: '원귀' }, { kind: 'art', id: 'oneeye', z: 1, name: '외눈 도깨비' }], [{ kind: 'wraith', pal: 1, z: 1, name: '물귀신' }, { kind: 'art', id: 'serpent', z: 1, name: '수귀 이무기' }], [{ kind: 'wraith', pal: 2, z: 1, name: '불원귀' }, { kind: 'art', id: 'lavagolem', z: 1, name: '용암 불가사리' }]];
   const TW_BOSS = { 10: { kind: 'art', id: 'gobking', pat: 'gobking', z: 1, name: '도깨비 대장', aura: '#ffb040' }, 20: { kind: 'art', id: 'foxqueen', pat: 'foxqueen', z: 1, name: '천년 구미호', aura: '#ff6ad0' }, 30: { kind: 'art', id: 'deathking', pat: 'deathking', z: 1, name: '저승왕', aura: '#a04aff' } };
-  const TW_MSG = { fight: '20초 안에 처치!', swarm: '무리를 모두 처치!', dodge: '12초 동안 탄 피하기! (바닥을 끌어 이동)', loot: '금빛 등불 10개 모으기!', elite: '정예 2마리 출현! 25초', boss: '보스 출현! 30초' };
+  const TW_MSG_F = () => ({ fight: `${BAL.TOWER_SEC.fight}초 안에 처치!`, swarm: '무리를 모두 처치!', dodge: `${BAL.TOWER_SEC.dodge}초 동안 탄 피하기! (바닥을 끌어 이동)`, loot: '금빛 등불 10개 모으기!', elite: `정예 2마리 출현! ${BAL.TOWER_SEC.elite}초`, boss: `보스 출현! ${BAL.TOWER_SEC.boss}초` });
   function towerCfg(f) {
     const zone = f > 20 ? 2 : f > 10 ? 1 : 0, k = f % 10 || 10, type = TW_TYPE[k], hp = Game.towerHp(f), R = TW_ROSTER[zone], every = [2.8, 2.3, 1.9][zone], sp = [36, 42, 48][zone];
     const sh = { every, n: 1, sp };
-    let foes = [], limit = 20, imps = true, weakOn = true;
+    let foes = [], limit = BAL.TOWER_SEC.fight, imps = true, weakOn = true;
     if (type === 'fight') foes = [Object.assign({}, R[k % 2], { hp, main: 1, shoot: sh })];
     if (type === 'swarm') { foes = Array.from({ length: 5 }, () => ({ kind: 'small', z: 1, small: 1, hp: hp / 5 })); imps = false; weakOn = false; }
-    if (type === 'elite') { limit = 25; foes = R.map((r, i) => Object.assign({}, r, { hp: hp * 0.6, main: i === 0 ? 1 : 0, shoot: { every: every * 1.2, n: 1, sp } })); }
-    if (type === 'boss') { limit = 30; foes = [Object.assign({}, TW_BOSS[f], { hp, main: 1, boss: 1 })]; }
-    if (type === 'dodge') { limit = 12; imps = false; weakOn = false; }
-    if (type === 'loot') { limit = 15; imps = false; weakOn = false; }
+    if (type === 'elite') { limit = BAL.TOWER_SEC.elite; foes = R.map((r, i) => Object.assign({}, r, { hp: hp * 0.6, main: i === 0 ? 1 : 0, shoot: { every: every * 1.2, n: 1, sp } })); }
+    if (type === 'boss') { limit = BAL.TOWER_SEC.boss; foes = [Object.assign({}, TW_BOSS[f], { hp, main: 1, boss: 1 })]; }
+    if (type === 'dodge') { limit = BAL.TOWER_SEC.dodge; imps = false; weakOn = false; }
+    if (type === 'loot') { limit = BAL.TOWER_SEC.loot; imps = false; weakOn = false; }
     return { f, zone, type, limit, foes, imps, weakOn };
   }
   function towerFloor() {
     const c = towerCfg(tower.f); tower.el = 0; tower.limit = c.limit + (c.type !== 'dodge' ? 1.5 * twP('p_time') : 0); tower.type = c.type; tower.pow = 0; tower.act = {}; tower.hold = false; tower.hearts = 3; tower.loot = 0; tower.done = false;
     Scene.twStage(c); twSetMods(); twBuyState();
     const zn = ['저승 입구', '삼도천', '불지옥'][c.zone], boss = c.type === 'boss';
-    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${tower.f}층 · ${boss ? TW_BOSS[tower.f].name : zn}</b><small>${TW_MSG[c.type]}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1700);
+    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${tower.f}층 · ${boss ? TW_BOSS[tower.f].name : zn}</b><small>${TW_MSG_F()[c.type]}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1700);
     if (boss) Sound.play('promote');
   }
   function towerTick(dt) {

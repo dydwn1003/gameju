@@ -65,7 +65,7 @@ const QUEST_POOL = [ // 모두 쉽게: 어느 계급이든 하루에 가볍게 �
   { id: 'judge', name: '집무실에서 망자 심판하기', need: [2], jade: 30, office: 1 },
   { id: 'docs', name: '집무실 결재 서류 처리하기', need: [1], jade: 30, office: 1 },
 ];
-const QUEST_BONUS = 35; // 하루 의뢰 4개(25~35) + 보너스 35 ≈ 옥 150
+// BAL.QUEST_BONUS: BAL.QUEST_BONUS (서버로 조정)
 // 무당 운세 (하루 1번 무료 + 광고로 1번 더)
 const FORTUNES = [
   { name: '대길', p: 0.06, mul: 2, min: 60, text: '하늘이 돕는 날! 1시간 동안 혼 수확 2배' },
@@ -154,11 +154,11 @@ const Life = (() => {
   const fortuneMul = () => { const f = S() && S().fortune; return f && now() < f.until ? f.mul : 1; };
 
   // ---------- 산신령: 공양 (혼 → 옥) ----------
-  function offerState() { const o = S().offer; if (o.day !== dayStr()) { o.day = dayStr(); o.small = 0; o.big = 0; } return { small: 3 - o.small, big: 1 - o.big, smallCost: Math.max(200, Math.ceil(Game.incomePerSec(true) * 600)), bigCost: Math.max(1000, Math.ceil(Game.incomePerSec(true) * 3600)) }; }
+  function offerState() { const o = S().offer; if (o.day !== dayStr()) { o.day = dayStr(); o.small = 0; o.big = 0; } return { small: BAL.OFFER_S_N - o.small, big: BAL.OFFER_B_N - o.big, smallCost: Math.max(200, Math.ceil(Game.incomePerSec(true) * 600)), bigCost: Math.max(1000, Math.ceil(Game.incomePerSec(true) * 3600)) }; }
   function offer(kind) {
     const st = offerState(), s = S();
-    if (kind === 'small') { if (st.small <= 0 || s.souls < st.smallCost) return null; s.souls -= st.smallCost; s.offer.small++; s.jade += 10; Game.save(); return { jade: 10 }; }
-    if (st.big <= 0 || s.souls < st.bigCost) return null; s.souls -= st.bigCost; s.offer.big++; s.jade += 50; s.tickets = (s.tickets || 0) + 1; Game.save(); return { jade: 50, ticket: 1 };
+    if (kind === 'small') { if (st.small <= 0 || s.souls < st.smallCost) return null; s.souls -= st.smallCost; s.offer.small++; s.jade += BAL.OFFER_S_JADE; Game.save(); return { jade: BAL.OFFER_S_JADE }; }
+    if (st.big <= 0 || s.souls < st.bigCost) return null; s.souls -= st.bigCost; s.offer.big++; s.jade += BAL.OFFER_B_JADE; s.tickets = (s.tickets || 0) + BAL.OFFER_B_TK; Game.save(); return { jade: BAL.OFFER_B_JADE, ticket: BAL.OFFER_B_TK };
   }
 
   // ---------- 까치 우체부: 4시간마다 선물 (최대 3통) ----------
@@ -258,7 +258,7 @@ const Life = (() => {
     else if (kind === 'parade') s.parade.next -= ms;
     Game.save();
   }
-  const skipCost = secs => Math.max(20, Math.ceil(secs / 600) * 20); // 10분당 옥 20개
+  const skipCost = secs => Math.max(BAL.SKIP_JADE, Math.ceil(secs / 600) * BAL.SKIP_JADE); // 10분당 옥 20개
   // 결재 서류는 옥 단축을 하루 5번까지 (무제한이면 옥으로 서류를 계속 뽑아 혼 · 옥을 무한히 벌 수 있었음) · 한국 시간 자정에 초기화
   // 결재 옥 하루 한도: BAL.DOCS_JADE_DAY
   function docsJadeDay() { const s = S(), d = kstDay(); if (!s.docsJade || s.docsJade.day !== d) s.docsJade = { day: d, n: 0 }; return s.docsJade; }
@@ -293,7 +293,7 @@ const Life = (() => {
     const ok = choice === c.ans, s = S();
     const sec = JUDGE_SEC[Math.min(8, s.rank)], souls = Game.incomePerSec(true) * (ok ? sec : sec * 0.2), jade = ok ? 3 : 0;
     Game.gain(souls); s.jade += jade; j.n++; if (ok) { j.ok++; j.total++; } j.seen.push(c.i); j.cur = null;
-    let bonus = 0; if (j.n >= BAL.JUDGE_MAX && j.ok >= BAL.JUDGE_MAX) { bonus = 15; s.jade += bonus; }
+    let bonus = 0; if (j.n >= BAL.JUDGE_MAX && j.ok >= BAL.JUDGE_MAX) { bonus = BAL.JUDGE_BONUS; s.jade += bonus; }
     Game.save(); return { ok, souls, jade, bonus, ans: c.ans, left: BAL.JUDGE_MAX - j.n, streak: j.ok };
   }
 
@@ -319,7 +319,7 @@ const Life = (() => {
     const s = S(), q = s.quest.list[i]; if (!q || q.claimed || q.have < q.need) return 0;
     const P = QUEST_POOL.find(x => x.id === q.id); q.claimed = true; s.jade += P.jade; Game.save(); return P.jade;
   }
-  function qBonus() { const s = S(); if (s.quest.bonus || !s.quest.list.every(q => q.claimed)) return 0; s.quest.bonus = true; s.jade += QUEST_BONUS; Game.save(); return QUEST_BONUS; }
+  function qBonus() { const s = S(); if (s.quest.bonus || !s.quest.list.every(q => q.claimed)) return 0; s.quest.bonus = true; s.jade += BAL.QUEST_BONUS; Game.save(); return BAL.QUEST_BONUS; }
   const qReady = () => { const s = S(); return !!(s && s.quest) && (s.quest.list.some(q => !q.claimed && q.have >= q.need) || (!s.quest.bonus && s.quest.list.every(q => q.claimed))); };
 
   // ---------- 도깨비 상인 ----------
