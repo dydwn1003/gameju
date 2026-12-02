@@ -163,7 +163,7 @@
 - Your charm follows you; bottom tab is now "Summon"
 
 [NEW] SSSS: Heungbu's Swallow, Magpie Tiger
-[Weekly ranking] Night Parade combo, wraiths defeated
+[Ranking] Night Parade combo, wraiths defeated
 [Improved] Hide screen buttons option, easier map taps, hit effects, fixes
 </en-US>
 ```
