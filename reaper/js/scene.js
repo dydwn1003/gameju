@@ -720,7 +720,7 @@ const Scene = (() => {
         tw.shots = tw.shots.filter(q => !q.hit && q.t < 6 && q.x > -10 && q.x < W + 10 && q.y < H + 10 && q.y > H * 0.18);
         const main = twTarget();
         if (main && tw.imps && !frozen) { impT -= dt; if (impT <= 0 && imps.length < (main.boss ? 7 : 4)) { impT = (main.boss ? 1.0 : 1.7) * (rage ? 0.6 : 1); const l = Math.random() < 0.5; imps.push({ x: l ? 6 : W - 6, y: rnd(H * 0.3, H * (arenaZone === 1 ? 0.48 : 0.6)), t: 0, v: rnd(14, 20) + tw.f * 0.4 }); } }
-        if (main && !main.small && (tw.weakOn || tw.eye > 0)) { weakT -= dt; if (tw.eye > 0 && !weak) weakT = 0; if (!weak && weakT <= 0) weak = { t: 0, life: tw.eye > 0 ? 1.2 : Math.max(0.9, 1.6 - tw.f * 0.02), dx: rnd(-8, 8) * main.z, dy: rnd(-10, 2) * main.z * 0.6, on: main }; if (weak) { weak.t += dt; if (weak.t > weak.life || weak.on.dead) { weak = null; weakT = rnd(1.6, 2.8); } } }
+        if (main && !main.small && (tw.weakOn || tw.eye > 0)) { weakT -= dt; if (tw.eye > 0 && !weak) weakT = 0; if (!weak && weakT <= 0) weak = { t: 0, eye: tw.eye > 0, life: tw.eye > 0 ? 1.2 : Math.max(0.9, 1.6 - tw.f * 0.02), dx: rnd(-8, 8) * main.z, dy: rnd(-10, 2) * main.z * 0.6, on: main }; if (weak) { weak.t += dt; if (weak.t > weak.life || weak.on.dead || (weak.eye && !(tw.eye > 0))) { weak = null; weakT = rnd(1.6, 2.8); } } }
         if (!tw.cleared && (tw.type === 'fight' || tw.type === 'swarm' || tw.type === 'elite' || tw.type === 'boss') && tw.foes.every(q => q.dead)) { tw.cleared = 1; tw.shots = []; imps = []; weak = null; hooks.twClear && hooks.twClear(); }
       }
       if (foe && wraith && !wraith.dead) {
