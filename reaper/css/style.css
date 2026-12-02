@@ -1608,3 +1608,12 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 
 /* 설정 줄: 이름과 작은 설명은 왼쪽 정렬 */
 .set-row > span:first-child { text-align: left; flex: 1; min-width: 0; padding-right: 8px; }
+
+/* 소환 결과: 이름이 긴 언어(영어 등)에서도 카드 5칸이 화면 안에 · 이름은 두 줄까지 · 아래 버튼 글은 줄바꿈 */
+.gs-cards.n10 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.gs-cards:not(.n1) .gs-card { min-width: 0; }
+.gs-cards:not(.n1) .gs-front { box-sizing: border-box; height: 100%; justify-content: flex-start; }
+.gs-cards:not(.n1) .gs-front b { font-size: 9px; letter-spacing: -0.2px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.1; text-align: center; display: flex; align-items: center; justify-content: center; height: 3.3em; width: 100%; overflow: hidden; }
+.gs-cards:not(.n1) .gs-front small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.gs-cards:not(.n1) { grid-auto-rows: 1fr; }
+.gs-acts .btn { flex-wrap: wrap; row-gap: 2px; line-height: 1.15; }
