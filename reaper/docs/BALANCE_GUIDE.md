@@ -84,7 +84,7 @@ select reset_balance();                                                -- 전부
 | `STONE_BASE` | 2 | 윤회석: 이 값 + 지금 환 개수 |
 | `PET_AD_DAY` | 2 | 영물 광고 무료 소환 하루 횟수 |
 | `CHARM_AD_DAY` | 2 | 부적 광고 무료 소환 하루 횟수 |
-| `weekReward` | (없음) | 주간 순위 보상 `{"top":[[옥,소환권],[..],[..]],"rest":[옥,소환권],"join":[옥,소환권]}` · 기본 1~3위 50+8 · 30+6 · 20+5 / 4~10위 10+3 / 참여 10+1 |
+| `weekReward` | (없음) | 주간 순위 보상 `{"top":[[옥,소환권],[..],[..]],"rest":[옥,소환권],"join":[옥,소환권]}` |
 
 ## 표 (키 · 설명 · 지금 기본값)
 
@@ -193,6 +193,11 @@ select reset_balance();                                                -- 전부
 [{"id":"m_honbul","name":"혼불꽃 씨앗 ×2","jade":35,"seed":{"honbul":2}},{"id":"m_saengsa","name":"생사화 씨앗 ×1","jade":50,"seed":{"saengsa":1}},{"id":"m_mang","name":"망각초 씨앗 ×5","soul":200,"seed":{"mang":5}},{"id":"m_lotus","name":"저승 연꽃 씨앗 ×3","soul":900,"seed":{"lotus":3}},{"id":"m_time","name":"2시간치 혼 보따리","jade":60,"hours":2},{"id":"m_jade","name":"옥 15개","soul":1500,"jadeGet":15},{"id":"m_honju","name":"혼불주 한 병 (60분 화력 ×3)","jade":40,"buff":[null,60]},{"id":"m_mangtang","name":"망각탕 한 사발 (30분 수확 +50%)","soul":600,"buff":[null,30]}]
 ```
 
+### `FORTUNES` — 오늘의 운세 (p 확률 · mul 배수 · min 분 · jade) — 운세 글도 같이 바뀜
+```json
+[{"name":"대길","p":0.06,"mul":2,"min":60},{"name":"길","p":0.24,"mul":1.5,"min":60},{"name":"소길","p":0.4,"mul":1.25,"min":60},{"name":"평","p":0.25,"mul":1.2,"min":30},{"name":"흉","p":0.05,"mul":1,"min":0,"jade":30}]
+```
+
 ### `DECOR` — 꾸미기 소품 (가격 등)
 ```json
 [{"id":"orchid","name":"난초 화분","fw":1,"fh":1,"pt":5,"free":1},{"id":"incense","name":"향로","fw":1,"fh":1,"pt":5,"free":1,"smoke":1},{"id":"cushion","name":"비단 방석","fw":1,"fh":1,"pt":5,"free":1,"seat":1},{"id":"sansu","name":"산수화 족자","wall":1,"fw":1,"fh":2,"pt":5,"free":1},{"id":"chorong","name":"청사초롱","wall":1,"fw":1,"fh":2,"pt":8,"price":120},{"id":"fan","name":"태극선","wall":1,"fw":1,"fh":1,"pt":6,"price":140},{"id":"candle","name":"놋쇠 촛대","fw":1,"fh":1,"pt":6,"price":150},{"id":"mask","name":"하회탈","wall":1,"fw":1,"fh":1,"pt":7,"price":180},{"id":"celadon","name":"청자 매병","fw":1,"fh":1,"pt":9,"price":200},{"id":"bookstand","name":"서안과 문방사우","fw":2,"fh":1,"pt":10,"price":250},{"id":"bowrack","name":"각궁 거치대","fw":1,"fh":1,"pt":10,"price":260},{"id":"moonjar","name":"백자 달항아리","fw":1,"fh":1,"pt":12,"price":300},{"id":"tiger","name":"까치호랑이 민화","wall":1,"fw":2,"fh":2,"pt":12,"price":320},{"id":"crane","name":"학 조각","fw":1,"fh":1,"pt":12,"price":340},{"id":"turtle","name":"거북 석상","fw":2,"fh":1,"pt":13,"price":350},{"id":"drum","name":"법고","fw":1,"fh":1,"pt":13,"price":380},{"id":"fishbowl","name":"저승 금붕어 어항","fw":1,"fh":1,"pt":13,"price":380},{"id":"haetae","name":"해태 석상","fw":1,"fh":1,"pt":14,"price":400},{"id":"lotus","name":"연꽃 수반","fw":2,"fh":1,"pt":14,"price":420},{"id":"screen10","name":"십장생 병풍","fw":3,"fh":1,"pt":16,"price":450},{"id":"nameplate","name":"현판 「冥府殿」","wall":1,"fw":3,"fh":1,"pt":16,"price":500},{"id":"irwol","price":900,"premium":1,"name":"일월오봉도","wall":1,"fw":4,"f …(길어서 생략 · 바꿀 칸만 넣으면 돼요)
@@ -238,9 +243,9 @@ select reset_balance();                                                -- 전부
 [120,240,360,480]
 ```
 
-### `TW_SK` — 저승탑 스킬 (cd 쿨타임 · dur 지속 · max)
+### `TW_SK` — 저승탑 스킬별 cd 쿨타임 · dur 지속 · max — 스킬 설명 글도 같이 바뀜
 ```json
-{"sweep":{"a":1,"base":1,"cd":10},"shield":{"a":1,"base":1,"cd":14,"dur":3},"freeze":{"a":1,"base":1,"cd":18,"dur":2.5},"rapid":{"a":1,"cd":15,"dur":4},"spirit":{"a":1,"cd":20,"dur":8},"chain":{"a":1,"cd":18,"dur":3},"eye":{"a":1,"cd":16,"dur":5},"bomb":{"a":1,"cd":14},"p_tap":{"max":5},"p_auto":{"max":5},"p_boss":{"max":5},"p_time":{"max":4},"p_tough":{"max":3},"p_imp":{"max":3},"p_weak":{"max":4},"p_cd":{"max":4}}
+{"sweep":{"a":1,"base":1,"cd":10},"shield":{"a":1,"base":1,"cd":14,"dur":3},"freeze":{"a":1,"base":1,"cd":18,"dur":2.5},"rapid":{"a":1,"cd":15,"dur":4},"spirit":{"a":1,"cd":20,"dur":8},"chain":{"a":1,"cd":18,"dur":3},"eye":{"a":1,"cd":16,"dur":3},"bomb":{"a":1,"cd":14},"p_tap":{"max":5},"p_auto":{"max":5},"p_boss":{"max":5},"p_time":{"max":4},"p_tough":{"max":3},"p_imp":{"max":3},"p_weak":{"max":4},"p_cd":{"max":4}}
 ```
 
 ### `DOC_SEC` — 결재 1건 = 계급별 몇 초치 혼
@@ -266,6 +271,11 @@ select reset_balance();                                                -- 전부
 ### `TOWER_SEC` — 저승탑 층 종류별 제한 시간(초) — 탑 안내 문구도 같이 바뀜
 ```json
 {"fight":20,"elite":25,"boss":30,"dodge":12,"loot":15}
+```
+
+### `TWX` — 저승탑 스킬 숫자 (sweepX 낫 배수 · bombX 폭탄 배수 · lvDmg 레벨당 피해 · shieldTap/freezeDmg/chainDmg 추가 피해 · rapidHits 연속 베기 타수 · spiritX/spiritLv 혼불 · eyeX 약점 간파 추가 배수 · weakX 약점 기본 배수 · p* 강화 1단계당 · hitPen 피격 감소 초 · pow 옥 피해 증가 · reviveBoss 보스 층 이어하기 시간 비율 · cdLv/sweepCdLv 레벨당 쿨타임 감소 · durLv 레벨당 시간) — 스킬 설명 · 탑 안내 글도 같이 바뀜
+```json
+{"sweepX":6,"bombX":10,"lvDmg":0.3,"shieldTap":0.5,"freezeDmg":0.5,"chainDmg":0.3,"rapidHits":2,"spiritX":3,"spiritLv":0.5,"eyeX":2,"weakX":5,"pTap":0.12,"pAuto":0.15,"pBoss":0.15,"pTime":1.5,"pTough":0.3,"pImp":0.4,"pWeak":1,"pCd":0.06,"hitPen":1.5,"pow":0.3,"reviveBoss":0.2,"cdLv":1,"sweepCdLv":0.8,"durLv":{"shield":0.5,"freeze":0.4,"rapid":0.6,"chain":0.5,"eye":1}}
 ```
 
 ### `TG` — 접속 선물 (jade 옥 · tickets 소환권 · mins 혼 몇 분치)

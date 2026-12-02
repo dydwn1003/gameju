@@ -6,10 +6,10 @@ const FLOWERS = [
   { id: 'saengsa', name: '생사화', grow: 12 * 3600, yield: [1, 2], jade: 80, pal: { P: '#ff4a5a', p: '#a01828', y: '#ffd34a' }, desc: '삶과 죽음을 잇는 붉은 꽃' },
 ];
 const RECIPES = [
-  { id: 'mangtang', name: '망각탕', need: { mang: 3 }, buff: 'value', min: 30, desc: '30분간 혼 수확 +50%' },
-  { id: 'lotustea', name: '연꽃차', need: { lotus: 2, mang: 2 }, buff: 'spawn', min: 30, desc: '30분간 혼령 출현·걸음 +40%' },
-  { id: 'honju', name: '혼불주', need: { honbul: 2 }, buff: 'fight', min: 60, desc: '60분간 원귀 퇴치 화력 ×3' },
-  { id: 'saengdan', name: '생사단', need: { saengsa: 1, lotus: 2 }, instant: { hours: 3, jade: 20 }, desc: '3시간치 혼 + 옥 20 즉시 획득' },
+  { id: 'mangtang', name: '망각탕', need: { mang: 3 }, buff: 'value', min: 30, get desc() { return `${this.min}분간 혼 수확 +50%`; } },
+  { id: 'lotustea', name: '연꽃차', need: { lotus: 2, mang: 2 }, buff: 'spawn', min: 30, get desc() { return `${this.min}분간 혼령 출현·걸음 +40%`; } },
+  { id: 'honju', name: '혼불주', need: { honbul: 2 }, buff: 'fight', min: 60, get desc() { return `${this.min}분간 원귀 퇴치 화력 ×3`; } },
+  { id: 'saengdan', name: '생사단', need: { saengsa: 1, lotus: 2 }, instant: { hours: 3, jade: 20 }, get desc() { return `${this.instant.hours}시간치 혼 + 옥 ${this.instant.jade} 즉시 획득`; } },
 ];
 const BUFF_NAME = { value: '망각탕', spawn: '연꽃차', fight: '혼불주' };
 // 파견: 가장 짧은 것도 3시간. 보상(hours = 몇 시간치 혼)은 걸리는 시간의 약 1/8. 칸이 최대 5개라 동시에 돌리면 쌓이므로 낮게 잡음
@@ -67,24 +67,26 @@ const QUEST_POOL = [ // 모두 쉽게: 어느 계급이든 하루에 가볍게 �
 ];
 // BAL.QUEST_BONUS: BAL.QUEST_BONUS (서버로 조정)
 // 무당 운세 (하루 1번 무료 + 광고로 1번 더)
+// 운세 글은 숫자(mul · min · jade)에서 만들어요
+const fortuneTxt = (head, f) => `${head} ${f.min >= 60 ? `${f.min / 60}시간` : `${f.min}분`} 동안 혼 수확 ${f.mul >= 2 ? `${f.mul}배` : `+${Math.round((f.mul - 1) * 100)}%`}`;
 const FORTUNES = [
-  { name: '대길', p: 0.06, mul: 2, min: 60, text: '하늘이 돕는 날! 1시간 동안 혼 수확 2배' },
-  { name: '길', p: 0.24, mul: 1.5, min: 60, text: '좋은 기운이 감도네. 1시간 동안 혼 수확 +50%' },
-  { name: '소길', p: 0.4, mul: 1.25, min: 60, text: '소소한 복이 있겠어. 1시간 동안 혼 수확 +25%' },
-  { name: '평', p: 0.25, mul: 1.2, min: 30, text: '무난한 하루. 30분 동안 혼 수확 +20%' },
-  { name: '흉', p: 0.05, mul: 1, min: 0, jade: 30, text: '액운이 끼었으니 부적값을 주지. 옥 30개' },
+  { name: '대길', p: 0.06, mul: 2, min: 60, get text() { return fortuneTxt('하늘이 돕는 날!', this); } },
+  { name: '길', p: 0.24, mul: 1.5, min: 60, get text() { return fortuneTxt('좋은 기운이 감도네.', this); } },
+  { name: '소길', p: 0.4, mul: 1.25, min: 60, get text() { return fortuneTxt('소소한 복이 있겠어.', this); } },
+  { name: '평', p: 0.25, mul: 1.2, min: 30, get text() { return fortuneTxt('무난한 하루.', this); } },
+  { name: '흉', p: 0.05, mul: 1, min: 0, jade: 30, get text() { return `액운이 끼었으니 부적값을 주지. 옥 ${this.jade}개`; } },
 ];
 const MAIL_EVERY = 4 * 3600e3, MAIL_MAX = 3;
 // 도깨비 상인 (가끔 노점에 들름)
 const MERCHANT_POOL = [
-  { id: 'm_honbul', name: '혼불꽃 씨앗 ×2', jade: 35, seed: { honbul: 2 } },
-  { id: 'm_saengsa', name: '생사화 씨앗 ×1', jade: 50, seed: { saengsa: 1 } },
-  { id: 'm_mang', name: '망각초 씨앗 ×5', soul: 200, seed: { mang: 5 } },
-  { id: 'm_lotus', name: '저승 연꽃 씨앗 ×3', soul: 900, seed: { lotus: 3 } },
-  { id: 'm_time', name: '2시간치 혼 보따리', jade: 60, hours: 2 },
-  { id: 'm_jade', name: '옥 15개', soul: 1500, jadeGet: 15 },
-  { id: 'm_honju', name: '혼불주 한 병 (60분 화력 ×3)', jade: 40, buff: ['fight', 60] },
-  { id: 'm_mangtang', name: '망각탕 한 사발 (30분 수확 +50%)', soul: 600, buff: ['value', 30] },
+  { id: 'm_honbul', get name() { return `혼불꽃 씨앗 ×${this.seed.honbul}`; }, jade: 35, seed: { honbul: 2 } },
+  { id: 'm_saengsa', get name() { return `생사화 씨앗 ×${this.seed.saengsa}`; }, jade: 50, seed: { saengsa: 1 } },
+  { id: 'm_mang', get name() { return `망각초 씨앗 ×${this.seed.mang}`; }, soul: 200, seed: { mang: 5 } },
+  { id: 'm_lotus', get name() { return `저승 연꽃 씨앗 ×${this.seed.lotus}`; }, soul: 900, seed: { lotus: 3 } },
+  { id: 'm_time', get name() { return `${this.hours}시간치 혼 보따리`; }, jade: 60, hours: 2 },
+  { id: 'm_jade', get name() { return `옥 ${this.jadeGet}개`; }, soul: 1500, jadeGet: 15 },
+  { id: 'm_honju', get name() { return `혼불주 한 병 (${this.buff[1]}분 화력 ×3)`; }, jade: 40, buff: ['fight', 60] },
+  { id: 'm_mangtang', get name() { return `망각탕 한 사발 (${this.buff[1]}분 수확 +50%)`; }, soul: 600, buff: ['value', 30] },
 ];
 
 

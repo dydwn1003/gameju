@@ -132,23 +132,26 @@ const Game = (() => {
   // ===== 탑 스킬 (한 주 동안 이어짐 · 월요일에 처음부터) =====
   // 기본 스킬 3개로 시작 · 일반 층을 깰 때마다 강화 1번(3개 중 고르기) · 보스를 잡을 때마다 새 스킬 1개
   // a: 액티브(누르는 스킬) 최대 5레벨 · p: 패시브(늘 켜짐)
+  // 설명(d) · 강화(up) 글은 숫자(BAL.TWX · cd · dur)에서 만들어요 → 서버로 숫자를 바꾸면 설명도 같이 바뀜
+  const pc = v => Math.round(v * 1000) / 10, X = () => BAL.TWX;
+  const upT = id => `시간 +${X().durLv[id]}초 · 쿨타임 -${X().cdLv}초`;
   const TW_SK = {
-    sweep: { a: 1, base: 1, ic: '🌙', n: '낫 휘두르기', d: '전체 터치 6배 · 쫄따구 · 근처 탄 제거', up: '피해 +30% · 쿨타임 -0.8초', cd: 10 },
-    shield: { a: 1, base: 1, ic: '🛡️', n: '결계', d: '3초 무적 · 결계 안 터치 피해 +50%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 14, dur: 3 },
-    freeze: { a: 1, base: 1, ic: '⏳', n: '시간 멈춤', d: '2.5초 적 · 탄 · 시간 정지 · 피해 +50%', up: '시간 +0.4초 · 쿨타임 -1초', cd: 18, dur: 2.5 },
-    rapid: { a: 1, ic: '⚡', n: '연속 베기', d: '4초 동안 터치 1번에 2번 베기', up: '시간 +0.6초 · 쿨타임 -1초', cd: 15, dur: 4 },
-    spirit: { a: 1, ic: '🔥', n: '혼불 소환', d: '8초 동안 자동 공격 3배', up: '자동 공격 배율 +0.5 · 쿨타임 -1초', cd: 20, dur: 8 },
-    chain: { a: 1, ic: '⛓️', n: '저승 사슬', d: '3초 보스 패턴 봉인 · 받는 피해 +30%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 18, dur: 3 },
-    eye: { a: 1, ic: '👁️', n: '약점 간파', d: '5초 약점 부적 연속 · 약점 피해 +3배', up: '시간 +1초 · 쿨타임 -1초', cd: 16, dur: 5 },
-    bomb: { a: 1, ic: '💥', n: '혼 폭탄', d: '최강 적 터치 10배 · 쫄따구 · 탄 · 경고 제거', up: '피해 +30% · 쿨타임 -1초', cd: 14 },
-    p_tap: { ic: '🗡️', n: '날 선 낫', d: '터치 피해 +12%', max: 5 },
-    p_auto: { ic: '🔵', n: '혼의 기운', d: '자동 공격 +15%', max: 5 },
-    p_boss: { ic: '👑', n: '보스 사냥꾼', d: '보스에게 주는 피해 +15%', max: 5 },
-    p_time: { ic: '⌛', n: '여유', d: '제한 시간 +1.5초 (피하기 층 제외)', max: 4 },
-    p_tough: { ic: '🧱', n: '단단함', d: '맞았을 때 깎이는 시간 -0.3초', max: 3 },
-    p_imp: { ic: '👻', n: '흡혼', d: '쫄따구를 잡을 때마다 +0.4초', max: 3 },
-    p_weak: { ic: '✨', n: '약점 연구', d: '약점 부적 피해 +1배', max: 4 },
-    p_cd: { ic: '🌀', n: '명상', d: '모든 스킬 쿨타임 -6%', max: 4 },
+    sweep: { a: 1, base: 1, ic: '🌙', n: '낫 휘두르기', get d() { return `전체 터치 ${X().sweepX}배 · 쫄따구 · 근처 탄 제거`; }, get up() { return `피해 +${pc(X().lvDmg)}% · 쿨타임 -${X().sweepCdLv}초`; }, cd: 10 },
+    shield: { a: 1, base: 1, ic: '🛡️', n: '결계', get d() { return `${this.dur}초 무적 · 결계 안 터치 피해 +${pc(X().shieldTap)}%`; }, get up() { return upT('shield'); }, cd: 14, dur: 3 },
+    freeze: { a: 1, base: 1, ic: '⏳', n: '시간 멈춤', get d() { return `${this.dur}초 적 · 탄 · 시간 정지 · 피해 +${pc(X().freezeDmg)}%`; }, get up() { return upT('freeze'); }, cd: 18, dur: 2.5 },
+    rapid: { a: 1, ic: '⚡', n: '연속 베기', get d() { return `${this.dur}초 동안 터치 1번에 ${X().rapidHits}번 베기`; }, get up() { return upT('rapid'); }, cd: 15, dur: 4 },
+    spirit: { a: 1, ic: '🔥', n: '혼불 소환', get d() { return `${this.dur}초 동안 자동 공격 ${X().spiritX}배`; }, get up() { return `자동 공격 배율 +${X().spiritLv} · 쿨타임 -${X().cdLv}초`; }, cd: 20, dur: 8 },
+    chain: { a: 1, ic: '⛓️', n: '저승 사슬', get d() { return `${this.dur}초 보스 패턴 봉인 · 받는 피해 +${pc(X().chainDmg)}%`; }, get up() { return upT('chain'); }, cd: 18, dur: 3 },
+    eye: { a: 1, ic: '👁️', n: '약점 간파', get d() { return `${this.dur}초 약점 부적 연속 · 약점 피해 +${X().eyeX}배`; }, get up() { return upT('eye'); }, cd: 16, dur: 3 },
+    bomb: { a: 1, ic: '💥', n: '혼 폭탄', get d() { return `최강 적 터치 ${X().bombX}배 · 쫄따구 · 탄 · 경고 제거`; }, get up() { return `피해 +${pc(X().lvDmg)}% · 쿨타임 -${X().cdLv}초`; }, cd: 14 },
+    p_tap: { ic: '🗡️', n: '날 선 낫', get d() { return `터치 피해 +${pc(X().pTap)}%`; }, max: 5 },
+    p_auto: { ic: '🔵', n: '혼의 기운', get d() { return `자동 공격 +${pc(X().pAuto)}%`; }, max: 5 },
+    p_boss: { ic: '👑', n: '보스 사냥꾼', get d() { return `보스에게 주는 피해 +${pc(X().pBoss)}%`; }, max: 5 },
+    p_time: { ic: '⌛', n: '여유', get d() { return `제한 시간 +${X().pTime}초 (피하기 층 제외)`; }, max: 4 },
+    p_tough: { ic: '🧱', n: '단단함', get d() { return `맞았을 때 깎이는 시간 -${X().pTough}초`; }, max: 3 },
+    p_imp: { ic: '👻', n: '흡혼', get d() { return `쫄따구를 잡을 때마다 +${X().pImp}초`; }, max: 3 },
+    p_weak: { ic: '✨', n: '약점 연구', get d() { return `약점 부적 피해 +${X().pWeak}배`; }, max: 4 },
+    p_cd: { ic: '🌀', n: '명상', get d() { return `모든 스킬 쿨타임 -${pc(X().pCd)}%`; }, max: 4 },
   };
   const TW_A_MAX = 5;   // 피해 +30% · 다시 찍기 · 이어하기 옥 값은 BAL
   const twSkBase = () => ({ a: { sweep: 1, shield: 1, freeze: 1 }, p: {}, su: 0, sn: 0 });

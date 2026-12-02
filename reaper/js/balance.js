@@ -59,10 +59,21 @@ var BAL = {
   PET_AD_DAY: 2,       // 영물 광고 무료 소환 하루 횟수
   CHARM_AD_DAY: 2,     // 부적 광고 무료 소환 하루 횟수
 };
-BAL.TOWER_SEC = { fight: 20, elite: 25, boss: 30, dodge: 12, loot: 15 };   // 저승탑 층 종류별 제한 시간(초)
+BAL.TOWER_SEC = { fight: 20, elite: 25, boss: 30, dodge: 12, loot: 15 };
+// 저승탑 스킬 숫자 (스킬 설명 · 탑 안내 문구도 이 값으로 만들어져요)
+BAL.TWX = {
+  sweepX: 6, bombX: 10, lvDmg: 0.3,        // 낫 휘두르기 · 혼 폭탄 터치 배수, 레벨당 피해 +
+  shieldTap: 0.5, freezeDmg: 0.5, chainDmg: 0.3,   // 결계 안 터치 + · 멈춘 적 피해 + · 사슬 받는 피해 +
+  rapidHits: 2, spiritX: 3, spiritLv: 0.5, // 연속 베기 타수 · 혼불 자동 공격 배수 · 레벨당 +
+  eyeX: 2, weakX: 5,                       // 약점 간파 추가 배수 · 약점 부적 기본 배수
+  pTap: 0.12, pAuto: 0.15, pBoss: 0.15, pTime: 1.5, pTough: 0.3, pImp: 0.4, pWeak: 1, pCd: 0.06,   // 강화(패시브) 1단계당
+  hitPen: 1.5, pow: 0.3, reviveBoss: 0.2,  // 탄 맞으면 깎이는 초 · 옥 피해 증가 · 보스 층 이어하기 시간 비율
+  cdLv: 1, sweepCdLv: 0.8,                 // 레벨당 쿨타임 감소 (낫 휘두르기는 따로)
+  durLv: { shield: 0.5, freeze: 0.4, rapid: 0.6, chain: 0.5, eye: 1 },   // 레벨당 시간 +
+};   // 저승탑 층 종류별 제한 시간(초)
 const Remote = (() => {
   const KEY = 'reaper_bal';
-  const BASE = Object.assign({}, BAL); delete BASE.TOWER_SEC; const extra = { TOWER_SEC: BAL.TOWER_SEC };   // 표는 extra/refs 로
+  const BASE = Object.assign({}, BAL); delete BASE.TOWER_SEC; delete BASE.TWX; const extra = { TOWER_SEC: BAL.TOWER_SEC, TWX: BAL.TWX };   // 표는 extra/refs 로
   let orig = null, sig = '';
   const num = v => typeof v === 'number' && isFinite(v) && v >= 0;
   // 표 · 목록 (각 파일에 있는 객체를 그 자리에서 바꿔요)
@@ -91,6 +102,7 @@ const Remote = (() => {
       PLOT_COST: typeof PLOT_COST !== 'undefined' ? PLOT_COST : null,                         // 밭 여는 옥
       QUEST_POOL: typeof QUEST_POOL !== 'undefined' ? QUEST_POOL : null,                      // 일일 의뢰
       MERCHANT_POOL: typeof MERCHANT_POOL !== 'undefined' ? MERCHANT_POOL : null,             // 도깨비 상인
+      FORTUNES: typeof FORTUNES !== 'undefined' ? FORTUNES : null,                            // 오늘의 운세 (p 확률 · mul 배수 · min 분 · jade)
       DECOR: typeof DECOR !== 'undefined' ? DECOR : null,                                     // 꾸미기 소품 (가격 등)
       DECOR_PACKS: typeof DECOR_PACKS !== 'undefined' ? DECOR_PACKS : null,                   // 꾸미기 묶음
       PETS: typeof PETS !== 'undefined' ? PETS : null,                                        // 영물 하나하나
@@ -99,11 +111,11 @@ const Remote = (() => {
       NEWYEAR: typeof NEWYEAR !== 'undefined' ? NEWYEAR : null,                               // 설날 이벤트
       LATE: G.LATE || null, PERKS: G.PERKS || null, MINION_CAP_JADE: G.MINION_CAP_JADE || null, TW_SK: G.TW_SK || null,
       DOC_SEC: L.DOC_SEC || null, JUDGE_SEC: L.JUDGE_SEC || null, SLOT_JADE: L.SLOT_JADE || null, PROP: L.PROP || null,
-      TOWER_SEC: extra.TOWER_SEC, TG: extra.TG || null,
+      TOWER_SEC: extra.TOWER_SEC, TWX: extra.TWX, TG: extra.TG || null,
       PET_FUSE_UP: typeof Pets !== 'undefined' ? Pets.FUSE_UP : null, CHARM_FUSE_UP: typeof Charms !== 'undefined' ? Charms.FUSE_UP : null,
     };
   };
-  const clone = o => JSON.parse(JSON.stringify(o));
+  const clone = o => JSON.parse(JSON.stringify(o));   // (getter 글자는 값으로 복사돼도 되돌릴 땐 숫자만 씀)
   // 숫자만 덮어쓰기 (모양이 다른 값은 무시)
   function overlay(dst, src, path) {
     if (!dst || src == null || typeof src !== 'object') return;
@@ -120,7 +132,8 @@ const Remote = (() => {
       else if (num(src[k]) && typeof cur === 'number') dst[k] = src[k];
     }
   }
-  function restore(R) { for (const k in orig) { const d = R[k], o = orig[k]; if (!d) continue; if (Array.isArray(d)) o.forEach((v, i) => { if (typeof v === 'object') Object.assign(d[i], v); else d[i] = v; }); else for (const kk in o) { if (typeof o[kk] === 'object') Object.assign(d[kk], o[kk]); else d[kk] = o[kk]; } } }
+  function back(dst, o) { if (!dst || o == null) return; for (const k in o) { const v = o[k]; if (v && typeof v === 'object') back(dst[k], v); else if (typeof v === 'number') { try { dst[k] = v; } catch (e) {} } } }
+  function restore(R) { for (const k in orig) back(R[k], orig[k]); }
   function apply(cfg) {
     const R = refs();
     if (!orig) { orig = {}; for (const k in R) if (R[k]) orig[k] = clone(R[k]); }
