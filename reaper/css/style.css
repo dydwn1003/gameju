@@ -1598,3 +1598,4 @@ body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px
 .ch-grid { grid-template-columns: repeat(6, 1fr) !important; }
 .chgrid .pcell .ch-ic { margin: 2px auto 0; }
 .ch-info .ch-ic { margin: 0 auto 4px; }
+.gs-front .gs-ch { width: 19px !important; height: 31px !important; }
