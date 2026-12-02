@@ -123,7 +123,9 @@ const Game = (() => {
   const towerBoss = f => f % 10 === 0;
   const towerLimit = f => (towerBoss(f) ? 30 : 20);
   const TOWER_BOSS_HP = { 10: 2.5, 20: 5, 30: 3.8 };   // 20층부터 보스는 제대로 키워야 깸
-  const towerHp = f => wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1);   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
+  // 층마다 체력 배율: 좋은 스킬 조합 · 1초 6번 기준으로 깰 여유가 1~9층 260% → 20층 110% → 29층 98% → 30층 80% (부적 SSS · SSSS 나 옥 피해 +30% 가 있어야 간신히)
+  const TOWER_HARD = [3.94, 3.86, 3.47, 3.25, 3.15, 2.84, 2.64, 2.61, 2.58, 3.09, 4.14, 3.81, 3.68, 3.68, 3.52, 3.41, 3.15, 3.04, 3.15, 1.63, 2.77, 2.68, 2.48, 2.38, 2.36, 2.29, 2.31, 2.35, 2.22, 1.72];
+  const towerHp = f => wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1) * (TOWER_HARD[f - 1] || 1);   // 정예 층(9)은 둘 합쳐 1.2배 (화면 쪽)   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
   const towerTap = () => wraithDps() * 0.35;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
   const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
   const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };

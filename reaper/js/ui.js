@@ -582,7 +582,7 @@ const UI = (() => {
     box.querySelectorAll('[data-wg]').forEach(bt => bt.onclick = () => {
       const g = EvNow().claim(+bt.dataset.wg); if (!g) return; Sound.play('buy'); closeModal(); render(); winterHud();
       if (g.kind === 'decor') got(`<b>${Decor.D(g.id).name}</b><br>집무실 꾸미기에서 놓을 수 있어요`, { src: decoThumb(g.id, 5), title: `${EvNow().T.season} 소품 획득!`, then: winterBox });
-      else { const p = Pets.P(g.id); got(`<b><span class="gb" style="background:${PET_GRADES[p.g].col}">${p.g}</span> ${p.name}</b><br>영물 도감에 들어왔어요. 영물 탭에서 함께 다닐 수 있어요`, { src: petIcon(p, true), title: `${EvNow().T.season} 한정 영물 획득!`, then: winterBox }); }
+      else { const p = Pets.P(g.id); got(`<b><span class="gb" style="background:${PET_GRADES[p.g].col}">${p.g}</span> ${p.name}</b><br>영물 도감에 들어왔어요. 소환 탭에서 함께 다닐 수 있어요`, { src: petIcon(p, true), title: `${EvNow().T.season} 한정 영물 획득!`, then: winterBox }); }
     });
   }
   function tick(dt) {
@@ -2405,7 +2405,7 @@ const UI = (() => {
   const TUT = [
     { text: '떠도는 <b>혼령</b>을 톡 눌러 거둬 보세요!', target: 'soul', ev: 'tap' },
     { text: '모은 혼으로 <b>명부 필력</b>을 올리면 혼을 더 많이 거둬요. 눌러 보세요!', target: '[data-buy="pen"]', ev: 'buy', grant: 'souls', tab: 'grow' },
-    { text: '아래 <b>영물</b> 탭을 눌러 보세요. 저승사자를 돕는 영물이 있어요!', target: '#tabs [data-tab="pet"]', ev: 'tab:pet' },
+    { text: '아래 <b>소환</b> 탭을 눌러 보세요. 저승사자를 돕는 영물이 있어요!', target: '#tabs [data-tab="pet"]', ev: 'tab:pet' },
     { text: '첫 영물은 <b>무료</b>! 소환권으로 불러 보세요.', target: '[data-pull="ticket"]', ev: 'pull', grant: 'ticket' },
     { text: '화면 위 <b>퀘스트</b>를 따라가면 옥과 소환권을 받아요. 이제 마음껏 근무하세요!', target: '#story-bar', ev: 'ok', last: true },
   ];

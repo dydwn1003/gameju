@@ -686,13 +686,13 @@ const Scene = (() => {
       if (me) { me.ft += dt; if (me.walk) { const dx = me.tx - me.x, dy = me.ty - me.y, d = Math.hypot(dx, dy), v = 40 * dt; if (d <= v) { me.x = me.tx; me.y = me.ty; me.walk = false; if (me.goSit) { me.sit = me.goSit; me.goSit = null; } } else { me.x += dx / d * v; me.y += dy / d * v; me.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; if (Math.abs(dx) > 0.3) me.face = dx > 0 ? 1 : -1; } } }
       if (Math.random() < dt * 2) (hooks.decorPlaced ? hooks.decorPlaced() : []).forEach(p => { const d = Decor.D(p.id); if (d.smoke) { const r = decoRect(p.id, p.gx, p.gy); parts.push({ x: r.x + r.w / 2 + rnd(-1, 1), y: r.y + r.h - 12, vx: rnd(-1.5, 1.5), vy: -rnd(4, 8), life: 1.6, max: 1.6, col: '#d8d0c8', g: 0 }); } });
       staff.forEach(m => { m.ft += dt; m.t -= dt; if (m.walk) { const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), v = 14 * dt; if (d <= v) { m.x = m.tx; m.y = m.ty; m.walk = false; m.t = rnd(3, 8); } else { m.x += dx / d * v; m.y += dy / d * v; m.dir = Math.abs(dx) > Math.abs(dy) ? 'down' : dy < 0 ? 'up' : 'down'; } } else if (m.t <= 0) { if (Math.random() < 0.4) { m.walk = true; m.tx = rnd(W * 0.15, W * 0.85); m.ty = rnd(H * 0.45, H * 0.92); } else { m.walk = true; m.tx = m.sx; m.ty = m.sy; } } });
-      parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
+      parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0); if (parts.length > 350) parts.splice(0, parts.length - 350);
       if (OFFICE[officeTier].fire && Math.random() < 0.4) parts.push({ x: W / 2 + rnd(-22, 22), y: officeData.desk.y - rnd(20, 34), vx: 0, vy: -rnd(8, 16), life: 1, max: 1, col: Math.random() < 0.5 ? '#ff7a30' : '#ffd34a', g: 0 });
       camX = 0; camY = 0; return;
     }
     if (arena) {
       time += dt; fade = Math.max(0, fade - dt * 1.5); reaper.ft += dt; if (!tw) { reaper.st = wraith && !wraith.dead ? 'reap' : 'idle'; reaper.dir = 'up'; }
-      parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
+      parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0); if (parts.length > 350) parts.splice(0, parts.length - 350);
       if (tw && !tw.pause) {
         if (tw.hitstop > 0) { tw.hitstop -= dt; dt *= 0.15; }   // 치명타 히트스톱
         tw.foes.forEach(f => { if (f.kx) { f.kx *= 0.78; if (Math.abs(f.kx) < 0.2) f.kx = 0; } });
@@ -756,7 +756,7 @@ const Scene = (() => {
     if (cfg.parade) { if (Math.random() < dt * 2.6) { const fromL = Math.random() < 0.5; ghosts.push({ x: rnd(10, MW - 10), y: rnd(48, MH - 20), t: 0, v: (fromL ? 1 : -1) * rnd(16, 26), gold: Math.random() < 0.1 }); /* 맵 전체 아무 곳에서 나타남 (나오는 수는 같음) */ } if (Math.random() < 0.5) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(4, 10), vy: -rnd(0, 4), life: 1.2, max: 1.2, col: Math.random() < 0.5 ? '#6fb0ff' : '#ff6a8a', g: 0 }); }
     ghosts.forEach(gh => { gh.t += dt; gh.x += (gh.v || 16) * dt; }); ghosts = ghosts.filter(gh => !gh.dead && gh.x > -30 && gh.x < MW + 30 && gh.t < 30); if (!cfg.parade && ghosts.length) ghosts = [];
     if (R().id === 'hell' && Math.random() < 0.3) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-3, 3), vy: -rnd(6, 14), life: 1.6, max: 1.6, col: Math.random() < 0.5 ? '#ff7a20' : '#ffd040', g: 0 });
-    parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0);
+    parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0); if (parts.length > 350) parts.splice(0, parts.length - 350);
     talTick(dt);
     if (petData) { if (!pet) pet = { x: reaper.x, y: reaper.y, t: 0, face: 1 }; pet.t += dt; const tx = reaper.x - reaper.face * 12, ty = reaper.y + 2; pet.x += (tx - pet.x) * Math.min(1, dt * 4); pet.y += (ty - pet.y) * Math.min(1, dt * 4); pet.face = tx > pet.x + 0.5 ? 1 : tx < pet.x - 0.5 ? -1 : reaper.face; pet.fly = petData.kind === 'bird' || petData.kind === 'dragon'; } else pet = null;
     if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); wraith.x += Math.sin(wraith.t * 0.7) * dt * 6; if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
