@@ -1611,3 +1611,5 @@ body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px
 .fl.crit { animation: flcrit 0.9s ease-out forwards; font-size: 20px; color: #ffe060; text-shadow: 0 0 8px rgba(255, 200, 60, .9), 2px 2px 0 #000; }
 @keyframes flpop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(.9); } }
 @keyframes flcrit { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) rotate(-8deg); } 12% { opacity: 1; transform: translate(-50%, -60%) scale(1.1) rotate(4deg); } 22% { transform: translate(-50%, -70%) scale(1.25) rotate(-2deg); } 100% { opacity: 0; transform: translate(-50%, -280%) scale(1); } }
+.tw-rvl { list-style: none; margin: 8px 0; padding: 8px 10px; text-align: left; font-size: 11px; line-height: 1.7; background: rgba(255,255,255,.05); border-radius: 10px; }
+.tw-rvl b { color: var(--gold); } .tw-rvl em { font-style: normal; color: #ff8a9a; }

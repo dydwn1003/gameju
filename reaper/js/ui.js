@@ -2982,7 +2982,10 @@ const UI = (() => {
   function towerFail() {
     if (!tower || tower.done) return; if (tower.rv) { towerEnd('fail'); return; } tower.done = true; twHold(true); Sound.play('no');
     const cost = Game.TOWER_REVIVE, ok = (Game.S.jade || 0) >= cost;
-    const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 지금 상태 그대로 이어서 할까요?<br><span class="mute">적 체력 그대로 · ${tower.type === 'boss' ? '보스 층은 시간 20%만' : '시간은 처음부터'} · 한 판에 한 번만 · 도전 횟수는 줄지 않아요 · 보유 옥 ${fmt(Game.S.jade || 0)}개</span></p>
+    const boss = tower.type === 'boss', back = boss ? Math.round(tower.limit * 0.2) : Math.round(tower.limit), inf = Scene.twInfo(), hpPct = inf && inf.max ? Math.max(1, Math.round(inf.hp / inf.max * 100)) : 0;
+    const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 지금 상태 그대로 이어서 할까요?</p>
+      <ul class="tw-rvl"><li>👹 적 체력은 <b>그대로</b>예요${hpPct ? ` (지금 ${hpPct}% 남음)` : ''}</li><li>⏱ 제한 시간 <b>${back}초</b>를 다시 받아요${boss ? ' <em>· 보스 층은 20%만</em>' : ''}</li><li>🛡️ 날아오던 탄 · 쫄따구가 사라지고 1.5초 결계가 쳐져요</li><li>🌙 모든 스킬 쿨타임이 바로 다시 차요</li><li>📜 고른 스킬 · 강화는 그대로예요</li><li>🏆 쓰러지기 전까지 걸린 시간도 기록에 더해져요</li><li>🔁 한 판에 <b>한 번</b>만 · 오늘 도전 횟수는 줄지 않아요</li></ul>
+      <p class="mute">보유 옥 ${fmt(Game.S.jade || 0)}개</p>
       <div class="acts col"><button class="btn jade" id="tw-rv"${ok ? '' : ' disabled'}>${ok ? `옥 ${cost}개로 이어하기` : '옥이 부족해요'}</button><button class="btn dark" id="tw-no">그만하기</button></div>`, true);
     box.querySelector('#tw-no').onclick = () => { closeModal(); towerEnd('fail'); };
     box.querySelector('#tw-rv').onclick = () => { if (!tower || !Game.towerRevive()) return; closeModal(); tower.rv = 1; tower.pen = (tower.pen || 0) + tower.el; tower.el = tower.type === 'boss' ? tower.limit * 0.8 : 0;   /* 보스 층은 남은 시간 20%만 */ tower.hearts = 3; for (const k in tower.cd) tower.cd[k] = 0; tower.done = false; twHold(false); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '이어하기!', 'big'); };
