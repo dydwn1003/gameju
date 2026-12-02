@@ -142,7 +142,7 @@ const Game = (() => {
     rapid: { a: 1, ic: '⚡', n: '연속 베기', get d() { return `${this.dur}초 동안 터치 1번에 ${X().rapidHits}번 베기`; }, get up() { return upT('rapid'); }, cd: 15, dur: 4 },
     spirit: { a: 1, ic: '🔥', n: '혼불 소환', get d() { return `${this.dur}초 동안 자동 공격 ${X().spiritX}배`; }, get up() { return `자동 공격 배율 +${X().spiritLv} · 쿨타임 -${X().cdLv}초`; }, cd: 20, dur: 8 },
     chain: { a: 1, ic: '⛓️', n: '저승 사슬', get d() { return `${this.dur}초 보스 패턴 봉인 · 받는 피해 +${pc(X().chainDmg)}%`; }, get up() { return upT('chain'); }, cd: 18, dur: 3 },
-    eye: { a: 1, ic: '👁️', n: '약점 간파', get d() { return X().eyeX > 0 ? `${this.dur}초 약점 부적 연속 · 약점 피해 +${X().eyeX}배` : `${this.dur}초 약점 부적 연속`; }, get up() { return `약점 피해 +${X().eyeLv}배 · 쿨타임 -${X().cdLv}초`; }, cd: 16, dur: 1 },
+    eye: { a: 1, ic: '👁️', n: '약점 간파', get d() { return `${this.dur}초 약점 부적 연속 · 약점 피해 +${X().eyeX}배`; }, get up() { return upT('eye'); }, cd: 16, dur: 3 },
     bomb: { a: 1, ic: '💥', n: '혼 폭탄', get d() { return `최강 적 터치 ${X().bombX}배 · 쫄따구 · 탄 · 경고 제거`; }, get up() { return `피해 +${pc(X().lvDmg)}% · 쿨타임 -${X().cdLv}초`; }, cd: 14 },
     p_tap: { ic: '🗡️', n: '날 선 낫', get d() { return `터치 피해 +${pc(X().pTap)}%`; }, max: 5 },
     p_auto: { ic: '🔵', n: '혼의 기운', get d() { return `자동 공격 +${pc(X().pAuto)}%`; }, max: 5 },

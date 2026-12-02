@@ -65,11 +65,11 @@ BAL.TWX = {
   sweepX: 6, bombX: 10, lvDmg: 0.3,        // 낫 휘두르기 · 혼 폭탄 터치 배수, 레벨당 피해 +
   shieldTap: 0.5, freezeDmg: 0.5, chainDmg: 0.3,   // 결계 안 터치 + · 멈춘 적 피해 + · 사슬 받는 피해 +
   rapidHits: 2, spiritX: 3, spiritLv: 0.5, // 연속 베기 타수 · 혼불 자동 공격 배수 · 레벨당 +
-  eyeX: 0, eyeLv: 0.1, weakX: 2,                       // 약점 간파 추가 배수 · 약점 부적 기본 배수
+  eyeX: 2, weakX: 5,                       // 약점 간파 추가 배수 · 약점 부적 기본 배수
   pTap: 0.12, pAuto: 0.15, pBoss: 0.15, pTime: 1.5, pTough: 0.3, pImp: 0.4, pWeak: 1, pCd: 0.06,   // 강화(패시브) 1단계당
   hitPen: 1.5, pow: 0.3, reviveBoss: 0.2,  // 탄 맞으면 깎이는 초 · 옥 피해 증가 · 보스 층 이어하기 시간 비율
   cdLv: 1, sweepCdLv: 0.8,                 // 레벨당 쿨타임 감소 (낫 휘두르기는 따로)
-  durLv: { shield: 0.5, freeze: 0.4, rapid: 0.6, chain: 0.5, eye: 0 },   // 레벨당 시간 +
+  durLv: { shield: 0.5, freeze: 0.4, rapid: 0.6, chain: 0.5, eye: 1 },   // 레벨당 시간 +
 };   // 저승탑 층 종류별 제한 시간(초)
 const Remote = (() => {
   const KEY = 'reaper_bal';
