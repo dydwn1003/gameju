@@ -164,7 +164,7 @@ const Pets = (() => {
   function pullOne(forceMin) {
     const s = S(); s.pity++;
     let g = rollGrade(forceMin);
-    if (s.pity >= PITY && PET_ORDER.indexOf(g) < 4) { const r = Math.random(); g = r < PET_GRADES.SSSS.rate ? 'SSSS' : r < PET_GRADES.SSSS.rate + PET_GRADES.SSS.rate ? 'SSS' : 'SS'; }   // 500번째 확정: SS 이상 (SSS 0.2% · SSSS 0.01% 그대로)
+    if (s.pity >= BAL.petPity && PET_ORDER.indexOf(g) < 4) { const r = Math.random(); g = r < PET_GRADES.SSSS.rate ? 'SSSS' : r < PET_GRADES.SSSS.rate + PET_GRADES.SSS.rate ? 'SSS' : 'SS'; }   // 500번째 확정: SS 이상 (SSS 0.2% · SSSS 0.01% 그대로)
     if (PET_ORDER.indexOf(g) >= 4) s.pity = 0;
     const pool = PETS.filter(p => p.g === g && !p.ex), p = pool[Math.floor(Math.random() * pool.length)]; // ex: 윤회 전용 (뽑기에 안 나옴)
     return give(p.id);
@@ -184,14 +184,14 @@ const Pets = (() => {
     s.petInv[id] -= c; s.pets[id] = st + 1; Game.apply(); Game.save(); return true;
   }
   // 합성: 같은 등급 여분 3마리 → 1마리 (낮은 확률로 한 등급 위, 아니면 같은 등급 중 무작위)
-  const FUSE_N = 3, FUSE_UP = { C: 0.12, B: 0.08, A: 0.04, S: 0.02, SS: 0.005 };
+  const FUSE_UP = { C: 0.12, B: 0.08, A: 0.04, S: 0.02, SS: 0.005 };   // 합성 개수: BAL.PET_FUSE_N
   const spares = g => PETS.filter(p => p.g === g).reduce((a, p) => a + (S().petInv[p.id] || 0), 0);
   function fuse(g, times) {
     const s = S(); ensure(); if (!(g in FUSE_UP)) return null;
-    const n = Math.min(times, Math.floor(spares(g) / FUSE_N)); if (n <= 0) return null;
+    const n = Math.min(times, Math.floor(spares(g) / BAL.PET_FUSE_N)); if (n <= 0) return null;
     const res = [];
     for (let k = 0; k < n; k++) {
-      for (let j = 0; j < FUSE_N; j++) {
+      for (let j = 0; j < BAL.PET_FUSE_N; j++) {
         // ★5라 더 쓸 데 없는 여분부터, 그다음 많이 쌓인 것부터 사용
         const pool = PETS.filter(p => p.g === g && (s.petInv[p.id] || 0) > 0).sort((a, b) => ((s.pets[b.id] >= 5) - (s.pets[a.id] >= 5)) || (s.petInv[b.id] - s.petInv[a.id]));
         s.petInv[pool[0].id]--;
@@ -218,10 +218,10 @@ const Pets = (() => {
   // 여러 등급이면 낮은 등급부터 → 등급 상승으로 올라간 영물도 다음 등급에서 이어서 합성
   function fuseAll(grades) {
     const res = [], list = PET_ORDER.filter(g => g in FUSE_UP && grades.includes(g));
-    for (const g of list) { let guard = 0; while (spares(g) >= FUSE_N && guard++ < 5000) { const r = fuse(g, 1); if (!r) break; res.push(...r); } }
+    for (const g of list) { let guard = 0; while (spares(g) >= BAL.PET_FUSE_N && guard++ < 5000) { const r = fuse(g, 1); if (!r) break; res.push(...r); } }
     return res.length ? res : null;
   }
   // 영물 직접 주기 (운영자 우편): 처음이면 도감에 등록, 이미 있으면 여분으로 · n 마리
   function grant(id, n = 1) { if (!PETS.some(p => p.id === id)) return false; ensure(); for (let i = 0; i < Math.max(1, Math.min(10, n | 0)); i++) give(id); Game.apply(); Game.save(); return true; }
-  return { P, ensure, stats, mul, pull, grant, adPull, adLeft, equip, starUp, starCost, fuse, fuseAll, spares, FUSE_N, FUSE_UP };
+  return { P, ensure, stats, mul, pull, grant, adPull, adLeft, equip, starUp, starCost, fuse, fuseAll, spares, get FUSE_N() { return BAL.PET_FUSE_N; }, FUSE_UP };
 })();

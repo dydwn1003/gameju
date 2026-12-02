@@ -60,7 +60,7 @@ const Charms = (() => {
   function pullOne(min) {
     const s = S(); s.charmPity++;
     let g = rollGrade(min);
-    if (s.charmPity >= CHARM_PITY && G().indexOf(g) < 4) { const r = Math.random(); g = r < CHARM_GRADES.SSSS.rate ? 'SSSS' : r < CHARM_GRADES.SSSS.rate + CHARM_GRADES.SSS.rate ? 'SSS' : 'SS'; }   // 500번째 확정: SS 이상
+    if (s.charmPity >= BAL.charmPity && G().indexOf(g) < 4) { const r = Math.random(); g = r < CHARM_GRADES.SSSS.rate ? 'SSSS' : r < CHARM_GRADES.SSSS.rate + CHARM_GRADES.SSS.rate ? 'SSS' : 'SS'; }   // 500번째 확정: SS 이상
     if (G().indexOf(g) >= 4) s.charmPity = 0;
     return give(pick(g).id);
   }
@@ -79,20 +79,20 @@ const Charms = (() => {
   const starCost = id => (S().charms[id] || 1);
   function starUp(id) { const s = S(), st = s.charms[id]; if (!st || st >= 5) return false; const c = starCost(id); if ((s.charmInv[id] || 0) < c) return false; s.charmInv[id] -= c; s.charms[id] = st + 1; Game.apply(); Game.save(); return true; }
   // 합성: 같은 등급 여분 3장 → 1장 (낮은 확률로 한 등급 위)
-  const FUSE_N = 3, FUSE_UP = { C: 0.12, B: 0.08, A: 0.04, S: 0.02, SS: 0.005 };
+  const FUSE_UP = { C: 0.12, B: 0.08, A: 0.04, S: 0.02, SS: 0.005 };   // 합성 개수: BAL.CHARM_FUSE_N
   const spares = g => CHARMS.filter(c => c.g === g).reduce((a, c) => a + (S().charmInv[c.id] || 0), 0);
   function fuse(g, times) {
     const s = S(); ensure(); if (!(g in FUSE_UP)) return null;
-    const n = Math.min(times, Math.floor(spares(g) / FUSE_N)); if (n <= 0) return null;
+    const n = Math.min(times, Math.floor(spares(g) / BAL.CHARM_FUSE_N)); if (n <= 0) return null;
     const res = [];
     for (let k = 0; k < n; k++) {
-      for (let j = 0; j < FUSE_N; j++) { const pool = CHARMS.filter(c => c.g === g && (s.charmInv[c.id] || 0) > 0).sort((a, b) => ((s.charms[b.id] >= 5) - (s.charms[a.id] >= 5)) || (s.charmInv[b.id] - s.charmInv[a.id])); s.charmInv[pool[0].id]--; }   // ★5라 쓸 데 없는 여분부터
+      for (let j = 0; j < BAL.CHARM_FUSE_N; j++) { const pool = CHARMS.filter(c => c.g === g && (s.charmInv[c.id] || 0) > 0).sort((a, b) => ((s.charms[b.id] >= 5) - (s.charms[a.id] >= 5)) || (s.charmInv[b.id] - s.charmInv[a.id])); s.charmInv[pool[0].id]--; }   // ★5라 쓸 데 없는 여분부터
       const up = Math.random() < FUSE_UP[g], ng = up ? G()[G().indexOf(g) + 1] : g;
       res.push(give(pick(ng).id, up));
     }
     Game.apply(); Game.save(); return res;
   }
-  function fuseAll(grades) { const res = [], list = G().filter(g => g in FUSE_UP && grades.includes(g)); for (const g of list) { let guard = 0; while (spares(g) >= FUSE_N && guard++ < 5000) { const r = fuse(g, 1); if (!r) break; res.push(...r); } } return res.length ? res : null; }
+  function fuseAll(grades) { const res = [], list = G().filter(g => g in FUSE_UP && grades.includes(g)); for (const g of list) { let guard = 0; while (spares(g) >= BAL.CHARM_FUSE_N && guard++ < 5000) { const r = fuse(g, 1); if (!r) break; res.push(...r); } } return res.length ? res : null; }
 
   // ---------- 도트 그림 (16x26): 끈 · 종이 결 · 두 겹 테두리 · 구름 모서리 · 머리 글씨 · 부적 글자(붓끝) · 도장 · 술 · 빛 ----------
   const GCOL = { C: '#a0a6b8', B: '#5ac06a', A: '#4a9aff', S: '#c070ff', SS: '#ffb030', SSS: '#ff4a6a', SSSS: '#6af0ff' };
@@ -160,5 +160,5 @@ const Charms = (() => {
     return (minis[id] = cv);
   }
 
-  return { ensure, star, own, val, dmgMul, towerMul, wraithMul, spawnMul, pull, adPull, adLeft, equip, starUp, starCost, fuse, fuseAll, spares, FUSE_N, FUSE_UP, art, mini, C, GCOL, eqId };
+  return { ensure, star, own, val, dmgMul, towerMul, wraithMul, spawnMul, pull, adPull, adLeft, equip, starUp, starCost, fuse, fuseAll, spares, get FUSE_N() { return BAL.CHARM_FUSE_N; }, FUSE_UP, art, mini, C, GCOL, eqId };
 })();

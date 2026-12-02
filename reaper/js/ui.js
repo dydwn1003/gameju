@@ -89,7 +89,7 @@ const UI = (() => {
     await step(80, '저승 문을 여는 중…', async () => { await Native.init(); Native.hideSplash(); });
     await step(82, '저승 서버에 접속하는 중…', () => Cloud.init());
     await step(90, '명부를 펼치는 중…', () => initGame());
-    await step(93, '저승 문이 열렸는지 확인하는 중…', () => Promise.race([Promise.all([linksLoad(), maintCheck()]), new Promise(r => setTimeout(r, 3000))]));
+    await step(93, '저승 문이 열렸는지 확인하는 중…', () => Promise.race([Promise.all([linksLoad(), maintCheck(), balLoad()]), new Promise(r => setTimeout(r, 3000))]));
     if (Cloud.signedIn()) await step(96, '내 기록을 불러오는 중…', () => cloudSync());
     banCheck();
     eventCfg();
@@ -190,6 +190,8 @@ const UI = (() => {
     d.onclick = e => { if (e.target === d) d.remove(); };
     d.querySelector('#ca-ok').onclick = () => { d.remove(); Native.openUrl(u); };
   }
+  // 서버 밸런스 다시 받기 → 바뀌었으면 바로 적용
+  async function balLoad() { try { if (await Remote.load()) { Game.apply(); if (typeof render === 'function') render(); } } catch (e) {} }
   async function linksLoad() {
     if (!Cloud.ready()) return;
     try { const doc = await Cloud.db.doc('config/links').get(); LINKS = doc.exists ? (doc.data() || {}) : Object.assign({}, LINKS0); linksAt = Date.now(); } catch (e) { return; }
@@ -299,6 +301,7 @@ const UI = (() => {
   }
   // ---------- 시작 ----------
   function initGame() {
+    Remote.boot();   // 서버 밸런스(config/balance): 기기에 기억해 둔 값 먼저
     Game.load();
     Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
@@ -353,8 +356,8 @@ const UI = (() => {
     // 앱: 뒤로가기 = 열린 창 닫기, 백그라운드로 갈 때 저장, 결제 완료 → 지급
     Native.setBack(() => { if ($('#modal').classList.contains('on')) { const c = $('#modal [data-act="close"]'); if (c) c.click(); else if ($('#modal #lg-back')) langPicker(true); else if (!$('#modal .lg-list')) closeModal(); return true; } if ($('#promo').classList.contains('on')) { const c = $('#promo [data-act="close"], #promo #gs-skip:not(:disabled), #promo #ga-close'); if (c) c.click(); else closeOverlay(); return true; } return false; });
     Native.setPause(() => { Sound.pause(); Stats.send(true); if (!Native.adActive()) Game.markAway(); Game.save(); if (S().kind) Cloud.pushSave(S(), true); Push.leave(); });
-    Native.setResume(() => { Sound.resume(); eventCfg(); setTimeout(refundCheck, 3000); setTimeout(remotePush, 2000); Push.back().then(opNotices); linksLoad(); maintCheck(); setTimeout(updateCheck, 600); banCheck(); setTimeout(refreshMail, 800); setTimeout(checkOffline, 300); }); // 아이폰에서 '다시 보임' 신호가 늦거나 안 와도 보상
-    Push.back(); setInterval(() => { if (!document.hidden) { Push.keep().then(opNotices); maintCheck(); updateCheck(); banCheck(); if (Date.now() - linksAt > 10 * 60e3) linksLoad(); } }, 60e3); // 앱을 켜면 곧 울릴 알림은 지우고, 켜 둔 동안에도 알림을 미리 예약
+    Native.setResume(() => { Sound.resume(); eventCfg(); setTimeout(refundCheck, 3000); setTimeout(remotePush, 2000); Push.back().then(opNotices); linksLoad(); balLoad(); maintCheck(); setTimeout(updateCheck, 600); banCheck(); setTimeout(refreshMail, 800); setTimeout(checkOffline, 300); }); // 아이폰에서 '다시 보임' 신호가 늦거나 안 와도 보상
+    Push.back(); setInterval(() => { if (!document.hidden) { Push.keep().then(opNotices); maintCheck(); updateCheck(); banCheck(); if (Date.now() - linksAt > 10 * 60e3) { linksLoad(); balLoad(); } } }, 60e3); // 앱을 켜면 곧 울릴 알림은 지우고, 켜 둔 동안에도 알림을 미리 예약
     let retryNoteAt = 0;
     Native.setVerifier(verifyPay, () => toast('결제를 확인할 수 없어요. 문제가 있으면 1:1 문의로 알려 주세요', 3200), () => { if (Date.now() - retryNoteAt > 60e3) { retryNoteAt = Date.now(); toast('⏳ 결제를 확인하는 중이에요. 확인되면 바로 지급돼요 (인터넷 연결을 확인해 주세요)', 3600); } }, ownedVerified);
     setTimeout(refundCheck, 9000);
@@ -650,8 +653,8 @@ const UI = (() => {
     dot('pet', Pets.adLeft() > 0 || S().jade >= PULL_COST[1] || S().tickets > 0);
     storyBar();
     const pr = S().parade || (S().parade = { next: Date.now() + 3 * 60e3, ad: { day: '', n: 0 } }), pl = (pr.next - Date.now()) / 1000;
-    const pdn = paradeDay().n >= PARADE_FREE;
-    $('#parade-t').textContent = parade ? '진행 중' : pdn ? (PARADE_BUY - paradeDay().buy > 0 ? `+${PARADE_BUY - paradeDay().buy}` : '내일') : pl > 0 ? fmtClock(pl) : '';
+    const pdn = paradeDay().n >= BAL.PARADE_FREE;
+    $('#parade-t').textContent = parade ? '진행 중' : pdn ? (BAL.PARADE_BUY - paradeDay().buy > 0 ? `+${BAL.PARADE_BUY - paradeDay().buy}` : '내일') : pl > 0 ? fmtClock(pl) : '';
     $('#btn-parade .dot').classList.toggle('on', !parade && pl <= 0);
     $('#btn-parade').classList.toggle('active', !!parade);
     { const tw = Game.towerRec(); $('#tower-t').textContent = tower ? '도전 중' : ''; $('#btn-tower .dot').classList.toggle('on', !tower && tw.f < Game.TOWER_MAX && Game.towerRunsLeft() > 0); $('#btn-tower').classList.toggle('active', !!tower); }
@@ -1411,7 +1414,7 @@ const UI = (() => {
   const rankIcon = (kind, rank, dc) => { const k = 'rk' + kind + rank + (dc || ''); return urls[k] || (urls[k] = toURL(SP.tinyReaper(kind || 'm', rank || 0, 'down', 'idle', 0, dc || ''), 2)); };
   // 주간 순위 보상 (콤보 · 원귀 순위 따로 · 월요일에 우편으로) — 서버 weekly_close 와 같은 값
   const WEEK_REWARD = [['1위', 1, 50, 8], ['2위', 1, 30, 6], ['3위', 1, 20, 5], ['4~10위', 0, 10, 3], ['참여', 0, 10, 1]];
-  const weekRewardTable = by => `<table class="rk-rwt"><tbody>${WEEK_REWARD.map(([n, t, j, k], i) => `<tr><th>${n}</th><td>${t ? `<span class="wk-t ${i === 0 ? 'g' : ''}">${CHAMP_T[by + (i + 1)]}</span> ` : ''}<span class="rw-i">${RIC('jade')}${j}</span>${k ? ` <span class="rw-i">${RIC('tk')}${k}</span>` : ''}${i < 3 ? ` <span class="rw-i">${RIC('soul')}수확량 +${[3, 2, 1][i]}%</span>` : ''}</td></tr>`).join('')}</tbody></table><p class="rk-rw-n">1~3위: 다음 보상까지 칭호 · 혼 수확량 증가 (합산)</p>`;
+  const weekRewardTable = by => `<table class="rk-rwt"><tbody>${WEEK_REWARD.map(([n, t, j, k], i) => { const W = BAL.weekReward; if (W) [j, k] = i < 3 ? W.top[i] : i === 3 ? W.rest : W.join; return [n, t, j, k]; }).map(([n, t, j, k], i) => `<tr><th>${n}</th><td>${t ? `<span class="wk-t ${i === 0 ? 'g' : ''}">${CHAMP_T[by + (i + 1)]}</span> ` : ''}<span class="rw-i">${RIC('jade')}${j}</span>${k ? ` <span class="rw-i">${RIC('tk')}${k}</span>` : ''}${i < 3 ? ` <span class="rw-i">${RIC('soul')}수확량 +${Math.round(Game.CHAMP_BONUS[i + 1] * 1000) / 10}%</span>` : ''}</td></tr>`).join('')}</tbody></table><p class="rk-rw-n">1~3위: 다음 보상까지 칭호 · 혼 수확량 증가 (합산)</p>`;
   const CHAMP_T = { wc1: '🏮 주간 콤보왕', wc2: '🏮 주간 콤보 2위', wc3: '🏮 주간 콤보 3위', ww1: '👻 주간 원귀 사냥왕', ww2: '👻 주간 원귀 2위', ww3: '👻 주간 원귀 3위', wt1: '🗼 주간 탑 정복자', wt2: '🗼 주간 탑 2위', wt3: '🗼 주간 탑 3위' };
   // 주간 칭호: 1위가 2개 이상이면 '👑 주간 N관왕' 하나로 · 좁은 곳은 가장 높은 칭호 하나 + 나머지 개수 · 프로필(all)은 전부
   const champText = ks => { const n1 = ks.filter(k => k.endsWith('1')).length; if (n1 >= 2) return { t: `👑 주간 ${n1}관왕`, g: 1, more: ks.length - n1 }; const b = ks.slice().sort((x, y) => x.slice(-1) - y.slice(-1))[0]; return { t: CHAMP_T[b], g: b.endsWith('1') ? 1 : 0, more: ks.length - 1 }; };
@@ -1856,7 +1859,7 @@ const UI = (() => {
         const rw = [...Object.entries(E.seed).map(([k, v]) => `${fname(k)} 씨앗 ${v}`), E.jade ? `옥 ${E.jade}` : '', `${hrsLabel(E.hours)}치 혼`, E.dex ? '희귀 혼령 기록' : ''].filter(Boolean).join(' · ');
         return `<div class="row pbox ${lockR ? 'maxed' : ''}"><div class="ic"><img class="px" src="${IC('gate', 3)}"></div><div class="info"><div class="nm">${E.name}<small>${fmtTime(E.hrs * 3600)}</small></div><div class="ds">졸개 ${E.minion}명 필요 · <b>${rw}</b></div>${lockR ? '' : `<div class="ds" style="color:var(--gold)">오늘 ${tl}/${Life.EXPE_DAY}회 남음</div>`}</div>
           <button class="btn" data-send="${E.id}" ${lockR || lockM || full || done ? 'disabled' : ''}>${lockR ? RANKS[E.rank].name + '부터' : done ? '내일 다시' : lockM ? '졸개 부족' : full ? '칸 없음' : '보내기'}</button></div>`;
-      }).join('') + `<p class="note">파견을 보내도 졸개는 계속 혼을 거둬요. 순찰지마다 하루 3번까지 보낼 수 있어요. 승진할수록 파견 칸이 늘어나요. 옥으로 2칸 더 늘릴 수 있어요.</p>`;
+      }).join('') + `<p class="note">파견을 보내도 졸개는 계속 혼을 거둬요. 순찰지마다 하루 ${Life.EXPE_DAY}번까지 보낼 수 있어요. 승진할수록 파견 칸이 늘어나요. 옥으로 2칸 더 늘릴 수 있어요.</p>`;
     } else {
       const n = Object.keys(s.dex).length;
       h += `<div class="ph"><h3>혼령 도감</h3><span class="sub">${n}/${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).length}종 · 혼 수확 +${Math.round(Life.dexBonus() * 100)}%</span></div>
@@ -2359,7 +2362,7 @@ const UI = (() => {
     'cnt.harvest': ['[생활] → 꽃밭에서 씨앗을 심고, 다 자라면 눌러서 수확하세요.', 'garden'],
     'cnt.brew': ['[생활] → 주막에서 꽃으로 탕약을 달이세요. 꽃이 없으면 꽃밭에서 먼저 수확해요.', 'tavern'],
     'cnt.send': ['[생활] → 파견에서 순찰지를 골라 졸개를 보내세요.', 'expe'],
-    'cnt.parade': ['백귀야행은 30분마다 찾아와요 (하루 5번). 오른쪽 👹 버튼에 표시가 뜨면 눌러서 들어가세요.', 'parade'],
+    'cnt.parade': ['백귀야행은 30분마다 찾아와요 (하루 ' + BAL.PARADE_FREE + '번). 오른쪽 👹 버튼에 표시가 뜨면 눌러서 들어가세요.', 'parade'],
     'cnt.judge': ['집무실에 들어가 망자 심판을 하세요. (하루 5명)', 'office'],
     reborn: ['[승진] 탭 아래쪽의 윤회하기를 누르세요.', 'rank'],
   };
@@ -2623,14 +2626,14 @@ const UI = (() => {
   function renderCharm(P) {
     Charms.ensure(); const s = S(), eq = Charms.eqId() ? Charms.C(s.charmEq) : null, own = Charms.own();
     let h = `<div class="petmain pbox">${eq ? `<div class="ch-art">${chImg(eq.id, 2.54)}</div><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.charms[eq.id])}</span></div><div class="ds">${eq.d}</div><div class="ds st">${chEff(eq.id)}</div><div class="ds ch-tw">📜 맵과 저승탑에서 차사 곁에 떠다니며 원귀 · 탑에서 부적을 날려요</div></div>` : `<div class="info"><div class="nm">장착한 부적이 없어요</div><div class="ds">부적을 뽑으면 원귀 퇴치 · 저승탑 피해와 혼 출현량이 조금 올라가요</div></div>`}</div>
-      <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, CHARM_PITY - (s.charmPity || 0))}회 · SSS 0.2% · SSSS 0.01%는 언제나 그대로 · 같은 부적은 여분으로 쌓여요</div>
+      <div class="gacha pbox"><div class="gt">부적 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(CHARM_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, BAL.charmPity - (s.charmPity || 0))}회 · SSS ${+(CHARM_GRADES.SSS.rate * 100).toFixed(2)}% · SSSS ${+(CHARM_GRADES.SSSS.rate * 100).toFixed(2)}%는 언제나 그대로 · 같은 부적은 여분으로 쌓여요</div>
         ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-cpull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-cpull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
         <div class="gb3"><button class="btn" data-cpull="ad" ${Charms.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Charms.adLeft()}/2</em></button>
         <button class="btn jade" data-cpull="1" ${s.jade >= CHARM_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[1]} · 1회</button>
         <button class="btn red" data-cpull="10" ${s.jade >= CHARM_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${CHARM_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1장 확정</div></div>
       <div class="ph"><h3>부적 도감</h3><span class="sub">${own}/${CHARMS.length}종 · 원귀 · 탑 피해 +${+(own * 0.2).toFixed(1)}%</span></div><div class="petgrid chgrid">`;
     h += CHARMS.map(c => { const st = s.charms[c.id], inv = s.charmInv[c.id] || 0, canUp = st && st < 5 && inv >= Charms.starCost(c.id); return `<button class="pcell pbox ${st ? '' : 'unk'} ${s.charmEq === c.id ? 'eq' : ''}" data-ch="${c.id}" style="--gc:${PET_GRADES[c.g].col}"><span class="gb" style="background:${PET_GRADES[c.g].col}">${c.g}</span>${inv ? `<span class="pinv ${canUp ? 'can' : ''}">×${inv}</span>` : ''}${chImg(c.id, 1.54, !st)}<b>${st ? c.name : '???'}</b><small>${st ? '★'.repeat(st) : c.g + '등급'}</small></button>`; }).join('');
-    h += '</div><div class="ph"><h3>부적 합성</h3><span class="sub">같은 등급 여분 3장 → 1장</span></div><div class="fuse pbox">';
+    h += '</div><div class="ph"><h3>부적 합성</h3><span class="sub">같은 등급 여분 ' + Charms.FUSE_N + '장 → 1장</span></div><div class="fuse pbox">';
     h += Object.keys(Charms.FUSE_UP).map(g => { const n = Charms.spares(g), k = Math.floor(n / Charms.FUSE_N), nx = PET_ORDER[PET_ORDER.indexOf(g) + 1]; return `<div class="frow"><span class="gb" style="background:${PET_GRADES[g].col}">${g}</span><div class="fi"><b>여분 ${n}장</b><small>${Math.round(Charms.FUSE_UP[g] * 100)}% 확률로 <i style="color:${PET_GRADES[nx].col}">${nx}</i> 등급!</small></div><button class="btn jade" data-cfuse="${g}" ${k ? '' : 'disabled'}>1회</button><button class="btn red" data-cfuseall="${g}" ${k ? '' : 'disabled'}>모두 합성</button></div>`; }).join('');
     const anyFuse = Object.keys(Charms.FUSE_UP).some(g => Charms.spares(g) >= Charms.FUSE_N);
     h += `<button class="btn red fuse-all" data-cfuseall="ALL" ${anyFuse ? '' : 'disabled'}>✨ 전체 등급 모두 합성 (C → SS)</button>`;
@@ -2670,14 +2673,14 @@ const UI = (() => {
     const s = S(), eq = s.petEq && s.pets[s.petEq] ? Pets.P(s.petEq) : null, own = Object.keys(s.pets).length;
     const stTxt = id => { const st = Pets.stats(id); return `수확량 +${Math.round(st[0] * 100)}% · 이동 +${Math.round(st[1] * 100)}% · 수확속도 +${Math.round(st[2] * 100)}%`; };
     let h = `<div class="petmain pbox">${eq ? `<canvas id="pet-big" ${PET_AURA[eq.g] ? 'class="pa" width="40" height="40"' : 'width="12" height="11"'}></canvas><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.pets[eq.id])}</span></div><div class="ds">${eq.desc}</div><div class="ds st">${stTxt(eq.id)}</div></div>` : '<div class="info"><div class="nm">소환한 영물이 없어요</div><div class="ds">아래에서 영물을 소환해 보세요. 소환하면 수확을 도와줘요.</div></div>'}</div>
-      <div class="gacha pbox"><div class="gt">영물 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(PET_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, PITY - (s.pity || 0))}회 · SSS 0.2% · SSSS 0.01%는 언제나 그대로 · 같은 영물은 여분으로 쌓여요</div>
+      <div class="gacha pbox"><div class="gt">영물 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(PET_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, BAL.petPity - (s.pity || 0))}회 · SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(2)}% · SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%는 언제나 그대로 · 같은 영물은 여분으로 쌓여요</div>
         ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 ? '' : 'disabled'}>${RIC('tk')}소환권 10회<em>${s.tickets}장 보유</em></button></div>` : ''}
         <div class="gb3"><button class="btn" data-pull="ad" ${Pets.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Pets.adLeft()}/2</em></button>
         <button class="btn jade" data-pull="1" ${s.jade >= PULL_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[1]} · 1회</button>
         <button class="btn red" data-pull="10" ${s.jade >= PULL_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1마리 확정</div></div>
       <div class="ph"><h3>영물 도감</h3><span class="sub">${own}/${PETS.filter(petSeen).length}종 · 수확량 +${+(own * 0.5).toFixed(1)}%</span></div><div class="petgrid">`;
     h += PETS.filter(petSeen).sort((a, b) => PET_ORDER.indexOf(a.g) - PET_ORDER.indexOf(b.g)).map(p => { const st = s.pets[p.id], inv = s.petInv[p.id] || 0, canUp = st && st < 5 && inv >= Pets.starCost(p.id); return `<button class="pcell pbox ${st ? '' : 'unk'} ${s.petEq === p.id ? 'eq' : ''}" data-pet="${p.id}" style="--gc:${PET_GRADES[p.g].col}"><span class="gb" style="background:${PET_GRADES[p.g].col}">${p.g}</span>${inv ? `<span class="pinv ${canUp ? 'can' : ''}">×${inv}</span>` : ''}${st && PET_AURA[p.g] ? `<canvas class="px pa" data-pa="${p.id}" width="40" height="40"></canvas>` : `<img class="px" src="${petIcon(p, !!st)}">`}<b>${st ? p.name : '???'}</b><small>${st ? '★'.repeat(st) : ''}${s.petEq === p.id ? ' 소환 중' : ''}</small></button>`; }).join('');
-    h += '</div><div class="ph"><h3>영물 합성</h3><span class="sub">같은 등급 여분 3마리 → 1마리</span></div><div class="fuse pbox">';
+    h += '</div><div class="ph"><h3>영물 합성</h3><span class="sub">같은 등급 여분 ' + Pets.FUSE_N + '마리 → 1마리</span></div><div class="fuse pbox">';
     h += Object.keys(Pets.FUSE_UP).map(g => { const n = Pets.spares(g), k = Math.floor(n / Pets.FUSE_N), nx = PET_ORDER[PET_ORDER.indexOf(g) + 1]; return `<div class="frow"><span class="gb" style="background:${PET_GRADES[g].col}">${g}</span><div class="fi"><b>여분 ${n}마리</b><small>${Math.round(Pets.FUSE_UP[g] * 100)}% 확률로 <i style="color:${PET_GRADES[nx].col}">${nx}</i> 등급!</small></div><button class="btn jade" data-fuse="${g}:1" ${k ? '' : 'disabled'}>1회</button><button class="btn red" data-fuseall="${g}" ${k ? '' : 'disabled'}>모두 합성</button></div>`; }).join('');
     const anyFuse = Object.keys(Pets.FUSE_UP).some(g => Pets.spares(g) >= Pets.FUSE_N);
     h += `<button class="btn red fuse-all" data-fuseall="ALL" ${anyFuse ? '' : 'disabled'}>✨ 전체 등급 모두 합성 (C → SS)</button>`;
@@ -2759,29 +2762,29 @@ const UI = (() => {
   }
   // ---------- 백귀야행 ----------
   // 백귀야행: 하루 5번 + 옥 120개로 하루 3번 더
-  const PARADE_FREE = 5, PARADE_BUY = 3, PARADE_JADE = 120; // 하루 5번 + 옥으로 3번 더
+  // 백귀야행: 하루 BAL.PARADE_FREE 번 + 옥(BAL.PARADE_JADE)으로 BAL.PARADE_BUY 번 더
   function paradeDay() { const pr = S().parade, d = kstDay(); if (!pr.day || pr.day.d !== d) pr.day = { d, n: 0, buy: 0 }; return pr.day; }
   const paradeMidnight = () => Date.parse(paradeDay().d + 'T00:00:00+09:00') + 864e5; // 다음 한국 시간 자정
   function paradeAsk() {
     if (parade) return;
     const pr = S().parade, pd = paradeDay(), left = (pr.next - Date.now()) / 1000;
-    if (pd.n >= PARADE_FREE) {
-      const bl = PARADE_BUY - pd.buy;
-      const box = modal(`<h2>백귀야행</h2><p>오늘 백귀야행 ${PARADE_FREE}번을 모두 마쳤어요.<br>옥으로 행렬을 한 번 더 부를 수 있어요. (하루 ${PARADE_BUY}번)</p>
-        <p class="mute">오늘 추가 ${pd.buy}/${PARADE_BUY} · 보유 옥 ${fmt(S().jade)}</p>
-        <div class="acts">${bl > 0 ? `<button class="btn jade" id="pa-buy" ${S().jade >= PARADE_JADE ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">옥 ${PARADE_JADE}개로 1번 더</button>` : '<button class="btn" disabled>오늘은 끝 · 내일 다시</button>'}<button class="btn dark" data-act="close">닫기</button></div>`);
-      const b = box.querySelector('#pa-buy'); if (b) b.onclick = () => { if (S().jade < PARADE_JADE) { Sound.play('no'); toast('옥이 부족해요'); return; } S().jade -= PARADE_JADE; closeModal(); startParade(true); };
+    if (pd.n >= BAL.PARADE_FREE) {
+      const bl = BAL.PARADE_BUY - pd.buy;
+      const box = modal(`<h2>백귀야행</h2><p>오늘 백귀야행 ${BAL.PARADE_FREE}번을 모두 마쳤어요.<br>옥으로 행렬을 한 번 더 부를 수 있어요. (하루 ${BAL.PARADE_BUY}번)</p>
+        <p class="mute">오늘 추가 ${pd.buy}/${BAL.PARADE_BUY} · 보유 옥 ${fmt(S().jade)}</p>
+        <div class="acts">${bl > 0 ? `<button class="btn jade" id="pa-buy" ${S().jade >= BAL.PARADE_JADE ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">옥 ${BAL.PARADE_JADE}개로 1번 더</button>` : '<button class="btn" disabled>오늘은 끝 · 내일 다시</button>'}<button class="btn dark" data-act="close">닫기</button></div>`);
+      const b = box.querySelector('#pa-buy'); if (b) b.onclick = () => { if (S().jade < BAL.PARADE_JADE) { Sound.play('no'); toast('옥이 부족해요'); return; } S().jade -= BAL.PARADE_JADE; closeModal(); startParade(true); };
       return;
     }
     if (left <= 0) {
       const box = modal(`<h2>👹 백귀야행</h2><p>귀신 행렬이 지나가며 혼령이 쏟아지는 밤!<br>25초 동안 맵 곳곳에 나타나는 귀신을 마구 터치해 콤보를 쌓으세요.</p><p>백귀야행을 부를까요?</p>
-        <div class="acts col"><button class="btn red" id="pa-go">부르기<em>${PARADE_FREE - pd.n}/${PARADE_FREE}</em></button><button class="btn dark" data-act="close">닫기</button></div>`);
+        <div class="acts col"><button class="btn red" id="pa-go">부르기<em>${BAL.PARADE_FREE - pd.n}/${BAL.PARADE_FREE}</em></button><button class="btn dark" data-act="close">닫기</button></div>`);
       box.querySelector('#pa-go').onclick = () => { closeModal(); startParade(); };
       return;
     }
     const today = kstDay(); if (pr.ad.day !== today) pr.ad = { day: today, n: 0 };
     const box = modal(`<h2>백귀야행</h2><p>귀신 행렬이 지나가며 혼령이 쏟아지는 밤!<br>25초 동안 맵 곳곳에 나타나는 귀신을 마구 터치해 콤보를 쌓으세요.<br>금빛 귀신은 5배! 콤보가 높을수록 수확이 커져요 (최대 +400%).</p>
-      <p>다음 행렬까지 <b style="color:var(--gold)">${fmtTime(left)}</b></p><p class="mute">오늘 ${pd.n}/${PARADE_FREE}번</p>
+      <p>다음 행렬까지 <b style="color:var(--gold)">${fmtTime(left)}</b></p><p class="mute">오늘 ${pd.n}/${BAL.PARADE_FREE}번</p>
       <div class="acts col"><button class="btn red" id="pa-ad" ${pr.ad.n < 3 ? '' : 'disabled'}>광고 보고 바로 부르기<em>${3 - pr.ad.n}/3</em></button><button class="btn jade" id="pa-jade" ${S().jade >= Life.skipCost(left) ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">옥 ${Life.skipCost(left)}개로 바로 부르기</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelector('#pa-jade').onclick = () => { if (Life.skipJade('parade', 0)) { closeModal(); startParade(); } else { Sound.play('no'); toast('옥이 부족해요'); } };
     box.querySelector('#pa-ad').onclick = () => { closeModal(); ad(() => { pr.ad.n++; startParade(); }); };
@@ -2790,7 +2793,7 @@ const UI = (() => {
     if (parade || test) return;
     parade = { t: 25, combo: 0, comboT: 0, max: 0, gained: 0, ghosts: 0 };
     const pd = paradeDay(); if (paid) pd.buy++; else pd.n++;
-    S().parade.next = pd.n >= PARADE_FREE ? paradeMidnight() : Date.now() + 30 * 60e3; Game.save(); // 오늘 5번을 다 하면 다음 행렬은 내일
+    S().parade.next = pd.n >= BAL.PARADE_FREE ? paradeMidnight() : Date.now() + 30 * 60e3; Game.save(); // 오늘 5번을 다 하면 다음 행렬은 내일
     Scene.config({ parade: true }); Sound.play('wraith'); setTimeout(() => Sound.play('promote'), 300);
     $('#parade-bar').classList.add('on'); document.body.classList.add('parading');   // 행렬 동안 화면 버튼 숨기기 (귀신 잡기에 집중)
     if (sheetOpen()) closeSheet(); const bn = document.createElement('div'); bn.className = 'pa-banner'; bn.innerHTML = '<b>백 귀 야 행</b><small>맵 곳곳의 귀신을 마구 터치!</small>'; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 2200);

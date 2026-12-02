@@ -178,17 +178,17 @@ const Life = (() => {
     Game.save(); return gifts;
   }
   // ---------- 집무실 결재함: 2시간마다 서류 1건 (최대 3건), 계급이 높을수록 보상 큼 ----------
-  const DOC_EVERY = 2 * 3600e3;
+  // 결재 서류 간격: BAL.DOC_EVERY
   // 서류 1건 보상 = 몇 초치 혼. 처음엔 적게, 계급이 오를수록 늘어남 (2시간마다 1건, 최대 3건 쌓임)
   const DOC_SEC = [21, 35, 53, 77, 105, 133, 168, 210, 252]; // 결재 1건 = 몇 초치 혼
-  const docsCount = () => { const d = S() && S().docs; return d ? Math.min(3, Math.floor((now() - d.last) / DOC_EVERY)) : 0; };
+  const docsCount = () => { const d = S() && S().docs; return d ? Math.min(3, Math.floor((now() - d.last) / BAL.DOC_EVERY)) : 0; };
   function claimDocs() {
     const n = docsCount(); if (!n) return null;
     const s = S(), souls = Game.incomePerSec(true) * DOC_SEC[Math.min(8, s.rank)] * n, jade = (2 + s.rank) * n;
     Game.gain(souls); s.jade += jade;
-    s.docs.last = n >= 3 ? now() : s.docs.last + n * DOC_EVERY; Game.save(); return { n, souls, jade };
+    s.docs.last = n >= 3 ? now() : s.docs.last + n * BAL.DOC_EVERY; Game.save(); return { n, souls, jade };
   }
-  const docsNext = () => Math.max(0, DOC_EVERY - ((now() - S().docs.last) % DOC_EVERY)) / 1000;
+  const docsNext = () => Math.max(0, BAL.DOC_EVERY - ((now() - S().docs.last) % BAL.DOC_EVERY)) / 1000;
   const mailNext = () => { const m = S().mail; return Math.max(0, MAIL_EVERY - ((now() - m.last) % MAIL_EVERY)) / 1000; };
 
   // ---------- 지도 소품 살펴보기: 나무·항아리·장승·돌탑·석상·석등·가마솥·나룻배 ----------
@@ -260,9 +260,9 @@ const Life = (() => {
   }
   const skipCost = secs => Math.max(20, Math.ceil(secs / 600) * 20); // 10분당 옥 20개
   // 결재 서류는 옥 단축을 하루 5번까지 (무제한이면 옥으로 서류를 계속 뽑아 혼 · 옥을 무한히 벌 수 있었음) · 한국 시간 자정에 초기화
-  const DOCS_JADE_DAY = 5;
+  // 결재 옥 하루 한도: BAL.DOCS_JADE_DAY
   function docsJadeDay() { const s = S(), d = kstDay(); if (!s.docsJade || s.docsJade.day !== d) s.docsJade = { day: d, n: 0 }; return s.docsJade; }
-  const docsJadeLeft = () => Math.max(0, DOCS_JADE_DAY - docsJadeDay().n);
+  const docsJadeLeft = () => Math.max(0, BAL.DOCS_JADE_DAY - docsJadeDay().n);
   // units: 10분 몇 칸을 줄일지 (없으면 전부 = 바로 완료). 10분당 옥 20개 · 마지막 칸은 남은 시간이 10분보다 짧아도 한 칸
   const skipUnits = secs => Math.max(1, Math.ceil(secs / 600));
   function skipJade(kind, i, units) {
@@ -277,13 +277,13 @@ const Life = (() => {
   function skipAd(kind, i) { if (kind === 'mail') return false; const l = timerLeft(kind, i); if (l <= 0) return false; shiftTimer(kind, i, Math.min(l + 1, SKIP_AD)); return true; }
 
   // ---------- 망자 심판 ----------
-  const JUDGE_MAX = 5;
+  // 하루 심판 수: BAL.JUDGE_MAX
   // 심판 1건 보상 = 몇 초치 혼 (맞히면). 처음엔 적게, 계급이 오를수록 늘어남 (틀리면 1/5)
   const JUDGE_SEC = [10, 18, 28, 42, 56, 74, 95, 116, 140]; // 심판 1건(정답) = 몇 초치 혼
   function judgeDay() { const s = S(), day = kstDay(); if (!s.judge || s.judge.day !== day) s.judge = { day, n: 0, ok: 0, total: (s.judge && s.judge.total) || 0, seen: (s.judge && s.judge.seen) || [] }; return s.judge; }
-  const judgeLeft = () => S() ? JUDGE_MAX - judgeDay().n : 0;
+  const judgeLeft = () => S() ? BAL.JUDGE_MAX - judgeDay().n : 0;
   function judgeCase() {
-    const j = judgeDay(); if (j.n >= JUDGE_MAX) return null;
+    const j = judgeDay(); if (j.n >= BAL.JUDGE_MAX) return null;
     if (j.cur == null && typeof JUDGE_STORY !== 'undefined') { const ch = S().story ? S().story.ch : 0, k = JUDGE_STORY.findIndex(x => ch >= x.ch && !j.seen.includes('s' + JUDGE_STORY.indexOf(x))); if (k >= 0) j.cur = 's' + k; }
     if (j.cur == null) { let pool = JUDGE_CASES.map((_, i) => i).filter(i => !j.seen.includes(i)); if (!pool.length) { j.seen = j.seen.filter(x => typeof x === 'string'); pool = JUDGE_CASES.map((_, i) => i); } j.cur = pool[Math.floor(Math.random() * pool.length)]; }
     const st = typeof j.cur === 'string', c = st ? JUDGE_STORY[+j.cur.slice(1)].c : JUDGE_CASES[j.cur]; return { i: j.cur, name: c[0], age: c[1], text: c[2], ans: c[3], story: st };
@@ -293,8 +293,8 @@ const Life = (() => {
     const ok = choice === c.ans, s = S();
     const sec = JUDGE_SEC[Math.min(8, s.rank)], souls = Game.incomePerSec(true) * (ok ? sec : sec * 0.2), jade = ok ? 3 : 0;
     Game.gain(souls); s.jade += jade; j.n++; if (ok) { j.ok++; j.total++; } j.seen.push(c.i); j.cur = null;
-    let bonus = 0; if (j.n >= JUDGE_MAX && j.ok >= JUDGE_MAX) { bonus = 15; s.jade += bonus; }
-    Game.save(); return { ok, souls, jade, bonus, ans: c.ans, left: JUDGE_MAX - j.n, streak: j.ok };
+    let bonus = 0; if (j.n >= BAL.JUDGE_MAX && j.ok >= BAL.JUDGE_MAX) { bonus = 15; s.jade += bonus; }
+    Game.save(); return { ok, souls, jade, bonus, ans: c.ans, left: BAL.JUDGE_MAX - j.n, streak: j.ok };
   }
 
   // ---------- 일일 의뢰 ----------
@@ -392,9 +392,9 @@ const Life = (() => {
   const slots = () => 1 + Math.floor(S().rank / 2) + (S().expeSlots || 0); // 집무실 부하가 늘수록 파견 칸 증가 (1~5) + 옥으로 늘린 칸 (최대 +2)
   const slotCost = () => SLOT_JADE[S().expeSlots || 0] || 0; // 0이면 더 못 늘림
   function buySlot() { const s = S(), c = slotCost(); if (!c || s.jade < c) return false; s.jade -= c; s.expeSlots = (s.expeSlots || 0) + 1; Game.save(); return true; }
-  const EXPE_DAY = 3; // 순찰지마다 하루에 보낼 수 있는 횟수
+  // BAL.EXPE_DAY: 순찰지마다 하루에 보낼 수 있는 횟수
   function expeDay() { const s = S(), d = kstDay(); if (!s.expeDay || s.expeDay.day !== d) s.expeDay = { day: d, n: {} }; return s.expeDay; }
-  const expeTodayLeft = id => Math.max(0, EXPE_DAY - (expeDay().n[id] || 0));
+  const expeTodayLeft = id => Math.max(0, BAL.EXPE_DAY - (expeDay().n[id] || 0));
   function send(id) {
     const E = EXPEDITIONS.find(e => e.id === id), s = S();
     if (s.expe.length >= slots() || s.rank < E.rank || Game.minions() < E.minion || expeTodayLeft(id) <= 0) return false;
@@ -438,5 +438,5 @@ const Life = (() => {
       brew: RECIPES.some(canBrew),
     };
   }
-  return { slotCost, buySlot, SLOT_JADE, PROP, propReady, propLeft, useProp, timerLeft, skipCost, skipUnits, skipJade, docsJadeLeft, DOCS_JADE_DAY, skipAd, SKIP_AD, judgeLeft, judgeCase, judge, JUDGE_MAX, docsCount, claimDocs, docsNext, fortuneLeft, drawFortune, fortuneMul, offerState, offer, mailCount, openMail, mailNext, qEvent, qClaim, qBonus, qReady, merchantTick, merchantHere, offerPrice, merchantBuy, ensure, plotState, plant, harvest, seedSoulCost, buySeed, unlockPlot, canBrew, brew, buffLeft, slots, send, expeTodayLeft, EXPE_DAY, expeLeft, claim, rollSpecial, catchSpecial, dexBonus, mul, alerts };
+  return { BALREF: { DOC_SEC, JUDGE_SEC, SLOT_JADE, PROP }, slotCost, buySlot, SLOT_JADE, PROP, propReady, propLeft, useProp, timerLeft, skipCost, skipUnits, skipJade, docsJadeLeft, get DOCS_JADE_DAY() { return BAL.DOCS_JADE_DAY; }, skipAd, SKIP_AD, judgeLeft, judgeCase, judge, get JUDGE_MAX() { return BAL.JUDGE_MAX; }, docsCount, claimDocs, docsNext, fortuneLeft, drawFortune, fortuneMul, offerState, offer, mailCount, openMail, mailNext, qEvent, qClaim, qBonus, qReady, merchantTick, merchantHere, offerPrice, merchantBuy, ensure, plotState, plant, harvest, seedSoulCost, buySeed, unlockPlot, canBrew, brew, buffLeft, slots, send, expeTodayLeft, get EXPE_DAY() { return BAL.EXPE_DAY; }, expeLeft, claim, rollSpecial, catchSpecial, dexBonus, mul, alerts };
 })();

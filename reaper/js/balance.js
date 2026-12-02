@@ -1,0 +1,124 @@
+// ===== 밸런스 원격 조정 =====
+// 서버의 config/balance 문서(SQL: select set_balance('{...}'))에 적은 값으로 아래 기본값을 덮어써요.
+// 앱을 켤 때 · 다시 열 때 · 10분마다 받아 오고, 받은 값은 기기에 기억해서 서버에 못 닿아도 그대로 써요.
+// 문서에서 키를 지우면(reset_balance) 원래 기본값으로 돌아와요.
+var BAL = {
+  soulMul: 0.7,        // 혼 1개의 기본 가치 (전체 혼 수확량)
+  rankCostFrom: 2,     // 이 환부터 계급 수련 비용 배수(rankCost) 적용
+  towerHpMul: 1,       // 저승탑 적 체력 전체 배율
+  towerTap: 0.35,      // 저승탑 터치 1번 = 자동 공격 몇 초치
+  towerPow: 30,        // 이번 층 피해 +30% (옥)
+  towerRespec: 50,     // 스킬 다시 찍기 (옥)
+  towerRevive: 100,    // 이어하기 (옥)
+  towerRuns: 3,        // 하루 도전 횟수
+  towerAd: 1,          // 하루 광고 도전 횟수
+  towerJade: 20,       // 보스 처치 보상 옥
+  towerTk: 1,          // 보스 처치 보상 소환권
+  petPity: 500,        // 영물 SS 확정 횟수
+  charmPity: 500,      // 부적 SS 확정 횟수
+  MASTERY: 1.01,       // 숙련 1레벨당 혼 가치 배수
+  PERK_RESET_JADE: 300, // 윤회 특성 초기화 (옥)
+  STONE_EX_JADE: 500,  // 윤회석 교환 (옥)
+  STONE_EX_N: 2,       // 윤회석 교환 한 번에 받는 개수
+  MINION_RATIO: 0.2,   // 졸개 1명 수확 비율 (저승사자 대비)
+  ELITE: 1.75,         // 21명째부터 정예 졸개 배수
+  MAIN_PER_LV: 0.18,   // 수련 레벨 1당 저승사자 본인 수확 +
+  OFFLINE_RATE: 0.12,  // 자리 비운 동안 받는 비율
+  XP_POW: 1.3,         // 업그레이드 경험치 곡선 (클수록 뒤 레벨이 느림)
+  DOC_EVERY: 7200000,  // 결재 서류가 올라오는 간격 (밀리초)
+  DOCS_JADE_DAY: 5,    // 결재로 받는 옥 하루 한도
+  JUDGE_MAX: 5,        // 하루 심판 수
+  EXPE_DAY: 3,         // 순찰지마다 하루 파견 횟수
+  PET_FUSE_N: 3,       // 영물 합성에 드는 여분 수
+  CHARM_FUSE_N: 3,     // 부적 합성에 드는 여분 수
+  PARADE_FREE: 5,      // 백귀야행 하루 무료 횟수
+  PARADE_BUY: 3,       // 백귀야행 옥으로 더 하는 횟수
+  PARADE_JADE: 120,    // 백귀야행 1번 더 (옥)
+};
+const Remote = (() => {
+  const KEY = 'reaper_bal';
+  const BASE = Object.assign({}, BAL);
+  let orig = null, sig = '';
+  const num = v => typeof v === 'number' && isFinite(v) && v >= 0;
+  // 표 · 목록 (각 파일에 있는 객체를 그 자리에서 바꿔요)
+  const refs = () => {
+    const G = typeof Game !== 'undefined' && Game.BALREF ? Game.BALREF : {}, L = typeof Life !== 'undefined' && Life.BALREF ? Life.BALREF : {};
+    return {
+      rankCost: typeof RANK_COST_RB !== 'undefined' ? RANK_COST_RB : null,                 // [9] 2환부터 계급별 수련 비용 배수
+      towerHard: G.towerHard || null,                                                         // [30] 층마다 체력 배율
+      towerBossHp: G.towerBossHp || null,                                                     // {10,20,30} 보스 체력 배율
+      champBonus: G.champBonus || null,                                                       // {1,2,3} 주간 1~3위 혼 수확량
+      ranks: typeof RANKS !== 'undefined' ? RANKS : null,                                    // [{mult, lv}] 계급 수확량 배수 · 필요 레벨
+      upgrades: typeof UPGRADES !== 'undefined' ? UPGRADES : null,                            // [{base, grow, cap, grow2, max}]
+      petGrades: typeof PET_GRADES !== 'undefined' ? PET_GRADES : null,                       // {C..SSSS: {rate, total}}
+      charmGrades: typeof CHARM_GRADES !== 'undefined' ? CHARM_GRADES : null,                 // {C..SSSS: {rate, tw, sp}}
+      petCost: typeof PULL_COST !== 'undefined' ? PULL_COST : null,                           // {1, 10} 옥
+      charmCost: typeof CHARM_COST !== 'undefined' ? CHARM_COST : null,                       // {1, 10} 옥
+      // ── 이름 그대로 쓰는 표 (게임 파일의 표 이름) ──
+      TIER_MULT: typeof TIER_MULT !== 'undefined' ? TIER_MULT : null,                         // 혼 등급별 가치 [떠도는 · 맑은 · 황금 · 원한]
+      ATTEND: typeof ATTEND !== 'undefined' ? ATTEND : null,                                  // 출석 7일 옥
+      AD_LIMIT: typeof AD_LIMIT !== 'undefined' ? AD_LIMIT : null,                            // 광고 하루 횟수
+      JADE_SHOP: typeof JADE_SHOP !== 'undefined' ? JADE_SHOP : null,                         // 옥 상점 (옥으로 사는 것)
+      FLOWERS: typeof FLOWERS !== 'undefined' ? FLOWERS : null,                               // 꽃밭
+      RECIPES: typeof RECIPES !== 'undefined' ? RECIPES : null,                               // 탕약
+      EXPEDITIONS: typeof EXPEDITIONS !== 'undefined' ? EXPEDITIONS : null,                   // 파견
+      SPECIALS: typeof SPECIALS !== 'undefined' ? SPECIALS : null,                            // 특별 혼령
+      PLOT_COST: typeof PLOT_COST !== 'undefined' ? PLOT_COST : null,                         // 밭 여는 옥
+      QUEST_POOL: typeof QUEST_POOL !== 'undefined' ? QUEST_POOL : null,                      // 일일 의뢰
+      MERCHANT_POOL: typeof MERCHANT_POOL !== 'undefined' ? MERCHANT_POOL : null,             // 도깨비 상인
+      DECOR: typeof DECOR !== 'undefined' ? DECOR : null,                                     // 꾸미기 소품 (가격 등)
+      DECOR_PACKS: typeof DECOR_PACKS !== 'undefined' ? DECOR_PACKS : null,                   // 꾸미기 묶음
+      PETS: typeof PETS !== 'undefined' ? PETS : null,                                        // 영물 하나하나
+      CHARMS: typeof CHARMS !== 'undefined' ? CHARMS : null,                                  // 부적 하나하나
+      WINTER: typeof WINTER !== 'undefined' ? WINTER : null,                                  // 겨울 이벤트
+      NEWYEAR: typeof NEWYEAR !== 'undefined' ? NEWYEAR : null,                               // 설날 이벤트
+      LATE: G.LATE || null, PERKS: G.PERKS || null, MINION_CAP_JADE: G.MINION_CAP_JADE || null, TW_SK: G.TW_SK || null,
+      DOC_SEC: L.DOC_SEC || null, JUDGE_SEC: L.JUDGE_SEC || null, SLOT_JADE: L.SLOT_JADE || null, PROP: L.PROP || null,
+      PET_FUSE_UP: typeof Pets !== 'undefined' ? Pets.FUSE_UP : null, CHARM_FUSE_UP: typeof Charms !== 'undefined' ? Charms.FUSE_UP : null,
+    };
+  };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  // 숫자만 덮어쓰기 (모양이 다른 값은 무시)
+  function overlay(dst, src, path) {
+    if (!dst || src == null || typeof src !== 'object') return;
+    if (path === 'upgrades') { for (const k in src) { const t = dst.find(u => u.id === k); if (t) overlay(t, src[k], null); } return; }
+    if (Array.isArray(dst)) {
+      if (Array.isArray(src)) { src.forEach((v, i) => { if (i < dst.length && num(v) && typeof dst[i] === 'number') dst[i] = v; }); return; }
+      for (const k in src) { let i = +k; if (!(Number.isInteger(i) && i >= 0 && i < dst.length)) i = dst.findIndex(x => x && typeof x === 'object' && x.id === k); if (i >= 0 && i < dst.length) { if (dst[i] && typeof dst[i] === 'object') overlay(dst[i], src[k]); else if (num(src[k])) dst[i] = src[k]; } }
+      return;
+    }
+    for (const k in src) {
+      if (!(k in dst)) continue;
+      const cur = dst[k];
+      if (cur && typeof cur === 'object') overlay(cur, src[k], null);
+      else if (num(src[k]) && typeof cur === 'number') dst[k] = src[k];
+    }
+  }
+  function restore(R) { for (const k in orig) { const d = R[k], o = orig[k]; if (!d) continue; if (Array.isArray(d)) o.forEach((v, i) => { if (typeof v === 'object') Object.assign(d[i], v); else d[i] = v; }); else for (const kk in o) { if (typeof o[kk] === 'object') Object.assign(d[kk], o[kk]); else d[kk] = o[kk]; } } }
+  function apply(cfg) {
+    const R = refs();
+    if (!orig) { orig = {}; for (const k in R) if (R[k]) orig[k] = clone(R[k]); }
+    restore(R); Object.assign(BAL, BASE);
+    if (cfg && typeof cfg === 'object') {
+      for (const k in BASE) if (num(cfg[k])) BAL[k] = cfg[k];
+      for (const k in R) if (cfg[k] != null && R[k]) overlay(R[k], cfg[k], k);
+    }
+    // 주간 순위 보상 {top:[[옥,소환권]×3], rest:[옥,소환권], join:[옥,소환권]} — 서버 weekly_close 도 같은 값을 읽어요
+    const W = cfg && cfg.weekReward, ok2 = a => Array.isArray(a) && a.length === 2 && a.every(num);
+    BAL.weekReward = W && Array.isArray(W.top) && W.top.length === 3 && W.top.every(ok2) && ok2(W.rest) && ok2(W.join) ? W : null;
+    if (typeof SOUL_MUL !== 'undefined') SOUL_MUL = BAL.soulMul;
+  }
+  let cur = null;
+  function boot() { try { cur = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { cur = null; } apply(cur); sig = JSON.stringify(cur); }
+  // 서버에서 받아 오기 → 바뀌었으면 true
+  async function load() {
+    if (typeof Cloud === 'undefined' || !Cloud.ready()) return false;
+    let d = null; try { const doc = await Cloud.db.doc('config/balance').get(); d = doc.exists ? (doc.data() || {}) : {}; } catch (e) { return false; }
+    const s = JSON.stringify(d); if (s === sig) return false;
+    sig = s; cur = d; try { localStorage.setItem(KEY, s); } catch (e) {}
+    apply(d); return true;
+  }
+  // 지금 기본값 전부 (숫자만 · SQL 안내서용)
+  function defaults() { const R = refs(), o = Object.assign({}, BASE); const strip = v => Array.isArray(v) ? v.map(strip) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'id' || k === 'name') && typeof x === 'string' ? x : strip(x)]).filter(([, x]) => x !== undefined && !(x && typeof x === 'object' && !Object.keys(x).length))) : typeof v === 'number' ? v : (v === undefined ? undefined : undefined); for (const k in R) if (R[k]) o[k] = strip(orig && orig[k] ? orig[k] : R[k]); return o; }
+  return { boot, load, apply, defaults, current: () => cur };
+})();

@@ -33,7 +33,7 @@ const UPGRADES = [
 ];
 const TIER_MULT = [1, 3, 10, 30];
 var RANK_COST_RB = [1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5]; // 계급별 수련 비용 배수 (0 수습 … 8 염라대왕) · 2환부터만 (0~1환은 배수 없음)
-var SOUL_MUL = 0.7; // 혼 1개의 기본 가치 배율 (전체 혼 양 조절)
+var SOUL_MUL = 0.7; // 혼 1개의 기본 가치 배율 (전체 혼 양 조절) — 실제 값은 BAL.soulMul (서버로 조정)
 const TIER_NAME = ['떠도는 혼', '맑은 혼', '황금 혼', '원한 서린 혼'];
 const SHOP_IAP = [
   { id: 'jade100', name: '옥 100개', price: '₩1,200', jade: 100, icon: 'jade' },
@@ -67,7 +67,7 @@ const Game = (() => {
   const lv = id => S.upg[id] || 0;
   // 숙련: 원래 최대(cap)를 넘긴 레벨은 효과 대신 혼 가치 +1%씩 (걸음 · 부르기 · 손길 · 인연)
   const MASTER = ['step', 'call', 'hand', 'luck'];
-  const MASTERY = 1.01; // 숙련 1레벨당 혼 가치 배수
+  // 숙련 1레벨당 혼 가치 배수: BAL.MASTERY
   const capOf = id => { const U = UPGRADES.find(u => u.id === id); return U.cap || U.max; };
   const lc = id => Math.min(lv(id), capOf(id));
   // 걸음 · 부르기 · 손길 · 인연: 처음 강화는 크게 오르고 갈수록 오르는 폭이 좁아짐 (최대 강화에서 cap/2 효과)
@@ -75,7 +75,7 @@ const Game = (() => {
   const leOf = (id, L) => { const c = capOf(id); return (c / 2) * curve(Math.min(L, c) / c); };
   const le = id => leOf(id, lv(id));
   const over = (id, L = lv(id)) => Math.max(0, L - capOf(id));
-  const masteryMul = () => MASTER.reduce((m, id) => m * Math.pow(MASTERY, over(id)), 1);
+  const masteryMul = () => MASTER.reduce((m, id) => m * Math.pow(BAL.MASTERY, over(id)), 1);
   const today = () => kstDay();
 
   // ---------- 수치 ----------
@@ -104,11 +104,11 @@ const Game = (() => {
   const perkCost = id => 2 * (perkLv(id) + 1); // 1레벨 2개 · 2레벨 4개 · 3레벨 6개 …
   const stoneGain = () => 2 + S.reborn; // 이번 윤회로 받는 윤회석 (1환 3개 · 2환 4개 …)
   // 윤회 특성 초기화 (옥 300): 찍은 특성에 쓴 윤회석을 모두 돌려받음 (Lv.L 까지 쓴 돌 = 2+4+…+2L = L(L+1))
-  const PERK_RESET_JADE = 300;
+  // 특성 초기화 옥: BAL.PERK_RESET_JADE
   const perkSpent = () => PERKS.reduce((a, P) => { const L = perkLv(P.id); return a + L * (L + 1); }, 0);
-  function resetPerks() { const back = perkSpent(); if (!back || S.jade < PERK_RESET_JADE) return 0; S.jade -= PERK_RESET_JADE; S.rbStone = (S.rbStone || 0) + back; S.rbPerk = {}; apply(); save(); return back; }
+  function resetPerks() { const back = perkSpent(); if (!back || S.jade < BAL.PERK_RESET_JADE) return 0; S.jade -= BAL.PERK_RESET_JADE; S.rbStone = (S.rbStone || 0) + back; S.rbPerk = {}; apply(); save(); return back; }
   // 윤회석 교환 (옥 500 → 윤회석 2개): 한국 시간 월요일마다 1번, 한 번이라도 윤회한 사람만
-  const STONE_EX_JADE = 500, STONE_EX_N = 2;
+  // 윤회석 교환: BAL.STONE_EX_JADE · BAL.STONE_EX_N
   const kstWeek = () => Math.floor((Date.now() + 9 * 3600e3 + 3 * 864e5) / (7 * 864e5));
   // 주간 기록 (한국 시간 월요일 0시에 새로): 백귀야행 최고 콤보 · 직접 터치해서 잡은 원귀 수
   const WEEK_COMBO_MAX = 150, WEEK_WRAITH_MAX = 3000;   // 한 판 귀신 수 · 한 주 원귀 수보다 넉넉한 상한 (서버도 같은 값으로 자름)
@@ -117,17 +117,17 @@ const Game = (() => {
   function weekWraith() { const r = weekRec(); r.wraith = Math.min(WEEK_WRAITH_MAX, r.wraith + 1); }
   // ===== 저승탑: 주마다 1층부터 · 최대 30층 · 10층마다 보스 (보스를 처음 잡으면 옥 20 · 소환권 1) =====
   // 층 체력은 '내 원귀 공격력'에 맞춰 커져서 계급 차이보다 연타 실력이 중요 · 하루 3판 + 광고 1판
-  const TOWER_MAX = 30, TOWER_RUNS = 3, TOWER_AD = 1, TOWER_JADE = 20, TOWER_TK = 1;
+  const TOWER_MAX = 30;   // 하루 판 수 · 광고 판 · 보스 보상은 BAL (서버 config/balance 로 조정)
   function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
   const towerBoss = f => f % 10 === 0;
   const towerLimit = f => (towerBoss(f) ? 30 : 20);
   const TOWER_BOSS_HP = { 10: 2.5, 20: 5, 30: 3.8 };   // 20층부터 보스는 제대로 키워야 깸
   // 층마다 체력 배율 (좋은 스킬 조합 · 1초 8번 기준): 10층은 SS★1 · 20층은 SS★2~3 · 30층은 SSS★1 부적이 있어야 간신히
   const TOWER_HARD = [5.08, 5.0, 4.5, 4.18, 4.08, 3.67, 3.4, 3.36, 3.32, 6.54, 6.84, 6.26, 5.96, 5.93, 5.62, 5.43, 4.98, 4.73, 4.87, 2.34, 3.76, 3.61, 3.3, 3.12, 3.07, 2.93, 2.91, 2.93, 2.73, 1.85];
-  const towerHp = f => wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1) * (TOWER_HARD[f - 1] || 1);   // 정예 층(9)은 둘 합쳐 1.2배 (화면 쪽)   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
-  const towerTap = () => wraithDps() * 0.35;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
-  const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_RUNS - r.n); };
-  const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, TOWER_AD - r.ad); };
+  const towerHp = f => BAL.towerHpMul * wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1) * (TOWER_HARD[f - 1] || 1);   // 정예 층(9)은 둘 합쳐 1.2배 (화면 쪽)   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
+  const towerTap = () => wraithDps() * BAL.towerTap;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
+  const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, BAL.towerRuns - r.n); };
+  const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, BAL.towerAd - r.ad); };
   function towerStart(ad) { const r = towerRec(); if (r.f >= TOWER_MAX) return false; if (ad) { if (towerAdLeft() <= 0) return false; r.runs.ad++; } else { if (towerRunsLeft() <= 0) return false; r.runs.n++; } save(); return true; }
   // ===== 탑 스킬 (한 주 동안 이어짐 · 월요일에 처음부터) =====
   // 기본 스킬 3개로 시작 · 일반 층을 깰 때마다 강화 1번(3개 중 고르기) · 보스를 잡을 때마다 새 스킬 1개
@@ -150,7 +150,7 @@ const Game = (() => {
     p_weak: { ic: '✨', n: '약점 연구', d: '약점 부적 피해 +1배', max: 4 },
     p_cd: { ic: '🌀', n: '명상', d: '모든 스킬 쿨타임 -6%', max: 4 },
   };
-  const TW_A_MAX = 5, TOWER_POW = 30, TOWER_RESPEC = 50;
+  const TW_A_MAX = 5;   // 피해 +30% · 다시 찍기 · 이어하기 옥 값은 BAL
   const twSkBase = () => ({ a: { sweep: 1, shield: 1, freeze: 1 }, p: {}, su: 0, sn: 0 });
   function towerSk() { const r = towerRec(); if (!r.sk || !r.sk.a) r.sk = twSkBase(); return r.sk; }
   // 얻은 고르기 횟수는 이번 주에 깬 층으로 계산 (일반 층 = 강화 · 10·20층 보스 = 새 스킬)
@@ -163,19 +163,18 @@ const Game = (() => {
     save(); return true;
   }
   // 스킬 다시 찍기 (옥 · 한 판에 한 번): 기본 스킬 3개로 돌아가고 고르기 횟수를 모두 돌려받음
-  function towerRespec() { if ((S.jade || 0) < TOWER_RESPEC) return false; S.jade -= TOWER_RESPEC; towerRec().sk = twSkBase(); save(); return true; }
-  function towerPow() { if ((S.jade || 0) < TOWER_POW) return false; S.jade -= TOWER_POW; save(); return true; }   // 이번 층만 피해 +30%
+  function towerRespec() { if ((S.jade || 0) < BAL.towerRespec) return false; S.jade -= BAL.towerRespec; towerRec().sk = twSkBase(); save(); return true; }
+  function towerPow() { if ((S.jade || 0) < BAL.towerPow) return false; S.jade -= BAL.towerPow; save(); return true; }   // 이번 층만 피해 +30%
   // 쓰러졌을 때 옥 100개로 그 층 다시 도전 (보상은 층마다 한 번뿐이라 늘어나지 않음)
-  const TOWER_REVIVE = 100;
-  function towerRevive() { if ((S.jade || 0) < TOWER_REVIVE) return false; S.jade -= TOWER_REVIVE; save(); return true; }
-  function towerClear(f, sec) { const r = towerRec(); if (f !== r.f + 1 || f > TOWER_MAX) return null; r.f = f; r.t = Math.round((r.t + Math.max(0, sec)) * 10) / 10; let rw = {}; if (towerBoss(f)) { S.jade += TOWER_JADE; S.tickets = (S.tickets || 0) + TOWER_TK; rw = { jade: TOWER_JADE, tickets: TOWER_TK }; } save(); return rw; }
+  function towerRevive() { if ((S.jade || 0) < BAL.towerRevive) return false; S.jade -= BAL.towerRevive; save(); return true; }
+  function towerClear(f, sec) { const r = towerRec(); if (f !== r.f + 1 || f > TOWER_MAX) return null; r.f = f; r.t = Math.round((r.t + Math.max(0, sec)) * 10) / 10; let rw = {}; if (towerBoss(f)) { S.jade += BAL.towerJade; S.tickets = (S.tickets || 0) + BAL.towerTk; rw = { jade: BAL.towerJade, tickets: BAL.towerTk }; } save(); return rw; }
   const towerScore = () => { const r = towerRec(); return r.f > 0 ? r.f * 100000 - Math.min(99999, Math.round(r.t)) : 0; };   // 주간 순위: 층이 높을수록, 같은 층이면 빨리 오른 사람이 위
   const stoneExLeft = () => (S.reborn > 0 && S.rbEx !== kstWeek() ? 1 : 0);
-  function buyStones() { if (!stoneExLeft() || S.jade < STONE_EX_JADE) return false; S.jade -= STONE_EX_JADE; S.rbStone = (S.rbStone || 0) + STONE_EX_N; S.rbEx = kstWeek(); save(); return true; }
+  function buyStones() { if (!stoneExLeft() || S.jade < BAL.STONE_EX_JADE) return false; S.jade -= BAL.STONE_EX_JADE; S.rbStone = (S.rbStone || 0) + BAL.STONE_EX_N; S.rbEx = kstWeek(); save(); return true; }
   function buyPerk(id) { const P = PERKS.find(x => x.id === id); if (!P || perkLv(id) >= P.max) return false; const c = perkCost(id); if ((S.rbStone || 0) < c) return false; S.rbStone -= c; S.rbPerk = S.rbPerk || {}; S.rbPerk[id] = perkLv(id) + 1; apply(); save(); return true; }
   const PEN = UPGRADES[0];
   const penMul = L => (1 + L * PEN.pa + PEN.pb * Math.sqrt(L)) * Math.pow(2, Math.floor(L / PEN.pd)); // 처음엔 강화마다 크게(+pa), 갈수록 비율이 줄어듦 · pd번마다 ×2
-  const valueBase = () => (1 + champBonus()) * SOUL_MUL * penMul(lv('pen')) * (1 + Life.dexBonus()) * Pets.mul('value') * (typeof Decor !== 'undefined' ? Decor.mul() : 1) * masteryMul() * RANKS[S.rank].mult * rebornMult() * (1 + 0.1 * perkLv('value')) * (S.perm2 || (S.sealUntil || 0) > Date.now() ? 2 : 1);
+  const valueBase = () => (1 + champBonus()) * BAL.soulMul * penMul(lv('pen')) * (1 + Life.dexBonus()) * Pets.mul('value') * (typeof Decor !== 'undefined' ? Decor.mul() : 1) * masteryMul() * RANKS[S.rank].mult * rebornMult() * (1 + 0.1 * perkLv('value')) * (S.perm2 || (S.sealUntil || 0) > Date.now() ? 2 : 1);
   const boosting = () => Date.now() < S.boostUntil;
   // 지난주 주간 순위(콤보 · 원귀 · 탑) 1위 +3% · 2위 +2% · 3위 +1% 혼 수확량 — 다음 주 마감(월요일)까지, 여러 순위면 더해짐
   const CHAMP_BONUS = { 1: 0.03, 2: 0.02, 3: 0.01 };
@@ -197,16 +196,16 @@ const Game = (() => {
   const mWalk = () => Math.min(56, 18 * (1 + 0.4 * Math.pow(lv('drill'), 0.6)));
   const mReap = () => Math.max(0.35, 1.5 * Math.pow(0.975, 4 * Math.sqrt(lv('drill'))));
   // 졸개 1명 = 같은 업그레이드의 저승사자 1/5 × 훈련 효율 → 훈련을 다 하면 졸개 5명 = 저승사자 1명
-  const MINION_RATIO = 0.2;
+  // 졸개 비율: BAL.MINION_RATIO
   // 정예 졸개: 21번째부터(옥으로 정원을 늘려야 고용 가능) 1명이 일반 졸개 ELITE명 몫
-  const ELITE = 1.75;
-  const minionUnits = (n = minions()) => Math.min(20, n) + ELITE * Math.max(0, n - 20);
-  // 저승사자 위세: 수련(필력·축지법·혼불·손길·인연) 업그레이드 레벨 1당 본인 수확 +MAIN_PER_LV (졸개에는 안 붙음)
-  const MAIN_UPS = ['pen', 'step', 'call', 'hand', 'luck'], MAIN_PER_LV = 0.18;
-  const mainBoost = () => 1 + MAIN_PER_LV * MAIN_UPS.reduce((a, id) => a + ulv(id), 0);
+  // 정예 졸개 배수: BAL.ELITE
+  const minionUnits = (n = minions()) => Math.min(20, n) + BAL.ELITE * Math.max(0, n - 20);
+  // 저승사자 위세: 수련(필력·축지법·혼불·손길·인연) 업그레이드 레벨 1당 본인 수확 +BAL.MAIN_PER_LV (졸개에는 안 붙음)
+  const MAIN_UPS = ['pen', 'step', 'call', 'hand', 'luck'];   // 레벨당 배수: BAL.MAIN_PER_LV
+  const mainBoost = () => 1 + BAL.MAIN_PER_LV * MAIN_UPS.reduce((a, id) => a + ulv(id), 0);
   const drillMulOf = L => 0.5 + 0.5 * (1 - Math.exp(-L / 80)); // 졸개 훈련 효율: 50% → 100% (처음 강화가 크게)
   const drillMul = () => drillMulOf(lv('drill'));
-  const OFFLINE_RATE = 0.12; // 자리 비운 동안 받는 비율 (켜 둔 실제 수입 대비 12%, 복귀 2배 광고로 24%)
+  // BAL.OFFLINE_RATE: 자리 비운 동안 받는 비율 (켜 둔 실제 수입 대비 12%, 복귀 2배 광고로 24%)
   const offHoursOf = L => 2 + 6 * (1 - Math.exp(-L / 12)) / (1 - Math.exp(-40 / 12)); // 처음 강화가 크게, 최대 8시간
   const offHours = () => Math.min(8, offHoursOf(lv('ledger'))) + 0.5 * perkLv('ledger'); // 특성으로 8시간 넘게
   function tierProbs() {
@@ -230,7 +229,7 @@ const Game = (() => {
     const cap = 1 / spawn(), tot = main + mr, coll = Math.min(cap, tot);
     const shareM = tot ? mr / tot : 0;
     const mainColl = coll * (1 - shareM), visColl = coll * shareM;
-    const minionRate = MINION_RATIO * drillMul() * minionUnits() * Math.min(main, cap); // 졸개 전체 몫 (저승사자 기준 × 1/5 × 훈련 효율 × 인원)
+    const minionRate = BAL.MINION_RATIO * drillMul() * minionUnits() * Math.min(main, cap); // 졸개 전체 몫 (저승사자 기준 × 1/5 × 훈련 효율 × 인원)
     return { mainColl: mainColl * mainBoost(), visColl, minionRate };
   }
   // 초당 수익 추정 (화면 표시 · 오프라인 계산)
@@ -247,7 +246,7 @@ const Game = (() => {
 
   // 업그레이드 효과 표기 (레벨 L 기준)
   function eff(id, L) {
-    if (MASTER.includes(id) && L > capOf(id)) return '숙련 ×' + Math.pow(MASTERY, L - capOf(id)).toFixed(2); // 혼 가치 배수
+    if (MASTER.includes(id) && L > capOf(id)) return '숙련 ×' + Math.pow(BAL.MASTERY, L - capOf(id)).toFixed(2); // 혼 가치 배수
     return effBase(id, L);
   }
   function effBase(id, L) {
@@ -264,7 +263,7 @@ const Game = (() => {
   }
   // ---------- 비용 ----------
   // 후반 계급 벽: 2환부터 차사장 이상 수련 비용 1.5배 (0~1환은 1.0.7 이전 비용 그대로)
-  const rankCost = () => (S.reborn >= 2 ? RANK_COST_RB[Math.min(S.rank, 8)] : 1) || 1;
+  const rankCost = () => (S.reborn >= BAL.rankCostFrom ? RANK_COST_RB[Math.min(S.rank, 8)] : 1) || 1;
   function cost(id, n = 1) {
     const U = UPGRADES.find(u => u.id === id); let c = 0, L = lv(id);
     for (let i = 0; i < n && L + i < umax(id); i++) { const k = L + i, cp = U.cap || U.max; c += Math.ceil((k < cp ? U.base * Math.pow(U.grow, k) : U.base * Math.pow(U.grow, cp) * Math.pow(U.grow2 || 1.22, k - cp + 1)) * (U.sq ? Math.exp(U.sq * k * k) : 1) * hardMul(id, k) * rankCost()); }
@@ -289,12 +288,12 @@ const Game = (() => {
 
   // ---------- 승진 ----------
   const nextRank = () => RANKS[S.rank + 1];
-  // 업그레이드 레벨: 강화 경험치(구매 횟수)가 쌓여서 오름. 뒤로 갈수록 다음 레벨까지 경험치가 더 필요 (XP_POW)
-  const XP_POW = 1.3, MAX_LEVEL = 99;
+  // 업그레이드 레벨: 강화 경험치(구매 횟수)가 쌓여서 오름. 뒤로 갈수록 다음 레벨까지 경험치가 더 필요 (BAL.XP_POW)
+  const MAX_LEVEL = 99;   // 경험치 곡선: BAL.XP_POW
   const U_ = id => UPGRADES.find(u => u.id === id);
-  const xpRaw = (U, k) => { const X = U.xmax || U.max; return k <= 0 ? 0 : k >= U.lmax ? X : Math.ceil(X * Math.pow(k / U.lmax, XP_POW)); };
+  const xpRaw = (U, k) => { const X = U.xmax || U.max; return k <= 0 ? 0 : k >= U.lmax ? X : Math.ceil(X * Math.pow(k / U.lmax, BAL.XP_POW)); };
   const xpNeed = (id, k) => { const U = U_(id); if (!U.xtop || k <= U.xtop[0]) return xpRaw(U, k); const a = xpRaw(U, U.xtop[0]), X = U.xmax || U.max, T = U.xtop[1]; return Math.ceil(a + (xpRaw(U, Math.min(k, U.lmax)) - a) * (T - a) / (X - a)); }; // k레벨까지 누적 경험치
-  function ulv(id, P = lv(id)) { const U = U_(id), X = U.xmax || U.max; if (P >= X || P >= xpNeed(id, U.lmax)) return U.lmax; let k = Math.floor(U.lmax * Math.pow(P / X, 1 / XP_POW)); while (k < U.lmax && xpNeed(id, k + 1) <= P) k++; while (k > 0 && xpNeed(id, k) > P) k--; return k; }
+  function ulv(id, P = lv(id)) { const U = U_(id), X = U.xmax || U.max; if (P >= X || P >= xpNeed(id, U.lmax)) return U.lmax; let k = Math.floor(U.lmax * Math.pow(P / X, 1 / BAL.XP_POW)); while (k < U.lmax && xpNeed(id, k + 1) <= P) k++; while (k > 0 && xpNeed(id, k) > P) k--; return k; }
   // 현재 레벨 안에서의 경험치 진행 { lv, cur, need } (need 0 = 최대)
   const uxp = id => { const P = lv(id), k = ulv(id, P), U = U_(id); if (k >= U.lmax) return { lv: k, cur: 0, need: 0 }; const a = xpNeed(id, k), b = xpNeed(id, k + 1); return { lv: k, cur: P - a, need: b - a }; };
   const level = () => Math.min(MAX_LEVEL, 1 + UPGRADES.reduce((a, U) => a + ulv(U.id), 0));
@@ -443,7 +442,7 @@ const Game = (() => {
     const pend = S.offPend; // 계산은 했지만 아직 안 받은 보상 (창을 띄운 채 앱을 껐거나 광고가 실패함)
     if (!S.kind || (away < 60 && !pend)) return null;
     let secs = 0, amt = 0;
-    if (away >= 60) { S.offPaid = Date.now(); secs = Math.min(away, offHours() * 3600); amt = incomePerSec(true) * secs * OFFLINE_RATE; }
+    if (away >= 60) { S.offPaid = Date.now(); secs = Math.min(away, offHours() * 3600); amt = incomePerSec(true) * secs * BAL.OFFLINE_RATE; }
     const o = { away: away >= 60 ? away : 0, secs, amt, capped: away > secs && away >= 60 };
     if (pend) { o.amt += pend.amt || 0; o.away += pend.away || 0; o.capped = o.capped || !!pend.capped; }
     S.offPend = { amt: o.amt, away: o.away, capped: o.capped }; save();
@@ -454,8 +453,8 @@ const Game = (() => {
   return {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
-    eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, PERK_RESET_JADE, perkSpent, resetPerks, STONE_EX_JADE, STONE_EX_N, stoneExLeft, buyStones, stoneGain, lateOf,
-    champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, TOWER_REVIVE, TW_SK, TW_A_MAX, TOWER_POW, TOWER_RESPEC, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
+    eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, get PERK_RESET_JADE() { return BAL.PERK_RESET_JADE; }, perkSpent, resetPerks, get STONE_EX_JADE() { return BAL.STONE_EX_JADE; }, get STONE_EX_N() { return BAL.STONE_EX_N; }, stoneExLeft, buyStones, stoneGain, lateOf,
+    BALREF: { towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
   };
 })();
 
