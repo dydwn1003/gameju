@@ -1599,3 +1599,6 @@ body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px
 .chgrid .pcell .ch-ic { margin: 2px auto 0; }
 .ch-info .ch-ic { margin: 0 auto 4px; }
 .gs-front .gs-ch { width: 19px !important; height: 31px !important; }
+.petmain .ch-art { flex: 0 0 72px; display: flex; justify-content: center; align-items: center; }
+.petmain .ch-tw { color: #c9b6ff; }
+.petmain .ds b { color: var(--gold); }
