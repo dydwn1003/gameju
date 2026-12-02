@@ -58,10 +58,10 @@ const Scene = (() => {
   // ===== 탑 스킬 이펙트 =====
   // ===== 부적: 차사 곁에 떠다님 · 원귀/탑 적을 때리면 부적을 날려 '팡!' =====
   let chFx = [];
-  const charmPos = () => ({ x: reaper.x + Math.cos(time * 1.6) * 12, y: reaper.y - 22 + Math.sin(time * 3) * 2 });
+  const charmPos = () => ({ x: reaper.x + Math.cos(time * 1.6) * 10, y: reaper.y - 20 + Math.sin(time * 3) * 1.5 });
   function drawCharm(ox, oy) {
     const ch = hooks.charm && hooks.charm(); if (!ch) return; const p = charmPos(), cx = p.x - ox, cy = p.y - oy, fl = chFx.some(e => e.k === 'shot' && e.t < 0.12);
-    glow(cx, cy, fl ? 8 : 5, ch.col, (fl ? 0.55 : 0.28) + Math.sin(time * 5) * 0.06);
+    glow(cx, cy, fl ? 6 : 4, ch.col, (fl ? 0.5 : 0.25) + Math.sin(time * 5) * 0.06);
     g.drawImage(ch.im, Math.round(cx - ch.im.width / 2), Math.round(cy - ch.im.height / 2));
     if (fl) { g.globalAlpha = 0.7; g.globalCompositeOperation = 'lighter'; g.drawImage(ch.im, Math.round(cx - ch.im.width / 2), Math.round(cy - ch.im.height / 2)); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
   }

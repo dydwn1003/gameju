@@ -150,15 +150,15 @@ const Charms = (() => {
   }
   // 맵 · 저승탑에서 차사 곁에 떠다니는 작은 부적 (7x11 전용 그림)
   const minis = {};
-  function mini(id) {
+  function mini(id) {   // 5x8: 끈 · 등급색 테두리 · 먹 글자 · 붉은 도장
     if (minis[id]) return minis[id]; const c = C(id); if (!c) return null;
-    const cv = document.createElement('canvas'); cv.width = 7; cv.height = 12; const x = cv.getContext('2d'), P = (a, b, col) => { x.fillStyle = col; x.fillRect(a, b, 1, 1); };
+    const cv = document.createElement('canvas'); cv.width = 5; cv.height = 8; const x = cv.getContext('2d'), P = (a, b, col) => { x.fillStyle = col; x.fillRect(a, b, 1, 1); };
     const gc = GCOL[c.g], rb = c.g === 'SSSS';
-    P(3, 0, '#d8303a');
-    for (let yy = 1; yy < 11; yy++) for (let xx = 0; xx < 7; xx++) { const edge = xx === 0 || xx === 6 || yy === 1 || yy === 10; P(xx, yy, edge ? (rb ? RB[(xx + yy) % 7] : gc) : shade(c.paper, 1.05 - yy * 0.02)); }
-    [[3, 3], [3, 4], [3, 5], [3, 6], [2, 4], [4, 4], [2, 6], [4, 6]].forEach(([a, b]) => P(a, b, c.ink));
-    P(3, 8, '#e0201a'); P(3, 11, gc);
+    P(2, 0, '#d8303a');
+    for (let yy = 1; yy < 8; yy++) for (let xx = 0; xx < 5; xx++) { const edge = xx === 0 || xx === 4 || yy === 1 || yy === 7; P(xx, yy, edge ? (rb ? RB[(xx + yy) % 7] : gc) : c.paper); }
+    P(2, 2, c.ink); P(1, 3, c.ink); P(2, 3, c.ink); P(3, 3, c.ink); P(2, 4, c.ink); P(2, 5, '#e0201a');
     return (minis[id] = cv);
   }
+
   return { ensure, star, own, val, dmgMul, towerMul, wraithMul, spawnMul, pull, adPull, adLeft, equip, starUp, starCost, fuse, fuseAll, spares, FUSE_N, FUSE_UP, art, mini, C, GCOL, eqId };
 })();
