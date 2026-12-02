@@ -669,6 +669,7 @@ const UI = (() => {
     if (Life.fortuneMul() > 1) chips.push(['fortune', '🔮', `운세 ${S().fortune.last} ×${Life.fortuneMul()}`, fmtClock((S().fortune.until - Date.now()) / 1000), '오늘의 운세 효과']);
     if (Winter.giftOn()) chips.push(['gift', '🎁', '산타의 선물 +10%', fmtClock(Winter.giftLeft()), '혼 수확 10% 증가']);
     if (NewYear.giftOn()) chips.push(['gift', '🥣', '떡국 한 그릇 +10%', fmtClock(NewYear.giftLeft()), '혼 수확 10% 증가']);
+    { const cb = Game.champBonus(); if (cb > 0) { const W = 7 * 864e5, left = Math.max(0, ((Game.weekRec().id + 1) * W - 9 * 36e5 - 3 * 864e5 - Date.now()) / 1000); chips.push(['champ', '👑', `주간 순위 보상 +${Math.round(cb * 100)}%`, fmtDays(left), `혼 수확량 ${Math.round(cb * 100)}% 증가 (다음 주간 보상까지)`]); } }
     if (Game.sealLeft() > 0) chips.push(['seal', '📜', '염라의 인장 ×2', fmtDays(Game.sealLeft()), '모든 혼 수확 2배']);
     const bsig = chips.map(c => c[0] + c[2]).join('|');
     if (bsig !== buffChips) { buffChips = bsig; $('#buffs').innerHTML = chips.map(c => `<span class="bf bf-${c[0]}" data-bf="${c[4]}" data-nm="${c[2]}"><i>${c[1]}</i>${c[2]} <b>${c[3]}</b></span>`).join(''); }
@@ -1410,7 +1411,7 @@ const UI = (() => {
   const rankIcon = (kind, rank, dc) => { const k = 'rk' + kind + rank + (dc || ''); return urls[k] || (urls[k] = toURL(SP.tinyReaper(kind || 'm', rank || 0, 'down', 'idle', 0, dc || ''), 2)); };
   // 주간 순위 보상 (콤보 · 원귀 순위 따로 · 월요일에 우편으로) — 서버 weekly_close 와 같은 값
   const WEEK_REWARD = [['1위', 1, 50, 8], ['2위', 1, 30, 6], ['3위', 1, 20, 5], ['4~10위', 0, 10, 3], ['참여', 0, 10, 1]];
-  const weekRewardTable = by => `<table class="rk-rwt"><tbody>${WEEK_REWARD.map(([n, t, j, k], i) => `<tr><th>${n}</th><td>${t ? `<span class="wk-t ${i === 0 ? 'g' : ''}">${CHAMP_T[by + (i + 1)]}</span> ` : ''}<span class="rw-i">${RIC('jade')}${j}</span>${k ? ` <span class="rw-i">${RIC('tk')}${k}</span>` : ''}${i < 3 ? ` <span class="rw-i">${RIC('soul')}혼 +${[3, 2, 1][i]}%</span>` : ''}</td></tr>`).join('')}</tbody></table><p class="rk-rw-n">칭호 · 혼 보너스는 다음 보상까지 유지 · 여러 순위면 합산</p>`;
+  const weekRewardTable = by => `<table class="rk-rwt"><tbody>${WEEK_REWARD.map(([n, t, j, k], i) => `<tr><th>${n}</th><td>${t ? `<span class="wk-t ${i === 0 ? 'g' : ''}">${CHAMP_T[by + (i + 1)]}</span> ` : ''}<span class="rw-i">${RIC('jade')}${j}</span>${k ? ` <span class="rw-i">${RIC('tk')}${k}</span>` : ''}${i < 3 ? ` <span class="rw-i">${RIC('soul')}수확량 +${[3, 2, 1][i]}%</span>` : ''}</td></tr>`).join('')}</tbody></table><p class="rk-rw-n">1~3위: 다음 보상까지 칭호 · 혼 수확량 증가 (합산)</p>`;
   const CHAMP_T = { wc1: '🏮 주간 콤보왕', wc2: '🏮 주간 콤보 2위', wc3: '🏮 주간 콤보 3위', ww1: '👻 주간 원귀 사냥왕', ww2: '👻 주간 원귀 2위', ww3: '👻 주간 원귀 3위', wt1: '🗼 주간 탑 정복자', wt2: '🗼 주간 탑 2위', wt3: '🗼 주간 탑 3위' };
   // 주간 칭호: 1위가 2개 이상이면 '👑 주간 N관왕' 하나로 · 좁은 곳은 가장 높은 칭호 하나 + 나머지 개수 · 프로필(all)은 전부
   const champText = ks => { const n1 = ks.filter(k => k.endsWith('1')).length; if (n1 >= 2) return { t: `👑 주간 ${n1}관왕`, g: 1, more: ks.length - n1 }; const b = ks.slice().sort((x, y) => x.slice(-1) - y.slice(-1))[0]; return { t: CHAMP_T[b], g: b.endsWith('1') ? 1 : 0, more: ks.length - 1 }; };
@@ -2833,7 +2834,7 @@ const UI = (() => {
       <div class="acts col">${done ? '<button class="btn" disabled>이번 주 30층 정복!</button>' : rl > 0 ? `<button class="btn red" id="tw-go">${tw.f + 1}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전 횟수 모두 사용</button>'}
         <button class="btn dark" id="tw-book">내 스킬 · 스킬 도감</button><button class="btn dark" data-act="close">닫기</button></div>`;
     if (tab === 'rk') body = `<div class="rk-week"><span>매주 월요일 0시 순위 초기화</span></div><div id="tw-rk-list" class="rk-list"><div class="rkload">불러오는 중…</div></div><div class="acts"><button class="btn dark" id="tw-rk-all">전체 순위 보기</button><button class="btn dark" data-act="close">닫기</button></div>`;
-    if (tab === 'rw') body = `<h4 class="tw-h4">보스 처치 보상 (10 · 20 · 30층)</h4><div class="tw-rws">${towerRw()}</div><h4 class="tw-h4">주간 탑 순위 보상</h4>${weekRewardTable('wt')}<p class="mute">매주 월요일 0시 우편 발송</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`;
+    if (tab === 'rw') body = `<h4 class="tw-h4">보스 처치 보상 (10 · 20 · 30층)</h4><div class="tw-rws">${towerRw()}</div><h4 class="tw-h4">주간 탑 순위 보상</h4>${weekRewardTable('wt')}<p class="mute tw-rwn">매주 월요일 0시 우편 발송</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`;
     const box = modal(head + body);
     box.querySelectorAll('[data-twt]').forEach(b => b.onclick = () => { if (b.dataset.twt === tab) return; Sound.play('open'); towerAsk(b.dataset.twt); });
     if (tab === 'go') {
@@ -2932,7 +2933,7 @@ const UI = (() => {
     const row = id => { const D = K[id], lv = D.a ? twA(id) : twP(id); return `<div class="tw-al ${lv ? 'on' : ''}">${SkillIcon.img(id)}<div><strong>${D.n}</strong> <em>${D.a ? (D.base ? '기본' : '보스 보상') : '강화'}${lv ? ' · ' + (D.a ? 'Lv' + lv : lv + '/' + D.max) : ''}</em><small>${D.d}${D.a ? ` · 쿨타임 ${D.cd}초<br>${D.up}` : ''}</small></div></div>`; };
     modal(`<h2>탑 스킬 도감</h2><p class="mute">층마다 강화 · 보스마다 새 스킬 · 매주 월요일 초기화${P.nw + P.up ? `<br><b style="color:var(--gold)">미선택: 새 스킬 ${P.nw} · 강화 ${P.up} (다음 도전 때 선택)</b>` : ''}</p>
       <div class="tw-als"><h4>기본 스킬</h4>${TW_ORDER.filter(id => K[id].base).map(row).join('')}<h4>보스 보상 스킬 (5종 중 2개)</h4>${TW_ORDER.filter(id => !K[id].base).map(row).join('')}<h4>강화 (늘 켜짐)</h4>${Object.keys(K).filter(id => !K[id].a).map(row).join('')}</div>
-      <ul class="tw-tips tw-boss"><li>도깨비 대장 → 결계로 내려찍기 방어</li><li>천년 구미호 → 약점 간파로 진짜 찾기</li><li>저승왕 → 저승 사슬로 빛기둥 차단</li></ul><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   // 층 구성: 구간(1~10 저승 입구 · 11~20 삼도천 · 21~30 불지옥) × 층 순서(1·2·4·6 일반 · 3·8 무리 · 5 피하기 · 7 보물 · 9 정예 · 10 보스)
   const TW_TYPE = { 1: 'fight', 2: 'fight', 3: 'swarm', 4: 'fight', 5: 'dodge', 6: 'fight', 7: 'fight', 8: 'swarm', 9: 'elite', 10: 'boss' };

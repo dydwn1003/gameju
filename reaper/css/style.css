@@ -1621,4 +1621,8 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 .tw-intro { font-size: 12px; line-height: 1.55; letter-spacing: -0.2px; }
 .tw-tips li { font-size: 11px; letter-spacing: -0.2px; }
 .tw-boss { display: block; margin: 8px auto 4px; width: fit-content; }
-.rk-rwt td { white-space: nowrap; } .rk-rwt .wk-t { font-size: 10px; }
+.rk-rwt td { white-space: normal; } .rk-rwt .rw-i, .rk-rwt .wk-t { white-space: nowrap; } .rk-rwt .wk-t { font-size: 10px; }
+/* 보상 표 · 보스 보상: 왼쪽 정렬 */
+.rk-rwt td { text-align: left; }
+.tw-rws { justify-content: flex-start !important; text-align: left; }
+.rk-rw-n, .tw-rwn { text-align: left; }
