@@ -3,6 +3,7 @@
 -- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 · 탑 순위 따로)
 --   1위 칭호 + 옥 50 + 소환권 8 · 2위 칭호 + 옥 30 + 소환권 6 · 3위 칭호 + 옥 20 + 소환권 5
 --   4~10위 옥 10 + 소환권 3 · 참여(이번 주 기록이 있는 사람) 옥 10 + 소환권 1
+-- 운영자(admins)는 주간 콤보 · 원귀 · 탑 순위와 보상에서 빠져요 (운영자 순위 저장 자체도 admin_rank_fix.sql 이 막아요).
 -- 미리 실행해도 안전: 1.0.7 이하 앱은 wk 를 안 보내서 검사(트리거)를 그냥 지나가요. 자동 마감(pg_cron)은 정식 출시 뒤에 켜세요.
 -- Supabase → SQL Editor 에 이 파일 전체를 붙여 넣고 Run (한 번만)
 
@@ -56,6 +57,7 @@ begin
       select d.doc_id, d.data ->> 'nick' as nick, case when b = 'wt' then (d.data ->> 'tf')::int else (d.data ->> b)::int end as v from docs d
       where d.col = 'rank' and d.data ->> 'wk' = ws and coalesce((d.data ->> b)::int, 0) > 0 and coalesce(d.data ->> 'nick', '') <> ''
         and not exists (select 1 from bans x where x.user_id::text = d.doc_id)
+        and not exists (select 1 from admins y where y.user_id::text = d.doc_id)   -- 운영자는 주간 순위 · 보상에서 빼기
       order by (d.data ->> b)::int desc, (d.data ->> 'at')::bigint asc limit 10
     loop
       i := i + 1;
@@ -74,7 +76,8 @@ begin
   select array_agg(distinct d.data ->> 'nick') into nicks from docs d
     where d.col = 'rank' and d.data ->> 'wk' = ws and coalesce(d.data ->> 'nick', '') <> ''
       and (coalesce((d.data ->> 'wc')::int, 0) > 0 or coalesce((d.data ->> 'ww')::int, 0) > 0 or coalesce((d.data ->> 'wt')::int, 0) > 0)
-      and not exists (select 1 from bans x where x.user_id::text = d.doc_id);
+      and not exists (select 1 from bans x where x.user_id::text = d.doc_id)
+        and not exists (select 1 from admins y where y.user_id::text = d.doc_id);   -- 운영자는 주간 순위 · 보상에서 빼기
   if nicks is not null then
     perform send_mail('🏮 주간 순위 참여 보상', 'user', p_jade => 10, p_tickets => 1, p_days => 14, p_body => '지난주 주간 순위에 참여해 주셔서 고마워요!', p_nicks => nicks);
     n_mail := n_mail + 1;
