@@ -2405,7 +2405,7 @@ const UI = (() => {
   const TUT = [
     { text: '떠도는 <b>혼령</b>을 톡 눌러 거둬 보세요!', target: 'soul', ev: 'tap' },
     { text: '모은 혼으로 <b>명부 필력</b>을 올리면 혼을 더 많이 거둬요. 눌러 보세요!', target: '[data-buy="pen"]', ev: 'buy', grant: 'souls', tab: 'grow' },
-    { text: '아래 <b>소환</b> 탭을 눌러 보세요. 저승사자를 돕는 영물이 있어요!', target: '#tabs [data-tab="pet"]', ev: 'tab:pet' },
+    { text: '아래 소환 탭을 눌러 보세요. 저승사자를 돕는 영물이 있어요!', target: '#tabs [data-tab="pet"]', ev: 'tab:pet' },
     { text: '첫 영물은 <b>무료</b>! 소환권으로 불러 보세요.', target: '[data-pull="ticket"]', ev: 'pull', grant: 'ticket' },
     { text: '화면 위 <b>퀘스트</b>를 따라가면 옥과 소환권을 받아요. 이제 마음껏 근무하세요!', target: '#story-bar', ev: 'ok', last: true },
   ];
@@ -2984,7 +2984,7 @@ const UI = (() => {
     const cost = Game.TOWER_REVIVE, ok = (Game.S.jade || 0) >= cost;
     const boss = tower.type === 'boss', back = boss ? Math.round(tower.limit * 0.2) : Math.round(tower.limit), inf = Scene.twInfo(), hpPct = inf && inf.max ? Math.max(1, Math.round(inf.hp / inf.max * 100)) : 0;
     const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 지금 상태 그대로 이어서 할까요?</p>
-      <ul class="tw-rvl"><li>적 체력은 <b>그대로</b>예요${hpPct ? ` (지금 ${hpPct}% 남음)` : ''}</li><li>제한 시간 <b>${back}초</b>를 다시 받아요${boss ? ' <em>· 보스 층은 20%만</em>' : ''}</li><li>날아오던 탄 · 쫄따구가 사라지고 1.5초 결계가 쳐져요</li><li>모든 스킬 쿨타임이 바로 다시 차요</li><li>고른 스킬 · 강화는 그대로예요</li><li>쓰러지기 전까지 걸린 시간도 기록에 더해져요</li><li>한 판에 <b>한 번</b>만 · 오늘 도전 횟수는 줄지 않아요</li></ul>
+      <ul class="tw-rvl"><li>적 체력은 <b>그대로</b>예요${hpPct ? ` <span>(지금 ${hpPct}% 남음)</span>` : ''}</li><li>제한 시간 ${back}초를 다시 받아요${boss ? ' <em>· 보스 층은 20%만</em>' : ''}</li><li>날아오던 탄 · 쫄따구가 사라지고 1.5초 결계가 쳐져요</li><li>모든 스킬 쿨타임이 바로 다시 차요</li><li>고른 스킬 · 강화는 그대로예요</li><li>쓰러지기 전까지 걸린 시간도 기록에 더해져요</li><li>한 판에 한 번만 · 오늘 도전 횟수는 줄지 않아요</li></ul>
       <p class="mute">보유 옥 ${fmt(Game.S.jade || 0)}개</p>
       <div class="acts col"><button class="btn jade" id="tw-rv"${ok ? '' : ' disabled'}>${ok ? `옥 ${cost}개로 이어하기` : '옥이 부족해요'}</button><button class="btn dark" id="tw-no">그만하기</button></div>`, true);
     box.querySelector('#tw-no').onclick = () => { closeModal(); towerEnd('fail'); };
