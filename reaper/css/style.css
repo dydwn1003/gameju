@@ -1620,3 +1620,6 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 #hud .bar .cur img, #hud .bar .cur.jade i { flex: none; }
 #hud .bar .hb:first-of-type { margin-left: auto; }
 @media (max-width: 390px) { #hud .bar { gap: 4px; } #hud .bar .cur { gap: 2px; padding-left: 2px; } #hud .bar .cur b { font-size: 12px; letter-spacing: -0.5px; } #hud .bar .cur img { width: 19px; height: 19px; } #hud .bar .cur.jade i { width: 16px; height: 16px; font-size: 11px; } #hud .bar .hb { width: 27px; height: 27px; min-width: 27px; } }
+
+/* 설정 줄: 이름과 작은 설명은 왼쪽 정렬 */
+.set-row > span:first-child { text-align: left; flex: 1; min-width: 0; padding-right: 8px; }
