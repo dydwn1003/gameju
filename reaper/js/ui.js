@@ -2869,7 +2869,7 @@ const UI = (() => {
   const TWK = () => Game.TW_SK, twA = id => Game.towerSk().a[id] || 0, twP = id => Game.towerSk().p[id] || 0;
   const TW_ORDER = ['sweep', 'shield', 'freeze', 'rapid', 'spirit', 'chain', 'eye', 'bomb'];
   function twCd(id) { const D = TWK()[id], lv = twA(id); return Math.max(4, (D.cd - (id === 'sweep' ? BAL.TWX.sweepCdLv : BAL.TWX.cdLv) * (lv - 1)) * (1 - BAL.TWX.pCd * twP('p_cd'))); }
-  function twDur(id) { const D = TWK()[id], lv = twA(id) - 1; return (D.dur || 0) + lv * (BAL.TWX.durLv[id] || 0); }
+  function twDur(id) { const D = TWK()[id], lv = twA(id) - 1; if (D.durs && D.durs.length) return D.durs[Math.max(0, Math.min(lv, D.durs.length - 1))]; return (D.dur || 0) + lv * (BAL.TWX.durLv[id] || 0); }   // durs: 레벨별 시간 (약점 간파)
   const twOn = id => tower && tower.act[id] > 0;
   function twTapMul() { return (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
   function twAutoMul() { return Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
@@ -2901,7 +2901,7 @@ const UI = (() => {
     let kind = P.nw ? 'nw' : 'up', pool = kind === 'nw' ? TW_ORDER.filter(id => !twA(id)) : Object.keys(K).filter(id => Game.towerCanUp(id));
     if (!pool.length) { kind = 'up'; pool = Object.keys(K).filter(id => Game.towerCanUp(id)); if (!pool.length || !P.up) { twHold(false); after && after(); return; } }
     const opts = pool.sort(() => Math.random() - 0.5).slice(0, 3); twHold(true);
-    const card = id => { const D = K[id], lv = D.a ? twA(id) : twP(id); return `<button class="tw-card ${D.a ? 'a' : 'p'}" data-pk="${id}">${SkillIcon.img(id, 'big')}<strong>${D.n}</strong><small>${kind === 'nw' ? '새 스킬' : D.a ? `Lv${lv} → Lv${lv + 1}` : `${lv} → ${lv + 1} / ${D.max}`}</small><span>${kind === 'nw' ? D.d : D.a ? D.up : D.d}</span></button>`; };
+    const card = id => { const D = K[id], lv = D.a ? twA(id) : twP(id); return `<button class="tw-card ${D.a ? 'a' : 'p'}" data-pk="${id}">${SkillIcon.img(id, 'big')}<strong>${D.n}</strong><small>${kind === 'nw' ? '새 스킬' : D.a ? `Lv${lv} → Lv${lv + 1}` : `${lv} → ${lv + 1} / ${D.max}`}</small><span>${kind === 'nw' ? D.d : D.a ? (D.upAt ? D.upAt(lv) : D.up) : D.d}</span></button>`; };
     const box = modal(`<h2>${kind === 'nw' ? '보스 처치! 새 스킬 선택' : '스킬 강화 선택'}</h2><p class="mute">남은 선택: 새 스킬 ${P.nw} · 강화 ${P.up}</p><div class="tw-cards">${opts.map(card).join('')}</div>`, true);
     box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { if (!Game.towerPick(kind, b.dataset.pk)) return; Sound.play('promote'); closeModal(); twPickNext(after); });
   }

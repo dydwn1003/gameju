@@ -243,9 +243,9 @@ select reset_balance();                                                -- 전부
 [120,240,360,480]
 ```
 
-### `TW_SK` — 저승탑 스킬별 cd 쿨타임 · dur 지속 · max — 스킬 설명 글도 같이 바뀜
+### `TW_SK` — 저승탑 스킬별 cd 쿨타임 · dur 지속 · durs 레벨별 지속 (약점 간파 [1레벨,2레벨,…]) · max — 스킬 설명 글도 같이 바뀜
 ```json
-{"sweep":{"a":1,"base":1,"cd":10},"shield":{"a":1,"base":1,"cd":14,"dur":3},"freeze":{"a":1,"base":1,"cd":18,"dur":2.5},"rapid":{"a":1,"cd":15,"dur":4},"spirit":{"a":1,"cd":20,"dur":8},"chain":{"a":1,"cd":18,"dur":3},"eye":{"a":1,"cd":16,"dur":1},"bomb":{"a":1,"cd":14},"p_tap":{"max":5},"p_auto":{"max":5},"p_boss":{"max":5},"p_time":{"max":4},"p_tough":{"max":3},"p_imp":{"max":3},"p_weak":{"max":4},"p_cd":{"max":4}}
+{"sweep":{"a":1,"base":1,"cd":10},"shield":{"a":1,"base":1,"cd":14,"dur":3},"freeze":{"a":1,"base":1,"cd":18,"dur":2.5},"rapid":{"a":1,"cd":15,"dur":4},"spirit":{"a":1,"cd":20,"dur":8},"chain":{"a":1,"cd":18,"dur":3},"eye":{"a":1,"cd":16,"dur":1,"durs":[1,1,2,2,2]},"bomb":{"a":1,"cd":14},"p_tap":{"max":5},"p_auto":{"max":5},"p_boss":{"max":5},"p_time":{"max":4},"p_tough":{"max":3},"p_imp":{"max":3},"p_weak":{"max":4},"p_cd":{"max":4}}
 ```
 
 ### `DOC_SEC` — 결재 1건 = 계급별 몇 초치 혼
@@ -275,7 +275,7 @@ select reset_balance();                                                -- 전부
 
 ### `TWX` — 저승탑 스킬 숫자 (sweepX 낫 배수 · bombX 폭탄 배수 · lvDmg 레벨당 피해 · shieldTap/freezeDmg/chainDmg 추가 피해 · rapidHits 연속 베기 타수 · spiritX/spiritLv 혼불 · eyeX 약점 간파 추가 배수 · eyeLv 약점 간파 레벨당 추가 배수 · weakX 약점 기본 배수 · p* 강화 1단계당 · hitPen 피격 감소 초 · pow 옥 피해 증가 · reviveBoss 보스 층 이어하기 시간 비율 · cdLv/sweepCdLv 레벨당 쿨타임 감소 · durLv 레벨당 시간) — 스킬 설명 · 탑 안내 글도 같이 바뀜
 ```json
-{"sweepX":6,"bombX":10,"lvDmg":0.3,"shieldTap":0.5,"freezeDmg":0.5,"chainDmg":0.3,"rapidHits":2,"spiritX":3,"spiritLv":0.5,"eyeX":0,"eyeLv":0.1,"weakX":2,"pTap":0.12,"pAuto":0.15,"pBoss":0.15,"pTime":1.5,"pTough":0.3,"pImp":0.4,"pWeak":1,"pCd":0.06,"hitPen":1.5,"pow":0.3,"reviveBoss":0.2,"cdLv":1,"sweepCdLv":0.8,"durLv":{"shield":0.5,"freeze":0.4,"rapid":0.6,"chain":0.5,"eye":0}}
+{"sweepX":6,"bombX":10,"lvDmg":0.3,"shieldTap":0.5,"freezeDmg":0.5,"chainDmg":0.3,"rapidHits":2,"spiritX":3,"spiritLv":0.5,"eyeX":0.1,"eyeLv":0.1,"weakX":2,"pTap":0.12,"pAuto":0.15,"pBoss":0.15,"pTime":1.5,"pTough":0.3,"pImp":0.4,"pWeak":1,"pCd":0.06,"hitPen":1.5,"pow":0.3,"reviveBoss":0.2,"cdLv":1,"sweepCdLv":0.8,"durLv":{"shield":0.5,"freeze":0.4,"rapid":0.6,"chain":0.5,"eye":0}}
 ```
 
 ### `TG` — 접속 선물 (jade 옥 · tickets 소환권 · mins 혼 몇 분치)
