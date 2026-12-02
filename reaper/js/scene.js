@@ -1138,8 +1138,15 @@ const Scene = (() => {
     if (cfg.parade) { g.fillStyle = 'rgba(90,30,140,0.14)'; g.fillRect(0, 0, W, H); }
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
-  let last = 0;
-  function loop(ts) { const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; update(dt); render(); hooks.tick && hooks.tick(dt); requestAnimationFrame(loop); }
+  // 발열 줄이기: 홈 맵 · 집무실은 초당 30번만 그림 (저승탑 · 백귀야행은 60번) — 120Hz 화면에서도 같은 속도
+  let last = 0, drawN = 0, drawT = 0, drawFps = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    const fps = arena || cfg.parade ? 60 : 30;
+    if (last && ts - last < 1000 / fps - 3) return;
+    const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; update(dt); render(); hooks.tick && hooks.tick(dt);
+    drawN++; if (ts - drawT >= 1000) { drawFps = Math.round(drawN * 1000 / (ts - drawT)); drawN = 0; drawT = ts; }
+  }
   // ---------- 입력: 끌어서 둘러보기 · 탭 ----------
   let drag = null, joy = null;   // joy: 탑 이동 조이스틱 (누른 곳이 가운데)
   function officeTap(x, y) {
@@ -1237,6 +1244,7 @@ const Scene = (() => {
     pillar() { for (let i = 0; i < 60; i++) parts.push({ x: reaper.x + rnd(-5, 5), y: reaper.y - rnd(0, 30), vx: rnd(-4, 4), vy: -rnd(20, 50), life: rnd(0.8, 1.6), max: 1.6, col: Math.random() < 0.6 ? '#ffd34a' : '#ffffff', g: 0 }); follow = true; },
     config(c) { Object.assign(cfg, c); },
     enterArena() { arena = true; saved = { x: reaper.x, y: reaper.y }; arenaC = bakeArena(); reaper.x = W / 2; reaper.y = Math.round(H * 0.79); reaper.manual = null; reaper.target = null; if (pet) { pet.x = reaper.x - 16; pet.y = reaper.y; } parts = []; fade = 1; camX = 0; camY = 0; },
+    drawFps: () => drawFps,
     exitArena() { if (!arena) return; arena = false; foe = null; tw = null; imps = []; weak = null; reaper.tx = null; if (saved) { reaper.x = saved.x; reaper.y = saved.y; } reaper.st = 'idle'; reaper.dir = 'down'; wraith = null; follow = true; camX = reaper.x - W / 2; camY = reaper.y - H / 2; },
     inArena: () => arena || office,
     enterOffice(t, v) { office = true; visit = v || null; officeTier = Math.max(0, Math.min(8, t)); officeData = bakeOffice(officeTier, W, H); fade = 1; parts = [];

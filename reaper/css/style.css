@@ -353,7 +353,7 @@ html, body { background: var(--n0); }
 .btn em { border-radius: 6px; background: rgba(0, 0, 0, 0.55); color: #ffe08a; padding: 1px 4px; }
 /* HUD */
 #hud { padding: 10px 10px 0; }
-.cur { height: 30px; border-radius: 999px; background: rgba(10, 8, 26, 0.62); border: 1.5px solid rgba(255, 255, 255, 0.14); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); padding: 0 10px 0 3px; }
+.cur { height: 30px; border-radius: 999px; background: rgba(10, 8, 26, 0.62); border: 1.5px solid rgba(255, 255, 255, 0.14); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); padding: 0 10px 0 3px; background: rgba(10, 8, 26, 0.8); }   /* 흐림 효과(backdrop-filter) 빼서 발열 줄임 */
 .cur img { width: 22px; height: 22px; padding: 2px; border-radius: 50%; background: radial-gradient(circle, rgba(111, 176, 255, 0.35), rgba(0, 0, 0, 0.2)); }
 .cur.jade img { background: radial-gradient(circle, rgba(80, 230, 150, 0.35), rgba(0, 0, 0, 0.2)); }
 .cur.jade i { border-radius: 50%; width: 18px; height: 18px; background: linear-gradient(180deg, var(--jd1), var(--jd2)); box-shadow: 0 2px 0 var(--jd3); }
@@ -422,7 +422,7 @@ html, body { background: var(--n0); }
 .pcell.eq, .plot.ready { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35), 0 0 0 2px var(--g1), 0 0 14px var(--glow); }
 .gb { border-radius: 6px; box-shadow: none; padding: 1px 5px; }
 /* 모달 · 알림 */
-#modal { background: rgba(6, 4, 16, 0.7); backdrop-filter: blur(3px); }
+#modal { background: rgba(6, 4, 16, 0.78); }   /* 흐림 효과 빼서 발열 줄임 */
 .mbox { border-radius: 20px; padding: 20px 16px 16px; background: linear-gradient(180deg, #2c2556, #19152f); border: 1.5px solid rgba(255, 210, 110, 0.3); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); animation: popr .22s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes popr { from { transform: scale(0.85); opacity: 0; } }
 .mbox h2 { font-size: 18px; color: #ffe08a; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
