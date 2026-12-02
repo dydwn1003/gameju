@@ -1580,8 +1580,7 @@ body.towering #parade-bar { display: none; }
 @keyframes chIn { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
 
 /* 화면 버튼 숨기기 (👁️ 버튼) */
-body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-off #btn-tgift, body.ui-off #buffs, body.ui-off #labels, body.ui-off #hud .bar .hb:not(#btn-ui) { display: none !important; }
-body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px #ffd34a; }
+body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-off #btn-tgift, body.ui-off #buffs, body.ui-off #labels, body.ui-off #hud .bar .hb:not(#btn-set) { display: none !important; }
 
 /* 위쪽 동그란 버튼: 정원 30x30 · 그림 18px 가운데 */
 #hud .bar .hb { flex: none; width: 30px; height: 30px; min-width: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
@@ -1613,3 +1612,11 @@ body.ui-off #btn-ui { background: rgba(255, 211, 74, .25); box-shadow: 0 0 0 1px
 @keyframes flcrit { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) rotate(-8deg); } 12% { opacity: 1; transform: translate(-50%, -60%) scale(1.1) rotate(4deg); } 22% { transform: translate(-50%, -70%) scale(1.25) rotate(-2deg); } 100% { opacity: 0; transform: translate(-50%, -280%) scale(1); } }
 .tw-rvl { list-style: none; margin: 8px 0; padding: 8px 10px; text-align: left; font-size: 11px; line-height: 1.7; background: rgba(255,255,255,.05); border-radius: 10px; }
 .tw-rvl b { color: var(--gold); } .tw-rvl em { font-style: normal; color: #ff8a9a; }
+
+/* 위 왼쪽 혼 · 옥: 자리 수가 늘어도 칸 안에 (좁은 폰은 글씨와 여백을 줄여 맞춤) */
+#hud .bar .cur { min-width: 0; flex: 1 1 auto; max-width: 132px; overflow: hidden; padding-right: 8px; }
+#hud .bar .cur.jade { flex: 0 1 auto; max-width: 116px; padding-right: 4px; }
+#hud .bar .cur b { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: 14px; letter-spacing: -0.3px; }
+#hud .bar .cur img, #hud .bar .cur.jade i { flex: none; }
+#hud .bar .hb:first-of-type { margin-left: auto; }
+@media (max-width: 390px) { #hud .bar { gap: 4px; } #hud .bar .cur { gap: 2px; padding-left: 2px; } #hud .bar .cur b { font-size: 12px; letter-spacing: -0.5px; } #hud .bar .cur img { width: 19px; height: 19px; } #hud .bar .cur.jade i { width: 16px; height: 16px; font-size: 11px; } #hud .bar .hb { width: 27px; height: 27px; min-width: 27px; } }
