@@ -133,14 +133,14 @@ const Game = (() => {
   // 기본 스킬 3개로 시작 · 일반 층을 깰 때마다 강화 1번(3개 중 고르기) · 보스를 잡을 때마다 새 스킬 1개
   // a: 액티브(누르는 스킬) 최대 5레벨 · p: 패시브(늘 켜짐)
   const TW_SK = {
-    sweep: { a: 1, base: 1, ic: '🌙', n: '낫 휘두르기', d: '모든 적에게 터치 6배 피해 · 쫄따구와 가까운 탄 없앰', up: '피해 +30% · 쿨타임 -0.8초', cd: 10 },
-    shield: { a: 1, base: 1, ic: '🛡️', n: '결계', d: '3초 동안 모든 공격을 막음 · 결계 안에서 터치 피해 +50%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 14, dur: 3 },
-    freeze: { a: 1, base: 1, ic: '⏳', n: '시간 멈춤', d: '2.5초 동안 적 · 탄 · 제한 시간이 멈춤 · 멈춘 적은 피해 +50%', up: '시간 +0.4초 · 쿨타임 -1초', cd: 18, dur: 2.5 },
-    rapid: { a: 1, ic: '⚡', n: '연속 베기', d: '4초 동안 터치 한 번에 두 번 벰', up: '시간 +0.6초 · 쿨타임 -1초', cd: 15, dur: 4 },
+    sweep: { a: 1, base: 1, ic: '🌙', n: '낫 휘두르기', d: '전체 터치 6배 · 쫄따구 · 근처 탄 제거', up: '피해 +30% · 쿨타임 -0.8초', cd: 10 },
+    shield: { a: 1, base: 1, ic: '🛡️', n: '결계', d: '3초 무적 · 결계 안 터치 피해 +50%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 14, dur: 3 },
+    freeze: { a: 1, base: 1, ic: '⏳', n: '시간 멈춤', d: '2.5초 적 · 탄 · 시간 정지 · 피해 +50%', up: '시간 +0.4초 · 쿨타임 -1초', cd: 18, dur: 2.5 },
+    rapid: { a: 1, ic: '⚡', n: '연속 베기', d: '4초 동안 터치 1번에 2번 베기', up: '시간 +0.6초 · 쿨타임 -1초', cd: 15, dur: 4 },
     spirit: { a: 1, ic: '🔥', n: '혼불 소환', d: '8초 동안 자동 공격 3배', up: '자동 공격 배율 +0.5 · 쿨타임 -1초', cd: 20, dur: 8 },
-    chain: { a: 1, ic: '⛓️', n: '저승 사슬', d: '3초 동안 보스 패턴을 묶고 모든 적이 받는 피해 +30%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 18, dur: 3 },
-    eye: { a: 1, ic: '👁️', n: '약점 간파', d: '5초 동안 약점 부적이 계속 뜨고 진짜 적에게만 붙음 · 약점 피해 +3배', up: '시간 +1초 · 쿨타임 -1초', cd: 16, dur: 5 },
-    bomb: { a: 1, ic: '💥', n: '혼 폭탄', d: '가장 강한 적에게 터치 10배 피해 · 쫄따구 · 탄 · 경고를 모두 없앰', up: '피해 +30% · 쿨타임 -1초', cd: 14 },
+    chain: { a: 1, ic: '⛓️', n: '저승 사슬', d: '3초 보스 패턴 봉인 · 받는 피해 +30%', up: '시간 +0.5초 · 쿨타임 -1초', cd: 18, dur: 3 },
+    eye: { a: 1, ic: '👁️', n: '약점 간파', d: '5초 약점 부적 연속 · 약점 피해 +3배', up: '시간 +1초 · 쿨타임 -1초', cd: 16, dur: 5 },
+    bomb: { a: 1, ic: '💥', n: '혼 폭탄', d: '최강 적 터치 10배 · 쫄따구 · 탄 · 경고 제거', up: '피해 +30% · 쿨타임 -1초', cd: 14 },
     p_tap: { ic: '🗡️', n: '날 선 낫', d: '터치 피해 +12%', max: 5 },
     p_auto: { ic: '🔵', n: '혼의 기운', d: '자동 공격 +15%', max: 5 },
     p_boss: { ic: '👑', n: '보스 사냥꾼', d: '보스에게 주는 피해 +15%', max: 5 },
@@ -175,8 +175,11 @@ const Game = (() => {
   function buyPerk(id) { const P = PERKS.find(x => x.id === id); if (!P || perkLv(id) >= P.max) return false; const c = perkCost(id); if ((S.rbStone || 0) < c) return false; S.rbStone -= c; S.rbPerk = S.rbPerk || {}; S.rbPerk[id] = perkLv(id) + 1; apply(); save(); return true; }
   const PEN = UPGRADES[0];
   const penMul = L => (1 + L * PEN.pa + PEN.pb * Math.sqrt(L)) * Math.pow(2, Math.floor(L / PEN.pd)); // 처음엔 강화마다 크게(+pa), 갈수록 비율이 줄어듦 · pd번마다 ×2
-  const valueBase = () => SOUL_MUL * penMul(lv('pen')) * (1 + Life.dexBonus()) * Pets.mul('value') * (typeof Decor !== 'undefined' ? Decor.mul() : 1) * masteryMul() * RANKS[S.rank].mult * rebornMult() * (1 + 0.1 * perkLv('value')) * (S.perm2 || (S.sealUntil || 0) > Date.now() ? 2 : 1);
+  const valueBase = () => (1 + champBonus()) * SOUL_MUL * penMul(lv('pen')) * (1 + Life.dexBonus()) * Pets.mul('value') * (typeof Decor !== 'undefined' ? Decor.mul() : 1) * masteryMul() * RANKS[S.rank].mult * rebornMult() * (1 + 0.1 * perkLv('value')) * (S.perm2 || (S.sealUntil || 0) > Date.now() ? 2 : 1);
   const boosting = () => Date.now() < S.boostUntil;
+  // 지난주 주간 순위(콤보 · 원귀 · 탑) 1위 +3% · 2위 +2% · 3위 +1% 혼 획득 — 다음 주 마감(월요일)까지, 여러 순위면 더해짐
+  const CHAMP_BONUS = { 1: 0.03, 2: 0.02, 3: 0.01 };
+  const champBonus = () => { try { return typeof Board === 'undefined' ? 0 : Board.champOf(Board.myId()).reduce((a, k) => a + (CHAMP_BONUS[k.slice(-1)] || 0), 0); } catch (e) { return 0; } };
   const value = () => valueBase() * (typeof Winter !== 'undefined' ? Winter.giftMul() * NewYear.giftMul() : 1) * (boosting() ? 2 : 1) * (Life.buffLeft('value') > 0 ? 1.5 : 1) * Life.fortuneMul();
   const walk = () => (30 + le('step') * 3) * Life.mul('spawn') * Pets.mul('walk');
   const spawn = () => Math.max(0.1, 0.7 * Math.pow(0.93, le('call'))) / Life.mul('spawn') / (typeof Charms !== 'undefined' ? Charms.spawnMul() : 1);   // 부적: 혼 출현량
@@ -452,7 +455,7 @@ const Game = (() => {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, PERK_RESET_JADE, perkSpent, resetPerks, STONE_EX_JADE, STONE_EX_N, stoneExLeft, buyStones, stoneGain, lateOf,
-    weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, TOWER_REVIVE, TW_SK, TW_A_MAX, TOWER_POW, TOWER_RESPEC, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
+    champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, TOWER_REVIVE, TW_SK, TW_A_MAX, TOWER_POW, TOWER_RESPEC, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, TOWER_RUNS, TOWER_AD, TOWER_JADE, TOWER_TK, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, ELITE, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, OFFLINE_RATE, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, OFFLINE_RATE,
   };
 })();
 

@@ -1617,3 +1617,8 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 .gs-cards:not(.n1) .gs-front small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .gs-cards:not(.n1) { grid-auto-rows: 1fr; }
 .gs-acts .btn { flex-wrap: wrap; row-gap: 2px; line-height: 1.15; }
+/* 저승탑 창: 줄바꿈 줄이기 (한 줄 안내 · 조금 작은 글씨) */
+.tw-intro { font-size: 12px; line-height: 1.55; letter-spacing: -0.2px; }
+.tw-tips li { font-size: 11px; letter-spacing: -0.2px; }
+.tw-boss { display: block; margin: 8px auto 4px; width: fit-content; }
+.rk-rwt td { white-space: nowrap; } .rk-rwt .wk-t { font-size: 10px; }

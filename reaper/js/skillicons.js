@@ -49,9 +49,12 @@ const SkillIcon = (() => {
     // 위쪽 반짝 광택
     [[4, 2], [5, 2], [3, 3]].forEach(([x, y]) => { if (inside(x, y) && !edge(x, y)) px[y][x] = '#ffffff'; });
     // 그림 + 자동 바깥선
-    const A = ART[id], ox = 3, oy = 3, col = c => c === 'a' ? T[4] : c === 'b' ? T[5] : c === 'c' ? T[6] : FIX[c];
+    const A = ART[id];
+    // 그림을 가운데로 (12x12 안에서 실제로 칠한 칸의 상자를 기준으로 맞춤 · 강화 메달 아이콘이 위로 치우치던 것)
+    let x0 = 12, x1 = -1, y0 = 12, y1 = -1; for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (A[y][x] !== '.') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const ox = 3 + Math.floor((12 - (x1 - x0 + 1)) / 2) - x0, oy = 3 + Math.floor((12 - (y1 - y0 + 1)) / 2) - y0, col = c => c === 'a' ? T[4] : c === 'b' ? T[5] : c === 'c' ? T[6] : FIX[c];
     const has = (x, y) => y >= 0 && y < 12 && x >= 0 && x < 12 && A[y][x] !== '.';
-    for (let y = -1; y <= 12; y++) for (let x = -1; x <= 12; x++) if (!has(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => has(x + a, y + b))) { const X = x + ox, Y = y + oy; if (px[Y] && px[Y][X] !== undefined && inside(X, Y) && !edge(X, Y)) px[Y][X] = '#0c0814'; }
+    for (let y = -1; y <= 12; y++) for (let x = -1; x <= 12; x++) if (!has(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => has(x + a, y + b))) { const X = x + ox, Y = y + oy; if (px[Y] && px[Y][X] !== undefined && px[Y][X] !== null && inside(X, Y) && !edge(X, Y)) px[Y][X] = '#0c0814'; }
     for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (has(x, y)) px[y + oy][x + ox] = col(A[y][x]);
     const c = document.createElement('canvas'); c.width = c.height = N * Z; const g = c.getContext('2d');
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (px[y][x]) { g.fillStyle = px[y][x]; g.fillRect(x * Z, y * Z, Z, Z); }

@@ -2,6 +2,7 @@
 -- 앱 1.0.8 부터 순위 문서(rank)에 wk(주 번호) · wc(콤보) · ww(원귀) · tf(탑 층) · tt(탑 걸린 초) · wt(탑 점수 = 층×100000 − 초)를 함께 올려요.
 -- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 · 탑 순위 따로)
 --   1위 칭호 + 옥 50 + 소환권 8 · 2위 칭호 + 옥 30 + 소환권 6 · 3위 칭호 + 옥 20 + 소환권 5
+--   1~3위는 다음 마감까지 혼 획득 +3% / +2% / +1% (앱이 week/champ 를 보고 적용 · 여러 순위면 합산)
 --   4~10위 옥 10 + 소환권 3 · 참여(이번 주 기록이 있는 사람) 옥 10 + 소환권 1
 -- 운영자(admins)는 주간 콤보 · 원귀 · 탑 순위와 보상에서 빠져요 (운영자 순위 저장 자체도 admin_rank_fix.sql 이 막아요).
 -- 미리 실행해도 안전: 1.0.7 이하 앱은 wk 를 안 보내서 검사(트리거)를 그냥 지나가요. 자동 마감(pg_cron)은 정식 출시 뒤에 켜세요.
@@ -64,7 +65,7 @@ begin
       if i <= 3 then
         top3 := top3 || r.doc_id;
         perform send_mail('🏆 ' || bname || ' ' || i || '위 보상', 'user', p_jade => jade[i], p_tickets => tk[i], p_days => 14,
-          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')! 이번 주 동안 이름 옆에 칭호가 붙어요.', p_nicks => array[r.nick]);
+          p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')! 다음 순위 보상까지 칭호와 혼 획득 +' || (4 - i) || '%가 적용돼요.', p_nicks => array[r.nick]);
       else
         perform send_mail('🏮 ' || bname || ' ' || i || '위 보상', 'user', p_jade => 10, p_tickets => 3, p_days => 14,
           p_body => '지난주 ' || bname || ' ' || i || '위 (' || r.v || case when b = 'wt' then '층' else unit end || ')!', p_nicks => array[r.nick]);
