@@ -2876,11 +2876,11 @@ const UI = (() => {
       `<div class="tw-buy"><button id="tw-pow">💪 이번 층 피해 +30%<em>${RIC('jade')}${Game.TOWER_POW}</em></button><button id="tw-rs">⟲ 스킬 다시 찍기<em>${RIC('jade')}${Game.TOWER_RESPEC}</em></button></div>`;
     // 누르는 순간 발동 (조이스틱을 쥔 채 다른 손가락으로 눌러도 되게 · click은 두 손가락일 때 안 올 수 있음)
     sk.querySelectorAll('[data-sk]').forEach(b => { b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); twSkillUse(b.dataset.sk); }; b.onclick = e => e.preventDefault(); });
-    sk.querySelector('#tw-pow').onclick = () => { if (!tower || tower.done || tower.pow) return; if (!Game.towerPow()) { toast('옥이 부족해요'); return; } tower.pow = 1; twSetMods(); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '💪 피해 +30%', 'big'); twBuyState(); };
+    sk.querySelector('#tw-pow').onclick = () => { if (!tower || tower.done || tower.pow) return; if (tower.type === 'boss') { Sound.play('no'); toast('보스 층에서는 쓸 수 없어요'); return; } if (!Game.towerPow()) { toast('옥이 부족해요'); return; } tower.pow = 1; twSetMods(); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '💪 피해 +30%', 'big'); twBuyState(); };
     sk.querySelector('#tw-rs').onclick = () => twRespecAsk();
     twBuyState();
   }
-  function twBuyState() { const p = $('#tw-pow'), r = $('#tw-rs'); if (p) p.disabled = !tower || !!tower.pow; if (r) r.disabled = !tower || !!tower.rs; }
+  function twBuyState() { const p = $('#tw-pow'), r = $('#tw-rs'); if (p) p.disabled = !tower || !!tower.pow || tower.type === 'boss'; if (r) r.disabled = !tower || !!tower.rs; }
   function twSkillUse(id) {
     if (!tower || tower.done || tower.cd[id] > 0 || !twA(id)) return; const D = TWK()[id], lv = twA(id); tower.cd[id] = twCd(id); Sound.play('promote');
     if (D.dur) tower.act[id] = twDur(id);
@@ -2982,10 +2982,10 @@ const UI = (() => {
   function towerFail() {
     if (!tower || tower.done) return; if (tower.rv) { towerEnd('fail'); return; } tower.done = true; twHold(true); Sound.play('no');
     const cost = Game.TOWER_REVIVE, ok = (Game.S.jade || 0) >= cost;
-    const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 지금 상태 그대로 이어서 할까요?<br><span class="mute">적 체력 그대로 · 시간은 처음부터 · 한 판에 한 번만 · 도전 횟수는 줄지 않아요 · 보유 옥 ${fmt(Game.S.jade || 0)}개</span></p>
+    const box = modal(`<h2>${tower.f}층에서 쓰러졌어요</h2><p>${RIC('jade')}옥 ${cost}개로 지금 상태 그대로 이어서 할까요?<br><span class="mute">적 체력 그대로 · ${tower.type === 'boss' ? '보스 층은 시간 20%만' : '시간은 처음부터'} · 한 판에 한 번만 · 도전 횟수는 줄지 않아요 · 보유 옥 ${fmt(Game.S.jade || 0)}개</span></p>
       <div class="acts col"><button class="btn jade" id="tw-rv"${ok ? '' : ' disabled'}>${ok ? `옥 ${cost}개로 이어하기` : '옥이 부족해요'}</button><button class="btn dark" id="tw-no">그만하기</button></div>`, true);
     box.querySelector('#tw-no').onclick = () => { closeModal(); towerEnd('fail'); };
-    box.querySelector('#tw-rv').onclick = () => { if (!tower || !Game.towerRevive()) return; closeModal(); tower.rv = 1; tower.pen = (tower.pen || 0) + tower.el; tower.el = 0; tower.hearts = 3; for (const k in tower.cd) tower.cd[k] = 0; tower.done = false; twHold(false); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '이어하기!', 'big'); };
+    box.querySelector('#tw-rv').onclick = () => { if (!tower || !Game.towerRevive()) return; closeModal(); tower.rv = 1; tower.pen = (tower.pen || 0) + tower.el; tower.el = tower.type === 'boss' ? tower.limit * 0.8 : 0;   /* 보스 층은 남은 시간 20%만 */ tower.hearts = 3; for (const k in tower.cd) tower.cd[k] = 0; tower.done = false; twHold(false); Sound.play('promote'); float(innerWidth / 2, innerHeight * 0.4, '이어하기!', 'big'); };
   }
   function towerEnd(why) {
     if (!tower) return; const t = tower; tower = null;

@@ -183,7 +183,7 @@ const Scene = (() => {
   function twPattern(f, dt, rage) {
     if (f.spiral > 0) { f.spiral -= dt; f.sa = (f.sa || 0) + dt * 5.5; f.st2 = (f.st2 || 0) - dt; if (f.st2 <= 0) { f.st2 = 0.07; for (let k = 0; k < 2; k++) { const a = f.sa + k * Math.PI; tw.shots.push({ x: f.x, y: f.sy - f.h * 0.5, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, t: 0, col: '#ff6ad0' }); } } return; }
     f.pc -= dt; if (f.pc > 0) return;
-    const hard = tw.f >= 20, L = TW_PAT[f.pat], p = L[f.pi++ % L.length]; f.pc = hard ? (rage ? 1.1 : 1.8) : (rage ? 1.6 : 2.5);   // 20층부터: 더 자주 · 더 많이
+    const hard = tw.f >= 20, hell = tw.f >= 30, L = TW_PAT[f.pat], p = L[f.pi++ % L.length]; f.pc = hell ? (rage ? 0.85 : 1.35) : hard ? (rage ? 1.1 : 1.8) : (rage ? 1.6 : 2.5);   // 30층 저승왕: 가장 빠르게   // 20층부터: 더 자주 · 더 많이
     const fy = f.sy - f.h * 0.5;
     if (p === 'smash') { tw.warns.push({ kind: 'circle', x: reaper.x, y: reaper.y - 6, r: 18, t: 0, life: hard ? 0.8 : 0.95 }); if (rage || hard) tw.warns.push({ kind: 'circle', x: reaper.x + rnd(-30, 30), y: reaper.y - 6 + rnd(-10, 10), r: 18, t: -0.4, life: 0.95 }); }
     if (p === 'fan') twShoot({ x: f.x, y: fy }, true, rage ? 7 : 5, 0.24, 48, '#ffb040');
@@ -191,7 +191,7 @@ const Scene = (() => {
     if (p === 'coins') for (let k = 0; k < (rage ? 12 : 8); k++) tw.shots.push({ x: rnd(10, W - 10), y: H * 0.22 - k * 6, vx: 0, vy: rnd(40, 58), t: 0, col: '#ffd34a' });
     if (p === 'spiral') { f.spiral = (rage ? 2 : 1.4) * (hard ? 1.4 : 1); }
     if (p === 'clones' && !tw.foes.some(q => q.decoy && !q.dead)) [-1, 1].forEach(sd => { const c = { kind: 'art', id: 'foxqueen', z: 1, decoy: 1, hp: f.max * 0.05, max: f.max * 0.05, t: 0, flash: 0, fade: 0.5, x0: W / 2 + sd * 52, x: W / 2 + sd * 52, y: Math.round(H * 0.46), shoot: { every: 2.2, n: 1, sp: 44 }, cd: 1, name: '' }; tw.foes.push(c); });
-    if (p === 'pillars') { const n = (rage ? 5 : 3) + (hard ? 2 : 0); for (let k = 0; k < n; k++) tw.warns.push({ kind: 'col', x: k === 0 ? reaper.x : rnd(14, W - 14), t: 0, life: 1.0 }); }
+    if (p === 'pillars') { const n = (rage ? 5 : 3) + (hard ? 2 : 0) + (hell ? 2 : 0); for (let k = 0; k < n; k++) tw.warns.push({ kind: 'col', x: k === 0 ? reaper.x : rnd(14, W - 14), t: 0, life: 1.0 }); }
     if (p === 'ring') { const n = hard ? 16 : 12; twShoot({ x: f.x, y: fy }, false, n, 0, 40, '#c88aff'); setTimeout(() => { if (tw && !f.dead) twShoot({ x: f.x, y: fy }, false, n, 0, 34, '#ff5a7a'); }, 420); if (hard) setTimeout(() => { if (tw && !f.dead) twShoot({ x: f.x, y: fy }, false, n, 0, 46, '#ffd34a'); }, 840); }
     if (p === 'summon' && tw.foes.filter(q => q.add && !q.dead).length < (hard ? 3 : 2)) for (let k = 0; k < (hard ? 3 : 2); k++) tw.foes.push({ kind: 'small', z: 1, small: 1, add: 1, hp: f.max * 0.04, max: f.max * 0.04, t: 0, flash: 0, fade: 0.5, x0: W * (0.2 + 0.3 * k), x: W * (0.2 + 0.3 * k), y: Math.round(H * 0.46), vx: rnd(-20, 20) || 10, vy: rnd(-8, 8), cd: 0 });
   }
