@@ -234,8 +234,8 @@ img.px, canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
 #parade-bar { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: none; font-size: 12px; padding: 5px 10px; background: rgba(60, 20, 90, 0.92); color: #f0e0ff; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 2px var(--line), 0 0 0 4px #a070ff; }
 #parade-bar.on { display: block; }
 /* 백귀야행 동안: 재화 표시와 행렬 막대만 남기고 화면 버튼 · 아래 메뉴는 숨김 · 눌리지 않음 (끝나면 다시 보임) */
-#hud .hb, #hud .rankline, #hud .buffs, #story-bar, #btn-tgift, #side, #labels, #drag-hint, #menu { transition: opacity .25s; }
-body.parading #hud .hb, body.parading #hud .rankline, body.parading #hud .buffs, body.parading #story-bar, body.parading #btn-tgift, body.parading #side, body.parading #labels, body.parading #drag-hint, body.parading #menu, body.parading #hud .cur { opacity: 0 !important; pointer-events: none !important; }
+#hud .hb, #hud .rankline, #hud .buffs, #story-bar, #btn-tgift, #btn-month, #side, #labels, #drag-hint, #menu { transition: opacity .25s; }
+body.parading #hud .hb, body.parading #hud .rankline, body.parading #hud .buffs, body.parading #story-bar, body.parading #btn-tgift, body.parading #btn-month, body.parading #side, body.parading #labels, body.parading #drag-hint, body.parading #menu, body.parading #hud .cur { opacity: 0 !important; pointer-events: none !important; }
 body.parading #hud .cur { opacity: 1 !important; }
 #parade-bar b { color: #ffe08a; } #parade-bar .cb { font-size: 15px; }
 .sbtn.parade.active { background: rgba(90, 30, 140, 0.95); }
@@ -1590,7 +1590,7 @@ body.towering #parade-bar { display: none; }
 @keyframes chIn { from { opacity: 0; transform: translateY(8px) scale(.8); } to { opacity: 1; transform: none; } }
 
 /* 화면 버튼 숨기기 (👁️ 버튼) */
-body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-off #btn-tgift, body.ui-off #buffs, body.ui-off #labels, body.ui-off #hud .bar .hb:not(#btn-set) { display: none !important; }
+body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-off #btn-tgift, body.ui-off #btn-month, body.ui-off #buffs, body.ui-off #labels, body.ui-off #hud .bar .hb:not(#btn-set) { display: none !important; }
 
 /* 위쪽 동그란 버튼: 정원 30x30 · 그림 18px 가운데 */
 
