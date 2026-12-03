@@ -42,6 +42,10 @@ const SHOP_IAP = [
   { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, icon: 'minion', desc: '옥 200 + 졸개 2명 즉시 고용', tag: '1회 한정' },
   { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'luck', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
   { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'jade', desc: '바로 옥 300 + 30일 동안 매일 옥 100 (총 3,300)', tag: '30일' },
+  // 계급 달성 패키지: 그 계급에 오르면 열리고 계정마다 한 번만 (윤회해도 다시 안 열림 · 혼은 산 순간의 수확량 기준)
+  { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', once: true, rankReq: 4, jade: 400, hours: 6, boost: 60, icon: 'luck', desc: '옥 400 + 6시간치 혼 + 2배 부적 60분', tag: '1회 한정' },
+  { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', once: true, rankReq: 5, jade: 600, hours: 8, boost: 120, icon: 'luck', desc: '옥 600 + 8시간치 혼 + 2배 부적 120분', tag: '1회 한정' },
+  { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', once: true, rankReq: 7, jade: 1000, hours: 12, boost: 180, icon: 'luck', desc: '옥 1,000 + 12시간치 혼 + 2배 부적 180분', tag: '1회 한정' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상 즉시 받기' },
 ];
@@ -368,7 +372,7 @@ const Game = (() => {
   // 염라의 인장: 한 번에 최대 4개(28일)까지만 쌓임 — 4개가 활성화돼 있으면 더 못 삼
   const SEAL_MAX = 4;
   const sealCount = () => Math.ceil(Math.max(0, (S.sealUntil || 0) - Date.now()) / (7 * 86400e3));
-  function iapLeft(id) { const P = SHOP_IAP.find(p => p.id === id); if (P.once) return S.bought[id] ? 0 : 1; if (P.seal) return sealCount() >= SEAL_MAX ? 0 : SEAL_MAX - sealCount(); if (P.month) return monthDays() <= MONTH_RE ? 1 : 0; return P.daily ? P.daily - (iapDay().n[id] || 0) : Infinity; }
+  function iapLeft(id) { const P = SHOP_IAP.find(p => p.id === id); if (P.rankReq && (S.rank || 0) < P.rankReq) return 0; if (P.once) return S.bought[id] ? 0 : 1; if (P.seal) return sealCount() >= SEAL_MAX ? 0 : SEAL_MAX - sealCount(); if (P.month) return monthDays() <= MONTH_RE ? 1 : 0; return P.daily ? P.daily - (iapDay().n[id] || 0) : Infinity; }
   // 저승 월급 봉투: 남은 기간이 MONTH_RE 일 이하일 때만 다시 살 수 있음 (다시 사면 30일 이어 붙임) · 하루 옥 100 은 서버(month_claim)가 확인하고 내줌
   const MONTH_RE = 5;
   const monthDays = () => Math.ceil(Math.max(0, (S.monthUntil || 0) - Date.now()) / 86400e3);

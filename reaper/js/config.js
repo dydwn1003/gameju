@@ -49,5 +49,8 @@ const APP = {
     perm2: { id: 'yeomra_seal_7d', type: 'consumable' },
     noads: { id: 'remove_ads', type: 'nonconsumable' },
     monthly: { id: 'monthly_pass', type: 'consumable' },
+    rank4: { id: 'rank_pack_4', type: 'nonconsumable' },
+    rank5: { id: 'rank_pack_5', type: 'nonconsumable' },
+    rank7: { id: 'rank_pack_7', type: 'nonconsumable' },
   },
 };

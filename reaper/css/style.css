@@ -1311,6 +1311,16 @@ html:lang(zh) body, html:lang(zh) button, html:lang(zh) input, html:lang(zh) tex
 .tgift-b .dot { position: absolute; top: -3px; right: -3px; }
 .tgift-b.on { background: linear-gradient(180deg, #ffb84a, #c86a10); border-color: #ffe08a; color: #2a1606; animation: tgPulse 1.4s ease-in-out infinite; }
 .tgift-b.on small { color: #2a1606; }
+.tgift-b.month { margin-left: 4px; border-color: rgba(90, 220, 160, 0.45); }
+.tgift-b.month small { color: #7ee2a0; }
+.tgift-b.month.act { border-color: #7ee2a0; }
+.mp-card { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(126, 226, 160, 0.35); }
+.mp-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: 13px; }
+.mp-row b { color: #7ee2a0; }
+.mp-row.tot { border-top: 1px dashed rgba(255, 255, 255, 0.2); margin-top: 4px; padding-top: 8px; }
+.mp-row.tot b { color: #ffd34a; font-size: 15px; }
+.mp-st { text-align: center; color: #cfc6ea; }
+.mp-st b { color: #7ee2a0; }
 @keyframes tgPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 .tg-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .tg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
