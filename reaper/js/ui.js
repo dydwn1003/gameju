@@ -2632,7 +2632,7 @@ const UI = (() => {
     box.querySelector('#rv-no').onclick = () => { closeModal(); Sound.play('open'); };
   }
   function promoted(newRegion, oldRank) {
-    const rp = SHOP_IAP.find(P => P.rankReq === S().rank && Game.iapLeft(P.id) > 0); if (rp) setTimeout(() => toast(`🎁 ${rp.name}가 상점에 열렸어요 (1회 한정)`, 4200), 6000);
+    const rp = SHOP_IAP.find(P => P.rankReq === S().rank && Game.iapLeft(P.id) > 0);   // 이 계급의 승진 기념 패키지 → '근무 시작' 뒤에 팝업
     const R = RANKS[S().rank], O = RANKS[oldRank != null ? oldRank : S().rank - 1], gifts = Decor.grantRank(S().rank);
     Sound.play('promote');
     const o = overlay(`<div class="pr-bg"></div><div class="pr-rays"></div><div class="pr-sparks">${sparks(40, ['#ffd34a', '#ffffff', '#ff8a5a'])}</div>
@@ -2647,7 +2647,22 @@ const UI = (() => {
     previews.push({ c: o.querySelector('#pr-new'), kind: S().kind, rank: S().rank, pose: 'reap', keep: 1, dc: 1 });
     previews.push({ c: o.querySelector('#pr-mg'), magic: S().rank, anchor: o.querySelector('#pr-new'), keep: 1 }, { c: o.querySelector('#pr-mg0'), magic: O === R ? S().rank : oldRank, keep: 1 }, { c: o.querySelector('#pr-mg1'), magic: S().rank, keep: 1 });
     setTimeout(() => Sound.play('kill'), 1100);
-    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); setTimeout(reviewAsk, 900); };
+    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); if (rp) setTimeout(() => rankPackBox(rp.id), 500); else setTimeout(reviewAsk, 900); };
+  }
+  // 승진 기념 패키지 팝업 (승진 직후 한 번 · 안 사면 상점에 남아 있음)
+  function rankPackBox(id) {
+    const P = SHOP_IAP.find(p => p.id === id); if (!P || Game.iapLeft(id) <= 0) return;
+    const R = RANKS[P.rankReq], souls = Game.incomePerSec(true) * 3600 * P.hours;
+    const box = modal(`<div class="rp-head"><div class="rp-rays"></div><span class="rp-tag">1회 한정</span><img class="px rp-ic" src="${IC(P.icon, 4)}"><small>🎉 ${R.name} 승진을 축하해요!</small><h2>${P.name}</h2></div>
+      <div class="rp-items">
+        <div class="rp-it"><img class="px" src="${IC('jade', 3)}"><b>옥 ${fmt(P.jade)}</b></div>
+        <div class="rp-it"><img class="px" src="${ticketIc(3)}"><b>소환권 ${P.tickets}장</b></div>
+        <div class="rp-it wide"><img class="px" src="${IC('soul', 3)}"><b>${P.hours}시간치 혼</b><small>지금 기준 혼 ${fmt(souls)}</small></div>
+      </div>
+      <p class="rp-note">이 계급에 오른 지금만 열리는 패키지예요. 나중에 상점에서도 살 수 있어요.</p>${payNote()}
+      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(id)}</button></div>`);
+    box.classList.add('rp-box');
+    box.querySelector('#rp-buy').onclick = () => { closeModal(); pay(id); };
   }
 
   // ---------- 펫 ----------

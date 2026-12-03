@@ -1636,3 +1636,22 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 .rk-rwt td { text-align: left; }
 .tw-rws { justify-content: flex-start !important; text-align: left; }
 .rk-rw-n, .tw-rwn { text-align: left; }
+
+/* 승진 기념 패키지 팝업 */
+.rp-box { overflow: hidden; }
+.rp-head { position: relative; text-align: center; margin: -6px -6px 8px; padding: 18px 10px 12px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, rgba(255, 210, 90, 0.35), rgba(120, 40, 140, 0.15) 60%, transparent 75%); overflow: hidden; }
+.rp-rays { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, rgba(255, 220, 120, 0.12) 0 10deg, transparent 10deg 20deg); animation: rpSpin 14s linear infinite; pointer-events: none; }
+@keyframes rpSpin { to { transform: rotate(360deg); } }
+.rp-head > * { position: relative; }
+.rp-tag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 8px; background: #e0284a; color: #fff; font-size: 11px; font-weight: 700; }
+.rp-ic { display: block; margin: 0 auto 6px; width: 64px; height: 64px; filter: drop-shadow(0 4px 10px rgba(255, 190, 60, 0.6)); animation: rpBob 1.6s ease-in-out infinite; }
+@keyframes rpBob { 50% { transform: translateY(-4px); } }
+.rp-head small { display: block; color: #ffd34a; font-size: 12px; font-weight: 700; }
+.rp-head h2 { margin: 4px 0 0; font-size: 19px; }
+.rp-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.rp-it { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 210, 110, 0.3); }
+.rp-it img { width: 30px; height: 30px; }
+.rp-it b { color: #fff0c8; font-size: 14px; }
+.rp-it.wide { grid-column: 1 / -1; flex-wrap: wrap; }
+.rp-it.wide small { margin-left: auto; color: #7ee2a0; font-size: 11px; }
+.rp-note { text-align: center; color: #cfc6ea; font-size: 12px; margin: 0 0 4px; }
