@@ -916,7 +916,7 @@ const UI = (() => {
   }
   function act(a) {
     if (a === 'office') { enterOffice(); return; }
-    if (a === 'test') { if (!Game.canTest()) return; const old = S().rank, R0 = RANKS[old].region; if (Game.promote()) { Scene.pillar(); promoted(RANKS[S().rank].region !== R0, old); Board.push(true); } render(); }
+    if (a === 'test') { if (!Game.canTest()) return; const old = S().rank, R0 = RANKS[old].region; if (Game.promote()) { Scene.pillar(); promoted(RANKS[S().rank].region !== R0, old); Board.push(true); if (S().kind && Cloud.signedIn()) Cloud.pushSave(S(), true); } render(); }
     else if (a === 'reborn') confirmBox(`<h2>윤회</h2><p>직급·수련·보유한 혼이 처음으로 돌아갑니다.<br>모든 수확량이 영구히 ×${(1 + (S().reborn + 1) * 1.5).toFixed(1)}가 됩니다.</p><div class="rb-next">${rbNextHtml()}</div>`, () => rebornScene());
     else if (a === 'perks') perkModal();
     else if (a === 'rbpv') rbPreview();
@@ -2514,7 +2514,7 @@ const UI = (() => {
     requestAnimationFrame(loop); Sound.play('promote');
     setTimeout(() => { o.querySelector('.rb-flash').classList.add('on'); }, 1300);
     setTimeout(() => { // 다시 태어남: 수습 차사 모습 + 새 환 이펙트
-      Game.reborn(); try { Board.push(true); Board.pushOffice(); } catch (e) {} Sound.play('kill'); const s = S(), L = s.lastRb || {}; done = true; tier = s.reborn; rank = s.rank;
+      Game.reborn(); try { Board.push(true); Board.pushOffice(); if (S().kind && Cloud.signedIn()) Cloud.pushSave(S(), true); } catch (e) {} Sound.play('kill'); const s = S(), L = s.lastRb || {}; done = true; tier = s.reborn; rank = s.rank;
       const gifts = (L.gifts || []).map(id => Decor.D(id)).filter(Boolean);
       o.querySelector('#rb-res').innerHTML = `<div class="pr-rank ${rbCls(s.reborn)}">${s.reborn}번째 생</div><div class="pr-sub"><b class="${rbCls(s.reborn)}">${RB_TITLE[Math.min(5, s.reborn)]}</b></div>
         <div class="pr-info"><b>모든 수확량 ×${Game.rebornMult().toFixed(1)}</b> · <b style="color:#b88aff">윤회석 ${s.rbStone}개</b><br><span>새 이펙트가 생겼어요</span></div>

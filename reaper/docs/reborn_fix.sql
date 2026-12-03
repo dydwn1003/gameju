@@ -4,8 +4,9 @@
 -- 하는 일
 --  1) 풀어 준 계정 목록(ac_pass): 기한(3일) 동안 정지 검사 · 윤회 검사 · 광고 단축 보류를 모두 건너뜀
 --  2) 막힌 저장 보관(save_rejects): 앞으로 서버가 막은 저장도 지우지 않고 남겨서, 잘못 막았으면 되살릴 수 있게 함 (30일 지나면 지움)
---  3) 윤회 검사 완화: 염라대왕 직전(7계급)까지 서버에 올라왔거나, 같은 환에서 7계급 이상 기록이 있으면 통과
---     (염라대왕 승급 뒤 5초 저장 전에 바로 윤회한 사람이 막히던 문제) · 한 번에 2환 이상 오르는 것만 막음
+--  3) 윤회는 서버가 더 이상 막지 않음 (염라대왕 승급 뒤 30초 묶음 저장 전에 바로 윤회하면 7계급으로 보고 막던 문제)
+--     의심스러운 윤회는 anticheat_log 'reborn_check' 로 기록하고 윤회 직전 서버 기록을 save_rejects 에 남김
+--     reborn_fast 는 '하루 안에 윤회 2번 이상'일 때만 기록 (출시일 기준 계산은 정상 플레이에도 걸려서 뺌)
 --  4) 지금 정지된 계정 · 광고 보류 계정 · 최근 30일 윤회가 막힌 계정을 모두 풀고 3일 통과 목록에 올림
 --     → 플레이어가 게임을 켜면 폰에 남아 있는 기록이 그대로 서버에 올라감
 --
@@ -112,9 +113,9 @@ begin
   if coalesce((n ->> 'rank')::int, 0) - coalesce((o ->> 'rank')::int, 0) >= 3 and tg_op = 'UPDATE' then v_flags := array_append(v_flags, 'rank'); end if;
   if coalesce((n ->> 'reborn')::int, 0) - coalesce((o ->> 'reborn')::int, 0) >= 2 and tg_op = 'UPDATE' then v_flags := array_append(v_flags, 'reborn'); end if;
 
-  -- ④-2 윤회 횟수가 출시(2026-11-08) 뒤 지난 날수로는 불가능하면 정지 (한 생에 최소 약 18일)
+  -- ④-2 하루 안에 윤회를 2번 이상 하면 기록만
   if coalesce((n ->> 'reborn')::int, 0) > coalesce((o ->> 'reborn')::int, 0)
-     and coalesce((n ->> 'reborn')::int, 0) > floor(extract(epoch from now() - timestamptz '2026-11-08 00:00+09') / 86400 / 18) then v_flags := array_append(v_flags, 'reborn_fast'); end if;   -- 정지 안 함 (기록만)
+     and exists (select 1 from save_history h where h.user_id = new.user_id and h.saved_at > now() - interval '24 hours' and coalesce((h.data ->> 'reborn')::int, 0) <= coalesce((n ->> 'reborn')::int, 0) - 2) then v_flags := array_append(v_flags, 'reborn_fast'); end if;   -- 24시간 안에 윤회 2번 이상일 때만 기록 (정지 안 함)
 
   -- ⑤ 결제로만 얻는 것: 염라의 인장 · 광고 제거 · 특제 의자를 결제 기록 없이 얻었으면 기록
   if coalesce((n ->> 'sealUntil')::numeric, 0) > coalesce((o ->> 'sealUntil')::numeric, 0) + 86400000
@@ -143,21 +144,18 @@ create or replace function public.reborn_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare o jsonb := old.data; n jsonb := new.data; ob int := coalesce((old.data ->> 'reborn')::int, 0); nb int := coalesce((new.data ->> 'reborn')::int, 0);
 begin
-  if auth.uid() is null then return new; end if;                                                  -- 운영자(SQL Editor) 작업은 통과
+  -- 윤회는 막지 않음 (정상 플레이가 막히는 일이 없게). 의심스러운 경우만 기록 + 그때 저장을 save_rejects 에 남김
+  if auth.uid() is null or nb <= ob then return new; end if;
   if exists (select 1 from admins a where a.user_id = new.user_id) then return new; end if;
-  if exists (select 1 from ac_pass p where p.user_id = new.user_id and p.until > now()) then return new; end if;
-  if nb <= ob then return new; end if;
-  if nb = ob + 1 and (coalesce((o ->> 'rank')::int, 0) >= 7
-       or coalesce((o -> 'upg' ->> 'pen')::numeric, 0) >= 1650
-       or exists (select 1 from save_history h where h.user_id = new.user_id
-                   and coalesce((h.data ->> 'reborn')::int, 0) = ob and coalesce((h.data ->> 'rank')::int, 0) >= 7)) then
-    return new;
+  if nb >= ob + 2 or (coalesce((o ->> 'rank')::int, 0) < 7 and coalesce((o -> 'upg' ->> 'pen')::numeric, 0) < 1650
+       and not exists (select 1 from save_history h where h.user_id = new.user_id
+                        and coalesce((h.data ->> 'reborn')::int, 0) = ob and coalesce((h.data ->> 'rank')::int, 0) >= 7)) then
+    insert into anticheat_log (user_id, old_jade, new_jade, allowed, action, kind, note)
+      values (new.user_id, (o ->> 'jade')::numeric, (n ->> 'jade')::numeric, null, 'flag', 'reborn_check',
+              'rb ' || ob || '->' || nb || ' rank ' || coalesce(o ->> 'rank', '0'));
+    insert into save_rejects (user_id, kind, data) values (new.user_id, 'reborn_before', o);   -- 윤회 직전 서버 기록 (되돌려야 하면 reject_restore)
   end if;
-  insert into anticheat_log (user_id, old_jade, new_jade, allowed, action, kind, note)
-    values (new.user_id, (o ->> 'jade')::numeric, (n ->> 'jade')::numeric, null, 'flag', 'reborn_block',
-            'rb ' || ob || '->' || nb || ' rank ' || coalesce(o ->> 'rank', '0'));
-  insert into save_rejects (user_id, kind, data) values (new.user_id, 'reborn_block', n);
-  return old;                                                                                    -- 서버 저장은 예전 그대로
+  return new;
 end $$;
 
 drop trigger if exists saves_rebornguard on public.saves;
