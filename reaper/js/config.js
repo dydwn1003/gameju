@@ -48,5 +48,6 @@ const APP = {
     promo: { id: 'promo_pack', type: 'consumable' },
     perm2: { id: 'yeomra_seal_7d', type: 'consumable' },
     noads: { id: 'remove_ads', type: 'nonconsumable' },
+    monthly: { id: 'monthly_pass', type: 'consumable' },
   },
 };
