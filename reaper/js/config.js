@@ -51,6 +51,7 @@ const APP = {
     monthly: { id: 'monthly_pass', type: 'consumable' },
     rank4: { id: 'rank_pack_4', type: 'nonconsumable' },
     rank5: { id: 'rank_pack_5', type: 'nonconsumable' },
+    rank6: { id: 'rank_pack_6', type: 'nonconsumable' },
     rank7: { id: 'rank_pack_7', type: 'nonconsumable' },
   },
 };

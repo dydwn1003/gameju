@@ -1,11 +1,11 @@
--- 1.0.9 새 상품 (2026-12-03) — 저승 월급 봉투 5,900원(바로 옥 300 + 30일 동안 매일 옥 100) · 계급 달성 패키지 3종(옥 200 · 300 · 500 + 소환권 10 · 20 · 30)
+-- 1.0.9 새 상품 (2026-12-03) — 저승 월급 봉투 5,900원(바로 옥 300 + 30일 동안 매일 옥 100) · 승진 기념 패키지 4종(옥 200 · 300 · 400 · 500 + 소환권 10 · 20 · 25 · 30)
 -- Supabase SQL Editor 에 통째로 붙여 넣고 Run (여러 번 돌려도 안전) · reborn_fix.sql(또는 reborn_fix2.sql) 다음에 실행
 --
 -- 하는 일
 --  1) month_claims: 하루 옥 100 받은 기록 (하루 한 번 · 설치 번호와 계정 둘 다로 막음)
 --  2) month_until(): 서버가 확인한 결제(monthly_pass)로 남은 기간 계산 (환불된 결제는 빼고, 이어 사면 30일씩 이어 붙임)
 --  3) month_claim(): 게임이 부르면 서버가 기간 · 오늘 받았는지 확인하고 옥 100 을 내줌
---  4) 저장 검사(check_save): 결제한 옥(월급 봉투 300 · 계급 패키지 200/300/500)과 계급 패키지 소환권(10/20/30), 서버가 내준 하루 옥 100 을 허용량에 더함 (결제한 사람이 정지되지 않게)
+--  4) 저장 검사(check_save): 결제한 옥(월급 봉투 300 · 계급 패키지 200/300/400/500)과 계급 패키지 소환권(10/20/25/30), 서버가 내준 하루 옥 100 을 허용량에 더함 (결제한 사람이 정지되지 않게)
 --
 -- 운영자 확인:  select * from month_pass_list;
 
@@ -87,9 +87,9 @@ begin
   else v_since := now() - interval '30 days'; v_hours := least(coalesce((n ->> 'playSec')::numeric, 0) / 3600, 24); end if;
 
   -- 최근 서버가 확인한 결제 · 최근 운영자 우편 (결제로 산 옥은 몇 번을 사든 전부 허용)
-  select coalesce(sum(case r.product when 'jade_100' then 100 when 'jade_550' then 550 when 'jade_1200' then 1200 when 'starter_pack' then 200 when 'promo_pack' then 300 when 'monthly_pass' then 300 when 'rank_pack_4' then 200 when 'rank_pack_5' then 300 when 'rank_pack_7' then 500 else 0 end), 0),
+  select coalesce(sum(case r.product when 'jade_100' then 100 when 'jade_550' then 550 when 'jade_1200' then 1200 when 'starter_pack' then 200 when 'promo_pack' then 300 when 'monthly_pass' then 300 when 'rank_pack_4' then 200 when 'rank_pack_5' then 300 when 'rank_pack_6' then 400 when 'rank_pack_7' then 500 else 0 end), 0),
          count(*) filter (where r.product = 'yeomra_seal_7d'), count(*) filter (where r.product = 'remove_ads'),
-         count(*) filter (where r.product not in ('jade_100','jade_550','jade_1200','starter_pack','promo_pack','yeomra_seal_7d','remove_ads','monthly_pass','rank_pack_4','rank_pack_5','rank_pack_7'))
+         count(*) filter (where r.product not in ('jade_100','jade_550','jade_1200','starter_pack','promo_pack','yeomra_seal_7d','remove_ads','monthly_pass','rank_pack_4','rank_pack_5','rank_pack_6','rank_pack_7'))
     into v_paid, v_seal_paid, v_noads_paid, v_cash_paid
     from iap_receipts r
    where (r.user_id = new.user_id or (r.user_id is null and v_dev is not null and r.dev = v_dev))
@@ -121,7 +121,7 @@ begin
 
   -- ② 소환권: 20 + 시간당 3 + 우편 · 300장 넘게 초과하면 정지
   d := coalesce((n ->> 'tickets')::numeric, 0) - coalesce((o ->> 'tickets')::numeric, 0);
-  select coalesce(sum(case r.product when 'rank_pack_4' then 10 when 'rank_pack_5' then 20 when 'rank_pack_7' then 30 else 0 end), 0) into v_paid_tk
+  select coalesce(sum(case r.product when 'rank_pack_4' then 10 when 'rank_pack_5' then 20 when 'rank_pack_6' then 25 when 'rank_pack_7' then 30 else 0 end), 0) into v_paid_tk
     from iap_receipts r
    where (r.user_id = new.user_id or (r.user_id is null and v_dev is not null and r.dev = v_dev)) and r.created_at > v_since - interval '1 hour';
   lim := 20 + v_hours * 3 + v_mail_tk + v_paid_tk;

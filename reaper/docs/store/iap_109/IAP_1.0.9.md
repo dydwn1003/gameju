@@ -8,9 +8,10 @@
 | monthly_pass | 인앱 상품 (게임이 지급 뒤 소비) | 소모성 (Consumable) | ₩5,900 |
 | rank_pack_4 | 인앱 상품 (소비 안 함 · 1회) | 비소모성 (Non-Consumable) | ₩3,900 |
 | rank_pack_5 | 인앱 상품 (소비 안 함 · 1회) | 비소모성 (Non-Consumable) | ₩5,900 |
+| rank_pack_6 | 인앱 상품 (소비 안 함 · 1회) | 비소모성 (Non-Consumable) | ₩7,900 |
 | rank_pack_7 | 인앱 상품 (소비 안 함 · 1회) | 비소모성 (Non-Consumable) | ₩9,900 |
 
-참고 환산 (prices.js 와 같은 값): ₩3,900 = $2.99 · ¥480 · 22元 / ₩5,900 = $4.49 · ¥730 · 30元 / ₩9,900 = $7.99 · ¥1,200 · 50元
+참고 환산 (prices.js 와 같은 값): ₩3,900 = $2.99 · ¥480 · 22元 / ₩5,900 = $4.49 · ¥730 · 30元 / ₩7,900 = $5.99 · ¥980 · 40元 / ₩9,900 = $7.99 · ¥1,200 · 50元
 
 ---
 
@@ -47,6 +48,17 @@
 | 中文 | 判官晋升纪念礼包 | 玉300、3小时的魂、召唤券20张 | 晋升为判官后开放的限购1次礼包。立即获得玉300个、3小时的魂、召唤券20张。 |
 | English | Judge Promotion Pack | 300 Jade, 3h of souls, 20 Summon Tickets | A one-time pack that opens when you become Judge. Get 300 Jade, 3 hours of souls and 20 Summon Tickets right away. |
 
+## rank_pack_6 — 명부 판관 승진 기념 패키지
+
+- 애플 참조 이름: Rank Pack 6
+
+| 언어 | 이름 | 애플 설명 (45자) | 구글 설명 |
+|---|---|---|---|
+| 한국어 | 명부 판관 승진 기념 패키지 | 옥 400, 4시간치 혼, 소환권 25장 | 명부 판관에 승진하면 열리는 1회 한정 패키지예요. 옥 400개, 4시간치 혼, 소환권 25장을 바로 받아요. |
+| 日本語 | 冥府判官 昇進記念パッケージ | 玉400・魂4時間分・召喚券25枚 | 冥府判官に昇進すると開く1回限定パッケージ。玉400個、4時間分の魂、召喚券25枚をすぐに受け取れます。 |
+| 中文 | 冥府判官晋升纪念礼包 | 玉400、4小时的魂、召唤券25张 | 晋升为冥府判官后开放的限购1次礼包。立即获得玉400个、4小时的魂、召唤券25张。 |
+| English | Underworld Judge Promotion Pack | 400 Jade, 4h of souls, 25 Summon Tickets | A one-time pack that opens when you become Underworld Judge. Get 400 Jade, 4 hours of souls and 25 Summon Tickets right away. |
+
 ## rank_pack_7 — 시왕 승진 기념 패키지
 
 - 애플 참조 이름: Rank Pack 7
@@ -67,7 +79,7 @@ monthly_pass:
 Tap the 💰 Monthly Pay button at the top left of the home screen (or Shop tab). After purchase the player gets 300 Jade immediately, and 100 Jade each day they open the game for 30 days. The daily reward is verified by our server against the purchase receipt.
 ```
 
-rank_pack_4 / rank_pack_5 / rank_pack_7:
+rank_pack_4 / rank_pack_5 / rank_pack_6 / rank_pack_7:
 ```
-This one-time pack appears as a popup right after the player is promoted to the rank (Chief Reaper / Judge / Ten Kings) and stays in the Shop tab until purchased. It can be bought only once per account and is restored with Restore Purchases. A screenshot of the purchase screen is attached.
+This one-time pack appears as a popup right after the player is promoted to the rank (Chief Reaper / Judge / Underworld Judge / Ten Kings) and is also sold in the Shop tab to players at or above that rank. It can be bought only once per account and is restored with Restore Purchases. A screenshot of the purchase screen is attached.
 ```

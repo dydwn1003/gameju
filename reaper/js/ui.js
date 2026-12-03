@@ -41,21 +41,33 @@ const UI = (() => {
       ${on ? `<p class="mp-st">${got ? '오늘 옥 받음 ✔' : '오늘 옥 받기 전'}</p>` : `<p class="mute">게임에 접속하면 그날의 옥 ${P.mJade}개가 자동으로 들어와요. 접속하지 않은 날의 옥은 쌓이지 않아요.</p>`}
       ${on && can ? `<p class="mute">남은 기간이 ${Game.MONTH_RE}일 이하라 다시 살 수 있어요. 다시 사면 30일이 이어서 붙어요.</p>` : ''}
       <div class="acts">${on && !got ? '<button class="btn jade" id="mp-claim">오늘 옥 받기</button>' : ''}${can ? `<button class="btn red" id="mp-buy">${priceOf('monthly')}</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
-    const c = box.querySelector('#mp-claim'); if (c) c.onclick = async () => { c.disabled = true; await monthClaim(true); monthBox(); };
+    const c = box.querySelector('#mp-claim'); if (c) c.onclick = async () => { c.disabled = true; c.textContent = '받는 중…'; await monthClaim(true, true); if ($('#modal.on .mp-grid')) monthBox(); };
     const b = box.querySelector('#mp-buy'); if (b) b.onclick = () => { closeModal(); iapBox('monthly'); };
   }
   let monthBusy = false;
-  async function monthClaim(force) {
-    const s = S(); if (monthBusy || !s.kind || !Cloud.ready()) return;
+  let monthRetry = 0;
+  async function monthClaim(force, manual) {
+    const s = S(); if (monthBusy || !s.kind) return;
     if (!force && !(s.bought || {}).monthly && !Game.monthOn()) return;   // 산 적 없는 사람은 서버에 묻지 않음
     if (!force && s.monthGot === kstDay()) return;
+    const say = t => { if (manual) toast(t, 3200); };
+    if (!Cloud.ready()) { try { await Cloud.init(); } catch (e) {} }
+    if (!Cloud.ready()) { say('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); return; }
     monthBusy = true;
     try {
       const r = await Cloud.rpcRows('month_claim', { p_dev: Stats.devId() });
-      const j = Game.monthGrant(r);
-      if (j) { Sound.play('buy'); hud(); render(); monthHud(); if (Cloud.signedIn()) Cloud.pushSave(S(), true); toast(`💰 저승 월급 봉투: 오늘의 옥 ${j}개를 받았어요 (남은 기간 ${Game.monthDays()}일)`, 3200); }
+      if (!r || typeof r !== 'object') {   // 서버 응답 없음: 잠시 뒤 한 번 더 (자동)
+        say('서버 응답이 없어요. 잠시 뒤 다시 눌러 주세요');
+        clearTimeout(monthRetry); monthRetry = setTimeout(() => monthClaim(true), 60e3); return;
+      }
+      const j = Game.monthGrant(r); monthHud();
+      if (j) { Sound.play('buy'); hud(); render(); if (Cloud.signedIn()) Cloud.pushSave(S(), true); toast(`💰 저승 월급 봉투: 오늘의 옥 ${j}개를 받았어요 (남은 기간 ${Game.monthDays()}일)`, 3200); }
+      else if (r.claimed) say('오늘 옥은 이미 받았어요. 내일 다시 들어와 주세요');
+      else if (!(r.until > 0)) say('결제 확인이 아직 안 됐어요. 잠시 뒤 다시 눌러 주세요 (계속 안 되면 설정의 1:1 문의로 알려 주세요)');
+      else say('월급 봉투 기간이 끝났어요');
     } finally { monthBusy = false; }
   }
+
   function afterLoad() {
     checkOffline(); setTimeout(monthClaim, 6000);
     if (!Story.cur().end && !Story.cur().intro) setTimeout(storyIntro, 600);
@@ -872,10 +884,10 @@ const UI = (() => {
     h += JADE_SHOP.map(J => `<div class="card pbox"><img class="px" src="${IC(J.hours ? 'scroll' : J.boost ? 'luck' : 'minion', J.hours ? 4 : 3)}"><div class="nm">${J.name}</div><div class="ds">${J.desc}${J.hours ? `<br><b style="color:var(--soul)">+${fmt(Game.incomePerSec(true) * 3600 * J.hours)}</b>` : ''}</div>
       ${J.day ? `<div class="ds" style="color:var(--gold)">오늘 ${Game.jadeLeft(J.id)}/${J.day}회 남음</div>` : ''}${J.minion ? `<div class="ds">졸개 ${Game.minions()}/${Game.minionCap()}명</div>` : ''}${Game.jadeMaxed(J.id) ? (Game.minionCapCost() ? `<div class="ds" style="color:var(--gold)">정원이 가득 찼어요</div><button class="btn jade" data-mcap="1"><img class="px" src="${IC('jade', 2)}">정원 +5 · ${Game.minionCapCost()}</button>` : '<div class="ds" style="color:var(--gold)">졸개가 최대예요 (40명)</div>') : ''}${J.minion && Game.jadeMaxed(J.id) && Game.minionCapCost() ? '' : `<button class="btn jade" data-jade="${J.id}" ${Game.jadeCost(J.id) == null || Game.jadeMaxed(J.id) ? 'disabled' : s.jade >= Game.jadeCost(J.id) ? '' : 'data-short="jade"'}>${Game.jadeMaxed(J.id) ? '최대' : Game.jadeCost(J.id) == null ? '내일 다시' : `<img class="px" src="${IC('jade', 2)}">${Game.jadeCost(J.id)}`}</button>`}</div>`).join('');
     h += `</div><div class="sec">패키지</div><div class="grid2">`;
-    h += SHOP_IAP.filter(P => !P.rankReq || !S().bought[P.id]).map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
+    h += SHOP_IAP.map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
       ${P.daily ? `<div class="ds" style="color:var(--gold)">하루 ${P.daily}번 · 오늘 ${Math.max(0, left)}번 남음</div>` : ''}${sl > 0 ? `<div class="ds" style="color:var(--jade)">효과 남은 기간 ${fmtDays(sl)}</div>` : ''}${P.month && Game.monthOn() ? `<div class="ds" style="color:var(--jade)">남은 기간 ${Game.monthDays()}일 · ${S().monthGot === kstDay() ? '오늘 옥 받음' : '오늘 옥 받기 전'}</div>` : ''}
       ${P.seal ? `<div class="ds" style="color:var(--mute)">최대 ${Game.SEAL_MAX}개(${Game.SEAL_MAX * 7}일)까지 쌓여요 · 지금 ${Game.sealCount()}개</div>` : ''}
-      <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.rankReq && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? `${Game.monthDays()}일 남음` : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
+      <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.rankReq && !S().bought[P.id] && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? `${Game.monthDays()}일 남음` : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
     h += `</div>${testPay() ? '<p class="note">테스트 버전: 실제 결제·광고 없이 바로 지급됩니다.</p>' : ''}`;
     P.innerHTML = h;
   }
