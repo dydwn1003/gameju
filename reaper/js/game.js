@@ -43,9 +43,9 @@ const SHOP_IAP = [
   { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'luck', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
   { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'jade', desc: '바로 옥 300 + 30일 동안 매일 옥 100 (총 3,300)', tag: '30일' },
   // 계급 달성 패키지: 그 계급에 오르면 열리고 계정마다 한 번만 (윤회해도 다시 안 열림 · 혼은 산 순간의 수확량 기준)
-  { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', once: true, rankReq: 4, jade: 400, hours: 6, boost: 60, icon: 'luck', desc: '옥 400 + 6시간치 혼 + 2배 부적 60분', tag: '1회 한정' },
-  { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', once: true, rankReq: 5, jade: 600, hours: 8, boost: 120, icon: 'luck', desc: '옥 600 + 8시간치 혼 + 2배 부적 120분', tag: '1회 한정' },
-  { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', once: true, rankReq: 7, jade: 1000, hours: 12, boost: 180, icon: 'luck', desc: '옥 1,000 + 12시간치 혼 + 2배 부적 180분', tag: '1회 한정' },
+  { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', once: true, rankReq: 4, jade: 200, hours: 2, tickets: 10, icon: 'luck', desc: '옥 200 + 2시간치 혼 + 소환권 10장', tag: '1회 한정' },
+  { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', once: true, rankReq: 5, jade: 300, hours: 3, tickets: 20, icon: 'luck', desc: '옥 300 + 3시간치 혼 + 소환권 20장', tag: '1회 한정' },
+  { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', once: true, rankReq: 7, jade: 500, hours: 4, tickets: 30, icon: 'luck', desc: '옥 500 + 4시간치 혼 + 소환권 30장', tag: '1회 한정' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상 즉시 받기' },
 ];
@@ -396,6 +396,7 @@ const Game = (() => {
     if (P.month) S.monthUntil = Math.max(Date.now(), S.monthUntil || 0) + P.month * 86400e3;
     S.bought[id] = (S.bought[id] || 0) + 1;
     if (P.jade) S.jade += P.jade;
+    if (P.tickets) S.tickets = (S.tickets || 0) + P.tickets;
     if (P.minion) S.upg.minion = Math.min(minionCap(), lv('minion') + P.minion);
     if (P.hours) gain(incomePerSec(true) * 3600 * P.hours);
     if (P.boost) addBoost(P.boost);

@@ -160,6 +160,7 @@ const UI = (() => {
       if (P.seal) s.sealUntil = Math.max(0, (s.sealUntil || 0) - P.seal * 86400e3);
       if (P.month) s.monthUntil = Math.max(0, (s.monthUntil || 0) - P.month * 86400e3);
       if (P.minion) s.upg.minion = Math.max(0, (s.upg.minion || 0) - P.minion);
+      if (P.tickets) s.tickets = Math.max(0, (s.tickets || 0) - P.tickets);
       if (P.boost) s.boostUntil = Math.max(0, (s.boostUntil || 0) - P.boost * 60e3);
       if (P.noAds) s.noAds = false;
       if (P.once) s.bought[gid] = 0;
