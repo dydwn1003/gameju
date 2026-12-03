@@ -9,7 +9,7 @@
 | 구글 rank_pack_4 / 애플 rank4_pack | 인앱 상품 (게임이 지급 뒤 소비) | 소모성 (Consumable) | ₩3,900 |
 | 구글 rank_pack_5 / 애플 rank5_pack | 인앱 상품 (게임이 지급 뒤 소비) | 소모성 (Consumable) | ₩5,900 |
 | 구글 rank_pack_6 / 애플 rank6_pack | 인앱 상품 (게임이 지급 뒤 소비) | 소모성 (Consumable) | ₩7,900 |
-| 구글 rank_pack_7 / 애플 rank7_pack | 인앱 상품 (게임이 지급 뒤 소비) | 소모성 (Consumable) | ₩9,900 |
+| 구글 · 애플 rank7_pack | 인앱 상품 (게임이 지급 뒤 소비) | 소모성 (Consumable) | ₩9,900 |
 
 참고 환산 (prices.js 와 같은 값): ₩3,900 = $2.99 · ¥480 · 22元 / ₩5,900 = $4.49 · ¥730 · 30元 / ₩7,900 = $5.99 · ¥980 · 40元 / ₩9,900 = $7.99 · ¥1,200 · 50元
 
@@ -59,7 +59,7 @@
 | 中文 | 冥府判官晋升纪念礼包 | 玉400、4小时的魂、召唤券25张 | 晋升为冥府判官后开放的礼包,每次轮回可购买1次。立即获得玉400个、4小时的魂、召唤券25张。 |
 | English | Underworld Judge Promotion Pack | 400 Jade, 4h of souls, 25 Summon Tickets | A pack you can buy once per life (rebirth) when you become Underworld Judge. Get 400 Jade, 4 hours of souls and 25 Summon Tickets right away. |
 
-## 구글 rank_pack_7 · 애플 rank7_pack — 시왕 승진 기념 패키지
+## rank7_pack (구글 · 애플 같음) — 시왕 승진 기념 패키지
 
 - 애플 참조 이름: Rank Pack 7
 

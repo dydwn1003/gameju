@@ -252,7 +252,7 @@ const Native = (() => {
   async function buyNow(gid) {
     if (!prods()[gid]) return '상품 정보가 없어요';
     const p = store.get(prods()[gid].id), o = p && p.getOffer && p.getOffer();
-    if (!o) return '스토어에서 상품을 찾지 못했어요';
+    if (!o) return `스토어에서 상품을 찾지 못했어요 (${prods()[gid].id} · ${p ? '가격 없음' : '목록에 없음'})`;
     const err = await o.order();
     if (err) return err.code === window.CdvPurchase.ErrorCode.PAYMENT_CANCELLED ? '' : (err.message || '결제에 실패했어요');
     return '';
