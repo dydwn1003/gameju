@@ -182,6 +182,7 @@ const UI = (() => {
       if (P.boost) s.boostUntil = Math.max(0, (s.boostUntil || 0) - P.boost * 60e3);
       if (P.noAds) s.noAds = false;
       if (P.once) s.bought[gid] = 0;
+      if (P.perLife && s.rpLife) delete s.rpLife[gid];
       names.push(P.name);
     }
     const repeat = names.length && ((s.refundStrike || 0) >= 2 || s.refunded.length >= 3);   // 쓰고 나서 환불 2회 또는 환불 3회 이상이면 이용 제한 (안 쓴 상품 환불은 회수만)
@@ -887,7 +888,7 @@ const UI = (() => {
     h += SHOP_IAP.map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
       ${P.daily ? `<div class="ds" style="color:var(--gold)">하루 ${P.daily}번 · 오늘 ${Math.max(0, left)}번 남음</div>` : ''}${sl > 0 ? `<div class="ds" style="color:var(--jade)">효과 남은 기간 ${fmtDays(sl)}</div>` : ''}${P.month && Game.monthOn() ? `<div class="ds" style="color:var(--jade)">남은 기간 ${Game.monthDays()}일 · ${S().monthGot === kstDay() ? '오늘 옥 받음' : '오늘 옥 받기 전'}</div>` : ''}
       ${P.seal ? `<div class="ds" style="color:var(--mute)">최대 ${Game.SEAL_MAX}개(${Game.SEAL_MAX * 7}일)까지 쌓여요 · 지금 ${Game.sealCount()}개</div>` : ''}
-      <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.rankReq && !S().bought[P.id] && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? `${Game.monthDays()}일 남음` : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
+      <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.rankReq && Game.rankPackBought(P) ? '구매 완료 · 다음 환에 다시' : P.rankReq && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? `${Game.monthDays()}일 남음` : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
     h += `</div>${testPay() ? '<p class="note">테스트 버전: 실제 결제·광고 없이 바로 지급됩니다.</p>' : ''}`;
     P.innerHTML = h;
   }
@@ -2671,13 +2672,13 @@ const UI = (() => {
   function rankPackBox(id) {
     const P = SHOP_IAP.find(p => p.id === id); if (!P || Game.iapLeft(id) <= 0) return;
     const R = RANKS[P.rankReq], souls = Game.incomePerSec(true) * 3600 * P.hours;
-    const box = modal(`<div class="rp-head"><div class="rp-rays"></div><span class="rp-tag">1회 한정</span><img class="px rp-ic" src="${IC(P.icon, 4)}"><small>🎉 ${R.name} 승진을 축하해요!</small><h2>${P.name}</h2></div>
+    const box = modal(`<div class="rp-head"><div class="rp-rays"></div><span class="rp-tag">환마다 1회</span><img class="px rp-ic" src="${IC(P.icon, 4)}"><small>🎉 ${R.name} 승진을 축하해요!</small><h2>${P.name}</h2></div>
       <div class="rp-items">
         <div class="rp-it"><img class="px" src="${IC('jade', 3)}"><b>옥 ${fmt(P.jade)}</b></div>
         <div class="rp-it"><img class="px" src="${ticketIc(3)}"><b>소환권 ${P.tickets}장</b></div>
         <div class="rp-it wide"><img class="px" src="${IC('soul', 3)}"><b>${P.hours}시간치 혼</b><small>지금 기준 혼 ${fmt(souls)}</small></div>
       </div>
-      <p class="rp-note">이 계급에 오른 지금만 열리는 패키지예요. 나중에 상점에서도 살 수 있어요.</p>${payNote()}
+      <p class="rp-note">이번 환에서 한 번 살 수 있는 패키지예요. 나중에 상점에서도 살 수 있고, 환생하면 다시 열려요.</p>${payNote()}
       <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(id)}</button></div>`);
     box.classList.add('rp-box');
     box.querySelector('#rp-buy').onclick = () => { closeModal(); pay(id); };
