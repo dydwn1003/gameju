@@ -8,7 +8,8 @@
     "sync": "node build-www.js && npx cap sync",
     "android": "node build-www.js && npx cap sync android && npx cap open android",
     "ios": "node build-www.js && npx cap sync ios && npx cap open ios",
-    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#0b0a1c' --iconBackgroundColorDark '#0b0a1c' --splashBackgroundColor '#0b0a1c' --splashBackgroundColorDark '#0b0a1c'"
+    "assets": "npx @capacitor/assets generate --iconBackgroundColor '#0b0a1c' --iconBackgroundColorDark '#0b0a1c' --splashBackgroundColor '#0b0a1c' --splashBackgroundColorDark '#0b0a1c'",
+    "postinstall": "node patch-purchase.js"
   },
   "dependencies": {
     "@capacitor-community/admob": "8.3.0",
