@@ -30,9 +30,15 @@ const UI = (() => {
   function monthBox() {
     const s = S(), P = SHOP_IAP.find(p => p.id === 'monthly'), on = Game.monthOn(), got = s.monthGot === kstDay(), can = Game.iapLeft('monthly') > 0;
     if (!s.monthSeen) { s.monthSeen = 1; Game.save(); monthHud(); }
+    const days = on ? Game.monthBoard() : Array.from({ length: 30 }, (_, i) => ({ n: i + 1 }));
+    const cell = d => { const st = !on ? 'lock' : d.got ? 'got' : d.today ? 'now' : d.past ? 'miss' : 'lock';
+      return `<div class="mp-d ${st}"><small>${d.n}일</small><img class="px" src="${IC('jade', 2)}"><b>${P.mJade}</b>${st === 'got' ? '<i>✔</i>' : st === 'miss' ? '<i>✕</i>' : ''}</div>`; };
+    const gotN = on ? days.filter(d => d.got).length : 0;
     const box = modal(`<h2>💰 ${P.name}</h2>
-      <div class="mp-card"><div class="mp-row"><span>${RIC('jade', 3)}바로</span><b>옥 ${P.jade}</b></div><div class="mp-row"><span>📅 30일 동안 매일</span><b>옥 ${P.mJade}</b></div><div class="mp-row tot"><span>합계</span><b>옥 ${fmt(P.jade + P.mJade * P.month)}</b></div></div>
-      ${on ? `<p class="mp-st">${got ? `남은 기간 ${Game.monthDays()}일 · 오늘 옥 받음 ✔` : `남은 기간 ${Game.monthDays()}일 · 오늘 옥 받기 전`}</p>` : `<p class="mute">게임에 접속하면 그날의 옥 ${P.mJade}개가 자동으로 들어와요. 접속하지 않은 날의 옥은 쌓이지 않아요.</p>`}
+      <div class="mp-top"><div class="mp-d big ${on ? 'got' : 'lock'}"><small>바로</small><img class="px" src="${IC('jade', 3)}"><b>${P.jade}</b>${on ? '<i>✔</i>' : ''}</div>
+        <div class="mp-sum"><span>30일 동안 매일 옥 ${P.mJade}</span><b>총 옥 ${fmt(P.jade + P.mJade * P.month)}</b>${on ? `<small>남은 기간 ${Game.monthDays()}일 · 받은 날 ${gotN}/30</small>` : '<small>접속한 날만 받아요</small>'}</div></div>
+      <div class="mp-grid">${days.map(cell).join('')}</div>
+      ${on ? `<p class="mp-st">${got ? '오늘 옥 받음 ✔' : '오늘 옥 받기 전'}</p>` : `<p class="mute">게임에 접속하면 그날의 옥 ${P.mJade}개가 자동으로 들어와요. 접속하지 않은 날의 옥은 쌓이지 않아요.</p>`}
       ${on && can ? `<p class="mute">남은 기간이 ${Game.MONTH_RE}일 이하라 다시 살 수 있어요. 다시 사면 30일이 이어서 붙어요.</p>` : ''}
       <div class="acts">${on && !got ? '<button class="btn jade" id="mp-claim">오늘 옥 받기</button>' : ''}${can ? `<button class="btn red" id="mp-buy">${priceOf('monthly')}</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     const c = box.querySelector('#mp-claim'); if (c) c.onclick = async () => { c.disabled = true; await monthClaim(true); monthBox(); };
@@ -866,10 +872,10 @@ const UI = (() => {
     h += JADE_SHOP.map(J => `<div class="card pbox"><img class="px" src="${IC(J.hours ? 'scroll' : J.boost ? 'luck' : 'minion', J.hours ? 4 : 3)}"><div class="nm">${J.name}</div><div class="ds">${J.desc}${J.hours ? `<br><b style="color:var(--soul)">+${fmt(Game.incomePerSec(true) * 3600 * J.hours)}</b>` : ''}</div>
       ${J.day ? `<div class="ds" style="color:var(--gold)">오늘 ${Game.jadeLeft(J.id)}/${J.day}회 남음</div>` : ''}${J.minion ? `<div class="ds">졸개 ${Game.minions()}/${Game.minionCap()}명</div>` : ''}${Game.jadeMaxed(J.id) ? (Game.minionCapCost() ? `<div class="ds" style="color:var(--gold)">정원이 가득 찼어요</div><button class="btn jade" data-mcap="1"><img class="px" src="${IC('jade', 2)}">정원 +5 · ${Game.minionCapCost()}</button>` : '<div class="ds" style="color:var(--gold)">졸개가 최대예요 (40명)</div>') : ''}${J.minion && Game.jadeMaxed(J.id) && Game.minionCapCost() ? '' : `<button class="btn jade" data-jade="${J.id}" ${Game.jadeCost(J.id) == null || Game.jadeMaxed(J.id) ? 'disabled' : s.jade >= Game.jadeCost(J.id) ? '' : 'data-short="jade"'}>${Game.jadeMaxed(J.id) ? '최대' : Game.jadeCost(J.id) == null ? '내일 다시' : `<img class="px" src="${IC('jade', 2)}">${Game.jadeCost(J.id)}`}</button>`}</div>`).join('');
     h += `</div><div class="sec">패키지</div><div class="grid2">`;
-    h += SHOP_IAP.filter(P => !P.rankReq || Game.iapLeft(P.id) > 0).map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
+    h += SHOP_IAP.filter(P => !P.rankReq || !S().bought[P.id]).map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
       ${P.daily ? `<div class="ds" style="color:var(--gold)">하루 ${P.daily}번 · 오늘 ${Math.max(0, left)}번 남음</div>` : ''}${sl > 0 ? `<div class="ds" style="color:var(--jade)">효과 남은 기간 ${fmtDays(sl)}</div>` : ''}${P.month && Game.monthOn() ? `<div class="ds" style="color:var(--jade)">남은 기간 ${Game.monthDays()}일 · ${S().monthGot === kstDay() ? '오늘 옥 받음' : '오늘 옥 받기 전'}</div>` : ''}
       ${P.seal ? `<div class="ds" style="color:var(--mute)">최대 ${Game.SEAL_MAX}개(${Game.SEAL_MAX * 7}일)까지 쌓여요 · 지금 ${Game.sealCount()}개</div>` : ''}
-      <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? `${Game.monthDays()}일 남음` : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
+      <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.rankReq && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? `${Game.monthDays()}일 남음` : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
     h += `</div>${testPay() ? '<p class="note">테스트 버전: 실제 결제·광고 없이 바로 지급됩니다.</p>' : ''}`;
     P.innerHTML = h;
   }
