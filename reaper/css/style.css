@@ -1644,7 +1644,7 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 @keyframes rpSpin { to { transform: rotate(360deg); } }
 .rp-head > * { position: relative; }
 .rp-tag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 8px; background: #e0284a; color: #fff; font-size: 11px; font-weight: 700; }
-.rp-ic { display: block; margin: 0 auto 6px; width: 64px; height: 64px; filter: drop-shadow(0 4px 10px rgba(255, 190, 60, 0.6)); animation: rpBob 1.6s ease-in-out infinite; }
+.rp-ic { display: block; margin: 0 auto 6px; width: auto; height: 96px; filter: drop-shadow(0 4px 10px rgba(255, 190, 60, 0.6)); animation: rpBob 1.6s ease-in-out infinite; }
 @keyframes rpBob { 50% { transform: translateY(-4px); } }
 .rp-head small { display: block; color: #ffd34a; font-size: 12px; font-weight: 700; }
 .rp-head h2 { margin: 4px 0 0; font-size: 19px; }
@@ -1680,3 +1680,5 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 
 .tgift-b.month img { width: 18px; height: 18px; image-rendering: pixelated; }
 .mp-hic { width: 30px; height: 30px; vertical-align: -6px; margin-right: 6px; image-rendering: pixelated; }
+
+.card img.rpimg { width: auto; height: 54px; }
