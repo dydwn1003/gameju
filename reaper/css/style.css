@@ -1678,7 +1678,9 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 .mp-d.big img { width: 28px; height: 28px; }
 .mp-d.big b { font-size: 14px; }
 
-.tgift-b.month img { width: 18px; height: 18px; image-rendering: pixelated; }
+.tgift-b, .tgift-b.month { box-sizing: border-box; height: 28px; width: 124px; justify-content: center; vertical-align: top; white-space: nowrap; overflow: hidden; }
+.tgift-b b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
+.tgift-b.month img { width: 16px; height: 16px; image-rendering: pixelated; }
 .mp-hic { width: 30px; height: 30px; vertical-align: -6px; margin-right: 6px; image-rendering: pixelated; }
 
 .card img.rpimg { width: auto; height: 54px; }
