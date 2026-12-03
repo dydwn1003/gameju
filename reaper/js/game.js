@@ -41,12 +41,12 @@ const SHOP_IAP = [
   { id: 'jade1200', name: '옥 1,200개', price: '₩12,000', jade: 1200, icon: 'jade', tag: '+20%' },
   { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, icon: 'minion', desc: '옥 200 + 졸개 2명 즉시 고용', tag: '1회 한정' },
   { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'luck', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
-  { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'jade', desc: '바로 옥 300 + 30일 동안 매일 옥 100 (총 3,300)', tag: '30일' },
+  { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'mpass', desc: '바로 옥 300 + 30일 동안 매일 옥 100 (총 3,300)', tag: '30일' },
   // 승진 기념 패키지: 이번 생(환)에서 그 계급에 오르면 열리고, 환마다 한 번씩 살 수 있음 (혼은 산 순간의 수확량 기준)
-  { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', perLife: true, rankReq: 4, jade: 200, hours: 2, tickets: 10, icon: 'luck', desc: '옥 200 + 2시간치 혼 + 소환권 10장', tag: '환마다 1회' },
-  { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', perLife: true, rankReq: 5, jade: 300, hours: 3, tickets: 20, icon: 'luck', desc: '옥 300 + 3시간치 혼 + 소환권 20장', tag: '환마다 1회' },
-  { id: 'rank6', name: '명부 판관 승진 기념 패키지', price: '₩7,900', perLife: true, rankReq: 6, jade: 400, hours: 4, tickets: 25, icon: 'luck', desc: '옥 400 + 4시간치 혼 + 소환권 25장', tag: '환마다 1회' },
-  { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', perLife: true, rankReq: 7, jade: 500, hours: 4, tickets: 30, icon: 'luck', desc: '옥 500 + 4시간치 혼 + 소환권 30장', tag: '환마다 1회' },
+  { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', perLife: true, rankReq: 4, jade: 200, hours: 2, tickets: 10, icon: 'rp4', desc: '옥 200 + 2시간치 혼 + 소환권 10장', tag: '환마다 1회' },
+  { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', perLife: true, rankReq: 5, jade: 300, hours: 3, tickets: 20, icon: 'rp5', desc: '옥 300 + 3시간치 혼 + 소환권 20장', tag: '환마다 1회' },
+  { id: 'rank6', name: '명부 판관 승진 기념 패키지', price: '₩7,900', perLife: true, rankReq: 6, jade: 400, hours: 4, tickets: 25, icon: 'rp6', desc: '옥 400 + 4시간치 혼 + 소환권 25장', tag: '환마다 1회' },
+  { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', perLife: true, rankReq: 7, jade: 500, hours: 4, tickets: 30, icon: 'rp7', desc: '옥 500 + 4시간치 혼 + 소환권 30장', tag: '환마다 1회' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상 즉시 받기' },
 ];

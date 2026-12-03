@@ -183,6 +183,15 @@ const SP = (() => {
     gear: ['...KK.....', '.K.vvK.K..', 'KvKvvKvvK.', '.KvvvvvK..', 'KvvKKKvvK.', 'KvvK.KvvK.', '.KvvKvvK..', 'KvKvvKvK..', '.K.KvK.K..', '...KK.....'],
     wraith: ['..KKKKK...', '.KAAAAAK..', 'KAAiiiAAK.', 'KAieKiAAK.', 'KAiiiiAAK.', 'KiiiiiiiK.', 'KiijiijiK.', '.KiiiiiK..', '..KjiijK..', '...KKKK...'],
   };
+  // 저승 월급 봉투: 옥이 삐죽 나온 봉투 + 붉은 봉인
+  UI_IC.mpass = ['....KKKK....', '...K1223K...', '...K1122K...', '.KKKKKKKKKK.', 'KTTTTTTTTTTK', 'KtTTTTTTTTtK', 'KTtTTTTTTtTK', 'KTTtTBBTtTTK', 'KTTTtBotTTTK', 'KTTTTBBTTTTK', 'KttttttttttK', '.KKKKKKKKKK.'];
+  // 승진 기념 패키지: 금끈 묶은 보따리 + 가운데 계급 패 (계급마다 보따리 색)
+  const RPACK = ['...KK..KK...', '...K5KK5K...', '....K55K....', '...KBBBBK...', '..KBBBBBBK..', '.KBBKKKKBBK.', '.KBK5555KBK.', 'KBBK5w55KBBK', 'KBBBKKKKBBBK', 'KcBBBBBBBBcK', '.KccBBBBccK.', '..KKKKKKKK..'];
+  const rpk = (b, c) => RPACK.map(r => [...r].map(ch => ch === 'B' ? b : ch === 'c' ? c : ch).join(''));
+  UI_IC.rp4 = rpk('Q', 'q');   // 차사장: 푸른 보따리
+  UI_IC.rp5 = rpk('B', 'c');   // 판관: 붉은 보따리
+  UI_IC.rp6 = rpk('l', 'L');   // 명부 판관: 보랏빛 보따리
+  UI_IC.rp7 = rpk('5', '4').map(r => r.replace(/K5555K/, 'KBBBBK').replace(/K5w55K/, 'KBwBBK'));   // 시왕: 금 보따리 + 붉은 패
   // ---------- 꽃밭 (16x16: 흙두둑 + 단계별 식물) ----------
   const PLANT = [
     ['..........', '..........', '..........', '..........', '..........', '..........', '...g..g...', '....gg....', '....G.....', '....G.....'],

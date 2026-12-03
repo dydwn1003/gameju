@@ -1677,3 +1677,6 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 .mp-d.big { width: 74px; flex: none; justify-content: center; border-color: rgba(255, 211, 74, 0.5); }
 .mp-d.big img { width: 28px; height: 28px; }
 .mp-d.big b { font-size: 14px; }
+
+.tgift-b.month img { width: 18px; height: 18px; image-rendering: pixelated; }
+.mp-hic { width: 30px; height: 30px; vertical-align: -6px; margin-right: 6px; image-rendering: pixelated; }

@@ -34,7 +34,7 @@ const UI = (() => {
     const cell = d => { const st = !on ? 'lock' : d.got ? 'got' : d.today ? 'now' : d.past ? 'miss' : 'lock';
       return `<div class="mp-d ${st}"><small>${d.n}일</small><img class="px" src="${IC('jade', 2)}"><b>${P.mJade}</b>${st === 'got' ? '<i>✔</i>' : st === 'miss' ? '<i>✕</i>' : ''}</div>`; };
     const gotN = on ? days.filter(d => d.got).length : 0;
-    const box = modal(`<h2>💰 ${P.name}</h2>
+    const box = modal(`<h2><img class="px mp-hic" src="${IC('mpass', 3)}" alt="">${P.name}</h2>
       <div class="mp-top"><div class="mp-d big ${on ? 'got' : 'lock'}"><small>바로</small><img class="px" src="${IC('jade', 3)}"><b>${P.jade}</b>${on ? '<i>✔</i>' : ''}</div>
         <div class="mp-sum"><span>30일 동안 매일 옥 ${P.mJade}</span><b>총 옥 ${fmt(P.jade + P.mJade * P.month)}</b>${on ? `<small>남은 기간 ${Game.monthDays()}일 · 받은 날 ${gotN}/30</small>` : '<small>접속한 날만 받아요</small>'}</div></div>
       <div class="mp-grid">${days.map(cell).join('')}</div>
@@ -358,7 +358,7 @@ const UI = (() => {
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (sheetDrag.moved) return; if (tab === b.dataset.tab && sheetOpen()) { closeSheet(); Sound.play('open'); return; } goTab(b.dataset.tab); Sound.play('open'); tutEv('tab:' + tab); }));
     $('#sheet-h').addEventListener('click', () => { if (sheetDrag.moved) return; closeSheet(); Sound.play('open'); });
     sheetSwipe(); document.addEventListener('dragstart', e => e.preventDefault()); // 아이콘 이미지가 끌려가며 터치가 취소되지 않게
-    $('#btn-tgift').addEventListener('click', tgiftBox); $('#btn-month').addEventListener('click', monthBox);
+    $('#btn-tgift').addEventListener('click', tgiftBox); $('#btn-month').addEventListener('click', monthBox); $('#month-ic').src = IC('mpass', 2);
     $('#btn-boost').addEventListener('click', boostAsk);
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-quest').addEventListener('click', questModal);
