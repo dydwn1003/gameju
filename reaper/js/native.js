@@ -181,7 +181,8 @@ const Native = (() => {
   // 지급은 onGrant(게임 상품 id) 로 넘기고, 같은 거래를 두 번 지급하지 않도록 거래 번호를 기억해 둔다.
   let store = null, onGrant = null, onRestoreOwned = null, onTxDone = null, payReady = false, pendingTx = [], buying = false, restoring = false;
   // 상품 목록: config.js 의 APP.products + 현금 의자(소품) 는 'decor:<id>' → 스토어 id 'chair_<id>'
-  const prods = () => { if (prods.m) return prods.m; const m = Object.assign({}, APP.products); (typeof DECOR !== 'undefined' ? DECOR : []).filter(d => d.cash).forEach(d => (m['decor:' + d.id] = { id: 'chair_' + d.id, type: 'consumable' })); return (prods.m = m); };
+  const prods = () => { if (prods.m) return prods.m; const ios = platform() === 'ios', m = {}; Object.keys(APP.products).forEach(k => { const v = APP.products[k]; m[k] = ios && v.ios ? Object.assign({}, v, { id: v.ios }) : v; });   // ios: 애플만 다른 제품 ID (애플은 유형을 못 바꿔서 새 ID)
+    (typeof DECOR !== 'undefined' ? DECOR : []).filter(d => d.cash).forEach(d => (m['decor:' + d.id] = { id: 'chair_' + d.id, type: 'consumable' })); return (prods.m = m); };
   const byStoreId = sid => Object.keys(prods()).find(k => prods()[k].id === sid);
   const doneKey = 'reaper_tx_done';
   const doneTx = () => { try { return JSON.parse(localStorage.getItem(doneKey) || '[]'); } catch (e) { return []; } };
