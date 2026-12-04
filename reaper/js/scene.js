@@ -597,7 +597,7 @@ const Scene = (() => {
   }
   let officeData = null;
   // 집무실: 걸어 다니기 · 앉기 · 꾸미기 편집
-  let me = null, edit = false, ghost = null, hover = null, visit = null; // visit: 남의 집무실 {kind, rank}
+  let me = null, edit = false, ghost = null, hover = null, visit = null, insetB = 0; // visit: 남의 집무실 {kind, rank} · insetB: 꾸미기 아래 막대에 가려지는 높이
   const G = DECOR_G;
   // 소품 칸 → 실제 사각형 (바닥은 격자, 벽은 벽 띠 위 격자)
   function decoRect(id, gx, gy) { const d = Decor.D(id); return { x: gx * G, y: gy * G, w: d.fw * G, h: d.fh * G, wall: !!d.wall }; }
@@ -606,7 +606,7 @@ const Scene = (() => {
     if (!officeData) return false; const r = decoRect(id, gx, gy), od = officeData;
     if (r.x < 0 || r.x + r.w > W) return false;
     if (r.wall) { if (r.y < 2 || r.y + r.h > od.wallH - 2) return false; if (od.wallB.some(b => hit(r, b))) return false; }
-    else { if (r.y < od.wallH + 4 || r.y + r.h > H - 2) return false; if (od.floorB.some(b => hit(r, b))) return false; if (hit(r, od.chairB) && !Decor.D(id).seat) return false; }
+    else { if (r.y < od.wallH + 4 || r.y + r.h > H - 2 - (edit ? insetB : 0)) return false; if (od.floorB.some(b => hit(r, b))) return false; if (hit(r, od.chairB) && !Decor.D(id).seat) return false; }
     const placed = hooks.decorPlaced ? hooks.decorPlaced() : [];
     return !placed.some((p, i) => i !== ignore && !!Decor.D(p.id).wall === r.wall && hit(r, decoRect(p.id, p.gx, p.gy)));
   }
@@ -1156,7 +1156,7 @@ const Scene = (() => {
         else { g.drawImage(im, Math.round(x - im.width / 2), Math.round(y0 - im.height + 1)); rankFxOver({ x: x + camX, y: y0 + camY }, im); rbOver({ x: x + camX, y: y0 + camY }, 20); } } }); }
       list.sort((a, b) => a.y - b.y).forEach(o => o.f());
       if (edit) { // 격자 + 놓을 자리 미리보기
-        g.fillStyle = 'rgba(255,255,255,0.07)'; for (let x = 0; x <= W; x += G) g.fillRect(x, 0, 1, H); for (let y = 0; y <= H; y += G) g.fillRect(0, y, W, 1);
+        g.fillStyle = 'rgba(255,255,255,0.11)'; for (let x = 0; x <= W; x += G) g.fillRect(x, 0, 1, H); for (let y = 0; y <= H; y += G) g.fillRect(0, y, W, 1);
         g.fillStyle = 'rgba(255,60,80,0.12)'; officeData.floorB.concat(officeData.wallB).forEach(b => g.fillRect(b.x, b.y, b.w, b.h));
         { const b = officeData.chairB; g.fillStyle = 'rgba(90,170,255,0.18)'; g.fillRect(b.x, b.y, b.w, b.h); g.fillStyle = 'rgba(160,210,255,0.9)'; g.fillRect(b.x + b.w / 2 - 3, b.y + 3, 6, 1); g.fillRect(b.x + b.w / 2 - 3, b.y + 3, 1, 6); g.fillRect(b.x + b.w / 2 + 2, b.y + 3, 1, 6); g.fillRect(b.x + b.w / 2 - 3, b.y + 8, 6, 1); }
         if (pend) { const r = decoRect(pend.id, pend.gx, pend.gy), ok = decoFits(pend.id, pend.gx, pend.gy, pend.from), im = Decor.img(pend.id), bob = Math.round(Math.sin(time * 6) * 1);
@@ -1335,7 +1335,7 @@ const Scene = (() => {
     if (edit) {
       const gx = Math.floor(x / G), gy = Math.floor(y / G);
       if (ghost) { const d = Decor.D(ghost), sn = snapChair(ghost, { gx: Math.round(gx - (d.fw - 1) / 2), gy: d.wall ? Math.round(gy - (d.fh - 1) / 2) : gy - d.fh + 1 }), cx = sn.gx, cy = sn.gy; hover = { gx: cx, gy: cy, ignore: hover && hover.ignore }; hooks.decorTap && hooks.decorTap(cx, cy, decoFits(ghost, cx, cy, hover.ignore)); return; }
-      for (let i = placed.length - 1; i >= 0; i--) { const p = placed[i], r = decoRect(p.id, p.gx, p.gy); if (x >= r.x && x < r.x + r.w && y >= r.y - (Decor.D(p.id).wall ? 0 : 10) && y < r.y + r.h) { hooks.decorPick && hooks.decorPick(i); return; } }
+      { const i = decoHitAt(x, y); if (i >= 0) hooks.decorPick && hooks.decorPick(i); }
       return;
     }
     // (결재는 아래 '결재' 버튼으로만: 책상을 눌러도 결재 창이 뜨지 않게 해서 의자와 겹치지 않음)
@@ -1350,21 +1350,33 @@ const Scene = (() => {
   // 책상 뒤(파란 칸)에 놓는 의자는 책상 가운데에 딱 맞춘다
   function snapChair(id, c) { const d = Decor.D(id); if (!d.seat || !officeData) return c; const r = decoRect(id, c.gx, c.gy), b = officeData.chairB; if (!hit(r, { x: b.x, y: b.y - 6, w: b.w, h: b.h + 10 })) return c; return { gx: (officeData.desk.x - d.fw * G / 2) / G, gy: (b.y + b.h - d.fh * G) / G }; }
   const cellAt = (id, x, y) => { const d = Decor.D(id); return snapChair(id, { gx: Math.round(x / G - d.fw / 2), gy: Math.round(y / G - d.fh / 2) }); };
+  // 누른 곳의 놓인 소품 (그림 실제 높이까지 · 겹치면 앞에 그려진 것)
+  function decoHitAt(x, y) {
+    const placed = hooks.decorPlaced ? hooks.decorPlaced() : []; let best = -1, by = -1e9;
+    placed.forEach((q, i) => { const d = Decor.D(q.id), r = decoRect(q.id, q.gx, q.gy), im = Decor.img(q.id), top = d.wall ? Math.min(r.y, r.y + (r.h - im.height) / 2) : Math.min(r.y, r.y + r.h - im.height), x0 = Math.min(r.x, r.x + (r.w - im.width) / 2), x1 = Math.max(r.x + r.w, x0 + im.width);
+      if (x >= x0 - 2 && x < x1 + 2 && y >= top - 2 && y < r.y + r.h + 2) { const z = (d.wall ? -1e4 : 0) + r.y + r.h; if (z > by) { by = z; best = i; } } });
+    return best;
+  }
   function down(e) { if (room) { roomDown(e); return; } if (office) { const p = toOffice(e);
       if (edit) {
-        if (pend) { const r = decoRect(pend.id, pend.gx, pend.gy); if (p.x >= r.x - 4 && p.x < r.x + r.w + 4 && p.y >= r.y - (Decor.D(pend.id).wall ? 4 : 14) && p.y < r.y + r.h + 4) { press = { pend: true, x0: e.clientX, y0: e.clientY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); } return; }
-        const placed = hooks.decorPlaced ? hooks.decorPlaced() : []; for (let i = placed.length - 1; i >= 0; i--) { const q = placed[i], r = decoRect(q.id, q.gx, q.gy); if (p.x >= r.x && p.x < r.x + r.w && p.y >= r.y - (Decor.D(q.id).wall ? 0 : 10) && p.y < r.y + r.h) { press = { i, id: q.id, x0: e.clientX, y0: e.clientY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); return; } } return; }
+        // 고른 소품이 있으면 화면 어디를 끌어도 그 소품이 손가락만큼 따라 움직임 (손가락에 가려지지 않게)
+        if (pend) { press = { pend: true, x0: e.clientX, y0: e.clientY, gx0: Math.round(pend.gx), gy0: Math.round(pend.gy), moved: false, px: p.x, py: p.y }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); return; }
+        const i = decoHitAt(p.x, p.y); if (i >= 0) { const q = hooks.decorPlaced()[i]; press = { i, id: q.id, x0: e.clientX, y0: e.clientY, gx0: q.gx, gy0: q.gy, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); } return; }
       officeTap(p.x, p.y); return; } if (arena) { tap(e); return; } drag = { x: e.clientX, y: e.clientY, cx: camX, cy: camY, moved: false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); }
   function move(e) {
     if (room) { roomMove(e); return; }
     if (joy && arena && tw && e.pointerId === joy.id) { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / S + camX, y = (e.clientY - r.top) / S + camY, dx = x - joy.bx, dy = y - joy.by, d = Math.hypot(dx, dy), R0 = 16, k = d > R0 ? R0 / d : 1; joy.kx = dx * k; joy.ky = dy * k; joy.vx = joy.kx / R0; joy.vy = joy.ky / R0; return; }
-    if (office && press) { if (!press.moved && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) { press.moved = true; if (!press.pend) { const q = (hooks.decorPlaced ? hooks.decorPlaced() : [])[press.i]; pend = { id: press.id, gx: q.gx, gy: q.gy, from: press.i }; press.pend = true; } hooks.pendMoved && hooks.pendMoved(); }
-      if (press.moved && pend) { const p = toOffice(e), c = cellAt(pend.id, p.x, p.y); pend.gx = c.gx; pend.gy = c.gy; } return; }
+    if (office && press) { if (!press.moved && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) { press.moved = true; if (!press.pend) { pend = { id: press.id, gx: press.gx0, gy: press.gy0, from: press.i }; press.pend = true; press.gx0 = Math.round(press.gx0); press.gy0 = Math.round(press.gy0); hooks.decorLift && hooks.decorLift(); } hooks.pendMoved && hooks.pendMoved(); }
+      if (press.moved && pend) { const d = Decor.D(pend.id), c = snapChair(pend.id, { gx: Math.max(0, Math.min(Math.floor(W / G) - d.fw, press.gx0 + Math.round((e.clientX - press.x0) / S / G))), gy: Math.max(0, Math.min(Math.floor(H / G) - d.fh, press.gy0 + Math.round((e.clientY - press.y0) / S / G))) }); pend.gx = c.gx; pend.gy = c.gy; } return; }
     if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.hypot(dx, dy) > 6) drag.moved = true; if (drag.moved) { camX = drag.cx - dx / S; camY = drag.cy - dy / S; follow = false; followAt = time + 6; } }
   function up(e) {
     if (room) { roomUp(e); return; }
     if (joy) { if (e.pointerId === joy.id) joy = null; return; }   // 조이스틱 손가락을 뗄 때만 멈춤
-    if (office && press) { const pr = press; press = null; if (pr.pend) { if (pr.moved) hooks.pendMoved && hooks.pendMoved(true); else hooks.pendTap && hooks.pendTap(); } else if (!pr.moved) hooks.decorPick && hooks.decorPick(pr.i); return; }
+    if (office && press) { const pr = press; press = null;
+      if (pr.pend) { if (!pr.moved && pend) { const r = decoRect(pend.id, pend.gx, pend.gy), im = Decor.img(pend.id), inItem = pr.px >= r.x - 3 && pr.px < r.x + r.w + 3 && pr.py >= Math.min(r.y, r.y + r.h - im.height) - 3 && pr.py < r.y + r.h + 3;
+          if (!inItem) { const c = cellAt(pend.id, pr.px, pr.py + (Decor.D(pend.id).wall ? 0 : -Decor.D(pend.id).fh * G / 2 + 2)); pend.gx = c.gx; pend.gy = c.gy; } }   // 빈 곳을 누르면 그 자리로 옮김
+        hooks.pendMoved && hooks.pendMoved(true); }
+      else if (!pr.moved) hooks.decorPick && hooks.decorPick(pr.i); return; }
     if (arena || office) return; const d = drag; drag = null; if (d && !d.moved) tap(e); }
   function tap(e) {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / S + camX, y = (e.clientY - r.top) / S + camY;
@@ -1450,8 +1462,9 @@ const Scene = (() => {
     officePendClear() { pend = null; },
     officePendInfo() { if (!pend) return null; const r = decoRect(pend.id, pend.gx, pend.gy), c = cv.getBoundingClientRect(); return { id: pend.id, gx: pend.gx, gy: pend.gy, from: pend.from, ok: decoFits(pend.id, pend.gx, pend.gy, pend.from), x: c.left + (r.x + r.w / 2) * S, top: c.top + (r.y - (r.wall ? 0 : Decor.img(pend.id).height - r.h)) * S, bottom: c.top + (r.y + r.h) * S }; },
     // 눌러서 고른 소품: 화면 가운데 근처의 빈자리 찾기
-    officeFreeSpot(id) { const d = Decor.D(id), cx = W / 2 / G, cy = d.wall ? officeData.wallH / 2 / G : (officeData.wallH + (H - officeData.wallH) * 0.55) / G; let best = null, bd = 1e9; for (let gy = 0; gy < H / G; gy++) for (let gx = 0; gx < W / G; gx++) { if (!decoFits(id, gx, gy)) continue; const dd = Math.hypot(gx + d.fw / 2 - cx, gy + d.fh / 2 - cy); if (dd < bd) { bd = dd; best = { gx, gy }; } } return best || { gx: Math.floor(cx - d.fw / 2), gy: Math.floor(cy) }; },
-    officeEdit(on) { edit = !!on; ghost = null; hover = null; pend = null; },
+    officeFreeSpot(id) { const d = Decor.D(id), cx = W / 2 / G, cy = d.wall ? officeData.wallH / 2 / G : (officeData.wallH + (H - insetB - officeData.wallH) * 0.5) / G; let best = null, bd = 1e9; for (let gy = 0; gy < H / G; gy++) for (let gx = 0; gx < W / G; gx++) { if (!decoFits(id, gx, gy)) continue; const dd = Math.hypot(gx + d.fw / 2 - cx, gy + d.fh / 2 - cy); if (dd < bd) { bd = dd; best = { gx, gy }; } } return best || { gx: Math.floor(cx - d.fw / 2), gy: Math.floor(cy) }; },
+    officeEdit(on) { edit = !!on; ghost = null; hover = null; pend = null; press = null; },
+    officeInset(px) { insetB = Math.max(0, (px || 0) / S); },
     officeGhost(id, ignore) { ghost = id; hover = ignore != null ? { gx: -99, gy: -99, ignore } : null; },
     officeFits: (id, gx, gy, ignore) => decoFits(id, gx, gy, ignore),
     officeMe: () => (me ? { x: (me.sit ? me.sit.x : me.x) * S, y: (me.sit ? me.sit.y : me.y) * S, sit: !!me.sit } : null),

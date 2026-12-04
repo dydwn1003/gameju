@@ -355,7 +355,7 @@ const UI = (() => {
   function initGame() {
     Remote.boot();   // 서버 밸런스(config/balance): 기기에 기억해 둔 값 먼저
     Game.load();
-    Scene.init($('#cv'), { roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, roomThings: (k, n) => Rooms.things(k, n), roomTap: (k, t, p) => roomTap(k, t, p), patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, roomThings: (k, n) => Rooms.things(k, n), roomTap: (k, t, p) => roomTap(k, t, p), patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, decorLift: () => { closePendPop(); invDim(true); }, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -1826,11 +1826,18 @@ const UI = (() => {
     if (!Scene.inOffice()) enterOffice();
     if (sheetOpen()) closeSheet();
     Scene.officeEdit(true); decoSel = null; decoMove = null;
+    { const oi = Scene.officeInfo(), dc = Decor.ensure(); let fix = 0; if (oi) dc.placed.forEach(p => { const d = Decor.D(p.id), mx = Math.floor(oi.W / DECOR_G) - d.fw, my = Math.floor(oi.H / DECOR_G) - d.fh; if (p.gx > mx) { p.gx = Math.max(0, mx); fix = 1; } if (p.gy > my) { p.gy = Math.max(0, my); fix = 1; } }); if (fix) Game.save(); }   // 화면이 더 작은 기기에서 밖으로 밀려나 안 보이던 소품을 화면 안으로
     let db = $('#deco-bar'); if (!db) { db = document.createElement('div'); db.id = 'deco-bar'; $('#stage').appendChild(db); }
     let inv = $('#deco-inv'); if (!inv) { inv = document.createElement('div'); inv.id = 'deco-inv'; $('#stage').appendChild(inv); } inv.classList.add('on'); inv.classList.remove('min');
-    db.classList.add('on'); $('#office-bar').classList.add('editing'); $('#stage').classList.add('deco-edit'); document.body.classList.add('deco-t'); decoBar();
+    db.classList.add('on'); $('#office-bar').classList.add('editing'); $('#stage').classList.add('deco-edit'); document.body.classList.add('deco-t'); decoUndo = []; decoBar();
   }
-  function decoEnd(silent) { const db = $('#deco-bar'); if (!db || !db.classList.contains('on')) return; db.classList.remove('on'); $('#deco-inv') && $('#deco-inv').classList.remove('on'); closePendPop(); $('#office-bar') && $('#office-bar').classList.remove('editing'); $('#stage').classList.remove('deco-edit'); document.body.classList.remove('deco-t'); Scene.officeEdit(false); decoSel = null; decoMove = null; Board.pushOffice(); if (!silent) { Sound.play('buy'); toast(`꾸미기 완료! 품격 ${Decor.score()} · ${Decor.title(Decor.score())} (수확량 +${Math.round((Decor.mul() - 1) * 100)}%)`, 3000); } officeBar(); }
+  // 꾸미기 아래 막대에 가려지는 곳에는 바닥 소품을 못 놓게 (안 보이는 데 놓여 사라진 것처럼 보이던 문제)
+  function decoInset() { const db = $('#deco-bar'), cv = $('#cv'); if (!db || !cv) return; Scene.officeInset(db.classList.contains('on') ? Math.max(0, cv.getBoundingClientRect().bottom - db.getBoundingClientRect().top) : 0); }
+  // 되돌리기: 놓기 · 옮기기 · 보관 직전의 배치를 기억
+  let decoUndo = [];
+  const undoPush = () => { decoUndo.push(JSON.stringify(Decor.ensure().placed)); if (decoUndo.length > 20) decoUndo.shift(); };
+  function undoPop() { if (!decoUndo.length) return; Scene.officePendClear(); closePendPop(); invDim(false); Decor.ensure().placed = JSON.parse(decoUndo.pop()); Game.apply(); Game.save(); Sound.play('open'); decoBar(); officeBar(); }
+  function decoEnd(silent) { const db = $('#deco-bar'); if (!db || !db.classList.contains('on')) return; db.classList.remove('on'); $('#deco-inv') && $('#deco-inv').classList.remove('on'); closePendPop(); $('#office-bar') && $('#office-bar').classList.remove('editing'); $('#stage').classList.remove('deco-edit'); document.body.classList.remove('deco-t'); Scene.officeEdit(false); Scene.officeInset(0); decoSel = null; decoMove = null; decoUndo = []; Board.pushOffice(); if (!silent) { Sound.play('buy'); toast(`꾸미기 완료! 품격 ${Decor.score()} · ${Decor.title(Decor.score())} (수확량 +${Math.round((Decor.mul() - 1) * 100)}%)`, 3000); } officeBar(); }
   let invCat = 'all', invPos = null;
   try { invPos = JSON.parse(localStorage.getItem('jeoseung_invpos') || 'null'); } catch (e) {}
   function invPlace(inv) { const st = $('#stage').getBoundingClientRect(), bar = $('#deco-bar'), barH = bar && bar.classList.contains('on') ? bar.offsetHeight : 0, pos = invPos || { x: 8, y: 8 }, w = inv.offsetWidth; const top = Math.max(0, Math.min(st.height - barH - 70, pos.y)); inv.style.left = Math.max(0, Math.min(st.width - w, pos.x)) + 'px'; inv.style.top = top + 'px'; inv.style.maxHeight = Math.max(70, Math.min(st.height * 0.32, st.height - barH - top - 8)) + 'px'; }
@@ -1849,9 +1856,11 @@ const UI = (() => {
   function decoBar() {
     const db = $('#deco-bar'), inv = $('#deco-inv'); if (!db) return;
     const own = DECOR.filter(d => Decor.owned(d.id) > 0), dc = Decor.ensure(), sc = Decor.score();
-    db.innerHTML = `<div class="dk-top"><div><b>🏮 ${Decor.title(sc)}</b><small>품격 ${sc} · 수확량 +${Math.round((Decor.mul() - 1) * 100)}% · 배치 ${dc.placed.length}개</small></div><button class="btn jade" id="dk-shop">상점</button><button class="btn red" id="dk-done">완료</button></div>
-      <div class="dk-tip">${decoSel ? `<b>${Decor.D(decoSel).name}</b>을(를) 놓을 자리를 누르세요 ${decoMove ? '' : '· <a id="dk-cancel">취소</a>'}` : '<b>보관함</b>에서 소품을 끌어내거나 눌러서 꺼내고, 끌어서 자리를 고른 뒤 <b>한 번 더 눌러</b> 확인해요 · 책상 뒤 <b style="color:#9fd6ff">파란 칸</b>은 의자 자리'}</div>`;
-    db.querySelector('#dk-done').onclick = () => decoEnd();
+    db.innerHTML = `<div class="dk-top"><div><b>🏮 ${Decor.title(sc)}</b><small>품격 ${sc} · 수확량 +${Math.round((Decor.mul() - 1) * 100)}% · 배치 ${dc.placed.length}개</small></div><button class="btn dark dk-sm" id="dk-undo" ${decoUndo.length ? '' : 'disabled'} title="되돌리기">↶</button><button class="btn dark dk-sm" id="dk-all" ${dc.placed.length ? '' : 'disabled'} title="모두 보관">📦</button><button class="btn jade" id="dk-shop">상점</button><button class="btn red" id="dk-done">완료</button></div>
+      <div class="dk-tip">${decoSel ? `<b>${Decor.D(decoSel).name}</b>을(를) 놓을 자리를 누르세요 ${decoMove ? '' : '· <a id="dk-cancel">취소</a>'}` : '<b>보관함</b>의 소품을 누르거나 끌어 꺼내요 · 놓인 소품을 누르면 옮기거나 보관할 수 있어요 · 책상 뒤 <b style="color:#9fd6ff">파란 칸</b>은 의자 자리'}</div>`;
+    db.querySelector('#dk-done').onclick = () => { if (Scene.officePendInfo()) { Scene.officePendClear(); closePendPop(); invDim(false); } decoEnd(); };
+    db.querySelector('#dk-undo').onclick = undoPop;
+    db.querySelector('#dk-all').onclick = () => confirmBox(`<h2>📦 모두 보관</h2><p>놓인 소품 ${dc.placed.length}개를 모두 보관함에 넣을까요?<br><small class="mute">↶ 되돌리기로 다시 꺼낼 수 있어요</small></p>`, () => { Scene.officePendClear(); closePendPop(); invDim(false); undoPush(); Decor.ensure().placed = []; Game.apply(); Game.save(); Sound.play('open'); decoBar(); officeBar(); }, '모두 보관');
     db.querySelector('#dk-shop').onclick = decoShop;
     const cn = db.querySelector('#dk-cancel'); if (cn) cn.onclick = () => { decoSel = null; Scene.officeGhost(null); decoBar(); };
     if (!inv) return;
@@ -1863,11 +1872,11 @@ const UI = (() => {
     inv.querySelector('#iv-min').onclick = () => { inv.classList.toggle('min'); decoBar(); };
     invDragInit(inv);
     inv.querySelectorAll('[data-ivc]').forEach(b => b.onclick = () => { invCat = b.dataset.ivc; inv.querySelector('.iv-grid') && (inv.querySelector('.iv-grid').scrollTop = 0); decoBar(); const g2 = inv.querySelector('.iv-grid'); if (g2) g2.scrollTop = 0; });
-    listDragInit(inv);
+    listDragInit(inv); requestAnimationFrame(decoInset);
     inv.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => {
       if (performance.now() - listDragDone < 300) return;
       const id = b.dataset.dk; if (Decor.spare(id) <= 0) { toast('모두 놓았어요. 놓인 소품을 눌러 옮기거나 보관할 수 있어요'); return; }
-      if (Scene.officePendInfo()) { toast('먼저 놓을지 정해 주세요 (소품을 한 번 눌러 확인)'); return; }
+      if (Scene.officePendInfo()) { Scene.officePendClear(); closePendPop(); }   // 고르던 것은 내려놓고 새로 고른 것으로
       const sp = Scene.officeFreeSpot(id); Scene.officePend(id, sp.gx, sp.gy, null); Sound.play('open'); pendHint();
     });
   }
@@ -1878,17 +1887,19 @@ const UI = (() => {
   }
   // ---- 놓기 확인: 끌어서 자리 고르기 → 한 번 더 누르면 [놓기][취소] ----
   const invDim = on => { const i = $('#deco-inv'); if (i) i.classList.toggle('dim', on); };
-  function pendHint() { closePendPop(); invDim(true); const t = $('#deco-bar .dk-tip'); if (t) t.innerHTML = '끌어서 자리를 고른 뒤 <b>소품을 한 번 더 누르면</b> 놓기·취소 버튼이 나와요'; }
+  function pendHint() { invDim(true); const t = $('#deco-bar .dk-tip'); if (t) t.innerHTML = '화면을 <b>끌면</b> 소품이 따라 움직이고, 빈 곳을 <b>누르면</b> 그 자리로 가요 · 초록이면 <b>✔</b>로 놓기'; pendTap(); }
   function closePendPop() { const p = $('#pend-pop'); if (p) p.remove(); }
-  function pendMoved(done) { closePendPop(); invDim(true); }
+  function pendMoved(done) { closePendPop(); invDim(true); if (done) pendTap(); }
   function pendTap() {
     const P = Scene.officePendInfo(); if (!P) return; closePendPop();
     const pop = document.createElement('div'); pop.id = 'pend-pop';
-    pop.innerHTML = `<button class="btn" id="pp-ok" ${P.ok ? '' : 'disabled'}>✔ ${P.from == null ? '놓기' : '옮기기'}</button><button class="btn dark" id="pp-no">✕ 취소</button>${P.ok ? '' : '<small>여기엔 놓을 수 없어요</small>'}`;
+    const d = Decor.D(P.id);
+    pop.innerHTML = `<div class="pp-name"><b>${d.name}</b><small class="${P.ok ? 'ok' : 'no'}">${P.ok ? `품격 +${d.pt}` : '여기엔 놓을 수 없어요'}</small></div><button class="btn" id="pp-ok" ${P.ok ? '' : 'disabled'}>✔ ${P.from == null ? '놓기' : '옮기기'}</button>${P.from == null ? '' : '<button class="btn dark" id="pp-store">📦 보관</button>'}<button class="btn dark" id="pp-no">✕</button>`;
     document.body.appendChild(pop);
     const w = pop.offsetWidth, h = pop.offsetHeight, above = P.top - h - 8 > 60;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, P.x - w / 2)) + 'px'; pop.style.top = (above ? P.top - h - 8 : P.bottom + 8) + 'px';
-    pop.querySelector('#pp-ok').onclick = () => { const Q = Scene.officePendInfo(); if (!Q || !Q.ok) return; if (Q.from == null) { if (!Decor.place(Q.id, Q.gx, Q.gy)) { toast('놓을 수 없어요'); return; } } else { const p = Decor.ensure().placed[Q.from]; p.gx = Q.gx; p.gy = Q.gy; Game.apply(); Game.save(); } Scene.officePendClear(); closePendPop(); invDim(false); Sound.play('buy'); decoBar(); officeBar(); };
+    pop.querySelector('#pp-ok').onclick = () => { const Q = Scene.officePendInfo(); if (!Q || !Q.ok) return; undoPush(); if (Q.from == null) { if (!Decor.place(Q.id, Q.gx, Q.gy)) { decoUndo.pop(); toast('놓을 수 없어요'); return; } } else { const p = Decor.ensure().placed[Q.from]; p.gx = Q.gx; p.gy = Q.gy; Game.apply(); Game.save(); } Scene.officePendClear(); closePendPop(); invDim(false); Sound.play('buy'); decoBar(); officeBar(); };
+    const ps = pop.querySelector('#pp-store'); if (ps) ps.onclick = () => { const Q = Scene.officePendInfo(); if (!Q || Q.from == null) return; undoPush(); Scene.officePendClear(); closePendPop(); invDim(false); Decor.remove(Q.from); Sound.play('open'); decoBar(); officeBar(); };
     pop.querySelector('#pp-no').onclick = () => { Scene.officePendClear(); closePendPop(); invDim(false); Sound.play('open'); decoBar(); };
   }
   function decorDrop(i, gx, gy, ok) {
@@ -1914,11 +1925,7 @@ const UI = (() => {
   let listDragDone = 0;
   addEventListener('pointercancel', () => { if (listDrag) { $('#deco-inv') && $('#deco-inv').classList.remove('dragging'); const im = $('#dk-drag'); if (im) im.remove(); Scene.officeDragEnd(); listDrag = null; } });
   function decorPick(i) {
-    const p = Decor.ensure().placed[i]; if (!p) return; const d = Decor.D(p.id);
-    const box = modal(`<div class="pinfo"><img class="px" src="${decoThumb(p.id, 4)}" style="height:72px"><h2>${d.name}</h2><p class="mute">품격 +${d.pt}${d.seat ? ' · 앉을 수 있어요' : ''}</p></div>
-      <div class="acts"><button class="btn" id="dp-move">옮기기</button><button class="btn dark" id="dp-store">보관하기</button><button class="btn dark" data-act="close">취소</button></div>`);
-    box.querySelector('#dp-move').onclick = () => { closeModal(); Scene.officePend(p.id, p.gx, p.gy, i); pendHint(); };
-    box.querySelector('#dp-store').onclick = () => { closeModal(); Decor.remove(i); Sound.play('open'); decoBar(); officeBar(); };
+    const p = Decor.ensure().placed[i]; if (!p) return; Scene.officePend(p.id, p.gx, p.gy, i); Sound.play('open'); pendHint();   // 누르면 바로 집어 들고 [옮기기 · 보관 · 취소]
   }
   let shopCat = 'all';
   function decoShop() {
