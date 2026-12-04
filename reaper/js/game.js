@@ -521,8 +521,8 @@ const Game = (() => {
     apply(); save(); return { jade, tk, hours, boost, n: (r.nf || []).length + (r.np || []).length };
   }
   // 서버 없이 시험할 때(테스트 페이지): 서버와 같은 규칙으로 바로 지급
-  function passLocal(upto) { const p = passSt(), nf = [], np = []; let jade = 0, tk = 0; const cap = Math.min(upto, passLv());
-    for (let lv = 1; lv <= cap; lv++) { if (!p.f.includes(lv)) { nf.push(lv); const w = PASS_REW(lv, 'f'); jade += w.jade || 0; tk += w.tk || 0; } if (p.paid && !p.p.includes(lv)) { np.push(lv); const w = PASS_REW(lv, 'p'); jade += w.jade || 0; tk += w.tk || 0; } }
+  function passLocal(upto, one, tr) { const p = passSt(), nf = [], np = []; let jade = 0, tk = 0; const cap = Math.min(upto, passLv());
+    for (let lv = one || 1; lv <= (one || cap) && lv <= cap; lv++) { if (tr === 'p') { if (p.paid && !p.p.includes(lv)) { np.push(lv); const w = PASS_REW(lv, 'p'); jade += w.jade || 0; tk += w.tk || 0; } continue; } if (!p.f.includes(lv)) { nf.push(lv); const w = PASS_REW(lv, 'f'); jade += w.jade || 0; tk += w.tk || 0; } if (tr !== 'f' && p.paid && !p.p.includes(lv)) { np.push(lv); const w = PASS_REW(lv, 'p'); jade += w.jade || 0; tk += w.tk || 0; } }
     return { ok: true, season: passSeason(), paid: p.paid, jade, tk, nf, np, f: p.f.concat(nf), p: p.p.concat(np) }; }
 
   return {

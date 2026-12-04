@@ -57,7 +57,7 @@ const UI = (() => {
     const p = Game.passSt(), lv = Game.passLv(), PS = Game.PASS, P = SHOP_IAP.find(x => x.id === 'spass'), full = lv >= PS.LV, xp = full ? PS.XP : p.xp - lv * PS.XP, left = Game.passDaysLeft(), canBuy = Game.iapLeft('spass') > 0;
     if (!S().passSeen) { S().passSeen = 1; Game.save(); passHud(); }
     const cell = (l, tr) => { const got = (tr === 'f' ? p.f : p.p).includes(l), lock = tr === 'p' && !p.paid, can = !got && !lock && l <= lv;
-      return `<div class="ps-c ${tr} ${got ? 'got' : can ? 'can' : 'wait'}${lock ? ' lock' : ''}">${passRew(Game.PASS_REW(l, tr))}${got ? '<i>✔</i>' : lock ? `<i class="lk"><img class="px" src="${IC('lock', 2)}"></i>` : ''}</div>`; };
+      return `<div class="ps-c ${tr} ${got ? 'got' : can ? 'can' : 'wait'}${lock ? ' lock' : ''}"${can ? ` data-pc="${l}${tr}"` : ''}>${passRew(Game.PASS_REW(l, tr))}${got ? '<i>✔</i>' : lock ? `<i class="lk"><img class="px" src="${IC('lock', 2)}"></i>` : ''}</div>`; };
     const rows = Array.from({ length: PS.LV }, (_, i) => i + 1).map(l => `<div class="ps-r ${l <= lv ? 'on' : ''}" data-lv="${l}"><b class="ps-lv">${l}</b>${cell(l, 'f')}${cell(l, 'p')}</div>`).join('');
     const box = modal(`<h2><img class="px mp-hic" src="${IC('spass', 3)}" alt="">${P.name} <small class="ps-mon">${+p.s.slice(5)}월 시즌</small></h2>
       <div class="ps-top"><div class="ps-lvbig"><small>단계</small><b>${lv}</b><small>/ ${PS.LV}</small></div>
@@ -70,6 +70,7 @@ const UI = (() => {
       <div class="acts">${Game.passCan() ? '<button class="btn jade" id="ps-claim">모두 받기</button>' : ''}${!p.paid && canBuy ? `<button class="btn red" id="ps-buy">${priceOf('spass')}</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     const L = box.querySelector('.ps-list'), cur = box.querySelector(`.ps-r[data-lv="${Math.max(1, Math.min(PS.LV, lv))}"]`); if (L && cur) L.scrollTop = Math.max(0, cur.offsetTop - L.offsetTop - 60);
     const c = box.querySelector('#ps-claim'); if (c) c.onclick = async () => { c.disabled = true; c.textContent = '받는 중…'; await passClaim(true); };
+    box.querySelectorAll('[data-pc]').forEach(el => el.onclick = async () => { if (el.classList.contains('busy')) return; el.classList.add('busy'); const v = el.dataset.pc; await passClaim(true, null, +v.slice(0, -1), v.slice(-1)); });
     const b = box.querySelector('#ps-buy'); if (b) b.onclick = () => { closeModal(); confirmBox(`<h2>${P.name}</h2><p>${P.desc}</p><p class="mute">${+p.s.slice(5)}월 시즌 · 남은 기간 ${left}일 · 이번 달 말일에 끝나요</p><div class="big" style="color:var(--gold)">${priceOf('spass')}</div>${payNote()}`, () => pay('spass'), '구매'); };
     if (!synced && !testPay()) passClaim(false, 0);   // 서버에 산 기록 · 받은 단계 맞추기 (다른 기기 · 다시 설치)
   }
@@ -94,15 +95,45 @@ const UI = (() => {
     const evSync = () => { const g = $('#g-ev'), w = $('#btn-winter'); if (!g || !w) return; const on = w.style.display !== 'none' && !w.hidden; g.style.display = on ? '' : 'none'; if (!on) g.classList.remove('open'); const im = g.querySelector('.mg-btn img'), src = $('#winter-ic') && $('#winter-ic').src; if (src && im.src !== src) im.src = src; };
     evSync(); dots(); setInterval(() => { evSync(); dots(); }, 700);
   }
+  // ---------- 아이콘을 누르면 설명 (출석 · 이벤트 · 상점 · 뽑기 · 꽃 등) ----------
+  const IC_TIPS = {
+    jade: ['옥', '영물 · 부적 소환, 소품, 상점, 시간 단축에 쓰는 보석이에요'], soul: ['혼', '거둔 혼으로 수련을 올리고 계급을 높여요'], scroll: ['시간치 혼', '그 시간 동안 모을 혼을 한 번에 받아요'],
+    luck: ['2배 부적', '정해진 시간 동안 혼 수확이 2배가 돼요'], hstone: ['업화석', '지옥도에서 원귀를 물리치거나 영혼을 풀어 주면 얻어요 · 지옥 상인에게 바꿔요'], tk: ['소환권', '영물 · 부적을 한 번 공짜로 소환해요'],
+    spass: ['저승 시즌 패스', '이번 달 30단계 보상 · 출석 · 의뢰 · 원귀 · 백귀야행으로 점수를 모아요'], mpass: ['저승 월급 봉투', '30일 동안 매일 옥 100'], ledger: ['출석', '매일 들어오면 보상을 받아요'],
+    minion: ['졸개', '혼을 대신 거둬 주는 졸개'], wraith: ['원귀', '나타나면 눌러서 물리쳐요'], lock: ['잠김', '조건을 채우면 열려요'], spring: ['약수', '마시면 잠시 혼 수확이 늘어요'], med: ['폭포 명상', '뒷산에 머물면 옥을 받아요'],
+    cairn: ['소원 돌탑', '돌을 높이 쌓으면 옥을 받아요'], riddle: ['신선의 수수께끼', '맞히면 옥을 받아요'], gift: ['선물', '받을 수 있는 선물이에요'], chal: ['도전', '백귀야행 · 저승탑'],
+  };
+  function tipOf(img) {
+    if (img.dataset.tip) { const [a, b] = img.dataset.tip.split('|'); return [a, b || '']; }
+    const k = Object.keys(urls).find(x => urls[x] === img.src); if (!k) return null; let m;
+    if ((m = k.match(/^pi(.+?)(true|false)$/))) { const p = PETS.find(x => x.id === m[1]); return p && (m[2] === 'true' ? [`${p.name} · ${p.g}등급 영물`, p.desc || ''] : ['???', '아직 만나지 못한 영물이에요']); }
+    if ((m = k.match(/^f(.+?)\d\d$/))) { const f = FLOWERS.find(x => x.id === m[1]); return f && [f.name, f.desc || '꽃밭에서 키우는 꽃']; }
+    if ((m = k.match(/^dc(.+?)\d+$/))) { const d = Decor.D(m[1]); return d && [d.name, (d.desc || '') + ' · 집무실 소품']; }
+    if ((m = k.match(/^sp(\d+)/))) { const x = SPECIALS[+m[1]]; return x && [x.name || x[0], x.desc || x[1] || '']; }
+    if (/^tk\d/.test(k)) return IC_TIPS.tk;
+    const n = k.replace(/\d+[mf]?$/, ''); return IC_TIPS[n] || null;
+  }
+  let tipEl = null, tipT = 0;
+  function showTip(img, t) {
+    if (tipEl) tipEl.remove(); tipEl = document.createElement('div'); tipEl.className = 'ic-tip'; tipEl.innerHTML = `<b>${esc(t[0])}</b>${esc(t[1])}`; document.body.appendChild(tipEl);
+    const r = img.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    tipEl.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px'; tipEl.style.top = (r.top - h - 6 < 6 ? r.bottom + 6 : r.top - h - 6) + 'px';
+    clearTimeout(tipT); tipT = setTimeout(() => { if (tipEl) { tipEl.remove(); tipEl = null; } }, 2600);
+  }
+  document.addEventListener('click', e => {
+    const img = e.target.closest && e.target.closest('img'); if (!img || !img.closest('#modal, #panel, .sheet, #promo, .ov')) { if (tipEl) { tipEl.remove(); tipEl = null; } return; }
+    for (let el = img; el && el !== document.body; el = el.parentElement) { if (el.id === 'modal' || el.id === 'panel' || el.classList.contains('mbox')) break; if (el.tagName === 'BUTTON' || el.onclick || el.dataset.pc || getComputedStyle(el).cursor === 'pointer') return; }
+    const t = tipOf(img); if (t) showTip(img, t);
+  }, true);
   let passBusy = false;
-  async function passClaim(manual, upto) {
+  async function passClaim(manual, upto, one, tr) {
     const s = S(); if (passBusy || !s.kind) return; const lv = upto == null ? Game.passLv() : upto, say = t => { if (manual) toast(t, 3200); };
     let r = null;
-    if (testPay()) r = Game.passLocal(lv);
+    if (testPay()) r = Game.passLocal(lv, one, tr);
     else {
       if (!Cloud.ready()) { try { await Cloud.init(); } catch (e) {} }
       if (!Cloud.ready()) { say('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); if ($('#modal.on .ps-list')) passBox(true); return; }
-      passBusy = true; try { r = await Cloud.rpcRows('pass_claim', { p_dev: Stats.devId(), p_upto: lv }); } finally { passBusy = false; }
+      passBusy = true; try { r = await Cloud.rpcRows('pass_claim', one ? { p_dev: Stats.devId(), p_upto: lv, p_lv: one, p_track: tr } : { p_dev: Stats.devId(), p_upto: lv }); } finally { passBusy = false; }
     }
     if (!r || typeof r !== 'object' || !r.ok) { say('서버 응답이 없어요. 잠시 뒤 다시 눌러 주세요'); if ($('#modal.on .ps-list')) passBox(true); return; }
     const g = Game.passGrant(r); passHud(); const open = $('#modal.on .ps-list');

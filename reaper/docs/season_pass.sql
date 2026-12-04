@@ -6,7 +6,7 @@
 --  2) pass_rew(): 단계별 보상표 (게임 js/game.js 의 PASS_REW 와 같음)
 --  3) pass_paid(): 이번 달에 서버가 확인한 season_pass 결제가 있는지 (환불된 결제는 뺌)
 --  4) pass_claim(): 게임이 부르면 서버가 이번 달 날짜로 갈 수 있는 단계까지(하루 최대 3단계)만 확인하고 옥 · 소환권을 내줌
---     p_upto = 0 이면 아무것도 주지 않고 산 기록 · 받은 단계만 알려 줌 (다른 기기 · 다시 설치)
+--     p_lv · p_track 을 주면 그 한 칸(단계 · 무료 f/유료 p)만 받음 · p_upto = 0 이면 아무것도 주지 않고 산 기록 · 받은 단계만 알려 줌 (다른 기기 · 다시 설치)
 --  5) 저장 검사(check_save): 시즌 패스로 서버가 내준 옥 · 소환권을 허용량에 더함 (결제한 사람이 정지되지 않게)
 --
 -- 운영자 확인:  select * from pass_list;
@@ -48,7 +48,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.pass_paid(text, uuid, text) from public, anon, authenticated;
 
-create or replace function public.pass_claim(p_dev text, p_upto int) returns jsonb
+drop function if exists public.pass_claim(text, int);
+create or replace function public.pass_claim(p_dev text, p_upto int, p_lv int default null, p_track text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   v_uid uuid := auth.uid(); k timestamp := now() at time zone 'Asia/Seoul';
@@ -59,9 +60,10 @@ begin
   if exists (select 1 from bans b where b.user_id = v_uid) then return jsonb_build_object('ok', false); end if;
   v_paid := pass_paid(p_dev, v_uid, v_season);
   v_cap := least(30, floor(extract(day from k) * 3)::int + 2, greatest(0, coalesce(p_upto, 0)));   -- 하루 최대 약 2.5단계(점수 2,500) → 넉넉히 하루 3단계
-  for l in 1 .. v_cap loop
+  for l in coalesce(p_lv, 1) .. least(v_cap, coalesce(p_lv, v_cap)) loop   -- p_lv · p_track: 한 칸만 받기
     foreach t in array array['f', 'p'] loop
       continue when t = 'p' and not v_paid;
+      continue when p_track is not null and t <> p_track;
       if exists (select 1 from pass_claims c where c.season = v_season and c.lv = l and c.track = t and (c.dev = p_dev or (v_uid is not null and c.user_id = v_uid))) then continue; end if;
       select * into w from pass_rew(l, t);
       insert into pass_claims (season, lv, track, dev, user_id, jade, tk) values (v_season, l, t, p_dev, v_uid, w.jade, w.tk) on conflict do nothing;
@@ -73,8 +75,8 @@ begin
     'f', coalesce((select jsonb_agg(distinct c.lv) from pass_claims c where c.season = v_season and c.track = 'f' and (c.dev = p_dev or (v_uid is not null and c.user_id = v_uid))), '[]'::jsonb),
     'p', coalesce((select jsonb_agg(distinct c.lv) from pass_claims c where c.season = v_season and c.track = 'p' and (c.dev = p_dev or (v_uid is not null and c.user_id = v_uid))), '[]'::jsonb));
 end $$;
-revoke all on function public.pass_claim(text, int) from public;
-grant execute on function public.pass_claim(text, int) to anon, authenticated;
+revoke all on function public.pass_claim(text, int, int, text) from public;
+grant execute on function public.pass_claim(text, int, int, text) to anon, authenticated;
 
 -- 운영자용: 시즌별 시즌 패스 산 사람 · 받은 단계
 drop view if exists public.pass_list;
