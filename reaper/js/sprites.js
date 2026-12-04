@@ -201,6 +201,8 @@ const SP = (() => {
   UI_IC.br_lotustea = ['.....PP.....', '..P.PMMP.P..', '..PPPMMPPP..', 'KKKPPPPPPKKK', 'K3222222222K', '.K22222221K.', '..K222211K..', '...KKKKKK...', '...K1111K...', '...KKKKKK...'];
   UI_IC.br_honju = ['....QQ....', '...QzzQ...', '...QzZQ...', '....KK....', '...KxxK...', '..KTTttK..', '..KTTTtK..', '...KTtK...', '.KTTTTTtK.', 'KTTBBBBTtK', 'KTTBy5BTtK', 'KTTBBBBTtK', '.KTTTTttK.', '..KKKKKK..'];
   UI_IC.br_saengdan = ['.y..KKKK....', 'yWy.KoBBK.y.', '.yKoyBBBcK..', '..KBBBBBcK..', '..KBBBBccK..', '...KccccK...', '.KKKKKKKKKK.', 'K5555555554K', '.K44444444K.', '..KKKKKKKK..'];
+  // 레벨업 한정 패키지: 금빛 위 화살표
+  UI_IC.lvp = ['....KK....', '...K55K...', '..K5yy5K..', '.K5yyyy5K.', 'K55yyyy55K', 'KKK5yy5KKK', '..K5yy5K..', '..K5yy5K..', '..K5445K..', '..KKKKKK..'];
   UI_IC.lock = ['...KKKK...', '..KiKKiK..', '..Ki..iK..', '..Ki..iK..', '.KKKKKKKK.', '.K555555K.', '.K54KK45K.', '.K554455K.', '.K555555K.', '.KKKKKKKK.'];
   // 업화석: 검보랏빛 흑요석에 붉은 업화가 갈라져 빛남
   UI_IC.hstone = ['....KKKK....', '...KllLLK...', '..KlwLLLLK..', '.KllLoBLLLK.', 'KlLLLBoLLLLK', 'KlLLBoyBLLRK', 'KLLLLBoBLLRK', 'KLLLBoLLLLRK', '.KLLoBLLLRK.', '..KLLLLLRK..', '...KLLRRK...', '....KKKK....'];

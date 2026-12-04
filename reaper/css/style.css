@@ -827,7 +827,7 @@ input, textarea { user-select: text !important; -webkit-user-select: text !impor
 .adm-badge { font-size: 11px !important; color: #7fffb0 !important; background: rgba(80, 220, 140, .12); border: 1px solid rgba(80, 220, 140, .4); border-radius: 10px; padding: 6px 8px; }
 
 /* 내 정보 카드 (왼쪽 위) */
-.rankline { pointer-events: auto; }
+.rankline, .buffs span { pointer-events: auto; }
 #me-card { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px; border-radius: 14px; background: rgba(14, 10, 30, .78); border: 1.5px solid rgba(255, 210, 110, .35); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
 .me-por { width: 34px; height: 34px; border-radius: 11px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #3a3170, #18132e); display: grid; place-items: center; border: 1px solid rgba(255,255,255,.15); }
 .me-por { position: relative; }
@@ -1643,6 +1643,8 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 
 /* 승진 기념 패키지 팝업 */
 .rp-box { overflow: hidden; }
+.lvp-time { text-align: center; margin: -2px 0 8px; color: #ffb4a8; font-size: 13px; }
+.lvp-time b { color: #ff6a5e; font-size: 16px; font-variant-numeric: tabular-nums; }
 .rp-head { position: relative; text-align: center; margin: -6px -6px 8px; padding: 18px 10px 12px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, rgba(255, 210, 90, 0.35), rgba(120, 40, 140, 0.15) 60%, transparent 75%); overflow: hidden; }
 .rp-rays { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, rgba(255, 220, 120, 0.12) 0 10deg, transparent 10deg 20deg); animation: rpSpin 14s linear infinite; pointer-events: none; }
 @keyframes rpSpin { to { transform: rotate(360deg); } }

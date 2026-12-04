@@ -53,6 +53,7 @@ const APP = {
     rank4: { id: 'rank_pack_4', ios: 'rank4_pack', type: 'consumable' },
     rank5: { id: 'rank_pack_5', ios: 'rank5_pack', type: 'consumable' },
     rank6: { id: 'rank_pack_6', ios: 'rank6_pack', type: 'consumable' },
-    rank7: { id: 'rank7_pack', type: 'consumable' },   // 구글 rank_pack_7 은 스토어에서 상품을 못 불러와서 새 ID
+    rank7: { id: 'rank7_pack', type: 'consumable' },
+    lvp1: { id: 'lvpack_1', type: 'consumable' }, lvp2: { id: 'lvpack_2', type: 'consumable' }, lvp3: { id: 'lvpack_3', type: 'consumable' },   // 구글 rank_pack_7 은 스토어에서 상품을 못 불러와서 새 ID
   },
 };

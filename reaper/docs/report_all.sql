@@ -16,7 +16,7 @@ create or replace function public.iap_won(p text) returns integer language sql i
   select case p when 'jade_100' then 1200 when 'jade_550' then 5900 when 'jade_1200' then 12000 when 'starter_pack' then 1200
     when 'promo_pack' then 3300 when 'yeomra_seal_7d' then 9900 when 'remove_ads' then 6900 when 'monthly_pass' then 5900
     when 'rank_pack_4' then 3900 when 'rank4_pack' then 3900 when 'rank_pack_5' then 5900 when 'rank5_pack' then 5900
-    when 'rank_pack_6' then 7900 when 'rank6_pack' then 7900 when 'rank_pack_7' then 9900 when 'rank7_pack' then 9900
+    when 'rank_pack_6' then 7900 when 'rank6_pack' then 7900 when 'rank_pack_7' then 9900 when 'rank7_pack' then 9900 when 'season_pass' then 14900 when 'lvpack_1' then 2900 when 'lvpack_2' then 4900 when 'lvpack_3' then 7900
     when 'chair_cc0' then 1200 when 'chair_cc1' then 1900 when 'chair_cc2' then 2500 when 'chair_cc3' then 3300 when 'chair_cc4' then 3900
     when 'chair_cc5' then 4900 when 'chair_cc6' then 5900 when 'chair_cc7' then 7900 when 'chair_cc8' then 9900 else 0 end
 $$;
