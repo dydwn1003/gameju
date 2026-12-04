@@ -81,7 +81,7 @@ const PotArt = (() => {
       S.bub = S.bub.filter(b => (b.t += dt) < b.m + 0.2); S.bub.forEach(b => { const R = (x, y, k) => { g.fillStyle = BR[k]; g.fillRect(x * 2, y * 2, 2, 2); };   // 기포: 1칸 → 2칸 덩어리로 부풀다 터지면 옆으로 튐
         if (b.t < b.m) { const big = b.t > b.m * 0.5; R(b.x, b.y, 3); if (big) { R(b.x + 1, b.y, 3); R(b.x, b.y - 1, 4); R(b.x + 1, b.y - 1, 3); } } else { R(b.x - 1, b.y, 4); R(b.x + 2, b.y, 4); } });
       // 국자: 쇠 머리는 혼탕 속을 돌고, 나무 자루는 위로
-      const hx = CX + Math.cos(ang) * RX * 0.62, hy = LY + Math.sin(ang) * RY * 0.62, tx = hx + Math.cos(ang) * 14, ty = hy - 40;
+      const hx = CX + Math.cos(ang) * RX * 0.62, hy = LY + Math.sin(ang) * RY * 0.62, tx = hx + Math.cos(ang) * 14, ty = hy - 40; S.tip = [tx, ty];   // 자루 끝 (돌리기 안내 화살표 자리)
       r(hx - 4, hy - 1, 9, 3, IRON[2]); r(hx - 3, hy - 1, 6, 1, IRON[6]); r(hx - 4, hy + 1, 9, 1, BROTH[2]);                          // 쇠 국자 머리 (아랫부분은 잠김)
       for (let k = 0; k <= 40; k++) { const q = k / 40, x = hx + (tx - hx) * q, y = hy - 1 + (ty - hy) * q; r(x, y, 2, 1, k % 7 === 3 ? '#6a4224' : '#9a6a3a'); r(x, y, 1, 1, '#c89058'); }   // 나무 자루 + 결
       r(tx - 1, ty - 2, 4, 3, '#6a4224'); r(tx, ty - 2, 2, 1, '#c89058');

@@ -55,7 +55,6 @@ const Rooms = (() => {
       if (r.cairn < BAL.CAIRN_N) out.push({ kind: 'cairn', i: 0 });
       pick(BAL.HIDE_N, spotN.hide || 0, 'hide').forEach(i => { if (!r.hide.includes(i)) out.push({ kind: 'hide', i }); });
     } else if (room === 'hell') {
-      if (r.mirror < BAL.MIRROR_N) out.push({ kind: 'mirror', i: 0 });
       pick(BAL.FREE_N, spotN.chain || 0, 'free').forEach(i => { if (!r.free.includes(i)) out.push({ kind: 'prisoner', i }); });
       if (r.karma < BAL.KARMA_N) { const k = karmaNow(spotN.karma || 1); out.push({ kind: 'karma', i: k.spot, hp: k.hp, max: k.max, hit: k.hit }); }
     }

@@ -647,7 +647,8 @@ const UI = (() => {
     Winter.tick(dt); NewYear.tick(dt); snowTick(dt); winterAcc += dt; if (winterAcc > 0.5) { winterAcc = 0; winterHud(); tgiftHud(); }
     if (!document.hidden && dt < 1) S().playSec = (S().playSec || 0) + dt; // 실제로 켜 둔 시간
     Stats.tick(dt);
-    if (Scene.wraithAlive()) {
+    if (Scene.inRoom() || Scene.inOffice()) { /* 다른 장소에 있는 동안은 마을 원귀가 나오지도, 깎이지도 않음 */ }
+    else if (Scene.wraithAlive()) {
       autoAcc += dt;
       if (autoAcc >= 0.5) { autoAcc = 0; hitW(Game.wraithDps() * 0.5); }
     } else if (!test && !tower) {
@@ -1196,7 +1197,7 @@ const UI = (() => {
     if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { emo: '🧘', title: '명상 완료' }); } }
     if (k === 'hell' && Rooms.karmaOn()) karmaRes(Rooms.karmaHit(Game.wraithDps() * Charms.wraithMul() * dt));
     const sub = k === 'mountain' ? [`🌿 약초 ${L.herb}/${BAL.HERB_N}`, rk >= 5 ? `👻 숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `🧘 명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `💧 약수 ${fmtClock(Rooms.springLeft())}` : '']
-      : [`🔥 업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
+      : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
     const subH = sub.filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
     if (subH !== roomSub) { roomSub = subH; const el = $('#rm-sub'); if (el) el.innerHTML = subH; }
     const sg = $('#room-signs'); if (!sg) return;
@@ -1252,14 +1253,14 @@ const UI = (() => {
   function okjolModal() {
     const L = Rooms.left();
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('okjol', 0), 4)}"><div><h2>옥졸</h2><p>「여긴 죄 많은 혼이 끓는 팔열지옥이오. 차사님, 일손 좀 거들어 주시겠소?」</p></div></div>
-      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 빙글빙글 돌리기</span></li><li>🪞 업경대 비춰 보기 · <span>오늘 ${L.mirror}/${BAL.MIRROR_N}번</span></li><li>🔥 업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
+      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 시계 방향으로 빙글빙글</span></li><li>${RIC('hstone')}업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   function hellShop() {
     const draw = () => { const items = Rooms.SHOP(), st = Rooms.stone(), L = Rooms.left();
-      const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('hmerch', 0), 4)}"><div><h2>지옥 상인</h2><p>「업화석만 있으면 뭐든 바꿔 드리지. 크흐흐.」</p></div></div><p class="rm-stone">🔥 업화석 <b>${st}</b></p>
+      const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('hmerch', 0), 4)}"><div><h2>지옥 상인</h2><p>「업화석만 있으면 뭐든 바꿔 드리지. 크흐흐.」</p></div></div><p class="rm-stone">${RIC('hstone')}업화석 <b>${st}</b></p>
         <div class="rm-shop">${items.map(it => { const why = it.decor && Decor.owned(it.id) > 0 ? '보유 중' : it.id === 'tk' && L.tk <= 0 ? '오늘 교환함' : '';
-          return `<div class="rm-it">${it.decor ? `<img class="px" src="${decoThumb(it.id, 2)}">` : `<i>${it.id === 'tk' ? '🎟' : '🌿'}</i>`}<span>${it.name}</span><button class="btn ${why || st < it.cost ? 'dark' : 'red'}" data-ex="${it.id}" ${why || st < it.cost ? 'disabled' : ''}>${why || `<span>업화석 ${it.cost}개</span>`}</button></div>`; }).join('')}</div>
+          return `<div class="rm-it"><img class="px" src="${it.decor ? decoThumb(it.id, 2) : it.id === 'tk' ? ticketIc(2) : FIC(it.id)}"><span>${it.name}</span><button class="btn ${why || st < it.cost ? 'dark' : 'red'}" data-ex="${it.id}" ${why || st < it.cost ? 'disabled' : ''}>${why || `<span>업화석 ${it.cost}개</span>`}</button></div>`; }).join('')}</div>
         <p class="mute rm-note">소환권은 하루 ${BAL.EX_TK_DAY}번</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { if (Rooms.exchange(b.dataset.ex)) { Sound.play('buy'); toast(`<span>교환했어요</span> · <span>${Rooms.SHOP().find(x => x.id === b.dataset.ex).name}</span>`, 2200); draw(); } }); };
     draw();
@@ -1271,15 +1272,16 @@ const UI = (() => {
     const L = Rooms.left();
     if (L.pot <= 0) { toast('🍲 오늘은 가마솥을 다 저었어요', 2200); return; }
     const box = modal(`<h2>🍲 가마솥 젓기</h2><p class="mute" id="pot-left">오늘 남은 횟수 ${L.pot}/${BAL.POT_N}</p>
-      <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-hint" id="pot-hint">손가락으로 원을 그리며 저어요!</div></div>
+      <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-spin" id="pot-spin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 9.3A8 8 0 1 1 5.9 17.1"/><path class="hd" d="M3.4 14.2L9.4 16.2 4 20.6z"/></svg></div><div class="pot-hint" id="pot-hint">↻ 시계 방향으로 빙글빙글 저어요!</div></div>
       <div class="pot-cnt"><b id="pot-n">나온 혼 0개</b><small id="pot-v">혼 +0</small></div><button class="btn red" id="pot-go">시작 (${BAL.POT_SEC}초)</button></div><div class="acts"><button class="btn dark" data-act="close" id="pot-x">닫기</button></div>`);
     const P = pixCanvas(box, '#pot-cv', PotArt.W, PotArt.H), cv = P.c, go = box.querySelector('#pot-go'), tEl = box.querySelector('#pot-t'), nEl = box.querySelector('#pot-n'), vEl = box.querySelector('#pot-v');
     let run = false, done = false, t0 = 0, sum = 0, last = null, ang = -Math.PI / 2, turns = 0, raf = 0, prevT = 0, prevSum = 0, spd = 0;
-    const cap = Rooms.potCap(), art = PotArt.create();
+    const cap = Rooms.potCap(), art = PotArt.create(), spin = box.querySelector('#pot-spin');
     function frame(now) {
       if (!document.body.contains(cv)) return; const dt = prevT ? Math.min(0.1, (now - prevT) / 1000) : 0.016; prevT = now;
       spd += ((dt > 0 ? Math.abs(sum - prevSum) / (2 * Math.PI) / dt : 0) - spd) * Math.min(1, dt * 4); prevSum = sum;   // 젓는 빠르기 (바퀴/초) → 불 세기
       art.draw(P.x2, now / 1000, dt, ang, spd);
+      if (art.tip) { spin.style.left = (art.tip[0] / PotArt.W * 100) + '%'; spin.style.top = ((art.tip[1] + 26) / PotArt.H * 100) + '%'; }   // 국자 자루 끝을 따라다니는 회전 화살표
       if (run) { const left = BAL.POT_SEC - (now - t0) / 1000; tEl.style.width = Math.max(0, left / BAL.POT_SEC * 100) + '%'; if (left <= 0) finish(); }
       raf = requestAnimationFrame(frame);
     }
@@ -1299,7 +1301,7 @@ const UI = (() => {
       Sound.play('promote'); closeModal(); cancelAnimationFrame(raf);
       got(`<span>${turns}바퀴 저었어요</span><br><span>나온 혼 ${turns}개</span> · <span>혼 +${fmt(v)}</span>`, { emo: '🍲', title: '가마솥 젓기 끝!' });
     }
-    go.onclick = () => { if (run || done) return; if (!Rooms.potStart()) return; run = true; t0 = performance.now(); go.style.display = 'none'; box.querySelector('#pot-hint').classList.add('on');
+    go.onclick = () => { if (run || done) return; if (!Rooms.potStart()) return; run = true; t0 = performance.now(); go.style.display = 'none'; box.querySelector('#pot-hint').classList.add('on'); setTimeout(() => box.querySelector('#pot-spin').classList.add('dim'), 3000);
       box.querySelector('#pot-left').textContent = `오늘 남은 횟수 ${Rooms.left().pot}/${BAL.POT_N}`; box.querySelector('#pot-x').style.visibility = 'hidden'; const mx = box.parentNode.querySelector('.m-x'); if (mx) mx.style.display = 'none'; };
   }
   // 소원 돌탑: 좌우로 흔들리는 돌을 눌러 떨어뜨려 쌓기

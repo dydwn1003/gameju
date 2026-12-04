@@ -185,6 +185,8 @@ const SP = (() => {
   };
   // 저승 월급 봉투: 옥이 삐죽 나온 봉투 + 붉은 봉인
   UI_IC.mpass = ['....KKKK....', '...K1223K...', '...K1122K...', '.KKKKKKKKKK.', 'KTTTTTTTTTTK', 'KtTTTTTTTTtK', 'KTtTTTTTTtTK', 'KTTtTBBTtTTK', 'KTTTtBotTTTK', 'KTTTTBBTTTTK', 'KttttttttttK', '.KKKKKKKKKK.'];
+  // 업화석: 검보랏빛 흑요석에 붉은 업화가 갈라져 빛남
+  UI_IC.hstone = ['....KKKK....', '...KllLLK...', '..KlwLLLLK..', '.KllLoBLLLK.', 'KlLLLBoLLLLK', 'KlLLBoyBLLRK', 'KLLLLBoBLLRK', 'KLLLBoLLLLRK', '.KLLoBLLLRK.', '..KLLLLLRK..', '...KLLRRK...', '....KKKK....'];
   // 승진 기념 패키지: 금끈 묶은 보따리 + 가운데 계급 패 (계급마다 보따리 색)
   const RPACK = ['...KK..KK...', '...K5KK5K...', '....K55K....', '...KBBBBK...', '..KBBBBBBK..', '.KBBKKKKBBK.', '.KBK5555KBK.', 'KBBK5w55KBBK', 'KBBBKKKKBBBK', 'KcBBBBBBBBcK', '.KccBBBBccK.', '..KKKKKKKK..'];
   const rpk = (b, c) => RPACK.map(r => [...r].map(ch => ch === 'B' ? b : ch === 'c' ? c : ch).join(''));

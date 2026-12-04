@@ -1035,13 +1035,12 @@ const Scene = (() => {
     for (let k = 0; k < 14; k++) skull(Math.round(rr() * (w - 8)), Math.round(240 + rr() * (h - 270)));
     // 입구 해골 문 (아래)
     { const gx = w / 2; r(gx - 26, h - 40, 6, 40, '#2a1210'); r(gx + 20, h - 40, 6, 40, '#2a1210'); r(gx - 30, h - 44, 60, 6, '#3a1410'); for (let i = 0; i < 5; i++) skull(gx - 22 + i * 10, h - 50); lamps.push({ x: gx - 23, y: h - 46, col: '#ff4a20', r: 8, a: 0.35 }, { x: gx + 23, y: h - 46, col: '#ff4a20', r: 8, a: 0.35 }); }
-    // 지옥 상인 노점 (검은 천막 · 붉은 등) · 업경대(죄를 비추는 거울)
+    // 지옥 상인 노점 (검은 천막 · 붉은 등)
     { const mx = Math.round(w * 0.3), my = 452; r(mx - 16, my - 22, 32, 3, '#3a0e0e'); for (let i = 0; i < 32; i += 4) r(mx - 16 + i, my - 19, 2, 3, '#5a1414'); r(mx - 15, my - 19, 2, 19, '#2a0a0a'); r(mx + 13, my - 19, 2, 19, '#2a0a0a'); r(mx - 14, my - 6, 28, 6, '#4a2418'); r(mx - 14, my - 6, 28, 1, '#6a3420');
       r(mx - 10, my - 9, 4, 3, '#ff7a2a'); r(mx - 3, my - 9, 3, 3, '#e8dcc8'); r(mx + 4, my - 10, 5, 4, '#8a2ad0'); lamps.push({ x: mx - 12, y: my - 16, col: '#ff4a20', r: 7, a: 0.3 }); }
-    { const ex = Math.round(w * 0.82), ey = 262; r(ex - 7, ey - 24, 14, 18, '#3a2a18'); r(ex - 5, ey - 22, 10, 14, '#8ac8d8'); r(ex - 4, ey - 21, 3, 6, '#d8f4ff'); r(ex - 1, ey - 6, 2, 6, '#3a2a18'); r(ex - 6, ey, 12, 2, '#3a2a18'); lamps.push({ x: ex, y: ey - 15, col: '#8ae0ff', r: 9, a: 0.2 }); }
     return { c, h, lamps, kind: 'hell', start: { x: w / 2, y: h - 20 }, lava: ly, pillars: [[22, 440], [w - 22, 430], [w / 2, 250]],
       npcs: [{ id: 'okjol', name: '옥졸', x: w / 2 + 38, y: h - 22 }, { id: 'hmerch', name: '지옥 상인', x: Math.round(w * 0.3), y: 446 }],
-      walkers: [], spots: { mirror: [[Math.round(w * 0.82), 262]], pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
+      walkers: [], spots: { pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
       zones: [{ y0: 0, y1: h, need: 6, key: 'hell' }] };
   }
   const roomOpen = z => rank >= z.need;
