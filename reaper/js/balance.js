@@ -93,13 +93,13 @@ var BAL = {
   KARMA_MIN: 10,       // 업보 원귀 1마리 = 혼 몇 분치
   FREE_N: 2,           // 갇힌 영혼 구출 하루 명 수
   FREE_STONE: 1,       // 구출 1명 = 업화석
-  EX_TK: 6,            // 지옥 상인: 소환권 1장 = 업화석
+  EX_TK: 3,            // 지옥 상인: 소환권 1장 = 업화석
   EX_TK_DAY: 1,        // 소환권 교환 하루 횟수
   EX_SOUL: 3,          // 지옥 상인: 혼 (EX_SOUL_MIN 분치) = 업화석
   EX_SOUL_MIN: 60,     // 혼 교환 1번 = 혼 몇 분치
   EX_SOUL_DAY: 1,      // 혼 교환 하루 횟수
   EX_JADE: 3,          // 지옥 상인: 옥 EX_JADE_N 개 = 업화석
-  EX_JADE_N: 5,        // 옥 교환 1번 = 옥 몇 개
+  EX_JADE_N: 50,       // 옥 교환 1번 = 옥 몇 개
   EX_JADE_DAY: 1,      // 옥 교환 하루 횟수
   EX_POT: 12,          // 소품 '작은 지옥 가마솥' = 업화석
   EX_SKULL: 8,         // 소품 '해골 촛대' = 업화석
