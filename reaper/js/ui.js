@@ -1272,7 +1272,7 @@ const UI = (() => {
     const L = Rooms.left();
     if (L.pot <= 0) { toast('🍲 오늘은 가마솥을 다 저었어요', 2200); return; }
     const box = modal(`<h2>🍲 가마솥 젓기</h2><p class="mute" id="pot-left">오늘 남은 횟수 ${L.pot}/${BAL.POT_N}</p>
-      <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-spin" id="pot-spin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 9.3A8 8 0 1 1 5.9 17.1"/><path class="hd" d="M3.4 14.2L9.4 16.2 4 20.6z"/></svg></div><div class="pot-hint" id="pot-hint">↻ 시계 방향으로 빙글빙글 저어요!</div></div>
+      <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-spin" id="pot-spin" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 50A42 42 0 1 1 26 84.4"/><path class="hd" d="M14 74L35 77 20 94z"/></svg></div><div class="pot-hint" id="pot-hint">↻ 시계 방향으로 빙글빙글 저어요!</div></div>
       <div class="pot-cnt"><b id="pot-n">나온 혼 0개</b><small id="pot-v">혼 +0</small></div><button class="btn red" id="pot-go">시작 (${BAL.POT_SEC}초)</button></div><div class="acts"><button class="btn dark" data-act="close" id="pot-x">닫기</button></div>`);
     const P = pixCanvas(box, '#pot-cv', PotArt.W, PotArt.H), cv = P.c, go = box.querySelector('#pot-go'), tEl = box.querySelector('#pot-t'), nEl = box.querySelector('#pot-n'), vEl = box.querySelector('#pot-v');
     let run = false, done = false, t0 = 0, sum = 0, last = null, ang = -Math.PI / 2, turns = 0, raf = 0, prevT = 0, prevSum = 0, spd = 0;
@@ -1281,7 +1281,6 @@ const UI = (() => {
       if (!document.body.contains(cv)) return; const dt = prevT ? Math.min(0.1, (now - prevT) / 1000) : 0.016; prevT = now;
       spd += ((dt > 0 ? Math.abs(sum - prevSum) / (2 * Math.PI) / dt : 0) - spd) * Math.min(1, dt * 4); prevSum = sum;   // 젓는 빠르기 (바퀴/초) → 불 세기
       art.draw(P.x2, now / 1000, dt, ang, spd);
-      if (art.tip) { spin.style.left = (art.tip[0] / PotArt.W * 100) + '%'; spin.style.top = ((art.tip[1] + 26) / PotArt.H * 100) + '%'; }   // 국자 자루 끝을 따라다니는 회전 화살표
       if (run) { const left = BAL.POT_SEC - (now - t0) / 1000; tEl.style.width = Math.max(0, left / BAL.POT_SEC * 100) + '%'; if (left <= 0) finish(); }
       raf = requestAnimationFrame(frame);
     }
