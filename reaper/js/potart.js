@@ -1,4 +1,4 @@
-// ===== 가마솥 젓기 그림 (112×112 도트 캔버스) =====
+// ===== 가마솥 젓기 그림 (112×112 캔버스 · 솥과 혼탕은 반 해상도 큰 도트) =====
 // 무쇠 가마솥(하이라이트 · 그림자 · 리벳 띠 · 고리 손잡이 · 다리 3개) + 붉은 혼탕(소용돌이 · 기포 · 출렁임) + 김 + 장작불(여러 겹 불꽃 · 불티 · 솥 바닥 반사광) + 나무 자루 쇠 국자
 // 몸통은 한 번만 구워 두고, 움직이는 것(물 · 불 · 김 · 불티 · 국자)만 매 프레임 픽셀로 그림
 const PotArt = (() => {
@@ -7,31 +7,39 @@ const PotArt = (() => {
   const BROTH = ['#3e060e', '#640a16', '#8c1420', '#b8242a', '#de4436', '#f57a52', '#ffb48a', '#ffe0c8'];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   const hw = y => y < RIM ? 0 : 44 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 47) / 41, 2)));   // 몸통 반폭 (아래로 둥글게)
-  let body = null;
-  function bake() {
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-    // 몸통: 왼쪽 위에서 빛 · 오른쪽 아래 그림자 · 디더로 단계 사이를 섞음
-    for (let y = RIM + 2; y < 90; y++) { const h = hw(y); if (h < 1) continue; const x0 = Math.round(CX - h), x1 = Math.round(CX + h);
-      for (let x = x0; x <= x1; x++) { const t = (x - CX) / h, v = (y - RIM) / 48; let s = 4.2 - t * 2.4 - v * 2.2 - Math.abs(t) * 1.4; if (t > -0.62 && t < -0.42 && v < 0.75) s += 1.6;   // 세로 하이라이트 띠
-        s += (BAYER[y & 3][x & 3] / 16 - 0.5); r(x, y, 1, 1, IRON[Math.max(0, Math.min(7, Math.round(s)))]); }
-      r(x0, y, 1, 1, IRON[0]); r(x1, y, 1, 1, IRON[0]); }
-    // 장식 띠 + 리벳
-    for (const by of [56, 70]) { const h = hw(by); for (let x = Math.round(CX - h) + 1; x < CX + h; x++) { const t = (x - CX) / h; r(x, by, 1, 1, IRON[t < -0.3 ? 5 : t < 0.4 ? 3 : 1]); r(x, by + 1, 1, 1, IRON[0]); }
-      for (let k = -4; k <= 4; k++) { const x = Math.round(CX + k * h / 5); r(x, by - 1, 2, 2, k < 0 ? IRON[7] : IRON[5]); r(x + 1, by, 1, 1, IRON[0]); } }
-    // 고리 손잡이 (양옆)
-    for (const sx of [-1, 1]) { const hx = CX + sx * 47; for (let a = 0; a < 6.28; a += 0.25) { const x = Math.round(hx + Math.cos(a) * 5), y = Math.round(50 + Math.sin(a) * 6); r(x, y, 1, 1, a > 3.4 && a < 5.6 ? IRON[6] : IRON[2]); } r(hx - sx * 4 - 1, 45, 3, 3, IRON[3]); }
-    // 입구 테두리 (두꺼운 립): 바깥 타원 → 안쪽은 비움
-    for (let y = RIM - 11; y <= RIM + 11; y++) for (let x = CX - 48; x <= CX + 48; x++) { const o = Math.pow((x - CX) / 48, 2) + Math.pow((y - RIM) / 11, 2), i = Math.pow((x - CX) / 41, 2) + Math.pow((y - RIM) / 8, 2);
-      if (o <= 1 && i > 1) { const top = y < RIM; r(x, y, 1, 1, o > 0.86 ? IRON[0] : top ? IRON[(x < CX ? 6 : 4) + (o < 0.95 && x < CX - 20 ? 1 : 0)] : IRON[x < CX ? 4 : 2]); } }
-    // 안쪽 벽 (뒤쪽 깊이감)
-    for (let y = RIM - 8; y <= RIM; y++) for (let x = CX - 41; x <= CX + 41; x++) { const i = Math.pow((x - CX) / 41, 2) + Math.pow((y - RIM) / 8, 2); if (i <= 1) r(x, y, 1, 1, i > 0.8 ? IRON[2] : IRON[1]); }
-    body = c;
-    // 다리 3개 (뒤 2 · 앞 1) — 불 뒤에 그려서 불꽃이 다리를 감싸게
-    const l = document.createElement('canvas'); l.width = W; l.height = H; const lg = l.getContext('2d'), lr = (x, y, w, h, col) => { lg.fillStyle = col; lg.fillRect(x, y, w, h); };
-    [[CX - 30, 80, 15], [CX + 30, 80, 15], [CX - 2, 86, 11]].forEach(([x, y, h]) => { lr(x - 3, y, 7, h, IRON[1]); lr(x - 2, y, 2, h - 1, IRON[4]); lr(x + 2, y, 1, h, IRON[0]); lr(x - 4, y + h - 2, 9, 3, IRON[0]); lr(x - 3, y + h - 2, 3, 1, IRON[5]); });
-    legs = l;
+  // 솥은 반 해상도(56칸)로 그리고 2배로 키움 → 한 칸이 화면 4px 짜리 큰 도트
+  // 팔레트 6색: 외곽선 · 어두운면 · 중간 · 밝은면 · 하이라이트 · 불빛 반사
+  const P6 = { O: '#140a18', D: '#221a2a', M: '#342b3e', L: '#4e4459', H: '#7a6e8c', R: '#7a3222' };
+  const hc = 28, hr = 20, hhw = y => 22 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 23.5) / 20.5, 2)));   // 반 해상도 몸통 반폭
+  let body = null, legs = null;
+  // 칸 그림(56×56 색 배열) → 1px 진한 외곽선 두르기 → 2배 캔버스
+  function toCanvas(grid) {
+    const N = 56, out = grid.map(row => row.slice());
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!grid[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid[y + dy] && grid[y + dy][x + dx] && grid[y + dy][x + dx] !== 'O')) out[y][x] = 'O';
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (out[y][x]) { g.fillStyle = P6[out[y][x]]; g.fillRect(x * 2, y * 2, 2, 2); }
+    return c;
   }
-  let legs = null;
+  const blank = () => Array.from({ length: 56 }, () => Array(56).fill(null));
+  function bake() {
+    const G = blank(), set = (x, y, k) => { if (x >= 0 && x < 56 && y >= 0 && y < 56) G[y][x] = k; };
+    // 몸통: 단색 띠 3단 (밝은면 · 중간 · 어두운면) + 오른쪽 가장자리 반사 + 아래쪽 불빛
+    for (let y = 21; y <= 44; y++) { const h = hhw(y); if (h < 1) continue; const x0 = Math.round(hc - h), x1 = Math.round(hc + h);
+      for (let x = x0; x <= x1; x++) { const t = (x - hc) / h; let k = t < -0.5 ? 'L' : t < 0.3 ? 'M' : 'D'; if (t > -0.45 && t < -0.3 && y < 38) k = 'H'; if (x === x1 && y > 24 && y < 40) k = 'M'; if (y >= 43 || (y === 42 && Math.abs(t) < 0.8)) k = 'R'; set(x, y, k); } }   // 바닥 가장자리만 불빛 반사
+    // 띠 2줄 + 큼직한 리벳
+    for (const by of [28, 35]) { const h = hhw(by); for (let x = Math.round(hc - h); x <= Math.round(hc + h); x++) set(x, by, 'O'); [-0.7, -0.35, 0, 0.35, 0.7].forEach(q => { const x = Math.round(hc + q * h); set(x, by - 1, q < 0 ? 'H' : 'L'); }); }
+    // 고리 손잡이 (네모 고리)
+    for (const sx of [-1, 1]) { const x0 = sx < 0 ? hc - 27 : hc + 24; for (let y = 22; y <= 27; y++) for (let x = x0; x < x0 + 4; x++) { const edge = y === 22 || y === 27 || x === x0 || x === x0 + 3; if (edge) set(x, y, sx < 0 ? 'L' : 'M'); } }
+    // 입구 테두리 (두꺼운 립) + 안쪽 벽
+    for (let y = 13; y <= 27; y++) for (let x = 2; x <= 54; x++) { const o = Math.pow((x - hc) / 24.5, 2) + Math.pow((y - hr) / 5.8, 2), i = Math.pow((x - hc) / 20.5, 2) + Math.pow((y - hr) / 4.2, 2);
+      if (o <= 1 && i > 1) set(x, y, y < hr ? (x < hc - 8 ? 'H' : x < hc + 10 ? 'L' : 'M') : (x < hc ? 'M' : 'D'));
+      else if (i <= 1 && y <= hr) set(x, y, 'O'); }   // 안쪽 뒤 벽은 거의 검게 (혼탕이 그 위에 그려짐)
+    body = toCanvas(G);
+    // 다리 3개 (굵고 짧게) — 불 뒤에 그림
+    const Lg = blank(), sl = (x, y, k) => { Lg[y][x] = k; };
+    [[hc - 15, 40, 8], [hc + 14, 40, 8], [hc - 1, 43, 6]].forEach(([x, y, h]) => { for (let yy = y; yy < y + h; yy++) { sl(x - 1, yy, 'L'); sl(x, yy, 'M'); sl(x + 1, yy, 'D'); } sl(x - 2, y + h - 1, 'M'); sl(x + 2, y + h - 1, 'D'); });
+    legs = toCanvas(Lg);
+  }
   // 장작 3개 (구워 둠)
   let logs = null;
   function bakeLogs() {
@@ -61,16 +69,17 @@ const PotArt = (() => {
       S.spark = S.spark.filter(p => (p.l -= dt) > 0); S.spark.forEach(p => { p.x += (p.vx + Math.sin(t * 8 + p.y) * 6) * dt; p.y += p.vy * dt; r(p.x, p.y, 1, 1, p.l > 0.5 ? '#fff0a0' : '#ff7a1a'); });
       // 몸통 + 바닥 반사광 (불이 셀수록 밝게)
       g.drawImage(body, 0, 0);
-      for (let y = 74; y < 89; y++) { const h = hw(y) - 1, a = (y - 74) / 15 * (0.25 + I * 0.4) * (0.85 + Math.sin(t * 11 + y) * 0.15); g.globalAlpha = Math.min(0.8, a); for (let x = Math.round(CX - h); x <= CX + h; x += 1) if (BAYER[y & 3][x & 3] / 16 < a * 1.3) r(x, y, 1, 1, (x + y) % 3 ? '#ff6a1a' : '#ffb030'); } g.globalAlpha = 1;
+      { const f = 0.25 + I * 0.45 + Math.sin(t * 11) * 0.08; g.globalAlpha = Math.min(0.85, f); for (let y = 42; y <= 44; y++) { const h = hhw(y) - 1; for (let x = Math.round(hc - h); x <= Math.round(hc + h); x++) if ((x + Math.floor(t * 6)) % 3 === 0 || y >= 43) { g.fillStyle = y >= 43 ? '#ff7a2a' : '#ffb040'; g.fillRect(x * 2, y * 2, 2, 2); } } g.globalAlpha = 1; }   // 솥 바닥 불빛 (불이 셀수록 밝게)
       // 혼탕: 젓는 방향으로 도는 소용돌이 + 출렁이는 가장자리
-      S.swirl = ang; const RX = 38, RY = 6.5, LY = RIM + 1.5;
-      for (let y = Math.floor(LY - RY - 1); y <= LY + RY; y++) for (let x = CX - RX - 1; x <= CX + RX + 1; x++) {
-        const dx = (x - CX) / RX, dy = (y - LY) / RY, rr = Math.sqrt(dx * dx + dy * dy), wob = 1 + Math.sin(Math.atan2(dy, dx) * 5 + t * 4) * 0.035; if (rr > wob) continue;
-        const th = Math.atan2(dy, dx), v = Math.sin(th * 2 - S.swirl * 1 + rr * 7 - t * 1.5) * 0.9 + Math.sin(rr * 11 - t * 4) * 0.35 - rr * 1.6 + (dy < 0 ? 0.3 : 0);
-        r(x, y, 1, 1, BROTH[Math.max(0, Math.min(6, Math.round(3.6 + v * 1.4 + (BAYER[y & 3][x & 3] / 16 - 0.5))))]); }
+      S.swirl = ang; const RX = 38, RY = 6.5, LY = RIM + 1.5, BR = ['#5a0a14', '#9a1622', '#d0322e', '#f57a52', '#ffc8a0'];
+      for (let y = 17; y <= 24; y++) for (let x = 8; x <= 48; x++) {   // 반 해상도 칸마다 (큰 도트)
+        const dx = (x - hc) / 19.5, dy = (y - 20.6) / 3.4, rr = Math.sqrt(dx * dx + dy * dy), wob = 1 + Math.sin(Math.atan2(dy, dx) * 4 + t * 4) * 0.05; if (rr > wob) continue;
+        const th = Math.atan2(dy, dx), v = Math.sin(th * 2 - S.swirl + rr * 6 - t * 1.5) * 0.9 + Math.sin(rr * 9 - t * 4) * 0.3 - rr * 1.4 + (dy < 0 ? 0.25 : 0);
+        g.fillStyle = BR[Math.max(0, Math.min(3, Math.round(1.8 + v)))]; g.fillRect(x * 2, y * 2, 2, 2); }
       // 기포: 올라와 부풀다 터지며 고리가 퍼짐
-      if (Math.random() < dt * (4 + I * 14)) { const a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * 0.85; S.bub.push({ x: CX + Math.cos(a) * RX * q, y: LY + Math.sin(a) * RY * q, t: 0, m: 0.5 + Math.random() * 0.5 }); }
-      S.bub = S.bub.filter(b => (b.t += dt) < b.m + 0.25); S.bub.forEach(b => { if (b.t < b.m) { const s = Math.round(b.t / b.m * 2); r(b.x - s / 2, b.y - s, s + 1, s + 1, BROTH[5]); r(b.x - s / 2, b.y - s, 1, 1, BROTH[7]); } else { const k = (b.t - b.m) / 0.25 * 3 + 1; r(b.x - k, b.y, 1, 1, BROTH[6]); r(b.x + k, b.y, 1, 1, BROTH[6]); r(b.x, b.y - k * 0.5, 1, 1, BROTH[7]); } });
+      if (Math.random() < dt * (3 + I * 10)) { const a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * 0.8; S.bub.push({ x: Math.round(hc + Math.cos(a) * 18 * q), y: Math.round(20.6 + Math.sin(a) * 3 * q), t: 0, m: 0.5 + Math.random() * 0.5 }); }
+      S.bub = S.bub.filter(b => (b.t += dt) < b.m + 0.2); S.bub.forEach(b => { const R = (x, y, k) => { g.fillStyle = BR[k]; g.fillRect(x * 2, y * 2, 2, 2); };   // 기포: 1칸 → 2칸 덩어리로 부풀다 터지면 옆으로 튐
+        if (b.t < b.m) { const big = b.t > b.m * 0.5; R(b.x, b.y, 3); if (big) { R(b.x + 1, b.y, 3); R(b.x, b.y - 1, 4); R(b.x + 1, b.y - 1, 3); } } else { R(b.x - 1, b.y, 4); R(b.x + 2, b.y, 4); } });
       // 국자: 쇠 머리는 혼탕 속을 돌고, 나무 자루는 위로
       const hx = CX + Math.cos(ang) * RX * 0.62, hy = LY + Math.sin(ang) * RY * 0.62, tx = hx + Math.cos(ang) * 14, ty = hy - 40;
       r(hx - 4, hy - 1, 9, 3, IRON[2]); r(hx - 3, hy - 1, 6, 1, IRON[6]); r(hx - 4, hy + 1, 9, 1, BROTH[2]);                          // 쇠 국자 머리 (아랫부분은 잠김)
