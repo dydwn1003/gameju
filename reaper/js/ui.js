@@ -1281,6 +1281,7 @@ const UI = (() => {
       if (!document.body.contains(cv)) return; const dt = prevT ? Math.min(0.1, (now - prevT) / 1000) : 0.016; prevT = now;
       spd += ((dt > 0 ? Math.abs(sum - prevSum) / (2 * Math.PI) / dt : 0) - spd) * Math.min(1, dt * 4); prevSum = sum;   // 젓는 빠르기 (바퀴/초) → 불 세기
       art.draw(P.x2, now / 1000, dt, ang, spd);
+      if (art.grip) { spin.style.left = (art.grip[0] / PotArt.W * 100) + '%'; spin.style.top = (art.grip[1] / PotArt.H * 100) + '%'; }   // 국자 손잡이를 감싸고 도는 화살표
       if (run) { const left = BAL.POT_SEC - (now - t0) / 1000; tEl.style.width = Math.max(0, left / BAL.POT_SEC * 100) + '%'; if (left <= 0) finish(); }
       raf = requestAnimationFrame(frame);
     }
