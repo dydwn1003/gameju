@@ -5,7 +5,7 @@
 --  1) pass_claims: 시즌(한국 시간 'YYYY-MM') · 단계 · 무료(f)/유료(p) 보상 받은 기록 (설치 번호 · 계정 둘 다로 한 번만)
 --  2) pass_rew(): 단계별 보상표 (게임 js/game.js 의 PASS_REW 와 같음)
 --  3) pass_paid(): 이번 달에 서버가 확인한 season_pass 결제가 있는지 (환불된 결제는 뺌)
---  4) pass_claim(): 게임이 부르면 서버가 이번 달 날짜로 갈 수 있는 단계까지(하루 최대 1.5단계)만 확인하고 옥 · 소환권을 내줌
+--  4) pass_claim(): 게임이 부르면 서버가 이번 달 날짜로 갈 수 있는 단계까지(하루 최대 3단계)만 확인하고 옥 · 소환권을 내줌
 --     p_upto = 0 이면 아무것도 주지 않고 산 기록 · 받은 단계만 알려 줌 (다른 기기 · 다시 설치)
 --  5) 저장 검사(check_save): 시즌 패스로 서버가 내준 옥 · 소환권을 허용량에 더함 (결제한 사람이 정지되지 않게)
 --
@@ -58,7 +58,7 @@ begin
   if coalesce(p_dev, '') = '' then return jsonb_build_object('ok', false); end if;
   if exists (select 1 from bans b where b.user_id = v_uid) then return jsonb_build_object('ok', false); end if;
   v_paid := pass_paid(p_dev, v_uid, v_season);
-  v_cap := least(30, floor(extract(day from k) * 1.5)::int + 1, greatest(0, coalesce(p_upto, 0)));   -- 하루 최대 점수 150 = 1.5단계
+  v_cap := least(30, floor(extract(day from k) * 3)::int + 2, greatest(0, coalesce(p_upto, 0)));   -- 하루 최대 약 2.5단계(점수 2,500) → 넉넉히 하루 3단계
   for l in 1 .. v_cap loop
     foreach t in array array['f', 'p'] loop
       continue when t = 'p' and not v_paid;

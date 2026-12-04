@@ -52,7 +52,7 @@ const UI = (() => {
     const b = box.querySelector('#mp-buy'); if (b) b.onclick = () => { closeModal(); iapBox('monthly'); };
   }
   // ---------- 저승 시즌 패스 ----------
-  const passRew = w => [w.jade ? `<span><img class="px" src="${IC('jade', 2)}">${fmt(w.jade)}</span>` : '', w.tk ? `<span><img class="px" src="${ticketIc(2)}">${w.tk}</span>` : '', w.hours ? `<span><img class="px" src="${IC('scroll', 2)}">혼 ${w.hours}시간</span>` : '', w.boost ? `<span><img class="px" src="${IC('luck', 2)}">2배 ${w.boost}분</span>` : ''].join('');
+  const passRew = w => [w.jade ? `<span><img class="px" src="${IC('jade', 2)}">${fmt(w.jade)}</span>` : '', w.tk ? `<span><img class="px" src="${ticketIc(2)}">${w.tk}</span>` : '', w.hours ? `<span><img class="px" src="${IC('scroll', 2)}">혼 ${w.hours < 1 ? w.hours * 60 + '분' : w.hours + '시간'}</span>` : '', w.boost ? `<span><img class="px" src="${IC('luck', 2)}">2배 ${w.boost}분</span>` : ''].join('');
   function passBox(synced) {
     const p = Game.passSt(), lv = Game.passLv(), PS = Game.PASS, P = SHOP_IAP.find(x => x.id === 'spass'), full = lv >= PS.LV, xp = full ? PS.XP : p.xp - lv * PS.XP, left = Game.passDaysLeft(), canBuy = Game.iapLeft('spass') > 0;
     if (!S().passSeen) { S().passSeen = 1; Game.save(); passHud(); }
@@ -61,12 +61,12 @@ const UI = (() => {
     const rows = Array.from({ length: PS.LV }, (_, i) => i + 1).map(l => `<div class="ps-r ${l <= lv ? 'on' : ''}" data-lv="${l}"><b class="ps-lv">${l}</b>${cell(l, 'f')}${cell(l, 'p')}</div>`).join('');
     const box = modal(`<h2><img class="px mp-hic" src="${IC('spass', 3)}" alt="">${P.name} <small class="ps-mon">${+p.s.slice(5)}월 시즌</small></h2>
       <div class="ps-top"><div class="ps-lvbig"><small>단계</small><b>${lv}</b><small>/ ${PS.LV}</small></div>
-        <div class="ps-info"><div class="ps-bar"><i style="width:${Math.round(xp / PS.XP * 100)}%"></i><span>${full ? '모든 단계 달성!' : `다음 단계까지 ${xp}/${PS.XP}`}</span></div>
-        <small>출석 +${PS.SRC.attend} · 일일 의뢰 1개 +${PS.SRC.quest} · 의뢰 모두 끝내기 +${PS.SRC.qbonus}</small>
+        <div class="ps-info"><div class="ps-bar"><i style="width:${Math.round(xp / PS.XP * 100)}%"></i><span>${full ? '모든 단계 달성!' : `다음 단계까지 ${fmt(xp)}/${fmt(PS.XP)}`}</span></div>
+        <small>출석 +${PS.SRC.attend} · 일일 의뢰 1개 +${PS.SRC.quest} · 의뢰 모두 끝내기 +${PS.SRC.qbonus} · 원귀 1마리 +${PS.SRC.wraith}(하루 ${PS.WRAITH_DAY}마리) · 저승탑 1층 +${PS.SRC.tower} · 백귀야행 +${PS.SRC.parade} · 접속 선물 +${PS.SRC.tgift} · 소환권 10장 +${PS.SRC.tk10}</small>
         <small class="ps-left">남은 기간 ${left}일 · 말일 밤 12시에 끝나요 (받지 않은 보상은 사라져요)</small></div></div>
       <div class="ps-head"><b></b><span>무료</span><span class="p">시즌 패스</span></div>
       <div class="ps-list">${rows}</div>
-      ${p.paid ? '<p class="mp-st">시즌 패스 열림 ✔</p>' : canBuy ? `<p class="mute ps-note">시즌 패스를 열면 지금까지 도달한 단계의 유료 보상도 모두 받을 수 있어요 · 옥 4,000 · 소환권 50 · 혼 10시간치 · 2배 부적 120분</p>` : '<p class="mute ps-note">이번 시즌이 곧 끝나서 시즌 패스는 다음 달 1일에 새로 열려요</p>'}
+      ${p.paid ? '<p class="mp-st">시즌 패스 열림 ✔</p>' : canBuy ? `<p class="mute ps-note">시즌 패스를 열면 지금까지 도달한 단계의 유료 보상도 모두 받을 수 있어요 · 옥 4,000 · 소환권 50 · 혼 22.5시간치 · 2배 부적 120분</p>` : '<p class="mute ps-note">이번 시즌이 곧 끝나서 시즌 패스는 다음 달 1일에 새로 열려요</p>'}
       <div class="acts">${Game.passCan() ? '<button class="btn jade" id="ps-claim">모두 받기</button>' : ''}${!p.paid && canBuy ? `<button class="btn red" id="ps-buy">${priceOf('spass')}</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     const L = box.querySelector('.ps-list'), cur = box.querySelector(`.ps-r[data-lv="${Math.max(1, Math.min(PS.LV, lv))}"]`); if (L && cur) L.scrollTop = Math.max(0, cur.offsetTop - L.offsetTop - 60);
     const c = box.querySelector('#ps-claim'); if (c) c.onclick = async () => { c.disabled = true; c.textContent = '받는 중…'; await passClaim(true); };
@@ -503,7 +503,7 @@ const UI = (() => {
   }
   function onKill(p) {
     Sound.play('kill');
-    S().stats.wraith++; Life.qEvent('wraith'); if (wTapped) Game.weekWraith(); wTapped = false;
+    S().stats.wraith++; Life.qEvent('wraith'); Game.passXp('wraith'); if (wTapped) Game.weekWraith(); wTapped = false;
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
     Game.gain(amt);
     let jade = 0;
@@ -1125,7 +1125,7 @@ const UI = (() => {
   function tgiftClaim(h) {
     if (tgStat(h) !== 'can') { tgiftBox(); return; }
     const s = S(), st = tgState(), v = Game.incomePerSec(true) * 60 * TG.mins;
-    st.got[h] = Date.now(); s.jade += TG.jade; s.tickets = (s.tickets || 0) + TG.tickets; Game.gain(v); Game.save();
+    st.got[h] = Date.now(); Game.passXp('tgift'); s.jade += TG.jade; s.tickets = (s.tickets || 0) + TG.tickets; Game.gain(v); Game.save();
     Sound.play('promote'); hud(); render(); tgiftHud(); closeModal();
     got(`<span class="ml-got">${gainLines({ jade: TG.jade, tickets: TG.tickets, souls: v, hours: TG.mins / 60 }).map(x => `<span>${x}</span>`).join('')}</span>`, { emo: '🎁', title: `${TG_SLOTS[h]}을 받았어요!`, then: tgiftBox });
   }
@@ -3018,8 +3018,8 @@ const UI = (() => {
   }
   function doCharmPull(kind, opt) {
     if (kind === 'ad') { ad(() => { const r = Charms.adPull(); if (r) gachaShow(r, { charm: 1 }); render(); }); return; }
-    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; const r = Charms.pull(1, true); gachaShow(r, { charm: 1 }); render(); return; }
-    if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; const r = Charms.pull(10, true); gachaShow(r, { charm: 1 }); render(); return; }
+    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Charms.pull(1, true); gachaShow(r, { charm: 1 }); render(); return; }
+    if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; Game.passTk(10); const r = Charms.pull(10, true); gachaShow(r, { charm: 1 }); render(); return; }
     if (!opt || !opt.ok) { askBuy('부적 소환', `부적을 ${kind}회 소환할까요?`, CHARM_COST[kind], 0, () => doCharmPull(kind, { ok: true })); return; }
     const r = Charms.pull(+kind); if (!r) { Sound.play('no'); toast('옥이 부족해요'); return; }
     gachaShow(r, { charm: 1 }); render();
@@ -3058,8 +3058,8 @@ const UI = (() => {
   function petIcon(p, known) { const k = 'pi' + p.id + known; if (urls[k]) return urls[k]; let c = SP.pet(p, 0); if (!known) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2444'; g.fillRect(0, 0, d.width, d.height); c = d; } return (urls[k] = toURL(c, 4)); }
   function doPull(kind, opt) {
     if (kind === 'ad') { ad(() => { const r = Pets.adPull(); if (r) gachaShow(r); render(); }); return; }
-    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; const r = Pets.pull(1, true); gachaShow(r); render(); tutEv('pull'); return; }
-    if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; const r = Pets.pull(10, true); gachaShow(r); render(); tutEv('pull'); return; } // 10회는 옥과 같이 A 이상 1마리 확정
+    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Pets.pull(1, true); gachaShow(r); render(); tutEv('pull'); return; }
+    if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; Game.passTk(10); const r = Pets.pull(10, true); gachaShow(r); render(); tutEv('pull'); return; } // 10회는 옥과 같이 A 이상 1마리 확정
     if (!opt || !opt.ok) { askBuy('영물 소환', `영물을 ${kind}회 소환할까요?`, PULL_COST[kind], 0, () => doPull(kind, { ok: true })); return; }
     const r = Pets.pull(+kind); if (!r) { Sound.play('no'); toast('옥이 부족해요'); return; }
     gachaShow(r); render(); tutEv('pull');
@@ -3181,7 +3181,7 @@ const UI = (() => {
     if (parade.t <= 0) endParade();
   }
   function endParade() {
-    const p = parade; parade = null; Scene.config({ parade: false }); Life.qEvent('parade'); $('#parade-bar').classList.remove('on'); $('#parade-bar').innerHTML = ''; document.body.classList.remove('parading');
+    const p = parade; parade = null; Scene.config({ parade: false }); Life.qEvent('parade'); Game.passXp('parade'); $('#parade-bar').classList.remove('on'); $('#parade-bar').innerHTML = ''; document.body.classList.remove('parading');
     const bonus = p.gained * Math.min(1, p.max / 40) * 0.5, jade = p.max >= 60 ? 15 : p.max >= 30 ? 8 : p.max >= 15 ? 3 : 0;
     Game.gain(bonus); S().jade += jade; const wkBest = Game.weekCombo(p.max); Game.save(); Sound.play('kill'); if (wkBest) Board.push(true);
     const box = modal(`<h2>백귀야행 끝!</h2><p>행렬이 지나갔어요.</p>
@@ -3346,7 +3346,7 @@ const UI = (() => {
   }
   function towerFloorClear() {
     if (!tower || tower.done) return; tower.done = true;
-    const f = tower.f, rw = Game.towerClear(f, tower.el + (tower.pen || 0)); tower.pen = 0; tower.cleared++; Sound.play('kill'); Board.push(true);
+    const f = tower.f, rw = Game.towerClear(f, tower.el + (tower.pen || 0)); if (rw) Game.passXp('tower'); tower.pen = 0; tower.cleared++; Sound.play('kill'); Board.push(true);
     if (rw && rw.jade) toast(`${f}층 보스 처치! ${RIC('jade')}옥 +${rw.jade} · ${RIC('tk')}소환권 +${rw.tickets}`, 2600); else float(innerWidth / 2, innerHeight * 0.35, `${f}층 돌파!`, 'big');
     if (f >= Game.TOWER_MAX) { setTimeout(() => towerEnd('top'), 1000); return; }
     tower.f = f + 1; setTimeout(() => { if (!tower) return; if (twPending()) { tower.hold = true; twPickNext(() => { if (tower) towerFloor(); }); } else towerFloor(); }, 1000);

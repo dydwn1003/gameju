@@ -1799,3 +1799,5 @@ body.in-room #toasts { top: 128px !important; }
 .ps-c.can { border-color: #ffd34a; box-shadow: 0 0 0 1px #ffd34a, 0 0 10px rgba(255, 211, 74, 0.4); animation: tgPulse 1.4s ease-in-out infinite; }
 .ps-c.wait:not(.lock) span { opacity: 0.7; }
 .ps-note { font-size: 11px; }
+/* 집무실에서는 접속 선물 · 월급 봉투 · 시즌 패스 버튼 숨김 */
+#stage.in-office #btn-tgift, #stage.in-office #btn-month, #stage.in-office #btn-pass { display: none !important; }
