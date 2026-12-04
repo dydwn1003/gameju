@@ -1753,3 +1753,7 @@ body.in-room #toasts { top: 128px !important; }
 .rg-card b small { font-size: 10px; color: var(--mute); font-weight: 400; margin-left: 4px; }
 .rg-card span { font-size: 11px; line-height: 1.5; }
 .rg-foot { font-size: 11px; margin: 4px 0 0; }
+.rg-card em { display: block; margin-top: 5px; font-style: normal; font-size: 11px; line-height: 1.5; color: #ffd98a; }
+.rg-card em b, .rg-foot b { display: inline; margin: 0; font-size: inherit; color: #fff; }
+.rg-acts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rg-acts .rg-wide { grid-column: 1 / -1; }

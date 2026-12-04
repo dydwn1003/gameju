@@ -2862,16 +2862,16 @@ const UI = (() => {
     if (s.rank >= 4 && !g.rooms) {
       g.rooms = 1; Game.save(); Sound.play('promote');
       box = modal(`<h2>🗺 새 장소가 열렸어요!</h2><p class="mute">${RANKS[4].name}부터 마을 길 양 끝의 두 곳에 들어갈 수 있어요. 매일 한국 시간 0시에 다시 채워져요.</p>
-        <div class="rg-card">${npc('sanjigi')}<div><b>⛰ 저승 뒷산 <small>마을 길 오른쪽 끝 장승</small></b><span>약수(${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%) · 약초 캐기 · 소원 돌탑 · 대숲 숨은 혼 · 폭포 명상(옥)</span></div></div>
-        <div class="rg-card">${npc('okjol')}<div><b>🔥 팔열지옥 골짜기 <small>마을 길 왼쪽 끝 해골 문</small></b><span>업보 원귀 · 갇힌 영혼 구출로 ${RIC('hstone')}업화석을 모아 지옥 상인에게 혼 · 옥 · 소환권으로 바꿔요. 가마솥도 저어 보세요!</span></div></div>
-        <p class="mute rg-foot">🏯 뒷산 꼭대기 정자의 신선은 ${RANKS[7].name}부터 만날 수 있어요</p>
-        <div class="acts"><button class="btn dark" id="rg-later" data-act="close">나중에</button><button class="btn" id="rg-mt">뒷산 가 보기</button><button class="btn red" id="rg-hell">지옥 가 보기</button></div>`, true);
+        <div class="rg-card">${npc('sanjigi')}<div><b>⛰ 저승 뒷산 <small>마을 길 오른쪽 끝 장승</small></b><span>약수(${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%) · 약초 캐기 · 소원 돌탑 · 대숲 숨은 혼 · 폭포 명상(옥)</span><em>👉 마을 화면을 <b>오른쪽 끝</b>까지 끌면 보이는 장승 · 돌탑 입구(<b>저승 뒷산</b> 이름표)를 누르세요</em></div></div>
+        <div class="rg-card">${npc('okjol')}<div><b>🔥 팔열지옥 골짜기 <small>마을 길 왼쪽 끝 해골 문</small></b><span>업보 원귀 · 갇힌 영혼 구출로 ${RIC('hstone')}업화석을 모아 지옥 상인에게 혼 · 옥 · 소환권으로 바꿔요. 가마솥도 저어 보세요!</span><em>👉 마을 화면을 <b>왼쪽 끝</b>까지 끌면 보이는 해골 문(<b>팔열지옥</b> 이름표)을 누르세요</em></div></div>
+        <p class="mute rg-foot">마을로 돌아올 때는 왼쪽 위 <b>◀ 마을로</b>를 누르세요 · 🏯 뒷산 꼭대기 정자의 신선은 ${RANKS[7].name}부터 만날 수 있어요</p>
+        <div class="acts rg-acts"><button class="btn red" id="rg-hell">지옥 가 보기</button><button class="btn" id="rg-mt">뒷산 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);
       box.querySelector('#rg-mt').onclick = () => go('mountain'); box.querySelector('#rg-hell').onclick = () => go('hell');
       if (s.rank >= 7) g.riddle = 1;   // 한꺼번에 열린 사람은 한 번에 안내
     } else if (s.rank >= 7 && !g.riddle) {
       g.riddle = 1; Game.save(); Sound.play('promote');
-      box = modal(`<h2>🏯 정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span></div></div>
-        <div class="acts"><button class="btn dark" id="rg-later" data-act="close">나중에</button><button class="btn red" id="rg-mt">정자로 가 보기</button></div>`, true);
+      box = modal(`<h2>🏯 정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span><em>👉 저승 뒷산에 들어가 화면을 <b>위로 끝까지</b> 끌면 꼭대기 정자에 신선이 있어요. 신선을 누르세요</em></div></div>
+        <div class="acts rg-acts"><button class="btn red rg-wide" id="rg-mt">정자로 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);
       box.querySelector('#rg-mt').onclick = () => { go('mountain'); setTimeout(() => Scene.roomLookAt && Scene.roomLookAt('npc', 'sinseon'), 300); };
     } else { next && next(); return; }
     box.querySelector('#rg-later').onclick = () => { closeModal(); Sound.play('open'); next && next(); };
