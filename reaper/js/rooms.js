@@ -71,13 +71,13 @@ const Rooms = (() => {
     s.flowers[id] = (s.flowers[id] || 0) + n; Game.save(); return { id, n };
   }
   function findSoul(i) {
-    const r = st(); if (rank() < 5 || r.hide.includes(i) || r.hide.length >= BAL.HIDE_N) return null;
+    const r = st(); if (rank() < 4 || r.hide.includes(i) || r.hide.length >= BAL.HIDE_N) return null;
     r.hide.push(i); const v = soulsMin(BAL.HIDE_MIN); Game.gain(v); let jade = 0;
     if (r.hide.length >= BAL.HIDE_N && !r.hideBonus) { r.hideBonus = 1; jade = BAL.HIDE_JADE; S().jade += jade; }
     Game.save(); return { souls: v, jade, found: r.hide.length };
   }
   // 명상: 시작하고 MED_SEC 초 동안 뒷산에 머물면 끝 (방을 나가면 취소)
-  function medStart() { const r = st(); if (rank() < 5 || r.med >= 1 || r.medAt) return false; r.medAt = Date.now(); return true; }
+  function medStart() { const r = st(); if (rank() < 4 || r.med >= 1 || r.medAt) return false; r.medAt = Date.now(); return true; }
   function medCancel() { const r = st(); if (r && r.medAt) { r.medAt = 0; return true; } return false; }
   const medLeft = () => { const r = st(); return r && r.medAt ? Math.max(0, BAL.MED_SEC - (Date.now() - r.medAt) / 1000) : -1; };
   function medDone() { const r = st(); if (!r.medAt || medLeft() > 0 || r.med >= 1) return 0; r.medAt = 0; r.med = 1; S().jade += BAL.MED_JADE; Game.save(); return BAL.MED_JADE; }
@@ -89,7 +89,7 @@ const Rooms = (() => {
     Game.save(); return out;
   }
   // ---------- 팔열지옥 ----------
-  function potStart() { const r = st(); if (rank() < 6 || r.pot >= BAL.POT_N) return false; r.pot++; Game.save(); return true; }   // 시작할 때 횟수를 씀 (창을 닫아도 다시 못 함)
+  function potStart() { const r = st(); if (rank() < 4 || r.pot >= BAL.POT_N) return false; r.pot++; Game.save(); return true; }   // 시작할 때 횟수를 씀 (창을 닫아도 다시 못 함)
   // 바퀴 수 → 혼 (한 번에 POT_MAX 바퀴 · 제한 시간 × 초당 POT_TPS 바퀴까지만 인정)
   const potCap = () => Math.min(BAL.POT_MAX, Math.floor(BAL.POT_SEC * BAL.POT_TPS));
   const potValue = turns => Game.incomePerSec(true) * BAL.POT_TURN * Math.max(0, Math.min(potCap(), Math.floor(turns || 0)));
@@ -99,7 +99,7 @@ const Rooms = (() => {
   function cairnEnd(floors) { const n = Math.max(0, Math.min(BAL.CAIRN_TOP, Math.floor(floors || 0))), v = soulsMin(BAL.CAIRN_MIN * n), jade = n >= BAL.CAIRN_JADE_AT ? BAL.CAIRN_JADE : 0; if (v > 0) Game.gain(v); S().jade += jade; Game.save(); return { souls: v, jade, n }; }
   // 업경대 (하루 MIRROR_N 번): 혼 40% · 업화석 25% · 버프 25% · 꽝 10%
   function mirror() {
-    const r = st(); if (rank() < 6 || r.mirror >= BAL.MIRROR_N) return null; r.mirror++; const x = Math.random(), s = S(); let out;
+    const r = st(); if (rank() < 4 || r.mirror >= BAL.MIRROR_N) return null; r.mirror++; const x = Math.random(), s = S(); let out;
     if (x < 0.4) { const v = soulsMin(BAL.MIRROR_MIN); Game.gain(v); out = { kind: 'soul', souls: v }; }
     else if (x < 0.65) { s.hellStone += BAL.MIRROR_STONE; out = { kind: 'stone', stone: BAL.MIRROR_STONE }; }
     else if (x < 0.9) { s.buffs = s.buffs || {}; s.buffs.spawn = Math.min(Date.now() + 4 * 3600e3, Math.max(Date.now(), s.buffs.spawn || 0) + BAL.MIRROR_BUFF * 60e3); out = { kind: 'buff', min: BAL.MIRROR_BUFF }; }
@@ -115,13 +115,13 @@ const Rooms = (() => {
   }
   // dmg: 이번에 준 피해 · 쓰러뜨리면 보상 객체
   function karmaHit(dmg) {
-    const r = st(); if (rank() < 6 || r.karma >= BAL.KARMA_N || !kw) return null;
+    const r = st(); if (rank() < 4 || r.karma >= BAL.KARMA_N || !kw) return null;
     kw.hit = true; kw.hp -= dmg; if (kw.hp > 0) return { hp: kw.hp, max: kw.max };
     r.karma++; S().hellStone += BAL.KARMA_STONE; const v = soulsMin(BAL.KARMA_MIN); Game.gain(v); kw = null; Game.save();
     return { dead: true, stone: BAL.KARMA_STONE, souls: v, left: BAL.KARMA_N - r.karma };
   }
   const karmaOn = () => !!(kw && kw.hit && st() && st().karma < BAL.KARMA_N);
-  function free(i) { const r = st(); if (rank() < 6 || r.free.includes(i) || r.free.length >= BAL.FREE_N) return null; r.free.push(i); S().hellStone += BAL.FREE_STONE; Game.save(); return { stone: BAL.FREE_STONE }; }
+  function free(i) { const r = st(); if (rank() < 4 || r.free.includes(i) || r.free.length >= BAL.FREE_N) return null; r.free.push(i); S().hellStone += BAL.FREE_STONE; Game.save(); return { stone: BAL.FREE_STONE }; }
   // 지옥 상인 교환
   const SHOP = () => [
     { id: 'soul', name: `혼 ${BAL.EX_SOUL_MIN >= 60 ? BAL.EX_SOUL_MIN / 60 + '시간' : BAL.EX_SOUL_MIN + '분'}치`, cost: BAL.EX_SOUL, day: BAL.EX_SOUL_DAY },
@@ -131,7 +131,7 @@ const Rooms = (() => {
     { id: 'skullcandle', name: '해골 촛대', cost: BAL.EX_SKULL, decor: 1 },
   ];
   const exUsed = id => { const r = st(); return id === 'tk' ? r.tk : (r.ex[id] || 0); };   // 오늘 바꾼 횟수
-  function canEx(it) { const r = st(), s = S(); if (rank() < 6 || (s.hellStone || 0) < it.cost) return false; if (it.day && exUsed(it.id) >= it.day) return false; if (it.decor && Decor.owned(it.id) > 0) return false; return true; }
+  function canEx(it) { const r = st(), s = S(); if (rank() < 4 || (s.hellStone || 0) < it.cost) return false; if (it.day && exUsed(it.id) >= it.day) return false; if (it.decor && Decor.owned(it.id) > 0) return false; return true; }
   function exchange(id) {
     const it = SHOP().find(x => x.id === id), r = st(), s = S(); if (!it || !canEx(it)) return false;
     if (it.decor) { if (!Decor.addHell(id)) return false; }

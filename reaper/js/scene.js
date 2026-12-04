@@ -967,7 +967,7 @@ const Scene = (() => {
   // ===== 다른 장소(방): 저승 뒷산 · 팔열지옥 골짜기 — 마을 맵과 따로 그리는 세로로 긴 장면 =====
   // 마을 길 끝 입구(mtgate · hellgate)를 누르면 들어옴 · 세로로 끌어 둘러보기 · 바닥을 누르면 그쪽으로 걸어감 · 안 열린 구역은 안개
   let room = null, roomD = null, rme = null, roomDrag = null, roomCamY = 0, roomFollow = true, roomWalk = [], roomThings = [];   // roomFollow: 끌어서 둘러보는 동안은 카메라가 차사를 따라가지 않음 (걸어가면 다시 따라감)
-  const ROOM_NEED = { mountain: 4, hell: 6 };
+  const ROOM_NEED = { mountain: 4, hell: 4 };   // 차사장부터 뒷산 · 지옥 (정자 신선만 시왕부터)
   const dith = (x2, x, y, w, h, c1, c2, k) => { const r = rectOn(x2); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) r(x + xx, y + yy, 1, 1, BAYER[(y + yy) & 3][(x + xx) & 3] < k ? c2 : c1); };
   function ridge(x2, w, yBase, amp, col, seed) { const r = rectOn(x2), rr = seeded(seed); let y = yBase; for (let x = 0; x < w; x++) { y += (rr() - 0.5) * amp; y = Math.max(yBase - amp * 6, Math.min(yBase + amp * 2, y)); r(x, Math.round(y), 1, 400, col); } }
   function pine(x2, x, y, s) { const r = rectOn(x2); r(x - 1, y - 4, 2, 4, '#3a2618'); for (let i = 0; i < 4; i++) { const ww = (4 - i) * s + 1; r(x - ww, y - 6 - i * 4 * s / 1.5, ww * 2, 4, i % 2 ? '#1f4a34' : '#2a5e40'); } r(x - 1, y - 6 - 16 * s / 1.5, 2, 3, '#2a5e40'); }
@@ -1014,7 +1014,7 @@ const Scene = (() => {
       npcs: [{ id: 'sanjigi', name: '산지기', x: w / 2 + 40, y: h - 24 }, { id: 'halmeom', name: '약수터 할멈', x: 62, y: 650 }, { id: 'monk', name: '폭포 수행승', x: w - 58, y: 508 }, { id: 'sinseon', name: '정자 신선', x: w / 2 + 12, y: 203 }],
       walkers: [{ id: 'woodgob', name: '나무꾼 도깨비', x: w * 0.7, y: 690, x0: w * 0.55, x1: w - 20 }, { id: 'squirrel', name: '다람쥐', x: w * 0.3, y: 420, x0: 40, x1: w * 0.45 }, { id: 'magpie', name: '까치', x: w * 0.25, y: 262, x0: 20, x1: w * 0.4 }],
       spots: { cairn: [[Math.round(w * 0.28), 585]], herb: [[w * 0.2, 600], [w * 0.78, 612], [w * 0.3, 700], [w * 0.72, 690], [w * 0.14, 738], [w * 0.86, 735], [w * 0.64, 578], [w * 0.4, 645]], hide: hideSpots },
-      zones: [{ y0: 560, y1: h, need: 4, key: 'spring' }, { y0: 290, y1: 560, need: 5, key: 'falls' }, { y0: 0, y1: 290, need: 7, key: 'peak' }] };
+      zones: [{ y0: 560, y1: h, need: 4, key: 'spring' }, { y0: 290, y1: 560, need: 4, key: 'falls' }, { y0: 0, y1: 290, need: 7, key: 'peak' }] };
   }
   function bakeHell(w) {
     const h = 620, c = document.createElement('canvas'); c.width = w; c.height = h; const x2 = c.getContext('2d'), r = rectOn(x2), rr = seeded(666), lamps = [];
@@ -1041,7 +1041,7 @@ const Scene = (() => {
     return { c, h, lamps, kind: 'hell', start: { x: w / 2, y: h - 20 }, lava: ly, pillars: [[22, 440], [w - 22, 430], [w / 2, 250]],
       npcs: [{ id: 'okjol', name: '옥졸', x: w / 2 + 38, y: h - 22 }, { id: 'hmerch', name: '지옥 상인', x: Math.round(w * 0.3), y: 446 }],
       walkers: [], spots: { pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
-      zones: [{ y0: 0, y1: h, need: 6, key: 'hell' }] };
+      zones: [{ y0: 0, y1: h, need: 4, key: 'hell' }] };
   }
   const roomOpen = z => rank >= z.need;
   function roomTopOpen() { let top = roomD.h; for (const z of roomD.zones.slice().sort((a, b) => b.y1 - a.y1)) { if (!roomOpen(z)) break; top = z.y0; } return top; }

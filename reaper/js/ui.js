@@ -703,6 +703,7 @@ const UI = (() => {
       if (S().rank <= 1 && !busy) { S().notified = S().rank; Sound.play('promote'); got(`레벨 <b>${Game.nextRank().lv}</b> 달성!<br><b>${RANKS[S().rank + 1].name}</b>(으)로 승진하면 혼 수확이 크게 늘어요`, { emo: '📜', title: '승진할 수 있어요!', actions: [{ label: '승진하러 가기', cls: 'red', fn: () => goTab('rank') }] }); }
       else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
     }
+    if (roomGuideDue() && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
     dot('shop', Game.adLeft('jfree') > 0 || Game.adLeft('jade') > 0);
     dot('pet', Pets.adLeft() > 0 || S().jade >= PULL_COST[1] || S().tickets > 0);
     storyBar();
@@ -1196,7 +1197,7 @@ const UI = (() => {
     // 폭포 명상 · 업보 원귀(한 번 건드리면 화력으로 계속 깎임)
     if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { emo: '🧘', title: '명상 완료' }); } }
     if (k === 'hell' && Rooms.karmaOn()) karmaRes(Rooms.karmaHit(Game.wraithDps() * Charms.wraithMul() * dt));
-    const sub = k === 'mountain' ? [`🌿 약초 ${L.herb}/${BAL.HERB_N}`, rk >= 5 ? `👻 숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `🧘 명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `💧 약수 ${fmtClock(Rooms.springLeft())}` : '']
+    const sub = k === 'mountain' ? [`🌿 약초 ${L.herb}/${BAL.HERB_N}`, rk >= 4 ? `👻 숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `🧘 명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `💧 약수 ${fmtClock(Rooms.springLeft())}` : '']
       : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
     const subH = sub.filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
     if (subH !== roomSub) { roomSub = subH; const el = $('#rm-sub'); if (el) el.innerHTML = subH; }
@@ -1355,7 +1356,7 @@ const UI = (() => {
     const L = Rooms.left(), rk = S().rank, lock = n => rk < n ? ` · <span>🔒 ${RANKS[n].name} 승진 후 열려요</span>` : '';
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sanjigi', 0), 4)}"><div><h2>산지기</h2><p>「저승 뒷산에 잘 왔소. 산이 높을수록 열리는 곳이 다르니, 천천히 둘러보시오.」</p></div></div>
       <ul class="rm-list"><li>💧 약수터 할멈의 약수 · <span>오늘 ${L.spring}/${BAL.SPRING_N}번</span></li><li>🌿 산길 약초 캐기 · <span>오늘 ${L.herb}/${BAL.HERB_N}개</span></li><li>🪨 소원 돌탑 쌓기 · <span>오늘 ${L.cairn}/${BAL.CAIRN_N}번</span></li>
-        <li>👻 대숲 숨은 혼 찾기 · <span>오늘 ${L.hide}/${BAL.HIDE_N}마리</span>${lock(5)}</li><li>🧘 폭포 명상 · <span>오늘 ${L.med}/1번</span>${lock(5)}</li><li>🏯 정자 신선의 수수께끼 · <span>오늘 ${L.rid}/1번</span>${lock(7)}</li></ul>
+        <li>👻 대숲 숨은 혼 찾기 · <span>오늘 ${L.hide}/${BAL.HIDE_N}마리</span>${lock(4)}</li><li>🧘 폭포 명상 · <span>오늘 ${L.med}/1번</span>${lock(4)}</li><li>🏯 정자 신선의 수수께끼 · <span>오늘 ${L.rid}/1번</span>${lock(7)}</li></ul>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   // ---------- 내 정보 (왼쪽 위 초상화를 누르면) ----------
@@ -2851,6 +2852,30 @@ const UI = (() => {
     box.querySelector('#rv-go').onclick = () => { r.done = 1; Game.save(); closeModal(); Native.openReview(); };
     box.querySelector('#rv-no').onclick = () => { closeModal(); Sound.play('open'); };
   }
+  // 새 장소 안내: 차사장이 되면 뒷산 · 지옥 (0환 첫 승진 · 이미 차사장 이상이면 한 번), 시왕이 되면 정자 신선
+  let promoAt = 0;
+  const roomGuideDue = () => { const s = S(), g = s.rmGuide || {}; return s.kind && s.tut === 'done' && ((s.rank >= 4 && !g.rooms) || (s.rank >= 7 && !g.riddle)); };
+  function roomGuide(next) {
+    const s = S(); s.rmGuide = s.rmGuide || {}; const g = s.rmGuide, npc = id => `<img class="px" src="${toURL(SP.npct(id, 0), 3)}">`;
+    const go = k => { closeModal(); if (Scene.inOffice && Scene.inOffice()) return; enterRoom(k); };
+    let box;
+    if (s.rank >= 4 && !g.rooms) {
+      g.rooms = 1; Game.save(); Sound.play('promote');
+      box = modal(`<h2>🗺 새 장소가 열렸어요!</h2><p class="mute">${RANKS[4].name}부터 마을 길 양 끝의 두 곳에 들어갈 수 있어요. 매일 한국 시간 0시에 다시 채워져요.</p>
+        <div class="rg-card">${npc('sanjigi')}<div><b>⛰ 저승 뒷산 <small>마을 길 오른쪽 끝 장승</small></b><span>약수(${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%) · 약초 캐기 · 소원 돌탑 · 대숲 숨은 혼 · 폭포 명상(옥)</span></div></div>
+        <div class="rg-card">${npc('okjol')}<div><b>🔥 팔열지옥 골짜기 <small>마을 길 왼쪽 끝 해골 문</small></b><span>업보 원귀 · 갇힌 영혼 구출로 ${RIC('hstone')}업화석을 모아 지옥 상인에게 혼 · 옥 · 소환권으로 바꿔요. 가마솥도 저어 보세요!</span></div></div>
+        <p class="mute rg-foot">🏯 뒷산 꼭대기 정자의 신선은 ${RANKS[7].name}부터 만날 수 있어요</p>
+        <div class="acts"><button class="btn dark" id="rg-later" data-act="close">나중에</button><button class="btn" id="rg-mt">뒷산 가 보기</button><button class="btn red" id="rg-hell">지옥 가 보기</button></div>`, true);
+      box.querySelector('#rg-mt').onclick = () => go('mountain'); box.querySelector('#rg-hell').onclick = () => go('hell');
+      if (s.rank >= 7) g.riddle = 1;   // 한꺼번에 열린 사람은 한 번에 안내
+    } else if (s.rank >= 7 && !g.riddle) {
+      g.riddle = 1; Game.save(); Sound.play('promote');
+      box = modal(`<h2>🏯 정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span></div></div>
+        <div class="acts"><button class="btn dark" id="rg-later" data-act="close">나중에</button><button class="btn red" id="rg-mt">정자로 가 보기</button></div>`, true);
+      box.querySelector('#rg-mt').onclick = () => { go('mountain'); setTimeout(() => Scene.roomLookAt && Scene.roomLookAt('npc', 'sinseon'), 300); };
+    } else { next && next(); return; }
+    box.querySelector('#rg-later').onclick = () => { closeModal(); Sound.play('open'); next && next(); };
+  }
   function promoted(newRegion, oldRank) {
     const rp = SHOP_IAP.find(P => P.rankReq === S().rank && Game.iapLeft(P.id) > 0);   // 이 계급의 승진 기념 패키지 → '근무 시작' 뒤에 팝업
     const R = RANKS[S().rank], O = RANKS[oldRank != null ? oldRank : S().rank - 1], gifts = Decor.grantRank(S().rank);
@@ -2867,7 +2892,8 @@ const UI = (() => {
     previews.push({ c: o.querySelector('#pr-new'), kind: S().kind, rank: S().rank, pose: 'reap', keep: 1, dc: 1 });
     previews.push({ c: o.querySelector('#pr-mg'), magic: S().rank, anchor: o.querySelector('#pr-new'), keep: 1 }, { c: o.querySelector('#pr-mg0'), magic: O === R ? S().rank : oldRank, keep: 1 }, { c: o.querySelector('#pr-mg1'), magic: S().rank, keep: 1 });
     setTimeout(() => Sound.play('kill'), 1100);
-    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); if (rp) setTimeout(() => rankPackBox(rp.id), 500); else setTimeout(reviewAsk, 900); };
+    promoAt = Date.now();
+    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
   }
   // 승진 기념 패키지 팝업 (승진 직후 한 번 · 안 사면 상점에 남아 있음)
   function rankPackBox(id) {

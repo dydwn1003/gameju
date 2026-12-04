@@ -1745,3 +1745,11 @@ body.in-room #toasts { top: 128px !important; }
 .mr-res { min-height: 34px; font-size: 13px; color: #ffe9b0; line-height: 1.5; }
 .rm-note { font-size: 10px; margin: 6px 0 0; }
 .rm-it .btn span { white-space: nowrap; }
+
+/* 새 장소 안내 (차사장 · 시왕) */
+.rg-card { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; margin: 8px 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.rg-card > img { width: 36px; flex: none; image-rendering: pixelated; }
+.rg-card b { display: block; font-size: 13px; color: #ffe9b0; margin-bottom: 3px; }
+.rg-card b small { font-size: 10px; color: var(--mute); font-weight: 400; margin-left: 4px; }
+.rg-card span { font-size: 11px; line-height: 1.5; }
+.rg-foot { font-size: 11px; margin: 4px 0 0; }
