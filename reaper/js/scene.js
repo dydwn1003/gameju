@@ -1000,9 +1000,9 @@ const Scene = (() => {
     for (let k = 0; k < 40; k++) { const x = Math.round(rr() * w), y = Math.round(560 + rr() * 190); if (Math.abs(x - w / 2) < 14) continue; r(x, y, 1, 1, ['#ffd8f0', '#fff6a0', '#c8e8ff'][k % 3]); }   // 들꽃
     const hideSpots = []; for (let k = 0; k < 10; k++) hideSpots.push([k % 2 ? Math.round(10 + (k * 7) % 24) : Math.round(w - 88 + (k * 5) % 16), Math.round(345 + k * 18)]);
     return { c, h, lamps, kind: 'mountain', start: { x: w / 2, y: h - 22 }, fall: { x: w - 34, y0: 304, y1: 470 }, spring: { x: 34, y: 640 },
-      npcs: [{ id: 'halmeom', name: '약수터 할멈', x: 62, y: 650 }, { id: 'monk', name: '폭포 수행승', x: w - 58, y: 508 }, { id: 'sinseon', name: '정자 신선', x: w / 2 + 12, y: 203 }],
+      npcs: [{ id: 'sanjigi', name: '산지기', x: w / 2 + 40, y: h - 24 }, { id: 'halmeom', name: '약수터 할멈', x: 62, y: 650 }, { id: 'monk', name: '폭포 수행승', x: w - 58, y: 508 }, { id: 'sinseon', name: '정자 신선', x: w / 2 + 12, y: 203 }],
       walkers: [{ id: 'woodgob', name: '나무꾼 도깨비', x: w * 0.7, y: 690, x0: w * 0.55, x1: w - 20 }, { id: 'squirrel', name: '다람쥐', x: w * 0.3, y: 420, x0: 40, x1: w * 0.45 }, { id: 'magpie', name: '까치', x: w * 0.25, y: 262, x0: 20, x1: w * 0.4 }],
-      spots: { herb: [[w * 0.2, 600], [w * 0.78, 612], [w * 0.3, 700], [w * 0.72, 690], [w * 0.14, 738], [w * 0.86, 735], [w * 0.64, 578], [w * 0.4, 645]], hide: hideSpots },
+      spots: { cairn: [[Math.round(w * 0.28), 585]], herb: [[w * 0.2, 600], [w * 0.78, 612], [w * 0.3, 700], [w * 0.72, 690], [w * 0.14, 738], [w * 0.86, 735], [w * 0.64, 578], [w * 0.4, 645]], hide: hideSpots },
       zones: [{ y0: 560, y1: h, need: 4, key: 'spring' }, { y0: 290, y1: 560, need: 5, key: 'falls' }, { y0: 0, y1: 290, need: 7, key: 'peak' }] };
   }
   function bakeHell(w) {
@@ -1030,7 +1030,7 @@ const Scene = (() => {
     { const ex = Math.round(w * 0.82), ey = 262; r(ex - 7, ey - 24, 14, 18, '#3a2a18'); r(ex - 5, ey - 22, 10, 14, '#8ac8d8'); r(ex - 4, ey - 21, 3, 6, '#d8f4ff'); r(ex - 1, ey - 6, 2, 6, '#3a2a18'); r(ex - 6, ey, 12, 2, '#3a2a18'); lamps.push({ x: ex, y: ey - 15, col: '#8ae0ff', r: 9, a: 0.2 }); }
     return { c, h, lamps, kind: 'hell', start: { x: w / 2, y: h - 20 }, lava: ly, pillars: [[22, 440], [w - 22, 430], [w / 2, 250]],
       npcs: [{ id: 'okjol', name: '옥졸', x: w / 2 + 38, y: h - 22 }, { id: 'hmerch', name: '지옥 상인', x: Math.round(w * 0.3), y: 446 }],
-      walkers: [], spots: { pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
+      walkers: [], spots: { mirror: [[Math.round(w * 0.82), 262]], pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
       zones: [{ y0: 0, y1: h, need: 6, key: 'hell' }] };
   }
   const roomOpen = z => rank >= z.need;
@@ -1056,8 +1056,8 @@ const Scene = (() => {
   function thingPos(t) { const sp = roomD.spots[t.kind === 'prisoner' ? 'chain' : t.kind] || []; const p = sp[t.i % Math.max(1, sp.length)] || [0, 0]; return { x: p[0], y: p[1] }; }
   function roomHitList() {   // 누를 수 있는 것 전부 (월드 좌표 · 반폭 · 위로 높이)
     const out = [], top = roomTopOpen();
-    roomThings.forEach(t => { const p = thingPos(t); out.push({ t, x: p.x, y: t.kind === 'prisoner' ? p.y + 18 : p.y, hw: t.kind === 'karma' ? 16 : 9, hh: t.kind === 'karma' ? 34 : t.kind === 'prisoner' ? 24 : 14 }); });   // 갇힌 영혼은 사슬 끝 아래로 매달려 있음
-    if (roomD.kind === 'hell') roomD.spots.pot.forEach(([x, y], i) => out.push({ t: { kind: 'pot', i }, x: x, y: y, hw: 10, hh: 16 }));
+    roomThings.forEach(t => { if (t.kind === 'cairn' || t.kind === 'mirror') return; const p = thingPos(t); out.push({ t, x: p.x, y: t.kind === 'prisoner' ? p.y + 18 : p.y, hw: t.kind === 'karma' ? 16 : 9, hh: t.kind === 'karma' ? 34 : t.kind === 'prisoner' ? 24 : 14 }); });   // 갇힌 영혼은 사슬 끝 아래로 매달려 있음
+    ['pot', 'cairn', 'mirror'].forEach(k => (roomD.spots[k] || []).forEach(([x, y], i) => out.push({ t: { kind: k, i }, x, y, hw: 10, hh: k === 'pot' ? 16 : 22 })));   // 가마솥 · 소원 돌탑 · 업경대
     (roomD.npcs || []).forEach(n => out.push({ t: { kind: 'npc', id: n.id }, x: n.x, y: n.y, hw: 8, hh: 22 }));
     roomWalk.forEach(n => out.push({ t: { kind: 'walker', id: n.id }, x: n.x, y: n.y, hw: 9, hh: 16 }));
     return out.filter(o => o.y >= top);
@@ -1072,6 +1072,7 @@ const Scene = (() => {
       if (t.kind === 'herb') list.push({ y: p.y, f: () => { const im = herbImg(); g.drawImage(im, Math.round(x - 4), Math.round(y - 8)); if (Math.sin(time * 3 + p.x) > 0.7) { g.fillStyle = '#fff6c8'; g.fillRect(Math.round(x + 3), Math.round(y - 10), 1, 1); } } });
       else if (t.kind === 'hide') list.push({ y: p.y, f: () => { const im = SP.soult(1, Math.floor(time * 4 + t.i)); g.globalAlpha = 0.45 + Math.sin(time * 2 + t.i) * 0.2; glow(x, y - 4, 7, '#a8e0ff', 0.25); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height)); g.globalAlpha = 1;
         g.fillStyle = '#3a7a40'; g.fillRect(Math.round(x - 2), Math.round(y - 14), 2, 14); g.fillRect(Math.round(x + 2), Math.round(y - 12), 2, 12); g.fillStyle = '#2a5a30'; g.fillRect(Math.round(x - 4), Math.round(y - 7), 4, 1); } });   // 대나무 줄기 뒤에 반쯤 숨음
+      else if (t.kind === 'cairn' || t.kind === 'mirror') list.push({ y: p.y + 1, f: () => { const k = Math.floor(time * 3) % 4; glow(x, y - 12, 10, t.kind === 'cairn' ? '#fff0a0' : '#8ae0ff', 0.18 + Math.sin(time * 3) * 0.06); g.fillStyle = '#fff6c8'; [[-6, -18], [5, -22], [0, -26], [7, -14]].forEach(([dx, dy], j) => { if (j === k) g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1); }); } });   // 오늘 할 수 있으면 반짝임
       else if (t.kind === 'prisoner') list.push({ y: p.y + 20, f: () => { const im = SP.npct('prisoner', Math.floor(time * 2)), sw = Math.round(Math.sin(time * 1.5 + t.i) * 1); g.globalAlpha = 0.85; g.drawImage(im, Math.round(x - im.width / 2 + sw), Math.round(y)); g.globalAlpha = 1;
         g.fillStyle = '#8a8a92'; g.fillRect(Math.round(x - 5 + sw), Math.round(y + 9), 10, 1); g.fillRect(Math.round(x + sw), Math.round(y - 4), 1, 5); glow(x, y + 8, 10, '#c8d8ff', 0.15); } });
       else if (t.kind === 'karma') list.push({ y: p.y, f: () => { const im = karmaImg(Math.floor(time * 3) % 2), bob = Math.round(Math.sin(time * 3) * 2); glow(x, y - 14, 20, '#ff2a1a', 0.3 + Math.sin(time * 5) * 0.08);

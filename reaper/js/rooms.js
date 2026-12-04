@@ -34,7 +34,8 @@ const Rooms = (() => {
   function st() {
     const s = S(); if (!s) return null;
     const d = day();
-    if (!s.rm || s.rm.day !== d) s.rm = { day: d, spring: 0, herb: [], hide: [], med: 0, medAt: 0, rid: -1, ridOk: 0, pot: 0, karma: 0, free: [], tk: 0, hideBonus: 0 };
+    if (!s.rm || s.rm.day !== d) s.rm = { day: d, spring: 0, herb: [], hide: [], med: 0, medAt: 0, rid: -1, ridOk: 0, pot: 0, karma: 0, free: [], tk: 0, hideBonus: 0, cairn: 0, mirror: 0 };
+    s.rm.cairn = s.rm.cairn || 0; s.rm.mirror = s.rm.mirror || 0;   // 예전 저장에는 없던 칸
     if (s.hellStone == null) s.hellStone = 0;
     return s.rm;
   }
@@ -51,8 +52,10 @@ const Rooms = (() => {
     const out = [];
     if (room === 'mountain') {
       pick(BAL.HERB_N, spotN.herb || 0, 'herb').forEach(i => { if (!r.herb.includes(i)) out.push({ kind: 'herb', i }); });
+      if (r.cairn < BAL.CAIRN_N) out.push({ kind: 'cairn', i: 0 });
       pick(BAL.HIDE_N, spotN.hide || 0, 'hide').forEach(i => { if (!r.hide.includes(i)) out.push({ kind: 'hide', i }); });
     } else if (room === 'hell') {
+      if (r.mirror < BAL.MIRROR_N) out.push({ kind: 'mirror', i: 0 });
       pick(BAL.FREE_N, spotN.chain || 0, 'free').forEach(i => { if (!r.free.includes(i)) out.push({ kind: 'prisoner', i }); });
       if (r.karma < BAL.KARMA_N) { const k = karmaNow(spotN.karma || 1); out.push({ kind: 'karma', i: k.spot, hp: k.hp, max: k.max, hit: k.hit }); }
     }
@@ -88,7 +91,22 @@ const Rooms = (() => {
   }
   // ---------- 팔열지옥 ----------
   function potStart() { const r = st(); if (rank() < 6 || r.pot >= BAL.POT_N) return false; r.pot++; Game.save(); return true; }   // 시작할 때 횟수를 씀 (창을 닫아도 다시 못 함)
-  function potEnd(taps) { const n = Math.max(0, Math.min(BAL.POT_MAX, Math.floor(taps || 0))), v = Game.incomePerSec(true) * BAL.POT_TAP * n; if (v > 0) Game.gain(v); Game.save(); return v; }
+  // 바퀴 수 → 혼 (한 번에 POT_MAX 바퀴 · 제한 시간 × 초당 POT_TPS 바퀴까지만 인정)
+  const potCap = () => Math.min(BAL.POT_MAX, Math.floor(BAL.POT_SEC * BAL.POT_TPS));
+  const potValue = turns => Game.incomePerSec(true) * BAL.POT_TURN * Math.max(0, Math.min(potCap(), Math.floor(turns || 0)));
+  function potEnd(turns) { const v = potValue(turns); if (v > 0) Game.gain(v); Game.save(); return v; }
+  // 소원 돌탑 (하루 CAIRN_N 번): 시작할 때 횟수를 쓰고, 끝나면 층수만큼 보상
+  function cairnStart() { const r = st(); if (rank() < 4 || r.cairn >= BAL.CAIRN_N) return false; r.cairn++; Game.save(); return true; }
+  function cairnEnd(floors) { const n = Math.max(0, Math.min(BAL.CAIRN_TOP, Math.floor(floors || 0))), v = soulsMin(BAL.CAIRN_MIN * n), jade = n >= BAL.CAIRN_JADE_AT ? BAL.CAIRN_JADE : 0; if (v > 0) Game.gain(v); S().jade += jade; Game.save(); return { souls: v, jade, n }; }
+  // 업경대 (하루 MIRROR_N 번): 혼 40% · 업화석 25% · 버프 25% · 꽝 10%
+  function mirror() {
+    const r = st(); if (rank() < 6 || r.mirror >= BAL.MIRROR_N) return null; r.mirror++; const x = Math.random(), s = S(); let out;
+    if (x < 0.4) { const v = soulsMin(BAL.MIRROR_MIN); Game.gain(v); out = { kind: 'soul', souls: v }; }
+    else if (x < 0.65) { s.hellStone += BAL.MIRROR_STONE; out = { kind: 'stone', stone: BAL.MIRROR_STONE }; }
+    else if (x < 0.9) { s.buffs = s.buffs || {}; s.buffs.spawn = Math.min(Date.now() + 4 * 3600e3, Math.max(Date.now(), s.buffs.spawn || 0) + BAL.MIRROR_BUFF * 60e3); out = { kind: 'buff', min: BAL.MIRROR_BUFF }; }
+    else out = { kind: 'none' };
+    Game.save(); return out;
+  }
   // 업보 원귀: 하루 KARMA_N 마리가 하나씩 나옴 · 체력 = 원귀 퇴치 화력 × KARMA_HP 초
   let kw = null;
   function karmaNow(spotN) {
@@ -124,7 +142,7 @@ const Rooms = (() => {
   // 오늘 남은 것 (방 위 막대 · 안내)
   function left() {
     const r = st(); if (!r) return {};
-    return { spring: BAL.SPRING_N - r.spring, herb: BAL.HERB_N - r.herb.length, hide: BAL.HIDE_N - r.hide.length, med: 1 - r.med, rid: r.rid < 0 ? 1 : 0, pot: BAL.POT_N - r.pot, karma: BAL.KARMA_N - r.karma, free: BAL.FREE_N - r.free.length, tk: BAL.EX_TK_DAY - r.tk };
+    return { spring: BAL.SPRING_N - r.spring, herb: BAL.HERB_N - r.herb.length, hide: BAL.HIDE_N - r.hide.length, med: 1 - r.med, rid: r.rid < 0 ? 1 : 0, pot: BAL.POT_N - r.pot, karma: BAL.KARMA_N - r.karma, free: BAL.FREE_N - r.free.length, tk: BAL.EX_TK_DAY - r.tk, cairn: BAL.CAIRN_N - r.cairn, mirror: BAL.MIRROR_N - r.mirror };
   }
-  return { st, things, springLeft, valueMul, drink, herb, findSoul, medStart, medCancel, medLeft, medDone, riddle, answer, potStart, potEnd, karmaHit, karmaOn, karmaNow, free, SHOP, canEx, exchange, left, stone: () => (S() && S().hellStone) || 0 };
+  return { st, things, springLeft, valueMul, drink, herb, findSoul, medStart, medCancel, medLeft, medDone, riddle, answer, potStart, potEnd, potCap, potValue, cairnStart, cairnEnd, mirror, karmaHit, karmaOn, karmaNow, free, SHOP, canEx, exchange, left, stone: () => (S() && S().hellStone) || 0 };
 })();

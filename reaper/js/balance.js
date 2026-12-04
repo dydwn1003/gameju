@@ -75,8 +75,18 @@ var BAL = {
   RIDDLE_MIN: 5,       // 틀려도 혼 몇 분치
   POT_N: 3,            // 가마솥 젓기 하루 횟수
   POT_SEC: 10,         // 가마솥 젓기 시간 (초)
-  POT_TAP: 4,          // 한 번 저을 때 혼 몇 초치
-  POT_MAX: 100,        // 젓기 횟수 인정 최대
+  POT_TURN: 20,        // 가마솥 한 바퀴 = 혼 몇 초치
+  POT_MAX: 30,         // 한 번에 인정하는 바퀴 최대
+  POT_TPS: 4,          // 1초에 인정하는 바퀴 최대 (너무 빨리 돌리기 막기)
+  CAIRN_N: 1,          // 소원 돌탑 하루 횟수
+  CAIRN_MIN: 2,        // 돌 1층 = 혼 몇 분치
+  CAIRN_TOP: 12,       // 돌탑 최대 층
+  CAIRN_JADE_AT: 7,    // 이 층 이상 쌓으면 옥
+  CAIRN_JADE: 3,       // 그때 옥
+  MIRROR_N: 1,         // 업경대 하루 횟수
+  MIRROR_MIN: 15,      // 업경대 '혼' 결과 = 혼 몇 분치
+  MIRROR_STONE: 2,     // 업경대 '업화석' 결과
+  MIRROR_BUFF: 15,     // 업경대 '버프' 결과 = 혼령 출현 버프 몇 분
   KARMA_N: 3,          // 업보 원귀 하루 마리 수
   KARMA_HP: 20,        // 업보 원귀 체력 = 원귀 퇴치 화력 몇 초치
   KARMA_STONE: 2,      // 업보 원귀 1마리 = 업화석

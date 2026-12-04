@@ -1221,8 +1221,10 @@ const UI = (() => {
     if (t.kind === 'prisoner') { const r = Rooms.free(t.i); if (!r) return null; Sound.play('buy'); fp(`업화석 +${r.stone}`); toast(`<span>⛓ 「${pickOne(PRISON_TALK)}」</span> · <span>업화석 +${r.stone}</span>`, 3200); return '#c8d8ff'; }
     if (t.kind === 'karma') { const d = Game.tapDmg() * Charms.wraithMul(), r = Rooms.karmaHit(d); if (!r) return null; Sound.play('hit'); float(p.x, p.y - 20, '-' + fmt(d), 'dmg'); karmaRes(r); return r.dead ? '#ff6a2a' : null; }
     if (t.kind === 'pot') { potModal(); return null; }
+    if (t.kind === 'cairn') { cairnModal(); return null; }
+    if (t.kind === 'mirror') { mirrorModal(); return null; }
     if (t.kind === 'walker') { const L = WALK_TALK[t.id]; if (L) toast(`<span>${{ woodgob: '🪓 나무꾼 도깨비', squirrel: '🐿 다람쥐', magpie: '🐦 까치' }[t.id]}</span> · <span>${pickOne(L)}</span>`, 2600); return null; }
-    if (t.kind === 'npc') { ({ halmeom: springModal, monk: medModal, sinseon: riddleModal, okjol: okjolModal, hmerch: hellShop })[t.id](); return null; }
+    if (t.kind === 'npc') { ({ sanjigi: sanjigiModal, halmeom: springModal, monk: medModal, sinseon: riddleModal, okjol: okjolModal, hmerch: hellShop })[t.id](); return null; }
     return null;
   }
   function springModal() {
@@ -1250,33 +1252,117 @@ const UI = (() => {
   function okjolModal() {
     const L = Rooms.left();
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('okjol', 0), 4)}"><div><h2>옥졸</h2><p>「여긴 죄 많은 혼이 끓는 팔열지옥이오. 차사님, 일손 좀 거들어 주시겠소?」</p></div></div>
-      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 마구 누르기</span></li><li>🔥 업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
+      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 마구 누르기</span></li><li>🪞 업경대 비춰 보기 · <span>오늘 ${L.mirror}/${BAL.MIRROR_N}번</span></li><li>🔥 업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   function hellShop() {
     const draw = () => { const items = Rooms.SHOP(), st = Rooms.stone(), L = Rooms.left();
       const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('hmerch', 0), 4)}"><div><h2>지옥 상인</h2><p>「업화석만 있으면 뭐든 바꿔 드리지. 크흐흐.」</p></div></div><p class="rm-stone">🔥 업화석 <b>${st}</b></p>
-        <div class="rm-shop">${items.map(it => { const why = it.decor && Decor.owned(it.id) > 0 ? '보유 중' : it.id === 'tk' && L.tk <= 0 ? '오늘 교환함' : st < it.cost ? '업화석 부족' : '';
-          return `<div class="rm-it">${it.decor ? `<img class="px" src="${decoThumb(it.id, 2)}">` : `<i>${it.id === 'tk' ? '🎟' : '🌿'}</i>`}<span>${it.name}${it.id === 'tk' ? `<small>하루 ${BAL.EX_TK_DAY}번</small>` : it.decor ? '<small>집무실 소품</small>' : ''}</span><button class="btn ${why ? 'dark' : 'red'}" data-ex="${it.id}" ${why ? 'disabled' : ''}>${why || `🔥 ${it.cost}`}</button></div>`; }).join('')}</div>
-        <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+        <div class="rm-shop">${items.map(it => { const why = it.decor && Decor.owned(it.id) > 0 ? '보유 중' : it.id === 'tk' && L.tk <= 0 ? '오늘 교환함' : '';
+          return `<div class="rm-it">${it.decor ? `<img class="px" src="${decoThumb(it.id, 2)}">` : `<i>${it.id === 'tk' ? '🎟' : '🌿'}</i>`}<span>${it.name}</span><button class="btn ${why || st < it.cost ? 'dark' : 'red'}" data-ex="${it.id}" ${why || st < it.cost ? 'disabled' : ''}>${why || `<span>업화석 ${it.cost}개</span>`}</button></div>`; }).join('')}</div>
+        <p class="mute rm-note">소환권은 하루 ${BAL.EX_TK_DAY}번</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { if (Rooms.exchange(b.dataset.ex)) { Sound.play('buy'); toast(`<span>교환했어요</span> · <span>${Rooms.SHOP().find(x => x.id === b.dataset.ex).name}</span>`, 2200); draw(); } }); };
     draw();
   }
+  // 작은 도트 캔버스 (CSS 로 키워서 보여 줌)
+  function pixCanvas(box, sel, w, h) { const c = box.querySelector(sel); c.width = w; c.height = h; const x2 = c.getContext('2d'); x2.imageSmoothingEnabled = false; return { c, x2, r: (x, y, ww, hh, col) => { x2.fillStyle = col; x2.fillRect(Math.round(x), Math.round(y), ww, hh); } }; }
+  // 가마솥 젓기: 화면을 빙글빙글 돌려 국자로 저음 · 한 바퀴마다 혼이 솟음
   function potModal() {
     const L = Rooms.left();
     if (L.pot <= 0) { toast('🍲 오늘은 가마솥을 다 저었어요', 2200); return; }
-    const box = modal(`<h2>🍲 가마솥 젓기</h2><p>${BAL.POT_SEC}초 동안 마구 눌러 저어요! 많이 저을수록 혼이 많이 나와요.</p><p class="mute" id="pot-left">오늘 남은 횟수 ${L.pot}/${BAL.POT_N}</p>
-      <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><button class="btn red pot-btn" id="pot-go">시작</button><b id="pot-n"></b></div><div class="acts"><button class="btn dark" data-act="close" id="pot-x">닫기</button></div>`);
-    const go = box.querySelector('#pot-go'), nEl = box.querySelector('#pot-n'), tEl = box.querySelector('#pot-t'); let n = 0, t0 = 0, run = false;
-    go.onclick = () => {
-      if (!run && !t0) { if (!Rooms.potStart()) return; run = true; box.querySelector('#pot-left').textContent = `오늘 남은 횟수 ${Rooms.left().pot}/${BAL.POT_N}`; t0 = performance.now(); go.textContent = '젓기!'; box.querySelector('#pot-x').style.visibility = 'hidden'; box.parentNode.querySelector('.m-x') && (box.parentNode.querySelector('.m-x').style.display = 'none');
-        const step = () => { const left = BAL.POT_SEC - (performance.now() - t0) / 1000; tEl.style.width = Math.max(0, left / BAL.POT_SEC * 100) + '%';
-          if (left > 0) { requestAnimationFrame(step); return; }
-          run = false; const v = Rooms.potEnd(n); go.disabled = true; go.textContent = '끝!'; box.querySelector('#pot-x').style.visibility = ''; Sound.play('promote');
-          nEl.innerHTML = `${Math.min(n, BAL.POT_MAX)}번 저었어요 · 혼 +${fmt(v)}`; };
-        requestAnimationFrame(step); return; }
-      if (!run) return; n++; nEl.textContent = n; Sound.play('tap'); go.classList.remove('pop'); void go.offsetWidth; go.classList.add('pop');
-    };
+    const box = modal(`<h2>🍲 가마솥 젓기</h2><p class="mute" id="pot-left">오늘 남은 횟수 ${L.pot}/${BAL.POT_N}</p>
+      <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-hint" id="pot-hint">손가락으로 원을 그리며 저어요!</div></div>
+      <div class="pot-cnt"><b id="pot-n">나온 혼 0개</b><small id="pot-v">혼 +0</small></div><button class="btn red" id="pot-go">시작 (${BAL.POT_SEC}초)</button></div><div class="acts"><button class="btn dark" data-act="close" id="pot-x">닫기</button></div>`);
+    const P = pixCanvas(box, '#pot-cv', 64, 64), cv = P.c, go = box.querySelector('#pot-go'), tEl = box.querySelector('#pot-t'), nEl = box.querySelector('#pot-n'), vEl = box.querySelector('#pot-v');
+    let run = false, done = false, t0 = 0, sum = 0, last = null, ang = -Math.PI / 2, turns = 0, souls = [], bub = [], raf = 0;
+    const cap = Rooms.potCap();
+    function frame(now) {
+      if (!document.body.contains(cv)) return; const r = P.r, t = now / 1000; P.x2.clearRect(0, 0, 64, 64);
+      for (let i = 0; i < 9; i++) { const fh = 5 + Math.round(Math.abs(Math.sin(t * 9 + i * 1.7)) * 5); r(14 + i * 4, 60 - fh, 3, fh, i % 2 ? '#ff7a1a' : '#ffb03a'); r(15 + i * 4, 61 - fh, 1, 2, '#fff0a0'); }   // 불꽃
+      r(8, 26, 48, 26, '#1a1418'); r(6, 24, 52, 4, '#3a3038'); r(10, 50, 44, 4, '#120e12'); r(4, 30, 4, 3, '#3a3038'); r(56, 30, 4, 3, '#3a3038'); r(12, 34, 3, 12, '#2e262e');   // 솥 몸통 · 손잡이
+      r(9, 22, 46, 4, '#ff6a10'); r(11, 21, 42, 2, '#ff9a2a');                                                                       // 끓는 물
+      for (let i = 0; i < 6; i++) { const bx = 12 + ((i * 7 + Math.floor(t * 3) * 5) % 40), on = Math.sin(t * 6 + i) > 0.3; if (on) { r(bx, 20, 2, 2, '#ffd04a'); r(bx, 20, 1, 1, '#fff0a0'); } }   // 보글보글
+      for (let i = 0; i < 4; i++) { const k = (t * 0.6 + i / 4) % 1; P.x2.globalAlpha = 0.5 * (1 - k); r(16 + i * 10 + Math.sin(t * 2 + i) * 3, 18 - k * 16, 4, 3, '#e8e0f0'); } P.x2.globalAlpha = 1;   // 김
+      // 국자: 솥 가운데를 중심으로 손가락 방향을 따라 돎
+      const cx = 32, cy = 22, rx = 16, ry = 5, hx = cx + Math.cos(ang) * rx, hy = cy + Math.sin(ang) * ry;
+      for (let k = 0; k <= 20; k++) { const q = k / 20; r(hx + (Math.cos(ang) * 6) * q, hy - 18 * q, 2, 1, '#8a5a2a'); } r(hx - 2, hy - 1, 5, 3, '#6a6a72'); r(hx - 1, hy - 1, 3, 1, '#a8a8b0');
+      souls = souls.filter(s => now - s.t < 1400); souls.forEach(s => { const k = (now - s.t) / 1400, im = SP.soult(1, Math.floor(t * 6)); P.x2.globalAlpha = 1 - k; P.x2.drawImage(im, Math.round(s.x - im.width / 2), Math.round(18 - k * 20 - im.height)); P.x2.globalAlpha = 1; });
+      if (run) { const left = BAL.POT_SEC - (now - t0) / 1000; tEl.style.width = Math.max(0, left / BAL.POT_SEC * 100) + '%'; if (left <= 0) finish(); }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    const angOf = e => { const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left - rc.width / 2, y = e.clientY - rc.top - rc.height * 0.4; return Math.hypot(x, y) < rc.width * 0.08 ? null : Math.atan2(y, x); };
+    function move(e) {
+      if (!run) return; e.preventDefault(); const a = angOf(e); if (a == null) return; ang = a;
+      if (last != null) { let d = a - last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < Math.PI / 2) sum += d; }   // 한 번에 크게 튄 것은 무시
+      last = a;
+      const ok = Math.min(cap, Math.floor(Math.abs(sum) / (2 * Math.PI)), Math.floor((performance.now() - t0) / 1000 * BAL.POT_TPS) + 1);   // 초당 POT_TPS 바퀴까지만
+      if (ok > turns) { turns = ok; souls.push({ t: performance.now(), x: 20 + Math.random() * 24 }); Sound.play('collect'); nEl.textContent = `나온 혼 ${turns}개`; vEl.textContent = `혼 +${fmt(Rooms.potValue(turns))}`; }
+    }
+    cv.addEventListener('pointerdown', e => { if (!run) return; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); last = angOf(e); });
+    cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', () => { last = null; });
+    function finish() {
+      if (done) return; done = true; run = false; const v = Rooms.potEnd(turns); box.querySelector('#pot-x').style.visibility = ''; const mx = box.parentNode.querySelector('.m-x'); if (mx) mx.style.display = '';
+      Sound.play('promote'); closeModal(); cancelAnimationFrame(raf);
+      got(`<span>${turns}바퀴 저었어요</span><br><span>나온 혼 ${turns}개</span> · <span>혼 +${fmt(v)}</span>`, { emo: '🍲', title: '가마솥 젓기 끝!' });
+    }
+    go.onclick = () => { if (run || done) return; if (!Rooms.potStart()) return; run = true; t0 = performance.now(); go.style.display = 'none'; box.querySelector('#pot-hint').classList.add('on');
+      box.querySelector('#pot-left').textContent = `오늘 남은 횟수 ${Rooms.left().pot}/${BAL.POT_N}`; box.querySelector('#pot-x').style.visibility = 'hidden'; const mx = box.parentNode.querySelector('.m-x'); if (mx) mx.style.display = 'none'; };
+  }
+  // 소원 돌탑: 좌우로 흔들리는 돌을 눌러 떨어뜨려 쌓기
+  function cairnModal() {
+    const L = Rooms.left();
+    if (L.cairn <= 0) { toast('🪨 오늘은 소원 돌탑을 쌓았어요. 내일 또 와요', 2400); return; }
+    const box = modal(`<h2>🪨 소원 돌탑</h2><p class="mute">흔들리는 돌을 눌러 떨어뜨려 쌓아요 · <span>${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</span></p>
+      <div class="pot-game"><div class="pot-wrap"><canvas id="cr-cv" class="cr-cv"></canvas></div><div class="pot-cnt"><b id="cr-n">0층</b></div><button class="btn red" id="cr-go">시작 (하루 ${BAL.CAIRN_N}번)</button></div><div class="acts"><button class="btn dark" data-act="close" id="cr-x">닫기</button></div>`);
+    const P = pixCanvas(box, '#cr-cv', 64, 80), cv = P.c, go = box.querySelector('#cr-go'), nEl = box.querySelector('#cr-n');
+    const STONE = ['#8a8478', '#a8a294', '#7a7468', '#9a9488'];
+    let run = false, done = false, t0 = 0, stack = [{ x: 32, w: 22 }], fall = null, raf = 0, base = 0;
+    const cur = () => { const n = stack.length, w = Math.max(8, 18 - n), sp = 1.6 + n * 0.22; return { w, x: 32 + Math.sin((performance.now() - t0) / 1000 * sp * 2) * (24 - w / 2) }; };
+    function frame(now) {
+      if (!document.body.contains(cv)) return; const r = P.r; P.x2.clearRect(0, 0, 64, 80);
+      for (let y = 0; y < 80; y++) r(0, y, 64, 1, `rgb(${30 + y / 3 | 0},${44 + y / 2 | 0},${70 + y / 4 | 0})`);
+      const top = 76 - stack.length * 5; base += ((top < 30 ? 30 - top : 0) - base) * 0.15;   // 높아지면 화면이 따라 올라감
+      r(0, 76 + base, 64, 4, '#3c6a46');
+      stack.forEach((s, i) => { const y = 72 - i * 5 + base; r(s.x - s.w / 2, y, s.w, 4, STONE[i % 4]); r(s.x - s.w / 2, y, s.w, 1, '#c8c2b4'); r(s.x - s.w / 2, y + 3, s.w, 1, '#5a564e'); });
+      if (run) { const c = cur(), y = 8; r(c.x - 0.5, 0, 1, y, '#5a564e'); r(c.x - c.w / 2, y, c.w, 4, '#b8b2a4'); r(c.x - c.w / 2, y, c.w, 1, '#e0dace'); }
+      if (fall) { fall.vy += 0.5; fall.y += fall.vy; fall.x += fall.vx; r(fall.x - fall.w / 2, fall.y, fall.w, 4, '#8a8478'); if (fall.y > 90) { fall = null; if (!run) finish(); } }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    function drop() {
+      if (!run) return; const c = cur(), topS = stack[stack.length - 1], off = c.x - topS.x;
+      if (Math.abs(off) > (topS.w + c.w) / 2 * 0.7) { run = false; fall = { x: c.x, y: 8 + base * 0, vy: 0, vx: off > 0 ? 0.6 : -0.6, w: c.w }; Sound.play('no'); return; }   // 너무 벗어나면 떨어지고 끝
+      stack.push({ x: c.x, w: c.w }); Sound.play('tap'); const n = stack.length - 1; nEl.textContent = `${n}층`;
+      if (n >= BAL.CAIRN_TOP) { run = false; finish(); }
+    }
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
+    function finish() { if (done) return; done = true; cancelAnimationFrame(raf); const res = Rooms.cairnEnd(stack.length - 1); closeModal(); Sound.play('promote');
+      got(`<span>돌을 ${res.n}층 쌓았어요</span><br><span>혼 +${fmt(res.souls)}</span>${res.jade ? ` · <span>옥 +${res.jade}</span>` : ''}`, { emo: '🪨', title: res.n >= BAL.CAIRN_JADE_AT ? '소원이 이루어질 거예요!' : '돌탑 완성' }); }
+    go.onclick = () => { if (run || done) return; if (!Rooms.cairnStart()) return; run = true; t0 = performance.now(); go.textContent = '돌 떨어뜨리기!'; go.onclick = drop; box.querySelector('#cr-x').style.visibility = 'hidden'; const mx = box.parentNode.querySelector('.m-x'); if (mx) mx.style.display = 'none'; };
+  }
+  // 업경대: 하루 한 번 비춰 보기 → 혼 · 업화석 · 버프 · 꽝
+  function mirrorModal() {
+    const L = Rooms.left();
+    if (L.mirror <= 0) { toast('🪞 업경대는 오늘 이미 비춰 봤어요', 2200); return; }
+    const box = modal(`<h2>🪞 업경대</h2><p class="mute">살아온 업을 비추는 거울이에요. 하루 ${BAL.MIRROR_N}번 비춰 볼 수 있어요.</p>
+      <div class="pot-game"><div class="pot-wrap mir"><canvas id="mr-cv" class="cr-cv"></canvas></div><b id="mr-res" class="mr-res"></b><button class="btn red" id="mr-go">🪞 비춰 보기</button></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    const P = pixCanvas(box, '#mr-cv', 48, 60), go = box.querySelector('#mr-go'); let flash = 0, raf = 0, res = null;
+    function frame(now) { if (!document.body.contains(P.c)) return; const r = P.r, t = now / 1000; P.x2.clearRect(0, 0, 48, 60);
+      r(8, 2, 32, 44, '#3a2a18'); r(10, 4, 28, 40, '#5a4028'); r(12, 6, 24, 36, flash > 0 ? '#ffffff' : '#7ab8c8'); r(14, 8, 6, 14, '#c8f0ff'); r(13 + Math.round(Math.sin(t) * 2), 26, 3, 8, '#a8e0f0');
+      if (res) { const col = { soul: '#a8e0ff', stone: '#ff7a2a', buff: '#d8ff7a', none: '#8a8a94' }[res.kind]; P.x2.globalAlpha = 0.5 + Math.sin(t * 4) * 0.2; r(16, 14, 16, 22, col); P.x2.globalAlpha = 1; }
+      r(22, 46, 4, 8, '#3a2a18'); r(14, 54, 20, 4, '#3a2a18'); r(16, 0, 16, 3, '#c8a040'); flash = Math.max(0, flash - 0.03); raf = requestAnimationFrame(frame); }
+    raf = requestAnimationFrame(frame);
+    go.onclick = () => { const r = Rooms.mirror(); if (!r) return; go.disabled = true; flash = 1; Sound.play('open');
+      setTimeout(() => { res = r; Sound.play(r.kind === 'none' ? 'no' : 'promote'); go.style.display = 'none';
+        box.querySelector('#mr-res').innerHTML = r.kind === 'soul' ? `<span>거울 속에 지난 선행이 비쳤어요</span><br><span>혼 +${fmt(r.souls)}</span>` : r.kind === 'stone' ? `<span>거울 속 업보가 굳어 업화석이 되었어요</span><br><span>업화석 +${r.stone}</span>` : r.kind === 'buff' ? `<span>거울이 길을 비춰 줘요</span><br><span>${r.min}분 동안 혼령이 더 자주 나타나요</span>` : '<span>거울이 뿌옇게 흐려졌어요… 내일 다시 비춰 봐요</span>'; }, 900); };
+  }
+  function sanjigiModal() {
+    const L = Rooms.left(), rk = S().rank, lock = n => rk < n ? ` · <span>🔒 ${RANKS[n].name} 승진 후 열려요</span>` : '';
+    modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sanjigi', 0), 4)}"><div><h2>산지기</h2><p>「저승 뒷산에 잘 왔소. 산이 높을수록 열리는 곳이 다르니, 천천히 둘러보시오.」</p></div></div>
+      <ul class="rm-list"><li>💧 약수터 할멈의 약수 · <span>오늘 ${L.spring}/${BAL.SPRING_N}번</span></li><li>🌿 산길 약초 캐기 · <span>오늘 ${L.herb}/${BAL.HERB_N}개</span></li><li>🪨 소원 돌탑 쌓기 · <span>오늘 ${L.cairn}/${BAL.CAIRN_N}번</span></li>
+        <li>👻 대숲 숨은 혼 찾기 · <span>오늘 ${L.hide}/${BAL.HIDE_N}마리</span>${lock(5)}</li><li>🧘 폭포 명상 · <span>오늘 ${L.med}/1번</span>${lock(5)}</li><li>🏯 정자 신선의 수수께끼 · <span>오늘 ${L.rid}/1번</span>${lock(7)}</li></ul>
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   // ---------- 내 정보 (왼쪽 위 초상화를 누르면) ----------
   // 내 정보 → 꾸미기 (기간 없이 언제든 쓰기 · 벗기): 겨울 목도리 · 사슴뿔 머리띠

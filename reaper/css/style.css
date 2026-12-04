@@ -1724,3 +1724,16 @@ body.in-room #btn-tgift, body.in-room #btn-month, body.in-room #story-bar, body.
 @keyframes potpop { 50% { transform: scale(0.92); } }
 #pot-n { min-height: 20px; color: #ffd04a; font-size: 15px; }
 body.in-room #toasts { top: 128px !important; }
+/* 가마솥 돌려 젓기 · 소원 돌탑 · 업경대 */
+.pot-wrap { position: relative; width: 224px; max-width: 70vw; }
+.pot-wrap canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; touch-action: none; border-radius: 12px; background: radial-gradient(circle at 50% 60%, #3a1410, #140608); }
+.pot-wrap .cr-cv { background: none; }
+.pot-wrap.mir { width: 150px; }
+.pot-hint { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font-size: 11px; color: #ffe9b0; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.pot-hint.on { opacity: 0.9; }
+.pot-cnt { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pot-cnt b { font-size: 22px; color: #ffd04a; }
+.pot-cnt small { font-size: 14px; color: #a8e0ff; font-weight: 700; }
+.mr-res { min-height: 34px; font-size: 13px; color: #ffe9b0; line-height: 1.5; }
+.rm-note { font-size: 10px; margin: 6px 0 0; }
+.rm-it .btn span { white-space: nowrap; }

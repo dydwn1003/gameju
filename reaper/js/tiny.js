@@ -96,6 +96,7 @@ const Tiny = (() => {
     sinseon: { kind: 'm', hat: 'topknot', pal: { R: '#bcd8ec', r: '#8aaccc', L: '#e8f4ff', B: '#6a8ab0', A: '#ffffff', a: '#dce2ee' }, extra: [[6, 8, ['iiii', 'iiii', 'iiii', '.ii.']]] },
     okjol: { kind: 'm', hat: 'horns', pal: { R: '#2a2a32', r: '#18181e', L: '#44444e', B: '#c8a040', A: '#1a1010', S: '#d0503a', s: '#9a2a22', Y: '#f0e0c0' } },
     hmerch: { kind: 'm', hat: 'horns', pal: { R: '#6a1a1a', r: '#4a1010', L: '#8a2a2a', B: '#ffd04a', A: '#1a1020', S: '#9a6ac0', s: '#6a4090', Y: '#ffe08a' } },
+    sanjigi: { kind: 'm', hat: 'straw', pal: { R: '#4a6a3a', r: '#344e28', L: '#6a8a4a', B: '#8a5a2a', T: '#c8a860', x: '#9a7a40' } },
     prisoner: { kind: 'm', hat: 'topknot', pal: { R: '#d8dce8', r: '#aab0c4', L: '#f0f2f8', B: '#8a8a9a', A: '#3a3a4a', a: '#5a5a6a', S: '#c8d0e0', s: '#a0aac0' } },
     woodgob: { kind: 'm', hat: 'horns', pal: { R: '#7a5a32', r: '#5a4024', L: '#9a7444', B: '#3a2a1a', A: '#2a1a10', S: '#c8a050', s: '#9a7a38', Y: '#f0e0c0' } },
     sansin: { kind: 'm', hat: 'topknot', pal: { R: '#e4eaf4', r: '#b8c2d2', L: '#ffffff', B: '#c8a060', A: '#ffffff', a: '#dce2ee' }, extra: [[6, 8, ['iiii', 'iiii', '.ii.']]] },
