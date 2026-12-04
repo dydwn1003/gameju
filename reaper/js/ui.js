@@ -73,6 +73,25 @@ const UI = (() => {
     const b = box.querySelector('#ps-buy'); if (b) b.onclick = () => { closeModal(); confirmBox(`<h2>${P.name}</h2><p>${P.desc}</p><p class="mute">${+p.s.slice(5)}월 시즌 · 남은 기간 ${left}일 · 이번 달 말일에 끝나요</p><div class="big" style="color:var(--gold)">${priceOf('spass')}</div>${payNote()}`, () => pay('spass'), '구매'); };
     if (!synced && !testPay()) passClaim(false, 0);   // 서버에 산 기록 · 받은 단계 맞추기 (다른 기기 · 다시 설치)
   }
+  // ---------- 메뉴 묶음 (드롭다운): 혜택(접속 선물 · 출석 · 월급 봉투 · 시즌 패스 · 겨울 출석) · 도전(백귀야행 · 저승탑) ----------
+  function mgOpen(g, on = true) { document.querySelectorAll('.mgrp.open').forEach(x => { if (x !== g) x.classList.remove('open'); }); g.classList.toggle('open', on); }
+  function menuGroups() {
+    if ($('#g-perk')) return;
+    const mk = (id, cls, head, ids, at, before) => {
+      const g = document.createElement('div'); g.className = 'mgrp ' + cls; g.id = id;
+      g.innerHTML = `${head}<div class="mg-pop"></div>`; const pop = g.querySelector('.mg-pop');
+      if (before) at.insertBefore(g, before); else at.appendChild(g);
+      ids.forEach(i => { const e = $('#' + i); if (e) pop.appendChild(e); });
+      g.querySelector('.mg-btn').addEventListener('click', e => { e.stopPropagation(); mgOpen(g, !g.classList.contains('open')); Sound.play('tap'); });
+      pop.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => g.classList.remove('open'), 0); });
+      return g; };
+    const tg = $('#btn-tgift');
+    mk('g-perk', 'perk', '<button class="tgift-b mg-btn"><b>🎁</b><span>혜택</span><u>▾</u><i class="dot"></i></button>', ['btn-tgift', 'btn-attend', 'btn-wattend', 'btn-month', 'btn-pass'], tg.parentNode, tg);
+    mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${$('#btn-tower img').src}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-quest'));
+    document.addEventListener('click', e => { if (!e.target.closest('.mgrp')) document.querySelectorAll('.mgrp.open').forEach(x => x.classList.remove('open')); });
+    const dots = () => document.querySelectorAll('.mgrp').forEach(g => { const on = [...g.querySelectorAll('.mg-pop > *')].some(b => b.style.display !== 'none' && !b.hidden && (b.querySelector('.dot.on') || b.classList.contains('on') || b.classList.contains('active'))); g.querySelector('.mg-btn > .dot').classList.toggle('on', on); });
+    dots(); setInterval(dots, 700);
+  }
   let passBusy = false;
   async function passClaim(manual, upto) {
     const s = S(); if (passBusy || !s.kind) return; const lv = upto == null ? Game.passLv() : upto, say = t => { if (manual) toast(t, 3200); };
@@ -427,6 +446,7 @@ const UI = (() => {
     { const im = $('#btn-tower img'); if (im && typeof TOWER_ART !== 'undefined') { im.removeAttribute('data-ui'); im.src = TOWER_ART.icon().toDataURL(); } }   // 탑 아이콘 (저승왕 + 탑)
     $('#btn-winter').addEventListener('click', winterBox); $('#btn-wattend').addEventListener('click', winterAttBox); Winter.onSpawn(() => { winterHud(true); Sound.play('open'); }); NewYear.onSpawn(() => { winterHud(true); Sound.play('open'); });
     $('#btn-office').addEventListener('click', enterOffice);
+    menuGroups();
     $('#btn-rankb').addEventListener('click', rankModal);
     $('#me-card').addEventListener('click', statsModal);
     { const ni = $('#notice-ic'); if (ni) ni.src = megaIc(3); }
@@ -2698,6 +2718,7 @@ const UI = (() => {
   // 손가락으로 가리키기: 선택자(요소) 또는 화면 좌표 {x, y}
   function guidePoint(t, ms = 5000) {
     guideOff();
+    if (typeof t === 'string') { const e = document.querySelector(t), g = e && e.closest('.mgrp'); if (g && !g.classList.contains('open')) mgOpen(g); }
     let r;
     if (typeof t === 'string') { const e = document.querySelector(t); if (!e) return; e.scrollIntoView && e.scrollIntoView({ block: 'nearest' }); r = e.getBoundingClientRect(); }
     else { const c = $('#stage').getBoundingClientRect(); r = { left: c.left + t.x - 20, top: c.top + t.y - 20, width: 40, height: 40 }; }

@@ -1801,3 +1801,20 @@ body.in-room #toasts { top: 128px !important; }
 .ps-note { font-size: 11px; }
 /* 집무실에서는 접속 선물 · 월급 봉투 · 시즌 패스 버튼 숨김 */
 #stage.in-office #btn-tgift, #stage.in-office #btn-month, #stage.in-office #btn-pass { display: none !important; }
+
+/* 메뉴 묶음 (드롭다운) */
+.mgrp { position: relative; }
+.mgrp .mg-pop { display: none; position: absolute; z-index: 6; }
+.mgrp.open .mg-pop { display: flex; }
+.mgrp .mg-btn u { text-decoration: none; font-size: 10px; opacity: .8; margin-left: 1px; }
+.mgrp.open > .mg-btn { border-color: #ffd34a; }
+.mgrp.perk { display: inline-block; pointer-events: auto; }
+.mgrp.perk .mg-pop { top: calc(100% + 4px); left: 0; flex-direction: column; gap: 5px; padding: 6px; border-radius: 12px; background: rgba(16, 12, 34, 0.94); border: 1.5px solid rgba(255, 210, 110, 0.4); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); min-width: 150px; }
+.mgrp.perk .mg-pop > button { margin: 0 !important; width: 100%; justify-content: flex-start; }
+.mgrp.perk .mg-pop > .sbtn { width: 100%; flex-direction: row; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 12px; border: 1.5px solid rgba(255, 210, 110, 0.4); background: rgba(30, 24, 60, 0.85); }
+.mgrp.perk .mg-pop > .sbtn img { width: 16px; height: 16px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.mgrp.perk .mg-pop > .sbtn span { font-size: 12px; }
+.mgrp.perk .mg-pop > .sbtn .dot { position: absolute; top: -3px; right: -3px; }
+.mgrp.chal .mg-pop { right: calc(100% + 8px); top: 0; flex-direction: row; gap: 8px; padding: 6px 8px; border-radius: 16px; background: rgba(16, 12, 34, 0.9); border: 1.5px solid rgba(170, 150, 255, 0.35); }
+.mgrp.chal.open > .mg-btn img { border-color: #ffd34a; }
+body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { display: none !important; }
