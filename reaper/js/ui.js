@@ -1198,7 +1198,7 @@ const UI = (() => {
     if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { emo: '🧘', title: '명상 완료' }); } }
     if (k === 'hell' && Rooms.karmaOn()) karmaRes(Rooms.karmaHit(Game.wraithDps() * Charms.wraithMul() * dt));
     const sub = k === 'mountain' ? [`🌿 약초 ${L.herb}/${BAL.HERB_N}`, rk >= 4 ? `👻 숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `🧘 명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `💧 약수 ${fmtClock(Rooms.springLeft())}` : '']
-      : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
+      : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, Rooms.potCd() > 0 && L.pot > 0 ? `🍲 가마솥 ${fmtClock(Rooms.potCd())} 뒤` : `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
     const subH = sub.filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
     if (subH !== roomSub) { roomSub = subH; const el = $('#rm-sub'); if (el) el.innerHTML = subH; }
     const sg = $('#room-signs'); if (!sg) return;
@@ -1254,7 +1254,7 @@ const UI = (() => {
   function okjolModal() {
     const L = Rooms.left();
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('okjol', 0), 4)}"><div><h2>옥졸</h2><p>「여긴 죄 많은 혼이 끓는 팔열지옥이오. 차사님, 일손 좀 거들어 주시겠소?」</p></div></div>
-      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 시계 방향으로 빙글빙글</span></li><li>${RIC('hstone')}업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
+      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 시계 방향으로 빙글빙글</span> · <span>한 번 저으면 ${BAL.POT_CD >= 60 ? BAL.POT_CD / 60 + '시간' : BAL.POT_CD + '분'} 쉬어요</span>${Rooms.potCd() > 0 && L.pot > 0 ? ` · <span>다음 ${fmtClock(Rooms.potCd())} 뒤</span>` : ''}</li><li>${RIC('hstone')}업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   function hellShop() {
@@ -1272,6 +1272,7 @@ const UI = (() => {
   function potModal() {
     const L = Rooms.left();
     if (L.pot <= 0) { toast('🍲 오늘은 가마솥을 다 저었어요', 2200); return; }
+    if (Rooms.potCd() > 0) { Sound.play('no'); toast(`<span>🍲 가마솥이 아직 뜨거워요</span> · <span>${fmtClock(Rooms.potCd())} 뒤에 다시 저을 수 있어요</span>`, 2600); return; }
     const box = modal(`<h2>🍲 가마솥 젓기</h2><p class="mute" id="pot-left">오늘 남은 횟수 ${L.pot}/${BAL.POT_N}</p>
       <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-spin" id="pot-spin" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M8 50A42 42 0 1 1 26 84.4"/><path class="hd" d="M14 74L35 77 20 94z"/></svg></div><div class="pot-hint" id="pot-hint">↻ 시계 방향으로 빙글빙글 저어요!</div></div>
       <div class="pot-cnt"><b id="pot-n">나온 혼 0개</b><small id="pot-v">혼 +0</small></div><button class="btn red" id="pot-go">시작 (${BAL.POT_SEC}초)</button></div><div class="acts"><button class="btn dark" data-act="close" id="pot-x">닫기</button></div>`);

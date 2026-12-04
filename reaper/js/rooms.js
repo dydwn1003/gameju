@@ -89,7 +89,8 @@ const Rooms = (() => {
     Game.save(); return out;
   }
   // ---------- 팔열지옥 ----------
-  function potStart() { const r = st(); if (rank() < 4 || r.pot >= BAL.POT_N) return false; r.pot++; Game.save(); return true; }   // 시작할 때 횟수를 씀 (창을 닫아도 다시 못 함)
+  const potCd = () => Math.max(0, ((S() && S().potAt) || 0) + BAL.POT_CD * 60e3 - Date.now()) / 1000;   // 다음 젓기까지 남은 초 (날이 바뀌어도 이어짐)
+  function potStart() { const r = st(); if (rank() < 4 || r.pot >= BAL.POT_N || potCd() > 0) return false; r.pot++; S().potAt = Date.now(); Game.save(); return true; }   // 시작할 때 횟수를 씀 (창을 닫아도 다시 못 함)
   // 바퀴 수 → 혼 (한 번에 POT_MAX 바퀴 · 제한 시간 × 초당 POT_TPS 바퀴까지만 인정)
   const potCap = () => Math.min(BAL.POT_MAX, Math.floor(BAL.POT_SEC * BAL.POT_TPS));
   const potValue = turns => Game.incomePerSec(true) * BAL.POT_TURN * Math.max(0, Math.min(potCap(), Math.floor(turns || 0)));
@@ -146,5 +147,5 @@ const Rooms = (() => {
     const r = st(); if (!r) return {};
     return { spring: BAL.SPRING_N - r.spring, herb: BAL.HERB_N - r.herb.length, hide: BAL.HIDE_N - r.hide.length, med: 1 - r.med, rid: r.rid < 0 ? 1 : 0, pot: BAL.POT_N - r.pot, karma: BAL.KARMA_N - r.karma, free: BAL.FREE_N - r.free.length, tk: BAL.EX_TK_DAY - r.tk, cairn: BAL.CAIRN_N - r.cairn, mirror: BAL.MIRROR_N - r.mirror };
   }
-  return { st, things, springLeft, valueMul, drink, herb, findSoul, medStart, medCancel, medLeft, medDone, riddle, answer, potStart, potEnd, potCap, potValue, cairnStart, cairnEnd, mirror, karmaHit, karmaOn, karmaNow, free, SHOP, canEx, exchange, exUsed, left, stone: () => (S() && S().hellStone) || 0 };
+  return { st, things, springLeft, valueMul, drink, herb, findSoul, medStart, medCancel, medLeft, medDone, riddle, answer, potStart, potCd, potEnd, potCap, potValue, cairnStart, cairnEnd, mirror, karmaHit, karmaOn, karmaNow, free, SHOP, canEx, exchange, exUsed, left, stone: () => (S() && S().hellStone) || 0 };
 })();
