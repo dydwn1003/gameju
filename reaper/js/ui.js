@@ -1260,7 +1260,7 @@ const UI = (() => {
   function okjolModal() {
     const L = Rooms.left();
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('okjol', 0), 4)}"><div><h2>옥졸</h2><p>「여긴 죄 많은 혼이 끓는 팔열지옥이오. 차사님, 일손 좀 거들어 주시겠소?」</p></div></div>
-      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>오늘 ${L.karma}/${BAL.KARMA_N}마리</span> · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>오늘 ${L.free}/${BAL.FREE_N}명</span> · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>오늘 ${L.pot}/${BAL.POT_N}번</span> · <span>${BAL.POT_SEC}초 동안 시계 방향으로 빙글빙글</span> · <span>한 번 저으면 ${BAL.POT_CD >= 60 ? BAL.POT_CD / 60 + '시간' : BAL.POT_CD + '분'} 쉬어요</span>${Rooms.potCd() > 0 && L.pot > 0 ? ` · <span>다음 ${fmtClock(Rooms.potCd())} 뒤</span>` : ''}</li><li>${RIC('hstone')}업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
+      <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>${BAL.POT_SEC}초 동안 시계 방향으로 빙글빙글</span> · <span>한 번 저으면 ${BAL.POT_CD >= 60 ? BAL.POT_CD / 60 + '시간' : BAL.POT_CD + '분'} 쉬어요</span>${Rooms.potCd() > 0 && L.pot > 0 ? ` · <span>다음 ${fmtClock(Rooms.potCd())} 뒤</span>` : ''}</li><li>${RIC('hstone')}업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   function hellShop() {
