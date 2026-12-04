@@ -86,8 +86,8 @@ const UI = (() => {
       pop.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => g.classList.remove('open'), 0); });
       return g; };
     const tg = $('#btn-tgift');
-    mk('g-perk', 'perk', '<button class="tgift-b mg-btn"><b>🎁</b><span>혜택</span><u>▾</u><i class="dot"></i></button>', ['btn-tgift', 'btn-attend', 'btn-wattend', 'btn-month', 'btn-pass'], tg.parentNode, tg);
-    mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${$('#btn-tower img').src}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-quest'));
+    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-winter', 'btn-tgift', 'btn-attend', 'btn-wattend', 'btn-month', 'btn-pass'], tg.parentNode, tg);
+    mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${IC('chal', 3)}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-quest'));
     document.addEventListener('click', e => { if (!e.target.closest('.mgrp')) document.querySelectorAll('.mgrp.open').forEach(x => x.classList.remove('open')); });
     const dots = () => document.querySelectorAll('.mgrp').forEach(g => { const on = [...g.querySelectorAll('.mg-pop > *')].some(b => b.style.display !== 'none' && !b.hidden && (b.querySelector('.dot.on') || b.classList.contains('on') || b.classList.contains('active'))); g.querySelector('.mg-btn > .dot').classList.toggle('on', on); });
     dots(); setInterval(dots, 700);
