@@ -47,7 +47,7 @@ const SHOP_IAP = [
   { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', perLife: true, rankReq: 5, jade: 300, hours: 3, tickets: 20, icon: 'rp5', desc: '옥 300 + 3시간치 혼 + 소환권 20장', tag: '환마다 1회' },
   { id: 'rank6', name: '명부 판관 승진 기념 패키지', price: '₩7,900', perLife: true, rankReq: 6, jade: 400, hours: 4, tickets: 25, icon: 'rp6', desc: '옥 400 + 4시간치 혼 + 소환권 25장', tag: '환마다 1회' },
   { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', perLife: true, rankReq: 7, jade: 500, hours: 4, tickets: 30, icon: 'rp7', desc: '옥 500 + 4시간치 혼 + 소환권 30장', tag: '환마다 1회' },
-  { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '이번 달 유료 보상 전부 열기 · 옥 4,000 + 소환권 50 + 혼 22.5시간치 + 2배 부적 120분', tag: '이번 달' },
+  { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '이번 달 유료 보상 전부 열기 · 옥 4,000 + 소환권 50 + 혼 21시간치 + 2배 부적 120분', tag: '이번 달' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
 ];
@@ -56,9 +56,10 @@ const SHOP_IAP = [
 //       백귀야행 1번 50 · 소환권 10장 쓸 때마다 5 · 접속 선물 50
 // 보상(옥 · 소환권)은 서버(pass_claim)가 같은 표로 확인하고 내줌 → docs/season_pass.sql 의 pass_rew 와 꼭 같게
 const PASS = { LV: 30, XP: 1000, SRC: { attend: 300, quest: 200, qbonus: 400, wraith: 10, tower: 10, parade: 50, tgift: 50, tk10: 5 }, WRAITH_DAY: 30, END_LOCK: 3 };
+const PASS_HOURS = { 1: 1, 5: 2, 10: 2, 15: 2, 18: 2, 20: 2, 23: 2, 25: 2, 28: 2, 30: 4 };   // 유료 혼(시간치)이 나오는 단계
 const PASS_REW = (lv, tr) => tr === 'f'
   ? (lv % 5 === 0 ? { jade: 50 } : lv % 2 ? { jade: 10 } : { tk: 1 })
-  : Object.assign({ jade: 100 + (lv === 30 ? 1000 : 0), hours: 0.5 }, [5, 15, 25].includes(lv) ? { tk: 5, hours: 2 } : [10, 20].includes(lv) ? { tk: 10, boost: 60 } : lv === 30 ? { tk: 15, hours: 4 } : {});   // 유료는 모든 단계에 혼 (기본 30분치)
+  : Object.assign({ jade: 100 + (lv === 30 ? 1000 : 0) }, PASS_HOURS[lv] ? { hours: PASS_HOURS[lv] } : {}, [5, 15, 25].includes(lv) ? { tk: 5 } : [10, 20].includes(lv) ? { tk: 10, boost: 60 } : lv === 30 ? { tk: 15 } : {});
 const JADE_SHOP = [
   // 시간 두루마리는 하루 2번까지 (한 달 진행 밸런스 보호)
   { id: 'j_time2', name: '시간의 두루마리', cost: 120, prices: [120, 120], day: 2, hours: 1, desc: '1시간치 혼 즉시 획득' },

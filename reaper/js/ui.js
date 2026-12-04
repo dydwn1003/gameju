@@ -66,7 +66,7 @@ const UI = (() => {
         <small class="ps-left">남은 기간 ${left}일 · 말일 밤 12시에 끝나요 (받지 않은 보상은 사라져요)</small></div></div>
       <div class="ps-head"><b></b><span>무료</span><span class="p">시즌 패스</span></div>
       <div class="ps-list">${rows}</div>
-      ${p.paid ? '<p class="mp-st">시즌 패스 열림 ✔</p>' : canBuy ? `<p class="mute ps-note">시즌 패스를 열면 지금까지 도달한 단계의 유료 보상도 모두 받을 수 있어요 · 옥 4,000 · 소환권 50 · 혼 22.5시간치 · 2배 부적 120분</p>` : '<p class="mute ps-note">이번 시즌이 곧 끝나서 시즌 패스는 다음 달 1일에 새로 열려요</p>'}
+      ${p.paid ? '<p class="mp-st">시즌 패스 열림 ✔</p>' : canBuy ? `<p class="mute ps-note">시즌 패스를 열면 지금까지 도달한 단계의 유료 보상도 모두 받을 수 있어요 · 옥 4,000 · 소환권 50 · 혼 21시간치 · 2배 부적 120분</p>` : '<p class="mute ps-note">이번 시즌이 곧 끝나서 시즌 패스는 다음 달 1일에 새로 열려요</p>'}
       <div class="acts">${Game.passCan() ? '<button class="btn jade" id="ps-claim">모두 받기</button>' : ''}${!p.paid && canBuy ? `<button class="btn red" id="ps-buy">${priceOf('spass')}</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     const L = box.querySelector('.ps-list'), cur = box.querySelector(`.ps-r[data-lv="${Math.max(1, Math.min(PS.LV, lv))}"]`); if (L && cur) L.scrollTop = Math.max(0, cur.offsetTop - L.offsetTop - 60);
     const c = box.querySelector('#ps-claim'); if (c) c.onclick = async () => { c.disabled = true; c.textContent = '받는 중…'; await passClaim(true); };
