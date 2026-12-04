@@ -124,6 +124,7 @@ const UI = (() => {
   document.addEventListener('click', e => {
     const img = e.target.closest && e.target.closest('img'); if (!img || !img.closest('#modal, #panel, .sheet, #promo, .ov')) { if (tipEl) { tipEl.remove(); tipEl = null; } return; }
     for (let el = img; el && el !== document.body; el = el.parentElement) { if (el.id === 'modal' || el.id === 'panel' || el.classList.contains('mbox')) break; if (el.tagName === 'BUTTON' || el.onclick || el.dataset.pc || getComputedStyle(el).cursor === 'pointer') return; }
+    if (img.closest('#panel') && !img.closest('#modal') && (tab === 'grow' || tab === 'minion')) return;   // 성장 · 졸개 탭은 설명 없음
     const t = tipOf(img); if (t) showTip(img, t);
   }, true);
   let passBusy = false;
