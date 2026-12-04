@@ -355,7 +355,7 @@ const UI = (() => {
   function initGame() {
     Remote.boot();   // 서버 밸런스(config/balance): 기기에 기억해 둔 값 먼저
     Game.load();
-    Scene.init($('#cv'), { patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -529,7 +529,7 @@ const UI = (() => {
     if (attDay && dNow !== attDay && document.querySelector('#modal.on .wa')) winterAttBox();
     attDay = dNow;
     const E = EvNow(), on = E.active(), b = $('#btn-winter'); if (!b) return;
-    b.hidden = !on; b.style.display = on ? '' : 'none'; $('#snow').hidden = !Winter.active() || Scene.inOffice() || !!S().snowOff;   // 눈은 겨울 이벤트에만 · 설정에서 끌 수 있음
+    b.hidden = !on; b.style.display = on ? '' : 'none'; $('#snow').hidden = !Winter.active() || Scene.inOffice() || Scene.inRoom() === 'hell' || !!S().snowOff;   // 눈은 겨울 이벤트에만 · 설정에서 끌 수 있음
     Scene.setXmas(Winter.active()); Scene.setNy && Scene.setNy(NewYear.active());
     const wch = E.ITEMS[E.attGoals[0].id].ch;
     const wa = $('#btn-wattend'); if (wa) { wa.hidden = !on; wa.style.display = on ? '' : 'none'; wa.querySelector('.dot').classList.toggle('on', on && (E.canAttend() || E.canMakeup())); if (on && wa.dataset.ev !== E.id) { wa.dataset.ev = E.id; $('#wattend-ic').src = toURL(SP.tinyReaper(S().kind || 'm', S().rank, 'down', 'idle', 0, wch), 2); } }
@@ -640,7 +640,7 @@ const UI = (() => {
   function tick(dt) {
     // 화면이 1분 넘게 멈췄다가 다시 돌면(앱이 뒤에 있다 돌아옴) 그 사이를 자리 비운 시간으로 봄 — 신호가 하나도 안 와도 보상
     const nowT = Date.now(); if (lastTickAt && nowT - lastTickAt > 60e3 && S().kind && !Native.adActive()) { Game.markAway(lastTickAt); setTimeout(checkOffline, 0); } lastTickAt = nowT;
-    placeLabels(); tutPlace();
+    placeLabels(); tutPlace(); roomTick(dt);
     paradeTick(dt); towerTick(dt);
     if (!S().kind) return;
     Winter.tick(dt); NewYear.tick(dt); snowTick(dt); winterAcc += dt; if (winterAcc > 0.5) { winterAcc = 0; winterHud(); tgiftHud(); }
@@ -1173,6 +1173,26 @@ const UI = (() => {
     set('#of-deco', `품격 ${Decor.score()}`, DECOR.some(d => Decor.spare(d.id) > 0) && Decor.ensure().placed.length < Decor.maxPlace());
   }
   function exitOffice() { decoEnd(true); if (visiting) { visiting = null; } Scene.exitOffice(); const bar = $('#office-bar'); if (bar) bar.classList.remove('on'); $('#office-acts') && $('#office-acts').classList.remove('on'); $('#side').style.display = ''; $('#stage').classList.remove('in-office'); document.body.classList.remove('in-office-t'); Sound.play('open'); }
+  // ---------- 다른 장소: 저승 뒷산 · 팔열지옥 골짜기 (마을 길 끝 입구) ----------
+  const ROOM_NAME = { mountain: '저승 뒷산', hell: '팔열지옥 골짜기' };
+  function enterRoom(k) {
+    const need = Scene.roomNeed(k); if (S().rank < need) { Sound.play('no'); toast(`${RANKS[need].name} 승진 후 열려요`, 2600); return; }
+    if (Scene.inRoom()) return;
+    Scene.enterRoom(k); Sound.setBgm(k);
+    let bar = $('#room-bar'); if (!bar) { bar = document.createElement('div'); bar.id = 'room-bar'; $('#stage').appendChild(bar); }
+    bar.innerHTML = `<button class="btn dark" id="rm-out">◀ 마을로</button><div><b>${ROOM_NAME[k]}</b><small>${k === 'mountain' ? '끌어서 둘러보기 · 바닥을 누르면 걸어가요' : '뜨거운 바람이 부는 골짜기'}</small></div>`;
+    bar.classList.add('on'); $('#side').style.display = 'none'; document.body.classList.add('in-room');
+    bar.querySelector('#rm-out').onclick = exitRoom;
+    let sg = $('#room-signs'); if (!sg) { sg = document.createElement('div'); sg.id = 'room-signs'; $('#stage').appendChild(sg); }
+  }
+  function exitRoom() { if (!Scene.inRoom()) return; Scene.exitRoom(); Sound.setBgm('village'); Sound.play('open'); const bar = $('#room-bar'); if (bar) bar.classList.remove('on'); const sg = $('#room-signs'); if (sg) sg.innerHTML = ''; $('#side').style.display = ''; document.body.classList.remove('in-room'); }
+  function roomTick(dt) {
+    if (!Scene.inRoom || !Scene.inRoom()) return;
+    if (S().kind) Game.gain(Game.incomePerSec() * dt);   // 다른 장소에 있어도 마을에서 거두던 만큼 계속 쌓임
+    const sg = $('#room-signs'); if (!sg) return;
+    const html = Scene.roomSigns().filter(z => z.vis).map(z => `<span class="rm-sign" style="left:${Math.round(z.x)}px;top:${Math.round(z.y)}px">🔒 ${RANKS[z.need].name} 승진 후 열려요</span>`).join('');
+    if (sg.dataset.h !== html) { sg.dataset.h = html; sg.innerHTML = html; }
+  }
   // ---------- 내 정보 (왼쪽 위 초상화를 누르면) ----------
   // 내 정보 → 꾸미기 (기간 없이 언제든 쓰기 · 벗기): 겨울 목도리 · 사슴뿔 머리띠
   const ITEMS = [['rscarf', '저승사자 목도리', 's', 'w26'], ['antler', '사슴뿔 머리띠', 'a', 'w26'], ['bokbag', '복주머니', 'b', 'n27'], ['bujeok', '부적 날리기', '', 'n27']];
@@ -1832,6 +1852,8 @@ const UI = (() => {
     else if (id === 'kkachi') mailOpen();
     else if (id === 'garden') openLife('garden');
     else if (id === 'gate') openLife('expe');
+    else if (id === 'mtgate') enterRoom('mountain');
+    else if (id === 'hellgate') enterRoom('hell');
     else if (id === 'stele') openLife('dex');
     else if (id === 'board') questModal();
     else if (id === 'merchant') merchantModal();
@@ -2936,7 +2958,7 @@ const UI = (() => {
     document.body.classList.add('parading', 'towering'); const bar = $('#tower-bar'); bar.classList.add('on');
     bar.innerHTML = '<b class="tw-f"></b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><span class="tw-x"></span><button id="tw-quit">포기</button>';
     bar.querySelector('#tw-quit').onclick = () => towerEnd('quit');
-    Scene.enterArena(); twButtons(); towerFloor();
+    Scene.enterArena(); Sound.setBgm('hell'); twButtons(); towerFloor();
     if (twPending() >= 3) { twHold(true); twAlloc(); } else if (twPending()) twPickNext();   // 많이 밀렸으면 한 화면에서 나눠 찍기
   }
   // ===== 탑 스킬 =====
@@ -3079,7 +3101,7 @@ const UI = (() => {
   }
   function towerEnd(why) {
     if (!tower) return; const t = tower; tower = null;
-    Scene.exitArena(); document.body.classList.remove('parading', 'towering'); $('#tower-bar').classList.remove('on'); $('#tw-skills').classList.remove('on'); $('#tw-skills').innerHTML = ''; $('#tower-bar').innerHTML = ''; Game.save(); Board.push(true);
+    Scene.exitArena(); Sound.setBgm('village'); document.body.classList.remove('parading', 'towering'); $('#tower-bar').classList.remove('on'); $('#tw-skills').classList.remove('on'); $('#tw-skills').innerHTML = ''; $('#tower-bar').innerHTML = ''; Game.save(); Board.push(true);
     const tw = Game.towerRec();
     modal(`<h2>${why === 'top' ? '30층 정복!' : why === 'quit' ? '도전 포기' : `${t.f}층 도전 종료`}</h2><p>이번 판 <b style="color:var(--gold)">${t.cleared}층</b> 돌파 · 이번 주 <b style="color:var(--gold)">${tw.f} / ${Game.TOWER_MAX}층</b><br>걸린 시간 ${fmtTime(tw.t)}</p><div class="tw-rws">${towerRw()}</div>
       <p class="mute">남은 도전 ${Game.towerRunsLeft()}/${Game.TOWER_RUNS}${Game.towerAdLeft() ? ' · 광고 1판' : ''}</p><div class="acts"><button class="btn dark" data-act="close">확인</button></div>`);
