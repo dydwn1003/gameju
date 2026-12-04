@@ -158,6 +158,14 @@ const DECOR = (() => {
       box(r, 1, 1, 30, 20, '#7a1a1a'); r(2, 2, 28, 18, '#c83a2a'); r(1, 1, 30, 1, '#e0b040'); r(1, 20, 30, 1, '#e0b040');
       for (let k = 0; k < 5; k++) { const x = 3 + k * 5.6 | 0; r(x, 4, 4, 2, '#2a2a34'); r(x + 1, 6, 2, 2, '#e8c890'); r(x, 8, 4, 4, ['#2a5a8a', '#3a7a4a', '#e0b040', '#2a5a8a', '#7a3a8a'][k]); r(x, 13, 4, 1, '#e0b040'); }
       r(12, 15, 8, 4, '#e8c890'); r(14, 14, 4, 1, '#ffd34a'); r(13, 16, 6, 3, '#e0b040'); r(15, 17, 2, 1, '#c83a3a'); }) },
+    // ---------- 팔열지옥 상인에게 업화석으로 바꾸는 소품 (hell) ----------
+    { id: 'hellpot', name: '작은 지옥 가마솥', fw: 1, fh: 1, pt: 9, hell: 1, smoke: 1, glow: '#ff7a2a', desc: '팔열지옥에서 들고 온 펄펄 끓는 가마솥', draw: () => mk(14, 14, r => {
+      r(1, 4, 12, 1, O); box(r, 2, 5, 10, 6, '#2a2a30', '#4a4a52', '#16161a'); r(3, 5, 8, 1, '#ff9a2a'); r(4, 5, 2, 1, '#fff0a0'); r(8, 5, 1, 1, '#ffd04a');
+      r(0, 6, 2, 1, '#4a4a52'); r(12, 6, 2, 1, '#4a4a52'); r(3, 11, 2, 2, O); r(9, 11, 2, 2, O); r(5, 12, 4, 2, '#ff6a1a'); r(6, 13, 2, 1, '#ffd04a'); }) },
+    { id: 'skullcandle', name: '해골 촛대', fw: 1, fh: 1, pt: 7, hell: 1, glow: '#ff5a2a', desc: '지옥불이 꺼지지 않는 해골 촛대', draw: () => mk(10, 18, r => {
+      r(4, 1, 2, 2, '#ffd04a'); r(4, 0, 1, 1, '#fff0a0'); r(4, 3, 2, 3, '#e8dcc8');
+      box(r, 2, 6, 6, 5, '#e8dcc8', '#ffffff', '#c8bca8'); r(3, 8, 1, 1, '#1a0a0a'); r(6, 8, 1, 1, '#1a0a0a'); r(4, 10, 2, 1, '#8a7a68');
+      r(4, 11, 2, 4, '#3a1a18'); box(r, 2, 15, 6, 2, '#3a1a18', '#5a2a24'); }) },
   ];
   list.forEach(d => { d.img = null; });
   return list;
@@ -179,12 +187,13 @@ const Decor = (() => {
   const REMOVED = { throne: 1500, yongsang: 1100 }; // 삭제된 소품: 갖고 있던 만큼 옥으로 돌려줌
   function ensure() { const s = S(); if (!s.decor) s.decor = { own: {}, placed: [], gift: 0 };
     if (!s.decor.clean2) { Object.keys(s.decor.own).forEach(id => { if (!D(id)) { if (REMOVED[id]) s.jade += REMOVED[id] * s.decor.own[id]; delete s.decor.own[id]; } }); s.decor.placed = s.decor.placed.filter(p => D(p.id)); s.decor.clean2 = 1; } if (!s.decor.gift) { DECOR.filter(d => d.free).forEach(d => (s.decor.own[d.id] = (s.decor.own[d.id] || 0) + 1)); s.decor.gift = 1; } return s.decor; }
-  const isEx = d => d.rank != null || d.story != null || !!d.quest || d.rb != null || !!d.ev; // 승진·이야기·의뢰·윤회·이벤트로만 얻는 소품
+  const isEx = d => d.rank != null || d.story != null || !!d.quest || d.rb != null || !!d.ev || !!d.hell; // 승진·이야기·의뢰·윤회·이벤트로만 얻는 소품
   // 유료 특제 의자 (테스트 결제): 그 직급에 오르면 살 수 있다
   // paid: 결제된 것은 계급과 상관없이 지급
   function buyCash(id, paid) { const d = D(id), s = S(); if (!d || !d.cash || (!paid && s.rank < (d.rankReq || 0))) return false; ensure().own[id] = owned(id) + 1; Game.save(); return true; }
   // 한정 소품 지급: 승진·이야기·의뢰 (중복 지급 방지)
   function grant(d) { const dc = ensure(); dc.got = dc.got || {}; if (dc.got[d.id]) return null; dc.got[d.id] = 1; dc.own[d.id] = (dc.own[d.id] || 0) + 1; return d; }
+  function addHell(id) { const d = D(id); if (!d || !d.hell || owned(id) > 0) return false; ensure().own[id] = 1; Game.save(); return true; } // 지옥 상인 교환 (하나씩)
   function grantId(id) { const d = D(id); if (!d) return null; const r = grant(d); if (r) Game.save(); return r; } // 이벤트 보상 등 하나만 주기
   function grantRank(rank) { const out = DECOR.filter(d => d.rank != null && d.rank <= rank).map(grant).filter(Boolean); if (out.length) Game.save(); return out; }
   function grantRb(n) { const out = DECOR.filter(d => d.rb != null && d.rb <= n).map(grant).filter(Boolean); if (out.length) Game.save(); return out; } // 윤회 기념 (그 환까지)
@@ -204,5 +213,5 @@ const Decor = (() => {
   const score = () => ensure().placed.reduce((a, p) => a + (D(p.id) ? D(p.id).pt : 0), 0);
   const mul = () => (S() && S().decor ? 1 + Math.min(BAL.DECOR_MAX, score() * BAL.DECOR_PER) : 1);
   const title = sc => sc >= 160 ? '저승 제일의 집무실' : sc >= 100 ? '화려한 집무실' : sc >= 50 ? '품위 있는 집무실' : sc >= 20 ? '아늑한 집무실' : '소박한 집무실';
-  return { D, isEx, buyCash, ensure, grantId, grantRank, grantRb, grantStory, grantQuest, img, packBought, owned, spare, placedCount, maxPlace, buy, buyPack, place, remove, score, mul, title };
+  return { D, isEx, addHell, buyCash, ensure, grantId, grantRank, grantRb, grantStory, grantQuest, img, packBought, owned, spare, placedCount, maxPlace, buy, buyPack, place, remove, score, mul, title };
 })();

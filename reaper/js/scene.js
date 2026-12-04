@@ -955,7 +955,7 @@ const Scene = (() => {
   }
   // ===== 다른 장소(방): 저승 뒷산 · 팔열지옥 골짜기 — 마을 맵과 따로 그리는 세로로 긴 장면 =====
   // 마을 길 끝 입구(mtgate · hellgate)를 누르면 들어옴 · 세로로 끌어 둘러보기 · 바닥을 누르면 그쪽으로 걸어감 · 안 열린 구역은 안개
-  let room = null, roomD = null, rme = null, roomDrag = null, roomCamY = 0, roomFollow = true;   // roomFollow: 끌어서 둘러보는 동안은 카메라가 차사를 따라가지 않음 (걸어가면 다시 따라감)
+  let room = null, roomD = null, rme = null, roomDrag = null, roomCamY = 0, roomFollow = true, roomWalk = [], roomThings = [];   // roomFollow: 끌어서 둘러보는 동안은 카메라가 차사를 따라가지 않음 (걸어가면 다시 따라감)
   const ROOM_NEED = { mountain: 4, hell: 6 };
   const dith = (x2, x, y, w, h, c1, c2, k) => { const r = rectOn(x2); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) r(x + xx, y + yy, 1, 1, BAYER[(y + yy) & 3][(x + xx) & 3] < k ? c2 : c1); };
   function ridge(x2, w, yBase, amp, col, seed) { const r = rectOn(x2), rr = seeded(seed); let y = yBase; for (let x = 0; x < w; x++) { y += (rr() - 0.5) * amp; y = Math.max(yBase - amp * 6, Math.min(yBase + amp * 2, y)); r(x, Math.round(y), 1, 400, col); } }
@@ -992,7 +992,17 @@ const Scene = (() => {
       for (let i = 0; i < 9; i++) { const ww = 70 - i * 6; r(px - ww / 2, py - 26 - i, ww, 1, i % 2 ? '#24302e' : '#2e3e3a'); } r(px - 36, py - 26, 4, 2, '#24302e'); r(px + 32, py - 26, 4, 2, '#24302e'); r(px - 3, py - 37, 6, 3, '#e0b040');
       lamps.push({ x: px - 20, y: py - 18, col: '#ffcf6a', r: 7, a: 0.25 }, { x: px + 20, y: py - 18, col: '#ffcf6a', r: 7, a: 0.25 }); }
     for (let k = 0; k < 9; k++) { const x = rr() < 0.5 ? 8 + rr() * 50 : w - 10 - rr() * 50, y = 230 + rr() * 60; if (Math.abs(x - w / 2) < 44) continue; pine(x2, Math.round(x), Math.round(y), 1.3); }
+    // 더 구체적으로: 약수터 평상 · 돌탑 · 이정표 · 정자 앞 바위 · 폭포 옆 돌다리
+    { const bx = 70, by = 664; r(bx, by, 22, 3, '#7a5a3a'); r(bx, by, 22, 1, '#9a7a50'); r(bx + 1, by + 3, 2, 4, '#5a3a22'); r(bx + 19, by + 3, 2, 4, '#5a3a22'); r(bx + 4, by - 2, 4, 2, '#e8e0d0'); r(bx + 5, by - 3, 2, 1, '#8ac8e8'); }   // 평상 + 사발
+    [[w - 30, 700], [w * 0.28, 585]].forEach(([tx, ty]) => { for (let i = 0; i < 5; i++) { const ww = 12 - i * 2; r(Math.round(tx - ww / 2), ty - i * 3, ww, 3, i % 2 ? '#8a8478' : '#a8a294'); } });            // 돌탑
+    { const sx = w / 2 + 26, sy = 600; r(sx, sy - 16, 2, 16, '#5a3a22'); r(sx - 8, sy - 16, 16, 5, '#9a7a4a'); r(sx - 7, sy - 15, 14, 1, '#c8a870'); r(sx - 6, sy - 13, 3, 1, '#3a2414'); r(sx + 1, sy - 13, 5, 1, '#3a2414'); }   // 이정표
+    for (let k = 0; k < 7; k++) { const x = Math.round(w * 0.1 + rr() * w * 0.8), y = Math.round(270 + rr() * 16); if (Math.abs(x - w / 2) < 40) continue; r(x, y, 6, 3, '#6a6a72'); r(x, y, 6, 1, '#8a8a94'); }   // 산꼭대기 바위
+    for (let k = 0; k < 40; k++) { const x = Math.round(rr() * w), y = Math.round(560 + rr() * 190); if (Math.abs(x - w / 2) < 14) continue; r(x, y, 1, 1, ['#ffd8f0', '#fff6a0', '#c8e8ff'][k % 3]); }   // 들꽃
+    const hideSpots = []; for (let k = 0; k < 10; k++) hideSpots.push([k % 2 ? Math.round(10 + (k * 7) % 24) : Math.round(w - 88 + (k * 5) % 16), Math.round(345 + k * 18)]);
     return { c, h, lamps, kind: 'mountain', start: { x: w / 2, y: h - 22 }, fall: { x: w - 34, y0: 304, y1: 470 }, spring: { x: 34, y: 640 },
+      npcs: [{ id: 'halmeom', name: '약수터 할멈', x: 62, y: 650 }, { id: 'monk', name: '폭포 수행승', x: w - 58, y: 508 }, { id: 'sinseon', name: '정자 신선', x: w / 2 + 12, y: 203 }],
+      walkers: [{ id: 'woodgob', name: '나무꾼 도깨비', x: w * 0.7, y: 690, x0: w * 0.55, x1: w - 20 }, { id: 'squirrel', name: '다람쥐', x: w * 0.3, y: 420, x0: 40, x1: w * 0.45 }, { id: 'magpie', name: '까치', x: w * 0.25, y: 262, x0: 20, x1: w * 0.4 }],
+      spots: { herb: [[w * 0.2, 600], [w * 0.78, 612], [w * 0.3, 700], [w * 0.72, 690], [w * 0.14, 738], [w * 0.86, 735], [w * 0.64, 578], [w * 0.4, 645]], hide: hideSpots },
       zones: [{ y0: 560, y1: h, need: 4, key: 'spring' }, { y0: 290, y1: 560, need: 5, key: 'falls' }, { y0: 0, y1: 290, need: 7, key: 'peak' }] };
   }
   function bakeHell(w) {
@@ -1006,7 +1016,7 @@ const Scene = (() => {
     const ly = 380; for (let y = ly - 16; y < ly + 16; y++) for (let x = 0; x < w; x++) { const n = Math.sin(x * 0.2 + y * 0.6); r(x, y, 1, 1, Math.abs(y - ly) > 13 ? '#7a1a08' : n > 0.6 ? '#ffd04a' : n > -0.2 ? '#ff7a1a' : '#d83a10'); }
     { const bx = w / 2; r(bx - 10, ly - 18, 20, 36, '#3a2418'); for (let y = ly - 18; y < ly + 18; y += 4) r(bx - 10, y, 20, 1, '#1a0e08'); for (let y = ly - 20; y < ly + 20; y += 3) { r(bx - 12, y, 2, 2, '#8a8a92'); r(bx + 10, y, 2, 2, '#8a8a92'); } }
     // 매달린 사슬 (위쪽 바위에서)
-    for (let k = 0; k < 6; k++) { const x = 14 + k * (w - 28) / 5 + (rr() - 0.5) * 10, len = 40 + rr() * 60; for (let y = 150; y < 150 + len; y += 4) { r(Math.round(x), y, 2, 3, '#6a6a72'); r(Math.round(x), y, 1, 1, '#a8a8b0'); } r(Math.round(x) - 2, 150 + len, 6, 4, '#4a4a52'); }
+    const chains = []; for (let k = 0; k < 6; k++) { const x = 14 + k * (w - 28) / 5 + (rr() - 0.5) * 10, len = 40 + rr() * 60; chains.push([Math.round(x) + 1, Math.round(150 + len + 4)]); for (let y = 150; y < 150 + len; y += 4) { r(Math.round(x), y, 2, 3, '#6a6a72'); r(Math.round(x), y, 1, 1, '#a8a8b0'); } r(Math.round(x) - 2, 150 + len, 6, 4, '#4a4a52'); }
     // 가마솥 · 해골 더미 · 불기둥 자리
     const pots = [[30, 300], [w - 34, 300], [40, 500], [w - 40, 520], [w / 2 - 50, 560], [w / 2 + 50, 470]];
     pots.forEach(([x, y]) => { cauldron(x2, x - 7, y); lamps.push({ x, y: y - 8, col: '#ff7a20', r: 10, a: 0.32 }); });
@@ -1014,7 +1024,13 @@ const Scene = (() => {
     for (let k = 0; k < 14; k++) skull(Math.round(rr() * (w - 8)), Math.round(240 + rr() * (h - 270)));
     // 입구 해골 문 (아래)
     { const gx = w / 2; r(gx - 26, h - 40, 6, 40, '#2a1210'); r(gx + 20, h - 40, 6, 40, '#2a1210'); r(gx - 30, h - 44, 60, 6, '#3a1410'); for (let i = 0; i < 5; i++) skull(gx - 22 + i * 10, h - 50); lamps.push({ x: gx - 23, y: h - 46, col: '#ff4a20', r: 8, a: 0.35 }, { x: gx + 23, y: h - 46, col: '#ff4a20', r: 8, a: 0.35 }); }
+    // 지옥 상인 노점 (검은 천막 · 붉은 등) · 업경대(죄를 비추는 거울)
+    { const mx = Math.round(w * 0.3), my = 452; r(mx - 16, my - 22, 32, 3, '#3a0e0e'); for (let i = 0; i < 32; i += 4) r(mx - 16 + i, my - 19, 2, 3, '#5a1414'); r(mx - 15, my - 19, 2, 19, '#2a0a0a'); r(mx + 13, my - 19, 2, 19, '#2a0a0a'); r(mx - 14, my - 6, 28, 6, '#4a2418'); r(mx - 14, my - 6, 28, 1, '#6a3420');
+      r(mx - 10, my - 9, 4, 3, '#ff7a2a'); r(mx - 3, my - 9, 3, 3, '#e8dcc8'); r(mx + 4, my - 10, 5, 4, '#8a2ad0'); lamps.push({ x: mx - 12, y: my - 16, col: '#ff4a20', r: 7, a: 0.3 }); }
+    { const ex = Math.round(w * 0.82), ey = 262; r(ex - 7, ey - 24, 14, 18, '#3a2a18'); r(ex - 5, ey - 22, 10, 14, '#8ac8d8'); r(ex - 4, ey - 21, 3, 6, '#d8f4ff'); r(ex - 1, ey - 6, 2, 6, '#3a2a18'); r(ex - 6, ey, 12, 2, '#3a2a18'); lamps.push({ x: ex, y: ey - 15, col: '#8ae0ff', r: 9, a: 0.2 }); }
     return { c, h, lamps, kind: 'hell', start: { x: w / 2, y: h - 20 }, lava: ly, pillars: [[22, 440], [w - 22, 430], [w / 2, 250]],
+      npcs: [{ id: 'okjol', name: '옥졸', x: w / 2 + 38, y: h - 22 }, { id: 'hmerch', name: '지옥 상인', x: Math.round(w * 0.3), y: 446 }],
+      walkers: [], spots: { pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
       zones: [{ y0: 0, y1: h, need: 6, key: 'hell' }] };
   }
   const roomOpen = z => rank >= z.need;
@@ -1023,6 +1039,8 @@ const Scene = (() => {
     time += dt; fade = Math.max(0, fade - dt * 1.5);
     const D = roomD, ox = Math.round((W - D.c.width) / 2);
     if (rme) { rme.ft += dt; if (rme.walk) { const dx = rme.tx - rme.x, dy = rme.ty - rme.y, d = Math.hypot(dx, dy), v = 44 * dt; if (d <= v) { rme.x = rme.tx; rme.y = rme.ty; rme.walk = false; } else { rme.x += dx / d * v; rme.y += dy / d * v; rme.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; rme.face = dx < 0 ? -1 : 1; } } }
+    roomThings = hooks.roomThings ? hooks.roomThings(room, spotN()) || [] : [];
+    roomWalk.forEach(n => { n.ft += dt; n.t -= dt; if (n.st === 'walk') { n.x += n.face * (n.id === 'squirrel' ? 22 : n.id === 'magpie' ? 10 : 7) * dt; if (n.x < n.x0 || n.x > n.x1) { n.x = Math.max(n.x0, Math.min(n.x1, n.x)); n.face *= -1; } if (n.t <= 0) { n.st = 'idle'; n.t = rnd(1, 4); } } else if (n.t <= 0) { n.st = 'walk'; n.t = rnd(1, n.id === 'squirrel' ? 1.6 : 4); if (Math.random() < 0.5) n.face *= -1; } });
     if (!roomDrag && rme && roomFollow) roomCamY += ((rme.y - H * 0.62) - roomCamY) * Math.min(1, dt * 3);
     roomCamY = Math.max(0, Math.min(D.h - H, roomCamY));
     // 장소마다 날리는 것: 지옥 = 불티 · 뒷산 = 폭포 물보라 · 반딧불
@@ -1032,6 +1050,38 @@ const Scene = (() => {
       if (Math.random() < 0.08) parts.push({ x: rnd(0, D.c.width), y: rnd(roomCamY, roomCamY + H), vx: rnd(-4, 4), vy: rnd(-4, 4), life: rnd(2, 4), max: 4, col: '#d8ff7a', g: 0, fly: 1 }); }
     parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; }); parts = parts.filter(p => p.life > 0); if (parts.length > 400) parts.splice(0, parts.length - 400);
     camX = -ox; camY = roomCamY;
+  }
+  // 방 안의 것들 (약초 · 숨은 혼 · 갇힌 영혼 · 업보 원귀 · 가마솥 · 사람들) — 자리는 roomD.spots, 무엇이 남았는지는 hooks.roomThings
+  const spotN = () => { const o = {}; for (const k in (roomD.spots || {})) o[k] = roomD.spots[k].length; return o; };
+  function thingPos(t) { const sp = roomD.spots[t.kind === 'prisoner' ? 'chain' : t.kind] || []; const p = sp[t.i % Math.max(1, sp.length)] || [0, 0]; return { x: p[0], y: p[1] }; }
+  function roomHitList() {   // 누를 수 있는 것 전부 (월드 좌표 · 반폭 · 위로 높이)
+    const out = [], top = roomTopOpen();
+    roomThings.forEach(t => { const p = thingPos(t); out.push({ t, x: p.x, y: t.kind === 'prisoner' ? p.y + 18 : p.y, hw: t.kind === 'karma' ? 16 : 9, hh: t.kind === 'karma' ? 34 : t.kind === 'prisoner' ? 24 : 14 }); });   // 갇힌 영혼은 사슬 끝 아래로 매달려 있음
+    if (roomD.kind === 'hell') roomD.spots.pot.forEach(([x, y], i) => out.push({ t: { kind: 'pot', i }, x: x, y: y, hw: 10, hh: 16 }));
+    (roomD.npcs || []).forEach(n => out.push({ t: { kind: 'npc', id: n.id }, x: n.x, y: n.y, hw: 8, hh: 22 }));
+    roomWalk.forEach(n => out.push({ t: { kind: 'walker', id: n.id }, x: n.x, y: n.y, hw: 9, hh: 16 }));
+    return out.filter(o => o.y >= top);
+  }
+  const herbImg = (() => { let c = null; return () => c || (c = (() => { const k = document.createElement('canvas'); k.width = 9; k.height = 9; const r = rectOn(k.getContext('2d'));
+    r(4, 3, 1, 6, '#2e7a3e'); r(1, 5, 3, 1, '#3a9a4a'); r(5, 4, 3, 1, '#3a9a4a'); r(2, 4, 1, 1, '#4aba5a'); r(6, 3, 1, 1, '#4aba5a'); r(3, 0, 3, 3, '#ffffff'); r(4, 1, 1, 1, '#ffd34a'); r(2, 8, 5, 1, '#4a3424'); return k; })()); })();
+  function squirrelImg(f) { const k = document.createElement('canvas'); k.width = 8; k.height = 6; const r = rectOn(k.getContext('2d')); r(0, f ? 0 : 1, 2, 4, '#c8783a'); r(1, f ? 0 : 1, 1, 1, '#e8a060'); r(2, 2, 4, 3, '#a85a2a'); r(5, 1, 3, 3, '#a85a2a'); r(6, 2, 1, 1, '#1a0a0a'); r(6, 0, 1, 1, '#a85a2a'); r(3, 5, 1, 1, '#5a3018'); r(5, 5, 1, 1, '#5a3018'); return k; }
+  const sqC = [squirrelImg(0), squirrelImg(1)];
+  const karmaC = []; function karmaImg(f) { if (karmaC[f]) return karmaC[f]; const c = twScale(SP.wraitht(f), 2), x2 = c.getContext('2d'); x2.globalCompositeOperation = 'source-atop'; x2.fillStyle = 'rgba(255,50,20,0.42)'; x2.fillRect(0, 0, c.width, c.height); return (karmaC[f] = c); }   // 붉게 물든 업보 원귀 (2배 크기)
+  function drawRoomThings(ox, oy, list) {
+    roomThings.forEach(t => { const p = thingPos(t), x = ox + p.x, y = oy + p.y;
+      if (t.kind === 'herb') list.push({ y: p.y, f: () => { const im = herbImg(); g.drawImage(im, Math.round(x - 4), Math.round(y - 8)); if (Math.sin(time * 3 + p.x) > 0.7) { g.fillStyle = '#fff6c8'; g.fillRect(Math.round(x + 3), Math.round(y - 10), 1, 1); } } });
+      else if (t.kind === 'hide') list.push({ y: p.y, f: () => { const im = SP.soult(1, Math.floor(time * 4 + t.i)); g.globalAlpha = 0.45 + Math.sin(time * 2 + t.i) * 0.2; glow(x, y - 4, 7, '#a8e0ff', 0.25); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height)); g.globalAlpha = 1;
+        g.fillStyle = '#3a7a40'; g.fillRect(Math.round(x - 2), Math.round(y - 14), 2, 14); g.fillRect(Math.round(x + 2), Math.round(y - 12), 2, 12); g.fillStyle = '#2a5a30'; g.fillRect(Math.round(x - 4), Math.round(y - 7), 4, 1); } });   // 대나무 줄기 뒤에 반쯤 숨음
+      else if (t.kind === 'prisoner') list.push({ y: p.y + 20, f: () => { const im = SP.npct('prisoner', Math.floor(time * 2)), sw = Math.round(Math.sin(time * 1.5 + t.i) * 1); g.globalAlpha = 0.85; g.drawImage(im, Math.round(x - im.width / 2 + sw), Math.round(y)); g.globalAlpha = 1;
+        g.fillStyle = '#8a8a92'; g.fillRect(Math.round(x - 5 + sw), Math.round(y + 9), 10, 1); g.fillRect(Math.round(x + sw), Math.round(y - 4), 1, 5); glow(x, y + 8, 10, '#c8d8ff', 0.15); } });
+      else if (t.kind === 'karma') list.push({ y: p.y, f: () => { const im = karmaImg(Math.floor(time * 3) % 2), bob = Math.round(Math.sin(time * 3) * 2); glow(x, y - 14, 20, '#ff2a1a', 0.3 + Math.sin(time * 5) * 0.08);
+        g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + bob));
+        if (t.hit) { const w2 = 26, f2 = Math.max(0, t.hp / t.max); g.fillStyle = '#1a0a0a'; g.fillRect(Math.round(x - w2 / 2 - 1), Math.round(y - im.height - 6 + bob), w2 + 2, 4); g.fillStyle = '#ff4a2a'; g.fillRect(Math.round(x - w2 / 2), Math.round(y - im.height - 5 + bob), Math.round(w2 * f2), 2); } } });
+    });
+    (roomD.npcs || []).forEach(n => { if (n.y < roomTopOpen()) return; list.push({ y: n.y, f: () => { const im = SP.npct(n.id, Math.floor(time * 2 + n.x)); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(ox + n.x - 5), Math.round(oy + n.y - 1), 10, 2); g.drawImage(im, Math.round(ox + n.x - im.width / 2), Math.round(oy + n.y - im.height + 1)); } }); });
+    roomWalk.forEach(n => { if (n.y < roomTopOpen()) return; list.push({ y: n.y, f: () => { const x = ox + n.x, y = oy + n.y, fr = Math.floor(n.ft * 6) % 2;
+      let im = n.id === 'woodgob' ? SP.npct('woodgob', Math.floor(n.ft * 4)) : n.id === 'squirrel' ? sqC[n.st === 'walk' ? fr : 0] : SP.crow(n.st === 'walk' ? fr : 0); if (n.face < 0 && n.id !== 'woodgob') im = flipOf(im);
+      g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + (n.st === 'walk' && n.id !== 'woodgob' ? -fr : 0))); if (n.id === 'woodgob') { g.fillStyle = '#6a4a2a'; g.fillRect(Math.round(x + 5), Math.round(y - 14), 1, 10); g.fillStyle = '#8a8a92'; g.fillRect(Math.round(x + 4), Math.round(y - 15), 3, 2); } } }); });   // 도깨비는 도끼를 메고 다님
   }
   function renderRoom() {
     const D = roomD, ox = Math.round((W - D.c.width) / 2), oy = -Math.round(roomCamY);
@@ -1048,8 +1098,11 @@ const Scene = (() => {
     for (const l of D.lamps) glow(ox + l.x, oy + l.y, l.r + Math.round(Math.sin(time * 6 + l.x) * 0.8), l.col, l.a);
     for (const p of parts) { g.globalAlpha = Math.min(1, p.life / p.max * 1.5) * (p.fly ? 0.5 + Math.sin(time * 8 + p.x) * 0.5 : 1); g.fillStyle = p.col; g.fillRect(Math.round(ox + p.x), Math.round(oy + p.y), 1, 1); }
     g.globalAlpha = 1;
-    if (rme) { const moving = rme.walk, im0 = SP.tinyReaper(kind, rank, moving ? rme.dir : 'down', moving ? 'walk' : 'idle', Math.floor(moving ? rme.ft * 8 : time * 2.5), myDeco()), im = rme.dir === 'side' && rme.face < 0 && moving ? flipOf(im0) : im0, x = ox + rme.x, y = oy + rme.y;
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(x - 5), Math.round(y - 1), 10, 2); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 1)); }
+    const dl = []; drawRoomThings(ox, oy, dl);
+    if (rme) dl.push({ y: rme.y, f: () => { const moving = rme.walk, im0 = SP.tinyReaper(kind, rank, moving ? rme.dir : 'down', moving ? 'walk' : 'idle', Math.floor(moving ? rme.ft * 8 : time * 2.5), myDeco()), im = rme.dir === 'side' && rme.face < 0 && moving ? flipOf(im0) : im0, x = ox + rme.x, y = oy + rme.y;
+      if (rme.med) { glow(x, y - 8, 16, '#a8e0ff', 0.25 + Math.sin(time * 3) * 0.1); }
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(x - 5), Math.round(y - 1), 10, 2); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 1)); } });
+    dl.sort((a, b) => a.y - b.y).forEach(d => d.f());
     // 안 열린 구역: 짙은 안개 (위로 갈수록 더 짙게) + 경계에 흐르는 안개 띠
     for (const z of D.zones) { if (roomOpen(z)) continue; const y0 = oy + z.y0, y1 = oy + z.y1; if (y1 < 0 || y0 > H) continue;
       g.fillStyle = D.kind === 'hell' ? 'rgba(30,6,4,0.86)' : 'rgba(200,205,230,0.9)'; g.fillRect(0, Math.max(0, y0), W, Math.min(H, y1) - Math.max(0, y0));
@@ -1061,6 +1114,10 @@ const Scene = (() => {
   function roomUp(e) { const d = roomDrag; roomDrag = null; if (!d || d.moved || !rme) return;
     const rc = cv.getBoundingClientRect(), ox = Math.round((W - roomD.c.width) / 2), x = (e.clientX - rc.left) / S - ox, y = (e.clientY - rc.top) / S + roomCamY, top = roomTopOpen();
     if (y < top + 8) { const z = roomD.zones.find(q => !roomOpen(q) && y >= q.y0 - 10 && y < q.y1 + 10) || roomD.zones.find(q => !roomOpen(q)); hooks.roomLocked && hooks.roomLocked(room, z ? z.need : 0); }
+    else { const hit = roomHitList().filter(o => Math.abs(x - o.x) <= o.hw && y >= o.y - o.hh && y <= o.y + 5).sort((a, b) => Math.abs(x - a.x) + Math.abs(y - a.y + a.hh / 2) - (Math.abs(x - b.x) + Math.abs(y - b.y + b.hh / 2)))[0];
+      if (hit) { const col = hooks.roomTap ? hooks.roomTap(room, hit.t, { x: e.clientX - rc.left, y: e.clientY - rc.top }) : null; if (col) burst(hit.x, hit.y - 6, col, 14, 30);
+        if (hit.t.kind === 'npc' || hit.t.kind === 'pot' || hit.t.kind === 'karma') { const side = rme.x < hit.x ? -1 : 1; rme.tx = Math.max(8, Math.min(roomD.c.width - 8, hit.x + side * 14)); rme.ty = Math.max(top + 14, hit.y + 2); rme.walk = true; roomFollow = true; }
+        return; } }
     rme.tx = Math.max(8, Math.min(roomD.c.width - 8, x)); rme.ty = Math.max(top + 14, Math.min(roomD.h - 6, y)); rme.walk = true; roomFollow = true; }
   function render() {
     if (room) { renderRoom(); return; }
@@ -1359,10 +1416,15 @@ const Scene = (() => {
     enterArena() { arena = true; saved = { x: reaper.x, y: reaper.y }; arenaC = bakeArena(); reaper.x = W / 2; reaper.y = Math.round(H * 0.79); reaper.manual = null; reaper.target = null; if (pet) { pet.x = reaper.x - 16; pet.y = reaper.y; } parts = []; fade = 1; camX = 0; camY = 0; },
     exitArena() { if (!arena) return; arena = false; foe = null; tw = null; imps = []; weak = null; reaper.tx = null; if (saved) { reaper.x = saved.x; reaper.y = saved.y; } reaper.st = 'idle'; reaper.dir = 'down'; wraith = null; follow = true; camX = reaper.x - W / 2; camY = reaper.y - H / 2; },
     inArena: () => arena || office || !!room,
-    enterRoom(k) { room = k === 'hell' ? 'hell' : 'mountain'; roomD = room === 'hell' ? bakeHell(Math.max(W, 180)) : bakeMountain(Math.max(W, 180)); rme = { x: roomD.start.x, y: roomD.start.y, ft: 0, walk: false, dir: 'up', face: 1 }; roomCamY = roomD.h - H; roomFollow = true; fade = 1; parts = []; roomDrag = null; },
+    enterRoom(k) { room = k === 'hell' ? 'hell' : 'mountain'; roomD = room === 'hell' ? bakeHell(Math.max(W, 180)) : bakeMountain(Math.max(W, 180)); rme = { x: roomD.start.x, y: roomD.start.y, ft: 0, walk: false, dir: 'up', face: 1 }; roomCamY = roomD.h - H; roomFollow = true; roomWalk = (roomD.walkers || []).map(o => Object.assign({}, o, { t: rnd(0, 2), ft: rnd(0, 3), st: 'idle', face: Math.random() < 0.5 ? -1 : 1 })); roomThings = []; fade = 1; parts = []; roomDrag = null; },
     exitRoom() { if (!room) return; room = null; roomD = null; rme = null; roomDrag = null; parts = []; fade = 1; follow = true; },
     inRoom: () => room,
     roomNeed: k => ROOM_NEED[k] || 0,
+    roomMed(on) { if (rme) rme.med = !!on; },
+    roomLookAt(kind, i) { if (!roomD) return; const p = kind === 'npc' ? (roomD.npcs || []).find(q => q.id === i) : thingPos({ kind, i }); if (p) { roomCamY = Math.max(0, Math.min(roomD.h - H, p.y - H * 0.55)); roomFollow = false; } },
+    roomFocus(kind) { if (!roomD) return; const n = (roomD.npcs || []).find(q => q.id === kind); if (n) { roomCamY = Math.max(0, Math.min(roomD.h - H, n.y - H * 0.6)); roomFollow = false; } },
+    roomPos(kind, i) { if (!roomD) return null; const p = kind === 'npc' ? (roomD.npcs || []).find(q => q.id === i) : thingPos({ kind, i }); return p ? { x: (p.x + Math.round((W - roomD.c.width) / 2)) * S, y: (p.y + (kind === 'prisoner' ? 14 : 0) - roomCamY) * S } : null; },
+    roomNames() { if (!room || !roomD) return []; const ox = Math.round((W - roomD.c.width) / 2), top = roomTopOpen(); return (roomD.npcs || []).filter(n => n.y >= top).map(n => ({ id: n.id, name: n.name, x: (n.x + ox) * S, y: (n.y - 24 - roomCamY) * S })).filter(n => n.y > 40 && n.y < H * S); },
     roomSigns() { if (!room || !roomD) return []; const out = []; for (const z of roomD.zones) { if (roomOpen(z)) continue; const y = (z.y1 - 22 - roomCamY) * S; out.push({ need: z.need, key: z.key, x: W / 2 * S, y, vis: y > -20 && y < H * S + 20 }); } return out; },
     enterOffice(t, v) { office = true; visit = v || null; officeTier = Math.max(0, Math.min(8, t)); officeData = bakeOffice(officeTier, W, H); fade = 1; parts = [];
       staff = officeData.seats.map((p, k) => ({ x: p.x, y: p.y, sx: p.x, sy: p.y, ft: rnd(0, 3), t: rnd(2, 8), walk: false, dir: 'up', judge: officeTier >= 5 && k < 2 }));

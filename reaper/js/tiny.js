@@ -90,6 +90,14 @@ const Tiny = (() => {
     gob: { kind: 'm', hat: 'horns', pal: { R: '#3a5a9a', r: '#24406e', L: '#5a7ac0', B: '#c83a3a', A: '#26381e', S: '#78c484', s: '#4e9a5a', Y: '#f0d070' } },
     boat: { kind: 'm', hat: 'straw', pal: { R: '#3e5a76', r: '#283e54', L: '#5a7896', B: '#b89050', T: '#d4b46a', x: '#a8884a' } },
     mudang: { kind: 'f', hat: 'feather', pal: { R: '#2f5ad0', r: '#1e3c94', L: '#5a7ae6', U: '#c83444', u: '#e85666', H: '#2a2030', h: '#4a3a50', j: '#1a1420', J: '#3a3046' } },
+    // 저승 뒷산 · 팔열지옥 사람들
+    halmeom: { kind: 'f', hat: 'bun', pal: { R: '#d8d0c0', r: '#b0a890', L: '#f0ead8', U: '#4a4a6a', u: '#62628a', A: '#e8e8ee', a: '#c8c8d4', H: '#e8e8ee', h: '#c8c8d4' } },
+    monk: { kind: 'm', hat: 'straw', pal: { R: '#6a6a72', r: '#4a4a52', L: '#8a8a94', B: '#c89a3a', T: '#c8a860', x: '#9a7a40' } },
+    sinseon: { kind: 'm', hat: 'topknot', pal: { R: '#bcd8ec', r: '#8aaccc', L: '#e8f4ff', B: '#6a8ab0', A: '#ffffff', a: '#dce2ee' }, extra: [[6, 8, ['iiii', 'iiii', 'iiii', '.ii.']]] },
+    okjol: { kind: 'm', hat: 'horns', pal: { R: '#2a2a32', r: '#18181e', L: '#44444e', B: '#c8a040', A: '#1a1010', S: '#d0503a', s: '#9a2a22', Y: '#f0e0c0' } },
+    hmerch: { kind: 'm', hat: 'horns', pal: { R: '#6a1a1a', r: '#4a1010', L: '#8a2a2a', B: '#ffd04a', A: '#1a1020', S: '#9a6ac0', s: '#6a4090', Y: '#ffe08a' } },
+    prisoner: { kind: 'm', hat: 'topknot', pal: { R: '#d8dce8', r: '#aab0c4', L: '#f0f2f8', B: '#8a8a9a', A: '#3a3a4a', a: '#5a5a6a', S: '#c8d0e0', s: '#a0aac0' } },
+    woodgob: { kind: 'm', hat: 'horns', pal: { R: '#7a5a32', r: '#5a4024', L: '#9a7444', B: '#3a2a1a', A: '#2a1a10', S: '#c8a050', s: '#9a7a38', Y: '#f0e0c0' } },
     sansin: { kind: 'm', hat: 'topknot', pal: { R: '#e4eaf4', r: '#b8c2d2', L: '#ffffff', B: '#c8a060', A: '#ffffff', a: '#dce2ee' }, extra: [[6, 8, ['iiii', 'iiii', '.ii.']]] },
   };
   function npc(name, i) {
