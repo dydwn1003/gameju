@@ -743,6 +743,11 @@ const UI = (() => {
   const dot = (t, on) => $(`#tabs [data-tab="${t}"] .dot`).classList.toggle('on', on);
   const fmtDays = t => t >= 86400 ? `${Math.floor(t / 86400)}일 ${Math.floor(t % 86400 / 3600)}시간` : fmtTime(t);
   const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  // 캔 꽃 그림이 통통 튀어 오르며 사라짐 (+개수)
+  function floatImg(x, y, src, label) {
+    const box = $('#floats'), e = document.createElement('div'); e.className = 'fl-img'; e.innerHTML = `<img class="px" src="${src}" alt=""><b>${label}</b>`;
+    e.style.left = x + 'px'; e.style.top = y + 'px'; box.appendChild(e); setTimeout(() => e.remove(), 1400);
+  }
   function float(x, y, text, cls) {
     if (cls === 'dmg' && Scene.inOffice()) return;
     const box = $('#floats'); if (box.children.length > 28) box.firstChild.remove();
@@ -1217,7 +1222,7 @@ const UI = (() => {
   }
   function roomTap(k, t, p) {
     const fp = (txt, cls) => float(p.x, p.y - 24, txt, cls || 'big');
-    if (t.kind === 'herb') { const r = Rooms.herb(t.i); if (!r) return null; Sound.play('collect'); toast(`<span>🌿 약초를 캤어요</span> · <span>${fname(r.id)} +${r.n}</span>`, 2200); fp(`${fname(r.id)} +${r.n}`); return '#8aff8a'; }
+    if (t.kind === 'herb') { const r = Rooms.herb(t.i); if (!r) return null; Sound.play('collect'); toast(`<span><img class="px ric" src="${FIC(r.id)}" alt="">${fname(r.id)} +${r.n}</span> · <span>꽃밭에서 쓸 수 있어요</span>`, 2200); floatImg(p.x, p.y - 30, FIC(r.id, 3, 3), `${fname(r.id)} +${r.n}`); return '#8aff8a'; }
     if (t.kind === 'hide') { const r = Rooms.findSoul(t.i); if (!r) return null; Sound.play('collect', 1); fp('+' + fmt(r.souls)); toast(`<span>👻 숨은 혼을 찾았어요 (${r.found}/${BAL.HIDE_N})</span> · <span>혼 +${fmt(r.souls)}</span>`, 2400);
       if (r.jade) got(`대숲에 숨은 혼을 모두 찾았어요!<br>옥 +${r.jade}`, { emo: '🎋', title: '숨바꼭질 끝!' }); return '#a8e0ff'; }
     if (t.kind === 'prisoner') { const r = Rooms.free(t.i); if (!r) return null; Sound.play('buy'); fp(`업화석 +${r.stone}`); toast(`<span>⛓ 「${pickOne(PRISON_TALK)}」</span> · <span>업화석 +${r.stone}</span>`, 3200); return '#c8d8ff'; }

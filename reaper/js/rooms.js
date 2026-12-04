@@ -51,7 +51,7 @@ const Rooms = (() => {
     const r = st(); if (!r) return [];
     const out = [];
     if (room === 'mountain') {
-      pick(BAL.HERB_N, spotN.herb || 0, 'herb').forEach(i => { if (!r.herb.includes(i)) out.push({ kind: 'herb', i }); });
+      pick(BAL.HERB_N, spotN.herb || 0, 'herb').forEach(i => { if (!r.herb.includes(i)) out.push({ kind: 'herb', i, f: herbId(i) }); });
       if (r.cairn < BAL.CAIRN_N) out.push({ kind: 'cairn', i: 0 });
       pick(BAL.HIDE_N, spotN.hide || 0, 'hide').forEach(i => { if (!r.hide.includes(i)) out.push({ kind: 'hide', i }); });
     } else if (room === 'hell') {
@@ -64,10 +64,11 @@ const Rooms = (() => {
   const springLeft = () => Math.max(0, ((S() && S().springUntil) || 0) - Date.now()) / 1000;
   const valueMul = () => (springLeft() > 0 ? 1 + BAL.SPRING_PCT : 1);
   function drink() { const r = st(); if (rank() < 4 || r.spring >= BAL.SPRING_N) return false; r.spring++; S().springUntil = Math.max(Date.now(), S().springUntil || 0) + BAL.SPRING_MIN * 60e3; Game.save(); return true; }
+  const herbId = i => seededDay('hl' + i)() < 0.25 ? 'lotus' : 'mang';   // 그 자리에서 캘 꽃 (하루 동안 같음)
   function herb(i) {
     const r = st(); if (rank() < 4 || r.herb.includes(i) || r.herb.length >= BAL.HERB_N) return null;
     r.herb.push(i); const s = S(); s.flowers = s.flowers || {};
-    const lotus = seededDay('hl' + i)() < 0.25, id = lotus ? 'lotus' : 'mang', n = lotus ? 1 : BAL.HERB_GET;
+    const id = herbId(i), lotus = id === 'lotus', n = lotus ? 1 : BAL.HERB_GET;
     s.flowers[id] = (s.flowers[id] || 0) + n; Game.save(); return { id, n };
   }
   function findSoul(i) {
