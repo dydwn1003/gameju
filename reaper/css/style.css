@@ -1757,3 +1757,8 @@ body.in-room #toasts { top: 128px !important; }
 .rg-card em b, .rg-foot b { display: inline; margin: 0; font-size: inherit; color: #fff; }
 .rg-acts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rg-acts .rg-wide { grid-column: 1 / -1; }
+.sj-list li { line-height: 1.5; }
+.sj-list li b { display: block; color: #ffe9b0; font-size: 12px; }
+.sj-list li em { display: block; font-style: normal; font-size: 10px; color: #ff9a8a; }
+.sj-list u { text-decoration: none; font-weight: 700; color: #fff; }
+.sj-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; background: var(--c); clip-path: polygon(0 0, 100% 0, 50% 100%); vertical-align: 1px; }

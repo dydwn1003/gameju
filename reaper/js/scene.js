@@ -1066,7 +1066,7 @@ const Scene = (() => {
   function thingPos(t) { const sp = roomD.spots[t.kind === 'prisoner' ? 'chain' : t.kind] || []; const p = sp[t.i % Math.max(1, sp.length)] || [0, 0]; return { x: p[0], y: p[1] }; }
   function roomHitList() {   // 누를 수 있는 것 전부 (월드 좌표 · 반폭 · 위로 높이)
     const out = [], top = roomTopOpen();
-    roomThings.forEach(t => { if (t.kind === 'cairn' || t.kind === 'mirror') return; const p = thingPos(t); out.push({ t, x: p.x, y: t.kind === 'prisoner' ? p.y + 18 : p.y, hw: t.kind === 'karma' ? 16 : 9, hh: t.kind === 'karma' ? 34 : t.kind === 'prisoner' ? 24 : 14 }); });   // 갇힌 영혼은 사슬 끝 아래로 매달려 있음
+    roomThings.forEach(t => { if (t.kind === 'cairn' || t.kind === 'mirror') return; const p = thingPos(t); out.push({ t, x: p.x, y: t.kind === 'prisoner' ? p.y + 18 : p.y, hw: t.kind === 'karma' ? 16 : t.kind === 'herb' || t.kind === 'hide' ? 13 : 9, hh: t.kind === 'karma' ? 34 : t.kind === 'prisoner' ? 24 : t.kind === 'herb' || t.kind === 'hide' ? 22 : 14 }); });   // 갇힌 영혼은 사슬 끝 아래로 매달려 있음
     ['pot', 'cairn', 'mirror'].forEach(k => (roomD.spots[k] || []).forEach(([x, y], i) => out.push({ t: { kind: k, i }, x, y, hw: 10, hh: k === 'pot' ? 16 : 22 })));   // 가마솥 · 소원 돌탑 · 업경대
     (roomD.npcs || []).forEach(n => out.push({ t: { kind: 'npc', id: n.id }, x: n.x, y: n.y, hw: 8, hh: 22 }));
     roomWalk.forEach(n => out.push({ t: { kind: 'walker', id: n.id }, x: n.x, y: n.y, hw: 9, hh: 16 }));
@@ -1077,12 +1077,20 @@ const Scene = (() => {
   function squirrelImg(f) { const k = document.createElement('canvas'); k.width = 8; k.height = 6; const r = rectOn(k.getContext('2d')); r(0, f ? 0 : 1, 2, 4, '#c8783a'); r(1, f ? 0 : 1, 1, 1, '#e8a060'); r(2, 2, 4, 3, '#a85a2a'); r(5, 1, 3, 3, '#a85a2a'); r(6, 2, 1, 1, '#1a0a0a'); r(6, 0, 1, 1, '#a85a2a'); r(3, 5, 1, 1, '#5a3018'); r(5, 5, 1, 1, '#5a3018'); return k; }
   const sqC = [squirrelImg(0), squirrelImg(1)];
   const karmaC = []; function karmaImg(f) { if (karmaC[f]) return karmaC[f]; const c = twScale(SP.wraitht(f), 2), x2 = c.getContext('2d'); x2.globalCompositeOperation = 'source-atop'; x2.fillStyle = 'rgba(255,50,20,0.42)'; x2.fillRect(0, 0, c.width, c.height); return (karmaC[f] = c); }   // 붉게 물든 업보 원귀 (2배 크기)
+  const herbBig = (() => { let c = null; return () => c || (c = twScale(herbImg(), 2)); })();
+  // 할 수 있는 것 머리 위에 통통 튀는 화살표 (색 = 종류)
+  function thingMark(x, y, col, ph) {
+    const b = Math.round(Math.abs(Math.sin(time * 4 + ph)) * -3), X = Math.round(x), Y = Math.round(y) + b;
+    g.fillStyle = '#140a18'; g.fillRect(X - 4, Y - 1, 9, 4); g.fillRect(X - 3, Y + 3, 7, 1); g.fillRect(X - 2, Y + 4, 5, 1); g.fillRect(X - 1, Y + 5, 3, 1);
+    g.fillStyle = col; g.fillRect(X - 3, Y, 7, 3); g.fillRect(X - 2, Y + 3, 5, 1); g.fillRect(X - 1, Y + 4, 3, 1);
+    g.fillStyle = '#ffffff'; g.fillRect(X - 2, Y, 2, 1);
+  }
   function drawRoomThings(ox, oy, list) {
     roomThings.forEach(t => { const p = thingPos(t), x = ox + p.x, y = oy + p.y;
-      if (t.kind === 'herb') list.push({ y: p.y, f: () => { const im = herbImg(); g.drawImage(im, Math.round(x - 4), Math.round(y - 8)); if (Math.sin(time * 3 + p.x) > 0.7) { g.fillStyle = '#fff6c8'; g.fillRect(Math.round(x + 3), Math.round(y - 10), 1, 1); } } });
-      else if (t.kind === 'hide') list.push({ y: p.y, f: () => { const im = SP.soult(1, Math.floor(time * 4 + t.i)); g.globalAlpha = 0.45 + Math.sin(time * 2 + t.i) * 0.2; glow(x, y - 4, 7, '#a8e0ff', 0.25); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height)); g.globalAlpha = 1;
+      if (t.kind === 'herb') list.push({ y: p.y, f: () => { const im = herbBig(); glow(x, y - 6, 11, '#8aff9a', 0.22 + Math.sin(time * 3 + p.x) * 0.06); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 1)); if (Math.sin(time * 3 + p.x) > 0.6) { g.fillStyle = '#fff6c8'; g.fillRect(Math.round(x + 6), Math.round(y - 17), 1, 1); } thingMark(x, y - 20, '#7ef08a', p.x); } });   // 크게 + 초록 빛 + 머리 위 화살표
+      else if (t.kind === 'hide') list.push({ y: p.y, f: () => { const im = SP.soult(1, Math.floor(time * 4 + t.i)); g.globalAlpha = 0.7 + Math.sin(time * 2 + t.i) * 0.2; glow(x, y - 6, 12, '#a8e0ff', 0.3 + Math.sin(time * 4 + t.i) * 0.08); thingMark(x, y - 22, '#8ad8ff', t.i * 7); g.globalAlpha = 0.7 + Math.sin(time * 2 + t.i) * 0.2; g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height)); g.globalAlpha = 1;
         g.fillStyle = '#3a7a40'; g.fillRect(Math.round(x - 2), Math.round(y - 14), 2, 14); g.fillRect(Math.round(x + 2), Math.round(y - 12), 2, 12); g.fillStyle = '#2a5a30'; g.fillRect(Math.round(x - 4), Math.round(y - 7), 4, 1); } });   // 대나무 줄기 뒤에 반쯤 숨음
-      else if (t.kind === 'cairn' || t.kind === 'mirror') list.push({ y: p.y + 1, f: () => { const k = Math.floor(time * 3) % 4; glow(x, y - 12, 10, t.kind === 'cairn' ? '#fff0a0' : '#8ae0ff', 0.18 + Math.sin(time * 3) * 0.06); g.fillStyle = '#fff6c8'; [[-6, -18], [5, -22], [0, -26], [7, -14]].forEach(([dx, dy], j) => { if (j === k) g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1); }); } });   // 오늘 할 수 있으면 반짝임
+      else if (t.kind === 'cairn' || t.kind === 'mirror') list.push({ y: p.y + 1, f: () => { const k = Math.floor(time * 3) % 4; glow(x, y - 12, 14, t.kind === 'cairn' ? '#fff0a0' : '#8ae0ff', 0.26 + Math.sin(time * 3) * 0.08); thingMark(x, y - 34, '#ffe07a', 3); g.fillStyle = '#fff6c8'; [[-6, -18], [5, -22], [0, -26], [7, -14]].forEach(([dx, dy], j) => { if (j === k) g.fillRect(Math.round(x + dx), Math.round(y + dy), 1, 1); }); } });   // 오늘 할 수 있으면 반짝임
       else if (t.kind === 'prisoner') list.push({ y: p.y + 20, f: () => { const im = SP.npct('prisoner', Math.floor(time * 2)), sw = Math.round(Math.sin(time * 1.5 + t.i) * 1); g.globalAlpha = 0.85; g.drawImage(im, Math.round(x - im.width / 2 + sw), Math.round(y)); g.globalAlpha = 1;
         g.fillStyle = '#8a8a92'; g.fillRect(Math.round(x - 5 + sw), Math.round(y + 9), 10, 1); g.fillRect(Math.round(x + sw), Math.round(y - 4), 1, 5); glow(x, y + 8, 10, '#c8d8ff', 0.15); } });
       else if (t.kind === 'karma') list.push({ y: p.y, f: () => { const im = karmaImg(Math.floor(time * 3) % 2), bob = Math.round(Math.sin(time * 3) * 2); glow(x, y - 14, 20, '#ff2a1a', 0.3 + Math.sin(time * 5) * 0.08);

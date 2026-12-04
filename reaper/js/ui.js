@@ -1313,24 +1313,40 @@ const UI = (() => {
       <div class="pot-game"><div class="pot-wrap"><canvas id="cr-cv" class="cr-cv"></canvas></div><div class="pot-cnt"><b id="cr-n">0층</b></div><button class="btn red" id="cr-go">시작 (하루 ${BAL.CAIRN_N}번)</button></div><div class="acts"><button class="btn dark" data-act="close" id="cr-x">닫기</button></div>`);
     const P = pixCanvas(box, '#cr-cv', 64, 80), cv = P.c, go = box.querySelector('#cr-go'), nEl = box.querySelector('#cr-n');
     const STONE = ['#8a8478', '#a8a294', '#7a7468', '#9a9488'];
-    let run = false, done = false, t0 = 0, stack = [{ x: 32, w: 22 }], fall = null, raf = 0, base = 0;
+    let run = false, done = false, t0 = 0, stack = [{ x: 32, w: 22 }], fall = null, raf = 0, base = 0, prevT = 0, land = 0, dust = [];
     const cur = () => { const n = stack.length, w = Math.max(8, 18 - n), sp = 1.6 + n * 0.22; return { w, x: 32 + Math.sin((performance.now() - t0) / 1000 * sp * 2) * (24 - w / 2) }; };
+    const G = 320;   // 중력 (픽셀/초²) — 처음엔 천천히, 점점 빨라지며 떨어짐
+    function stoneAt(x, y, w, col, sq) { const r = P.r, h = 4 - sq, ww = w + sq * 2; r(x - ww / 2 + 1, y + sq, ww - 2, 1, '#c8c2b4'); r(x - ww / 2, y + sq + 1, ww, h - 2, col); r(x - ww / 2 + 1, y + sq + h - 1, ww - 2, 1, '#5a564e'); }   // 모서리를 깎은 납작 돌 · sq = 내려앉으며 눌림
     function frame(now) {
-      if (!document.body.contains(cv)) return; const r = P.r; P.x2.clearRect(0, 0, 64, 80);
+      if (!document.body.contains(cv)) return; const r = P.r, dt = prevT ? Math.min(0.05, (now - prevT) / 1000) : 0.016; prevT = now; P.x2.clearRect(0, 0, 64, 80);
       for (let y = 0; y < 80; y++) r(0, y, 64, 1, `rgb(${30 + y / 3 | 0},${44 + y / 2 | 0},${70 + y / 4 | 0})`);
-      const top = 76 - stack.length * 5; base += ((top < 30 ? 30 - top : 0) - base) * 0.15;   // 높아지면 화면이 따라 올라감
+      const top = 76 - stack.length * 5; base += ((top < 30 ? 30 - top : 0) - base) * Math.min(1, dt * 6);   // 높아지면 화면이 부드럽게 따라 올라감
       r(0, 76 + base, 64, 4, '#3c6a46');
-      stack.forEach((s, i) => { const y = 72 - i * 5 + base; r(s.x - s.w / 2, y, s.w, 4, STONE[i % 4]); r(s.x - s.w / 2, y, s.w, 1, '#c8c2b4'); r(s.x - s.w / 2, y + 3, s.w, 1, '#5a564e'); });
-      if (run) { const c = cur(), y = 8; r(c.x - 0.5, 0, 1, y, '#5a564e'); r(c.x - c.w / 2, y, c.w, 4, '#b8b2a4'); r(c.x - c.w / 2, y, c.w, 1, '#e0dace'); }
-      if (fall) { fall.vy += 0.5; fall.y += fall.vy; fall.x += fall.vx; r(fall.x - fall.w / 2, fall.y, fall.w, 4, '#8a8478'); if (fall.y > 90) { fall = null; if (!run) finish(); } }
+      land = Math.max(0, land - dt);
+      stack.forEach((s, i) => { const y = 72 - i * 5 + base, last = i === stack.length - 1 && i > 0; stoneAt(s.x, y, s.w, STONE[i % 4], last && land > 0.06 ? 1 : 0); });
+      if (run && !fall) { const c = cur(), y = 8; r(c.x - 0.5, 0, 1, y, '#5a564e'); stoneAt(c.x, y, c.w, '#b8b2a4', 0); }
+      if (fall) {
+        fall.vy += G * dt; fall.y += fall.vy * dt; fall.x += fall.vx * dt;
+        if (!fall.miss) {
+          const ty = 72 - stack.length * 5;   // 내려앉을 자리 (돌탑 위)
+          if (fall.y >= ty) { const topS = stack[stack.length - 1], off = fall.x - topS.x;
+            if (Math.abs(off) > (topS.w + fall.w) / 2 * 0.7) { const edge = Math.abs(off) <= (topS.w + fall.w) / 2; run = false; fall.miss = 1; fall.vx = (off > 0 ? 1 : -1) * (edge ? 26 : 6); if (edge) fall.vy *= -0.25; fall.spin = (off > 0 ? 1 : -1) * (edge ? 7 : 2); Sound.play('no'); }   // 가장자리에 걸려 튕기며 굴러떨어짐
+            else { stack.push({ x: fall.x, w: fall.w }); land = 0.12; Sound.play('tap'); for (let k = 0; k < 6; k++) dust.push({ x: fall.x + (k < 3 ? -1 : 1) * (fall.w / 2), y: ty + 4, vx: (k < 3 ? -1 : 1) * (8 + k * 3), vy: -10 - (k % 3) * 6, t: 0.4 });
+              fall = null; const n = stack.length - 1; nEl.textContent = `${n}층`; if (n >= BAL.CAIRN_TOP) { run = false; setTimeout(finish, 400); } }
+          }
+        }
+        if (fall) { const y = fall.y + base;
+          if (fall.miss) { fall.rot = (fall.rot || 0) + fall.spin * dt; const x2 = P.x2; x2.save(); x2.translate(fall.x, y + 2); x2.rotate(fall.rot); x2.fillStyle = '#8a8478'; x2.fillRect(-fall.w / 2, -2, fall.w, 4); x2.fillStyle = '#c8c2b4'; x2.fillRect(-fall.w / 2, -2, fall.w, 1); x2.restore(); }
+          else stoneAt(fall.x, y, fall.w, '#b8b2a4', 0);
+          if (fall.y + base > 92) { fall = null; if (!run) setTimeout(finish, 250); } }
+      }
+      dust = dust.filter(d => (d.t -= dt) > 0); dust.forEach(d => { d.vy += 60 * dt; d.x += d.vx * dt; d.y += d.vy * dt; r(d.x, d.y + base, 1, 1, `rgba(220,214,200,${Math.min(1, d.t * 3)})`); });   // 내려앉을 때 흙먼지
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
     function drop() {
-      if (!run) return; const c = cur(), topS = stack[stack.length - 1], off = c.x - topS.x;
-      if (Math.abs(off) > (topS.w + c.w) / 2 * 0.7) { run = false; fall = { x: c.x, y: 8 + base * 0, vy: 0, vx: off > 0 ? 0.6 : -0.6, w: c.w }; Sound.play('no'); return; }   // 너무 벗어나면 떨어지고 끝
-      stack.push({ x: c.x, w: c.w }); Sound.play('tap'); const n = stack.length - 1; nEl.textContent = `${n}층`;
-      if (n >= BAL.CAIRN_TOP) { run = false; finish(); }
+      if (!run || fall) return; const c = cur();
+      fall = { x: c.x, y: 8 - base, vy: 0, vx: 0, w: c.w }; Sound.play('open');   // 줄을 놓으면 중력으로 떨어짐 · 맞았는지는 내려앉을 때 판정
     }
     cv.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
     function finish() { if (done) return; done = true; cancelAnimationFrame(raf); const res = Rooms.cairnEnd(stack.length - 1); closeModal(); Sound.play('promote');
@@ -1354,10 +1370,16 @@ const UI = (() => {
         box.querySelector('#mr-res').innerHTML = r.kind === 'soul' ? `<span>거울 속에 지난 선행이 비쳤어요</span><br><span>혼 +${fmt(r.souls)}</span>` : r.kind === 'stone' ? `<span>거울 속 업보가 굳어 업화석이 되었어요</span><br><span>업화석 +${r.stone}</span>` : r.kind === 'buff' ? `<span>거울이 길을 비춰 줘요</span><br><span>${r.min}분 동안 혼령이 더 자주 나타나요</span>` : '<span>거울이 뿌옇게 흐려졌어요… 내일 다시 비춰 봐요</span>'; }, 900); };
   }
   function sanjigiModal() {
-    const L = Rooms.left(), rk = S().rank, lock = n => rk < n ? ` · <span>🔒 ${RANKS[n].name} 승진 후 열려요</span>` : '';
-    modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sanjigi', 0), 4)}"><div><h2>산지기</h2><p>「저승 뒷산에 잘 왔소. 산이 높을수록 열리는 곳이 다르니, 천천히 둘러보시오.」</p></div></div>
-      <ul class="rm-list"><li>💧 약수터 할멈의 약수 · <span>오늘 ${L.spring}/${BAL.SPRING_N}번</span></li><li>🌿 산길 약초 캐기 · <span>오늘 ${L.herb}/${BAL.HERB_N}개</span></li><li>🪨 소원 돌탑 쌓기 · <span>오늘 ${L.cairn}/${BAL.CAIRN_N}번</span></li>
-        <li>👻 대숲 숨은 혼 찾기 · <span>오늘 ${L.hide}/${BAL.HIDE_N}마리</span>${lock(4)}</li><li>🧘 폭포 명상 · <span>오늘 ${L.med}/1번</span>${lock(4)}</li><li>🏯 정자 신선의 수수께끼 · <span>오늘 ${L.rid}/1번</span>${lock(7)}</li></ul>
+    const rk = S().rank, lock = n => rk < n ? `<em>🔒 ${RANKS[n].name} 승진 후 열려요</em>` : '';
+    modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sanjigi', 0), 4)}"><div><h2>산지기</h2><p>「저승 뒷산에 잘 왔소. 머리 위에 화살표가 통통 뛰는 것은 오늘 해 볼 수 있는 것이오. 다 하면 화살표가 사라지지.」</p></div></div>
+      <ul class="rm-list sj-list">
+        <li><b>💧 약수터 할멈</b> 왼쪽 약수터의 할멈을 누르면 약수를 마셔요 · ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%</li>
+        <li><b><i class="sj-dot" style="--c:#7ef08a"></i>약초 캐기</b> 산길의 <u>초록 화살표</u> 풀을 누르면 망각초(가끔 연꽃)를 얻어요 · 꽃밭에서 탕 · 차를 끓일 때 써요</li>
+        <li><b><i class="sj-dot" style="--c:#ffe07a"></i>소원 돌탑</b> 왼쪽 <u>노란 화살표</u> 돌탑을 누르고, 흔들리는 돌을 눌러 쌓아요 · ${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</li>
+        <li><b><i class="sj-dot" style="--c:#8ad8ff"></i>숨은 혼 찾기</b> 중간 대숲 양쪽의 <u>파란 화살표</u> 혼을 누르면 혼을 얻어요 · 모두 찾으면 옥 +${BAL.HIDE_JADE}${lock(4)}</li>
+        <li><b>🧘 폭포 명상</b> 폭포 옆 수행승을 누르고 ${BAL.MED_SEC}초 동안 뒷산에 머물면 옥 +${BAL.MED_JADE}${lock(4)}</li>
+        <li><b>🏯 정자 신선</b> 맨 위 정자의 신선이 하루 한 문제 수수께끼를 내요 · 맞히면 옥 +${BAL.RIDDLE_JADE}${lock(7)}</li>
+      </ul><p class="mute rm-note">매일 한국 시간 0시에 다시 채워져요</p>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
   // ---------- 내 정보 (왼쪽 위 초상화를 누르면) ----------
