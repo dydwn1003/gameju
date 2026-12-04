@@ -41,9 +41,9 @@ begin
   sv as (select * from saves where user_id not in (select user_id from adm)),
   dv as (select dev, min(first_day) as d0, bool_or(coalesce(login, false)) as lg, max(day) as last from stats group by dev),   -- 기기마다: 처음 온 날 · 로그인 한 적 있는지
   st as (select s.*, dv.d0, dv.lg as dlg from stats s join dv on dv.dev = s.dev),
-  price(pid, won) as (values ('jade_100',1200),('jade_550',5900),('jade_1200',12000),('starter_pack',1200),('promo_pack',3300),('yeomra_seal_7d',9900),('remove_ads',6900),
+  price(pid, won) as (values ('jade_100',1200),('jade_550',5900),('jade_1200',12000),('starter_pack',1200),('promo_pack',3300),('yeomra_seal_7d',9900),('remove_ads',6900),('monthly_pass',5900),('rank_pack_4',3900),('rank4_pack',3900),('rank_pack_5',5900),('rank5_pack',5900),('rank_pack_6',7900),('rank6_pack',7900),('rank_pack_7',9900),('rank7_pack',9900),
     ('chair_cc0',1200),('chair_cc1',1900),('chair_cc2',2500),('chair_cc3',3300),('chair_cc4',3900),('chair_cc5',4900),('chair_cc6',5900),('chair_cc7',7900),('chair_cc8',9900)),
-  gprice(pid, won) as (values ('jade100',1200),('jade550',5900),('jade1200',12000),('starter',1200),('promo',3300),('perm2',9900),('noads',6900)),
+  gprice(pid, won) as (values ('jade100',1200),('jade550',5900),('jade1200',12000),('starter',1200),('promo',3300),('perm2',9900),('noads',6900),('monthly',5900),('rank4',3900),('rank5',5900),('rank6',7900),('rank7',9900)),
   gbuy as (select s.user_id, k.key as pid, case when k.value ~ '^[0-9]+$' then k.value::int else 0 end as qty from sv s cross join lateral jsonb_each_text(coalesce(s.data -> 'bought', '{}'::jsonb)) k),
   rc as (select r.*, coalesce(p.won, 0) as won, (r.created_at at time zone 'Asia/Seoul')::date as d from iap_receipts r left join price p on p.pid = r.product
          where (r.user_id is null or r.user_id not in (select user_id from adm)) and coalesce(r.info ->> 'sandbox', 'false') <> 'true' and coalesce(r.info ->> 'test', 'false') <> 'true'   -- 애플 샌드박스 · 구글 테스트 결제 제외
