@@ -3033,7 +3033,7 @@ const UI = (() => {
   function lvPackBox(t) {
     const tier = Game.LV_PACK[t], P = SHOP_IAP.find(p => p.lvPack === tier); if (!P || !Game.lvpActive().includes(t)) return;
     const souls = P.hours ? Game.incomePerSec(true) * 3600 * P.hours : 0;
-    const box = modal(`<div class="rp-head"><div class="rp-rays"></div><span class="rp-tag">30분 한정</span><img class="px rp-ic" src="${IC('lvp', 5)}"><small>🎉 Lv.${t} 달성을 축하해요!</small><h2>${P.name}</h2></div>
+    const box = modal(`<div class="rp-head"><div class="rp-rays"></div><span class="rp-tag">30분 한정</span><img class="px rp-ic lvp-ic" src="${IC('lvp', 5)}"><small>🎉 Lv.${t} 달성을 축하해요!</small><h2>${P.name}</h2></div>
       <div class="lvp-time">남은 시간 <b id="lvp-left">${fmtClock(Game.lvpLeft(t))}</b></div>
       <div class="rp-items">
         <div class="rp-it"><img class="px" src="${IC('jade', 3)}"><b>옥 ${fmt(P.jade)}</b></div>

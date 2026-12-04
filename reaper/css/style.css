@@ -1643,6 +1643,7 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 
 /* 승진 기념 패키지 팝업 */
 .rp-box { overflow: hidden; }
+.rp-ic.lvp-ic { height: 60px; }
 .lvp-time { text-align: center; margin: -2px 0 8px; color: #ffb4a8; font-size: 13px; }
 .lvp-time b { color: #ff6a5e; font-size: 16px; font-variant-numeric: tabular-nums; }
 .rp-head { position: relative; text-align: center; margin: -6px -6px 8px; padding: 18px 10px 12px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, rgba(255, 210, 90, 0.35), rgba(120, 40, 140, 0.15) 60%, transparent 75%); overflow: hidden; }
@@ -1786,6 +1787,7 @@ body.in-room #toasts { top: 128px !important; }
 .ps-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #c86a10, #ffd34a); }
 .ps-bar span { position: relative; display: block; text-align: center; font-size: 10px; line-height: 16px; color: #fff; text-shadow: 0 1px 2px #000; }
 .ps-head, .ps-r { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.4fr); gap: 5px; align-items: stretch; }
+.ps-r { flex-shrink: 0; }   /* 목록이 max-height 안에서 줄어들어 칸 글자가 넘치던 문제 */
 .ps-head { font-size: 11px; color: #b2a8d4; text-align: center; padding: 0 2px 3px; }
 .ps-head .p { color: #ff9a8a; font-weight: 700; }
 .ps-list { max-height: 40vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
