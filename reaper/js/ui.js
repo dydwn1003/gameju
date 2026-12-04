@@ -563,6 +563,7 @@ const UI = (() => {
   const megaIc = sc => urls['mg' + sc] || (urls['mg' + sc] = (() => { const c = document.createElement('canvas'); c.width = 12; c.height = 11; const g = c.getContext('2d'), P = { K: '#3a1018', R: '#e8343e', D: '#a81e2a', W: '#ffd0c8', Y: '#ffd76a' };
     MEGA.forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return toURL(c, sc); })());
   // 옥 · 혼 · 소환권은 어디서나 게임 속 도트 아이콘으로 (이모지 💎 🔥 🎫 대신)
+  const MIC = k => `<img class="px ric" src="${k === 'herb' ? FIC('mang') : IC(k, 2)}" alt="">`;   // 뒷산 도트 아이콘 (이모지 대신)
   const RIC = (k, sc = 2) => `<img class="px ric" src="${k === 'tk' ? ticketIc(sc) : IC(k, sc)}" alt="">`;
   const attIc = (r, sc = 2) => r.hours ? IC('soul', sc) : r.jade ? IC('jade', sc) : r.tickets ? ticketIc(sc) : FIC(Object.keys(r.seed)[0], 0, sc);
   // 이벤트 꾸미기 아이콘: 그림이 있는 건 저승사자에 입혀서, 부적 날리기는 부적 그림으로
@@ -724,7 +725,7 @@ const UI = (() => {
     const chips = [];
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
     bs.forEach(k => chips.push(['b-' + k, { value: '🍵', spawn: '🪷', fight: '🍶' }[k], `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
-    if (Rooms.springLeft() > 0) chips.push(['spring', '💧', `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);
+    if (Rooms.springLeft() > 0) chips.push(['spring', MIC('spring'), `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);
     if (Life.fortuneMul() > 1) chips.push(['fortune', '🔮', `운세 ${S().fortune.last} ×${Life.fortuneMul()}`, fmtClock((S().fortune.until - Date.now()) / 1000), '오늘의 운세 효과']);
     if (Winter.giftOn()) chips.push(['gift', '🎁', '산타의 선물 +10%', fmtClock(Winter.giftLeft()), '혼 수확 10% 증가']);
     if (NewYear.giftOn()) chips.push(['gift', '🥣', '떡국 한 그릇 +10%', fmtClock(NewYear.giftLeft()), '혼 수확 10% 증가']);
@@ -1194,20 +1195,20 @@ const UI = (() => {
     bar.querySelector('#rm-out').onclick = exitRoom;
     let sg = $('#room-signs'); if (!sg) { sg = document.createElement('div'); sg.id = 'room-signs'; $('#stage').appendChild(sg); }
   }
-  function exitRoom() { if (!Scene.inRoom()) return; if (Rooms.medCancel()) toast('🧘 명상이 끊겼어요 (뒷산을 나가면 다시 해야 해요)', 2600); Scene.roomMed(false); Scene.exitRoom(); Sound.setBgm('village'); Sound.play('open'); const bar = $('#room-bar'); if (bar) bar.classList.remove('on'); const sg = $('#room-signs'); if (sg) sg.innerHTML = ''; $('#side').style.display = ''; document.body.classList.remove('in-room'); }
+  function exitRoom() { if (!Scene.inRoom()) return; if (Rooms.medCancel()) toast(`${MIC('med')}명상이 끊겼어요 (뒷산을 나가면 다시 해야 해요)`, 2600); Scene.roomMed(false); Scene.exitRoom(); Sound.setBgm('village'); Sound.play('open'); const bar = $('#room-bar'); if (bar) bar.classList.remove('on'); const sg = $('#room-signs'); if (sg) sg.innerHTML = ''; $('#side').style.display = ''; document.body.classList.remove('in-room'); }
   function roomTick(dt) {
     if (!Scene.inRoom || !Scene.inRoom()) return;
     if (S().kind) Game.gain(Game.incomePerSec() * dt);   // 다른 장소에 있어도 마을에서 거두던 만큼 계속 쌓임
     const k = Scene.inRoom(), L = Rooms.left(), rk = S().rank;
     // 폭포 명상 · 업보 원귀(한 번 건드리면 화력으로 계속 깎임)
-    if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { emo: '🧘', title: '명상 완료' }); } }
+    if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { ic: 'med', title: '명상 완료' }); } }
     if (k === 'hell' && Rooms.karmaOn()) karmaRes(Rooms.karmaHit(Game.wraithDps() * Charms.wraithMul() * dt));
-    const sub = k === 'mountain' ? [`🌿 약초 ${L.herb}/${BAL.HERB_N}`, rk >= 4 ? `👻 숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `🧘 명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `💧 약수 ${fmtClock(Rooms.springLeft())}` : '']
+    const sub = k === 'mountain' ? [`${MIC('herb')}약초 ${L.herb}/${BAL.HERB_N}`, rk >= 4 ? `${MIC('soul')}숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `${MIC('med')}명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `${MIC('spring')}약수 ${fmtClock(Rooms.springLeft())}` : '']
       : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, Rooms.potCd() > 0 && L.pot > 0 ? `🍲 가마솥 ${fmtClock(Rooms.potCd())} 뒤` : `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
     const subH = sub.filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
     if (subH !== roomSub) { roomSub = subH; const el = $('#rm-sub'); if (el) el.innerHTML = subH; }
     const sg = $('#room-signs'); if (!sg) return;
-    const html = Scene.roomSigns().filter(z => z.vis).map(z => `<span class="rm-sign" style="left:${Math.round(z.x)}px;top:${Math.round(z.y)}px">🔒 ${RANKS[z.need].name} 승진 후 열려요</span>`).join('')
+    const html = Scene.roomSigns().filter(z => z.vis).map(z => `<span class="rm-sign" style="left:${Math.round(z.x)}px;top:${Math.round(z.y)}px">${MIC('lock')}${RANKS[z.need].name} 승진 후 열려요</span>`).join('')
       + Scene.roomNames().map(n => `<span class="rm-name" style="left:${Math.round(n.x)}px;top:${Math.round(n.y)}px">${n.name}</span>`).join('');
     if (sg.dataset.h !== html) { sg.dataset.h = html; sg.innerHTML = html; }
   }
@@ -1223,30 +1224,30 @@ const UI = (() => {
   function roomTap(k, t, p) {
     const fp = (txt, cls) => float(p.x, p.y - 24, txt, cls || 'big');
     if (t.kind === 'herb') { const r = Rooms.herb(t.i); if (!r) return null; Sound.play('collect'); toast(`<span><img class="px ric" src="${FIC(r.id)}" alt="">${fname(r.id)} +${r.n}</span> · <span>꽃밭에서 쓸 수 있어요</span>`, 2200); floatImg(p.x, p.y - 26, FIC(r.id), `${fname(r.id)} +${r.n}`); return '#8aff8a'; }
-    if (t.kind === 'hide') { const r = Rooms.findSoul(t.i); if (!r) return null; Sound.play('collect', 1); fp('+' + fmt(r.souls)); toast(`<span>👻 숨은 혼을 찾았어요 (${r.found}/${BAL.HIDE_N})</span> · <span>혼 +${fmt(r.souls)}</span>`, 2400);
-      if (r.jade) got(`대숲에 숨은 혼을 모두 찾았어요!<br>옥 +${r.jade}`, { emo: '🎋', title: '숨바꼭질 끝!' }); return '#a8e0ff'; }
+    if (t.kind === 'hide') { const r = Rooms.findSoul(t.i); if (!r) return null; Sound.play('collect', 1); fp('+' + fmt(r.souls)); toast(`<span>${MIC('soul')}숨은 혼을 찾았어요 (${r.found}/${BAL.HIDE_N})</span> · <span>혼 +${fmt(r.souls)}</span>`, 2400);
+      if (r.jade) got(`대숲에 숨은 혼을 모두 찾았어요!<br>옥 +${r.jade}`, { ic: 'soul', title: '숨바꼭질 끝!' }); return '#a8e0ff'; }
     if (t.kind === 'prisoner') { const r = Rooms.free(t.i); if (!r) return null; Sound.play('buy'); fp(`업화석 +${r.stone}`); toast(`<span>⛓ 「${pickOne(PRISON_TALK)}」</span> · <span>업화석 +${r.stone}</span>`, 3200); return '#c8d8ff'; }
     if (t.kind === 'karma') { const d = Game.tapDmg() * Charms.wraithMul(), r = Rooms.karmaHit(d); if (!r) return null; Sound.play('hit'); float(p.x, p.y - 20, '-' + fmt(d), 'dmg'); karmaRes(r); return r.dead ? '#ff6a2a' : null; }
     if (t.kind === 'pot') { potModal(); return null; }
     if (t.kind === 'cairn') { cairnModal(); return null; }
     if (t.kind === 'mirror') { mirrorModal(); return null; }
-    if (t.kind === 'walker') { const L = WALK_TALK[t.id]; if (L) toast(`<span>${{ woodgob: '🪓 나무꾼 도깨비', squirrel: '🐿 다람쥐', magpie: '🐦 까치' }[t.id]}</span> · <span>${pickOne(L)}</span>`, 2600); return null; }
+    if (t.kind === 'walker') { const L = WALK_TALK[t.id]; if (L) toast(`<span>${{ woodgob: '나무꾼 도깨비', squirrel: '다람쥐', magpie: '까치' }[t.id]}</span> · <span>${pickOne(L)}</span>`, 2600); return null; }
     if (t.kind === 'npc') { ({ sanjigi: sanjigiModal, halmeom: springModal, monk: medModal, sinseon: riddleModal, okjol: okjolModal, hmerch: hellShop })[t.id](); return null; }
     return null;
   }
   function springModal() {
     const L = Rooms.left(), on = Rooms.springLeft() > 0;
     const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('halmeom', 0), 4)}"><div><h2>약수터 할멈</h2><p>「이 약수 한 모금이면 혼을 거두는 손이 가벼워지지. 하루 한 번만이여.」</p></div></div>
-      <p class="mute">마시면 ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%</p>${on ? `<p>💧 약수 효과 남은 시간 ${fmtClock(Rooms.springLeft())}</p>` : ''}
-      <div class="acts">${L.spring > 0 ? '<button class="btn red" id="rm-drink">💧 약수 마시기</button>' : '<button class="btn dark" disabled>오늘은 이미 마셨어요</button>'}<button class="btn dark" data-act="close">닫기</button></div>`);
-    const b = box.querySelector('#rm-drink'); if (b) b.onclick = () => { if (!Rooms.drink()) return; closeModal(); Sound.play('promote'); toast(`💧 시원하다! ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`, 3000); };
+      <p class="mute">마시면 ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%</p>${on ? `<p>${MIC('spring')}약수 효과 남은 시간 ${fmtClock(Rooms.springLeft())}</p>` : ''}
+      <div class="acts">${L.spring > 0 ? `<button class="btn red" id="rm-drink">${MIC('spring')}약수 마시기</button>` : '<button class="btn dark" disabled>오늘은 이미 마셨어요</button>'}<button class="btn dark" data-act="close">닫기</button></div>`);
+    const b = box.querySelector('#rm-drink'); if (b) b.onclick = () => { if (!Rooms.drink()) return; closeModal(); Sound.play('promote'); toast(`${MIC('spring')}시원하다! ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`, 3000); };
   }
   function medModal() {
     const L = Rooms.left(), ml = Rooms.medLeft();
     const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('monk', 0), 4)}"><div><h2>폭포 수행승</h2><p>「물소리에 귀를 맡기게. 잠시 머무르면 마음이 맑아진다네.」</p></div></div>
-      <p class="mute"><span>${BAL.MED_SEC}초 동안 뒷산에 머무르면 옥 +${BAL.MED_JADE} (하루 1번)</span> · <span>마을로 나가면 처음부터</span></p>${ml >= 0 ? `<p>🧘 명상 중… ${Math.ceil(ml)}초 남음</p>` : ''}
-      <div class="acts">${L.med > 0 && ml < 0 ? '<button class="btn red" id="rm-med">🧘 명상하기</button>' : `<button class="btn dark" disabled>${ml >= 0 ? '명상 중이에요' : '오늘 명상은 끝났어요'}</button>`}<button class="btn dark" data-act="close">닫기</button></div>`);
-    const b = box.querySelector('#rm-med'); if (b) b.onclick = () => { if (!Rooms.medStart()) return; closeModal(); Scene.roomMed(true); Sound.play('open'); toast(`<span>🧘 명상을 시작했어요</span> · <span>${BAL.MED_SEC}초 동안 뒷산에 머물러 주세요</span>`, 3000); };
+      <p class="mute"><span>${BAL.MED_SEC}초 동안 뒷산에 머무르면 옥 +${BAL.MED_JADE} (하루 1번)</span> · <span>마을로 나가면 처음부터</span></p>${ml >= 0 ? `<p>${MIC('med')}명상 중… ${Math.ceil(ml)}초 남음</p>` : ''}
+      <div class="acts">${L.med > 0 && ml < 0 ? `<button class="btn red" id="rm-med">${MIC('med')}명상하기</button>` : `<button class="btn dark" disabled>${ml >= 0 ? '명상 중이에요' : '오늘 명상은 끝났어요'}</button>`}<button class="btn dark" data-act="close">닫기</button></div>`);
+    const b = box.querySelector('#rm-med'); if (b) b.onclick = () => { if (!Rooms.medStart()) return; closeModal(); Scene.roomMed(true); Sound.play('open'); toast(`<span>${MIC('med')}명상을 시작했어요</span> · <span>${BAL.MED_SEC}초 동안 뒷산에 머물러 주세요</span>`, 3000); };
   }
   function riddleModal() {
     const r = Rooms.st(), q = Rooms.riddle();
@@ -1254,7 +1255,7 @@ const UI = (() => {
     const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sinseon', 0), 4)}"><div><h2>정자 신선의 수수께끼</h2><p>「맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼을 조금 주지. 하루 한 문제라네.」</p></div></div>
       <p class="rm-q">${q.q}</p><div class="rm-opts">${q.opts.map((o, i) => `<button class="btn dark" data-rq="${i}">${o}</button>`).join('')}</div>`);
     box.querySelectorAll('[data-rq]').forEach(b => b.onclick = () => { const res = Rooms.answer(+b.dataset.rq); if (!res) return; closeModal();
-      if (res.ok) { Sound.play('promote'); got(`「허허, 정답일세!」<br>옥 +${res.jade}`, { emo: '🏯', title: '정답!' }); } else { Sound.play('no'); got(`「아깝구먼. 답은 '${res.right}'일세.」<br>혼 +${fmt(res.souls)}`, { emo: '🏯', title: '아쉬워요' }); } });
+      if (res.ok) { Sound.play('promote'); got(`「허허, 정답일세!」<br>옥 +${res.jade}`, { ic: 'riddle', title: '정답!' }); } else { Sound.play('no'); got(`「아깝구먼. 답은 '${res.right}'일세.」<br>혼 +${fmt(res.souls)}`, { ic: 'riddle', title: '아쉬워요' }); } });
   }
   function okjolModal() {
     const L = Rooms.left();
@@ -1313,8 +1314,8 @@ const UI = (() => {
   // 소원 돌탑: 좌우로 흔들리는 돌을 눌러 떨어뜨려 쌓기
   function cairnModal() {
     const L = Rooms.left();
-    if (L.cairn <= 0) { toast('🪨 오늘은 소원 돌탑을 쌓았어요. 내일 또 와요', 2400); return; }
-    const box = modal(`<h2>🪨 소원 돌탑</h2><p class="mute">흔들리는 돌을 눌러 떨어뜨려 쌓아요 · <span>${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</span></p>
+    if (L.cairn <= 0) { toast(`${MIC('cairn')}오늘은 소원 돌탑을 쌓았어요. 내일 또 와요`, 2400); return; }
+    const box = modal(`<h2>${MIC('cairn')}소원 돌탑</h2><p class="mute">흔들리는 돌을 눌러 떨어뜨려 쌓아요 · <span>${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</span></p>
       <div class="pot-game"><div class="pot-wrap"><canvas id="cr-cv" class="cr-cv"></canvas></div><div class="pot-cnt"><b id="cr-n">0층</b></div><button class="btn red" id="cr-go">시작 (하루 ${BAL.CAIRN_N}번)</button></div><div class="acts"><button class="btn dark" data-act="close" id="cr-x">닫기</button></div>`);
     const P = pixCanvas(box, '#cr-cv', 64, 80), cv = P.c, go = box.querySelector('#cr-go'), nEl = box.querySelector('#cr-n');
     const STONE = ['#8a8478', '#a8a294', '#7a7468', '#9a9488'];
@@ -1355,7 +1356,7 @@ const UI = (() => {
     }
     cv.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
     function finish() { if (done) return; done = true; cancelAnimationFrame(raf); const res = Rooms.cairnEnd(stack.length - 1); closeModal(); Sound.play('promote');
-      got(`<span>돌을 ${res.n}층 쌓았어요</span><br><span>혼 +${fmt(res.souls)}</span>${res.jade ? ` · <span>옥 +${res.jade}</span>` : ''}`, { emo: '🪨', title: res.n >= BAL.CAIRN_JADE_AT ? '소원이 이루어질 거예요!' : '돌탑 완성' }); }
+      got(`<span>돌을 ${res.n}층 쌓았어요</span><br><span>혼 +${fmt(res.souls)}</span>${res.jade ? ` · <span>옥 +${res.jade}</span>` : ''}`, { ic: 'cairn', title: res.n >= BAL.CAIRN_JADE_AT ? '소원이 이루어질 거예요!' : '돌탑 완성' }); }
     go.onclick = () => { if (run || done) return; if (!Rooms.cairnStart()) return; run = true; t0 = performance.now(); go.textContent = '돌 떨어뜨리기!'; go.onclick = drop; box.querySelector('#cr-x').style.visibility = 'hidden'; const mx = box.parentNode.querySelector('.m-x'); if (mx) mx.style.display = 'none'; };
   }
   // 업경대: 하루 한 번 비춰 보기 → 혼 · 업화석 · 버프 · 꽝
@@ -1375,15 +1376,15 @@ const UI = (() => {
         box.querySelector('#mr-res').innerHTML = r.kind === 'soul' ? `<span>거울 속에 지난 선행이 비쳤어요</span><br><span>혼 +${fmt(r.souls)}</span>` : r.kind === 'stone' ? `<span>거울 속 업보가 굳어 업화석이 되었어요</span><br><span>업화석 +${r.stone}</span>` : r.kind === 'buff' ? `<span>거울이 길을 비춰 줘요</span><br><span>${r.min}분 동안 혼령이 더 자주 나타나요</span>` : '<span>거울이 뿌옇게 흐려졌어요… 내일 다시 비춰 봐요</span>'; }, 900); };
   }
   function sanjigiModal() {
-    const rk = S().rank, lock = n => rk < n ? `<em>🔒 ${RANKS[n].name} 승진 후 열려요</em>` : '';
+    const rk = S().rank, lock = n => rk < n ? `<em>${MIC('lock')}${RANKS[n].name} 승진 후 열려요</em>` : '';
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sanjigi', 0), 4)}"><div><h2>산지기</h2><p>「저승 뒷산에 잘 왔소. 머리 위에 화살표가 통통 뛰는 것은 오늘 해 볼 수 있는 것이오. 다 하면 화살표가 사라지지.」</p></div></div>
       <ul class="rm-list sj-list">
-        <li><b>💧 약수터 할멈</b> 왼쪽 약수터의 할멈을 누르면 약수를 마셔요 · ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%</li>
-        <li><b><i class="sj-dot" style="--c:#7ef08a"></i>약초 캐기</b> 산길의 <u>초록 화살표</u> 풀을 누르면 망각초(가끔 연꽃)를 얻어요 · 꽃밭에서 탕 · 차를 끓일 때 써요</li>
-        <li><b><i class="sj-dot" style="--c:#ffe07a"></i>소원 돌탑</b> 왼쪽 <u>노란 화살표</u> 돌탑을 누르고, 흔들리는 돌을 눌러 쌓아요 · ${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</li>
-        <li><b><i class="sj-dot" style="--c:#8ad8ff"></i>숨은 혼 찾기</b> 중간 대숲 양쪽의 <u>파란 화살표</u> 혼을 누르면 혼을 얻어요 · 모두 찾으면 옥 +${BAL.HIDE_JADE}${lock(4)}</li>
-        <li><b>🧘 폭포 명상</b> 폭포 옆 수행승을 누르고 ${BAL.MED_SEC}초 동안 뒷산에 머물면 옥 +${BAL.MED_JADE}${lock(4)}</li>
-        <li><b>🏯 정자 신선</b> 맨 위 정자의 신선이 하루 한 문제 수수께끼를 내요 · 맞히면 옥 +${BAL.RIDDLE_JADE}${lock(7)}</li>
+        <li><b>${MIC('spring')}약수터 할멈</b> 왼쪽 약수터의 할멈을 누르면 약수를 마셔요 · ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%</li>
+        <li><b>${MIC('herb')}약초 캐기</b> 산길의 <u>초록 화살표</u> 풀을 누르면 망각초(가끔 연꽃)를 얻어요 · 꽃밭에서 탕 · 차를 끓일 때 써요</li>
+        <li><b>${MIC('cairn')}소원 돌탑</b> 왼쪽 <u>노란 화살표</u> 돌탑을 누르고, 흔들리는 돌을 눌러 쌓아요 · ${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</li>
+        <li><b>${MIC('soul')}숨은 혼 찾기</b> 중간 대숲 양쪽의 <u>파란 화살표</u> 혼을 누르면 혼을 얻어요 · 모두 찾으면 옥 +${BAL.HIDE_JADE}${lock(4)}</li>
+        <li><b>${MIC('med')}폭포 명상</b> 폭포 옆 수행승을 누르고 ${BAL.MED_SEC}초 동안 뒷산에 머물면 옥 +${BAL.MED_JADE}${lock(4)}</li>
+        <li><b>${MIC('riddle')}정자 신선</b> 맨 위 정자의 신선이 하루 한 문제 수수께끼를 내요 · 맞히면 옥 +${BAL.RIDDLE_JADE}${lock(7)}</li>
       </ul><p class="mute rm-note">매일 한국 시간 0시에 다시 채워져요</p>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
@@ -2890,15 +2891,15 @@ const UI = (() => {
     if (s.rank >= 4 && !g.rooms) {
       g.rooms = 1; Game.save(); Sound.play('promote');
       box = modal(`<h2>🗺 새 장소가 열렸어요!</h2><p class="mute">${RANKS[4].name}부터 마을 길 양 끝의 두 곳에 들어갈 수 있어요. 매일 한국 시간 0시에 다시 채워져요.</p>
-        <div class="rg-card">${npc('sanjigi')}<div><b>⛰ 저승 뒷산 <small>마을 길 오른쪽 끝 장승</small></b><span>약수(${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%) · 약초 캐기 · 소원 돌탑 · 대숲 숨은 혼 · 폭포 명상(옥)</span><em>👉 마을 화면을 <b>오른쪽 끝</b>까지 끌면 보이는 장승 · 돌탑 입구(<b>저승 뒷산</b> 이름표)를 누르세요</em></div></div>
+        <div class="rg-card">${npc('sanjigi')}<div><b>${MIC('mtn')}저승 뒷산 <small>마을 길 오른쪽 끝 장승</small></b><span>약수(${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%) · 약초 캐기 · 소원 돌탑 · 대숲 숨은 혼 · 폭포 명상(옥)</span><em>👉 마을 화면을 <b>오른쪽 끝</b>까지 끌면 보이는 장승 · 돌탑 입구(<b>저승 뒷산</b> 이름표)를 누르세요</em></div></div>
         <div class="rg-card">${npc('okjol')}<div><b>🔥 팔열지옥 골짜기 <small>마을 길 왼쪽 끝 해골 문</small></b><span>업보 원귀 · 갇힌 영혼 구출로 ${RIC('hstone')}업화석을 모아 지옥 상인에게 혼 · 옥 · 소환권으로 바꿔요. 가마솥도 저어 보세요!</span><em>👉 마을 화면을 <b>왼쪽 끝</b>까지 끌면 보이는 해골 문(<b>팔열지옥</b> 이름표)을 누르세요</em></div></div>
-        <p class="mute rg-foot">마을로 돌아올 때는 왼쪽 위 <b>◀ 마을로</b>를 누르세요 · 🏯 뒷산 꼭대기 정자의 신선은 ${RANKS[7].name}부터 만날 수 있어요</p>
+        <p class="mute rg-foot">마을로 돌아올 때는 왼쪽 위 <b>◀ 마을로</b>를 누르세요 · ${MIC('riddle')}뒷산 꼭대기 정자의 신선은 ${RANKS[7].name}부터 만날 수 있어요</p>
         <div class="acts rg-acts"><button class="btn red" id="rg-hell">지옥 가 보기</button><button class="btn" id="rg-mt">뒷산 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);
       box.querySelector('#rg-mt').onclick = () => go('mountain'); box.querySelector('#rg-hell').onclick = () => go('hell');
       if (s.rank >= 7) g.riddle = 1;   // 한꺼번에 열린 사람은 한 번에 안내
     } else if (s.rank >= 7 && !g.riddle) {
       g.riddle = 1; Game.save(); Sound.play('promote');
-      box = modal(`<h2>🏯 정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span><em>👉 저승 뒷산에 들어가 화면을 <b>위로 끝까지</b> 끌면 꼭대기 정자에 신선이 있어요. 신선을 누르세요</em></div></div>
+      box = modal(`<h2>${MIC('riddle')}정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span><em>👉 저승 뒷산에 들어가 화면을 <b>위로 끝까지</b> 끌면 꼭대기 정자에 신선이 있어요. 신선을 누르세요</em></div></div>
         <div class="acts rg-acts"><button class="btn red rg-wide" id="rg-mt">정자로 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);
       box.querySelector('#rg-mt').onclick = () => { go('mountain'); setTimeout(() => Scene.roomLookAt && Scene.roomLookAt('npc', 'sinseon'), 300); };
     } else { next && next(); return; }
