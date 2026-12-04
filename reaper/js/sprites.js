@@ -185,8 +185,8 @@ const SP = (() => {
   };
   // 저승 월급 봉투: 옥이 삐죽 나온 봉투 + 붉은 봉인
   UI_IC.mpass = ['....KKKK....', '...K1223K...', '...K1122K...', '.KKKKKKKKKK.', 'KTTTTTTTTTTK', 'KtTTTTTTTTtK', 'KTtTTTTTTtTK', 'KTTtTBBTtTTK', 'KTTTtBotTTTK', 'KTTTTBBTTTTK', 'KttttttttttK', '.KKKKKKKKKK.'];
-  // 메뉴 묶음 아이콘: 도전(칼) · 선물 상자(접속 선물 · 혜택)
-  UI_IC.chal = ['.....KK.....', '....KiiK....', '....KijK....', '....KijK....', '....KijK....', '....KijK....', '..KKKKKKKK..', '..K555555K..', '..KKKnnKKK..', '....KnnK....', '....KBBK....', '....KKKK....'];
+  // 메뉴 묶음 아이콘: 도전(쌍칼) · 선물 상자(접속 선물 · 혜택)
+  UI_IC.chal = ['.KK..........KK.', 'KijK........KjiK', '.KijK......KjiK.', '..KijK....KjiK..', '...KijK..KjiK...', '....KijKKjiK....', '.....KijKiK.....', '......KijK......', '..K..KjKijK..K..', '.K4KKjiKKijKK4K.', '..K5jiK..Kij5K..', '...KyK....KyK...', '..KxK5K..K5KxK..', '.KnK.K4KK4K.KnK.', 'KBK...K..K...KBK', '.K............K.'];   // 쌍칼 X
   UI_IC.gift = ['..KK....KK..', '.KBBK..KBBK.', '..KBBKKBBK..', 'KKKKKKKKKKKK', 'KBBBB55BBBBK', 'KccccyyccccK', '.KBBB55BBBK.', '.KBBB55BBBK.', '.KBBB55BBBK.', '.KcccyycccK.', '.KKKKKKKKKK.'];
   // 저승 시즌 패스: 금 막대에 걸린 붉은 깃발 + 금빛 훈장
   UI_IC.spass = ['.KKKKKKKKKK.', 'K4555555554K', '.KKKKKKKKKK.', '..KBBBBBBK..', '..KBo55oBK..', '..KB5yy5BK..', '..KB5yy5BK..', '..KBo55oBK..', '..KBBBBBBK..', '..KBBccBBK..', '..KBcKKcBK..', '..KKK..KKK..'];
