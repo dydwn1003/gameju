@@ -86,11 +86,13 @@ const UI = (() => {
       pop.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => g.classList.remove('open'), 0); });
       return g; };
     const tg = $('#btn-tgift');
-    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-winter', 'btn-tgift', 'btn-attend', 'btn-wattend', 'btn-month', 'btn-pass'], tg.parentNode, tg);
+    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-tgift', 'btn-attend', 'btn-month', 'btn-pass'], tg.parentNode, tg);
+    mk('g-ev', 'perk ev', '<button class="tgift-b mg-btn"><img class="px" alt=""><span>이벤트</span><u>▾</u><i class="dot"></i></button>', ['btn-winter', 'btn-wattend'], $('#g-perk').parentNode, $('#g-perk').nextSibling);
     mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${IC('chal', 3)}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-quest'));
     document.addEventListener('click', e => { if (!e.target.closest('.mgrp')) document.querySelectorAll('.mgrp.open').forEach(x => x.classList.remove('open')); });
     const dots = () => document.querySelectorAll('.mgrp').forEach(g => { const on = [...g.querySelectorAll('.mg-pop > *')].some(b => b.style.display !== 'none' && !b.hidden && (b.querySelector('.dot.on') || b.classList.contains('on') || b.classList.contains('active'))); g.querySelector('.mg-btn > .dot').classList.toggle('on', on); });
-    dots(); setInterval(dots, 700);
+    const evSync = () => { const g = $('#g-ev'), w = $('#btn-winter'); if (!g || !w) return; const on = w.style.display !== 'none' && !w.hidden; g.style.display = on ? '' : 'none'; if (!on) g.classList.remove('open'); const im = g.querySelector('.mg-btn img'), src = $('#winter-ic') && $('#winter-ic').src; if (src && im.src !== src) im.src = src; };
+    evSync(); dots(); setInterval(() => { evSync(); dots(); }, 700);
   }
   let passBusy = false;
   async function passClaim(manual, upto) {

@@ -1822,3 +1822,5 @@ body.in-room #toasts { top: 128px !important; }
 .mgrp.chal .mg-pop { right: calc(100% + 8px); top: 0; flex-direction: row; gap: 8px; padding: 6px 8px; border-radius: 16px; background: rgba(16, 12, 34, 0.9); border: 1.5px solid rgba(170, 150, 255, 0.35); }
 .mgrp.chal.open > .mg-btn img { border-color: #ffd34a; }
 body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { display: none !important; }
+.mgrp.ev { margin-left: 4px; }
+.mgrp.ev > .mg-btn { border-color: rgba(140, 200, 255, 0.55); }
