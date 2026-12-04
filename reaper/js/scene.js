@@ -1009,11 +1009,15 @@ const Scene = (() => {
     { const sx = w / 2 + 26, sy = 600; r(sx, sy - 16, 2, 16, '#5a3a22'); r(sx - 8, sy - 16, 16, 5, '#9a7a4a'); r(sx - 7, sy - 15, 14, 1, '#c8a870'); r(sx - 6, sy - 13, 3, 1, '#3a2414'); r(sx + 1, sy - 13, 5, 1, '#3a2414'); }   // 이정표
     for (let k = 0; k < 7; k++) { const x = Math.round(w * 0.1 + rr() * w * 0.8), y = Math.round(270 + rr() * 16); if (Math.abs(x - w / 2) < 40) continue; r(x, y, 6, 3, '#6a6a72'); r(x, y, 6, 1, '#8a8a94'); }   // 산꼭대기 바위
     for (let k = 0; k < 40; k++) { const x = Math.round(rr() * w), y = Math.round(560 + rr() * 190); if (Math.abs(x - w / 2) < 14) continue; r(x, y, 1, 1, ['#ffd8f0', '#fff6a0', '#c8e8ff'][k % 3]); }   // 들꽃
+    [[w * 0.44, 652, 52, 652], [w / 2, h - 16, w / 2 + 30, h - 16], [w * 0.5, 520, w - 36, 512], [w * 0.38, 600, w * 0.28 + 10, 594]].forEach(([ax, ay, bx, by]) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 9)); for (let k = 1; k <= n; k++) { const t = k / n, x = Math.round(ax + (bx - ax) * t), y = Math.round(ay + (by - ay) * t); r(x - 3, y - 1, 6, 3, '#6a645a'); r(x - 3, y - 1, 6, 1, '#9a9488'); } });   // 갈림길 디딤돌
     const hideSpots = []; for (let k = 0; k < 10; k++) hideSpots.push([k % 2 ? Math.round(10 + (k * 7) % 24) : Math.round(w - 88 + (k * 5) % 16), Math.round(345 + k * 18)]);
     return { c, h, lamps, kind: 'mountain', start: { x: w / 2, y: h - 22 }, fall: { x: w - 34, y0: 304, y1: 470 }, spring: { x: 34, y: 640 },
       npcs: [{ id: 'sanjigi', name: '산지기', x: w / 2 + 40, y: h - 24 }, { id: 'halmeom', name: '약수터 할멈', x: 62, y: 650 }, { id: 'monk', name: '폭포 수행승', x: w - 58, y: 508 }, { id: 'sinseon', name: '정자 신선', x: w / 2 + 12, y: 203 }],
       walkers: [{ id: 'woodgob', name: '나무꾼 도깨비', x: w * 0.7, y: 690, x0: w * 0.55, x1: w - 20 }, { id: 'squirrel', name: '다람쥐', x: w * 0.3, y: 420, x0: 40, x1: w * 0.45 }, { id: 'magpie', name: '까치', x: w * 0.25, y: 262, x0: 20, x1: w * 0.4 }],
       spots: { cairn: [[Math.round(w * 0.28), 585]], herb: [[w * 0.2, 600], [w * 0.78, 612], [w * 0.3, 700], [w * 0.72, 690], [w * 0.14, 738], [w * 0.86, 735], [w * 0.64, 578], [w * 0.4, 645]], hide: hideSpots },
+      walk: { caps: pts.slice(0, -1).map((a, i) => [a[0], Math.min(a[1], h - 4), pts[i + 1][0], pts[i + 1][1], 9]).concat([
+          [w * 0.44, 652, 52, 652, 7], [w / 2, h - 16, w / 2 + 30, h - 16, 7], [w * 0.5, 520, w - 36, 512, 7], [w * 0.38, 600, w * 0.28 + 10, 594, 7], [w / 2 - 24, 210, w / 2 + 24, 210, 5]]),
+        nodes: pts.slice(1).concat([[w * 0.44, 652], [52, 652], [w / 2, h - 16], [w / 2 + 30, h - 16], [w - 36, 512], [w * 0.28 + 10, 594], [w / 2 - 24, 210], [w / 2 + 24, 210]]) },   // 걸을 수 있는 곳: 돌계단 + 약수터·산지기·폭포·돌탑·정자 갈림길
       zones: [{ y0: 560, y1: h, need: 4, key: 'spring' }, { y0: 290, y1: 560, need: 4, key: 'falls' }, { y0: 0, y1: 290, need: 7, key: 'peak' }] };
   }
   function bakeHell(w) {
@@ -1041,14 +1045,32 @@ const Scene = (() => {
     return { c, h, lamps, kind: 'hell', start: { x: w / 2, y: h - 20 }, lava: ly, pillars: [[22, 440], [w - 22, 430], [w / 2, 250]],
       npcs: [{ id: 'okjol', name: '옥졸', x: w / 2 + 38, y: h - 22 }, { id: 'hmerch', name: '지옥 상인', x: Math.round(w * 0.3), y: 446 }],
       walkers: [], spots: { pot: pots.map(([x, y]) => [x, y]), chain: chains, karma: [[w * 0.36, 270], [w * 0.64, 282], [w * 0.5, 330], [w * 0.42, 450], [w * 0.68, 440], [w * 0.5, 530]] },
+      walk: { rects: [[6, 236, w - 6, ly - 18], [6, ly + 18, w - 6, h - 6], [w / 2 - 8, ly - 22, w / 2 + 8, ly + 22]], nodes: [[w / 2, ly - 22], [w / 2, ly + 22]] },   // 걸을 수 있는 곳: 용암 위·아래 바닥 + 사슬 다리
       zones: [{ y0: 0, y1: h, need: 4, key: 'hell' }] };
   }
   const roomOpen = z => rank >= z.need;
   function roomTopOpen() { let top = roomD.h; for (const z of roomD.zones.slice().sort((a, b) => b.y1 - a.y1)) { if (!roomOpen(z)) break; top = z.y0; } return top; }
+  // 걸을 수 있는 곳만 이동: 가장 가까운 걸을 수 있는 점으로 맞추고, 막히면 갈림길(노드)을 거쳐 돌아간다
+  function walkNear(x, y) { const W2 = roomD.walk; if (!W2) return [x, y]; let best = null, bd = 1e9;
+    (W2.caps || []).forEach(([ax, ay, bx, by, r]) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0, px = ax + dx * t, py = ay + dy * t, d = Math.hypot(x - px, y - py), k = d > r - 1 ? (r - 1) / d : 1, q = [px + (x - px) * k, py + (y - py) * k], e = Math.max(0, d - (r - 1)); if (e < bd) { bd = e; best = q; } });
+    (W2.rects || []).forEach(([x0, y0, x1, y1]) => { const q = [Math.max(x0, Math.min(x1, x)), Math.max(y0, Math.min(y1, y))], e = Math.hypot(x - q[0], y - q[1]); if (e < bd) { bd = e; best = q; } });
+    return best || [x, y]; }
+  function walkOk(x, y) { const W2 = roomD.walk; if (!W2) return true;
+    return (W2.caps || []).some(([ax, ay, bx, by, r]) => { const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; return Math.hypot(x - ax - dx * t, y - ay - dy * t) <= r + 0.5; }) || (W2.rects || []).some(([x0, y0, x1, y1]) => x >= x0 - 0.5 && x <= x1 + 0.5 && y >= y0 - 0.5 && y <= y1 + 0.5); }
+  function lineOk(a, b) { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let i = 1; i < n; i++) { const t = i / n; if (!walkOk(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; } return true; }
+  function roomGo(x, y) { if (!rme || !roomD) return; const top = roomTopOpen();
+    const g = walkNear(Math.max(8, Math.min(roomD.c.width - 8, x)), Math.max(top + 14, Math.min(roomD.h - 6, y))), s0 = walkOk(rme.x, rme.y) ? [rme.x, rme.y] : walkNear(rme.x, rme.y);
+    let path = [g];
+    if (roomD.walk && !lineOk(s0, g)) { const N = [s0, g].concat((roomD.walk.nodes || []).filter(p => p[1] >= top + 10)), dist = N.map(() => 1e9), prev = N.map(() => -1), done = N.map(() => false); dist[0] = 0;
+      for (;;) { let u = -1; N.forEach((_, i) => { if (!done[i] && dist[i] < 1e9 && (u < 0 || dist[i] < dist[u])) u = i; }); if (u < 0 || u === 1) break; done[u] = true;
+        N.forEach((p, v) => { if (done[v] || v === u) return; const d = dist[u] + Math.hypot(p[0] - N[u][0], p[1] - N[u][1]); if (d < dist[v] && lineOk(N[u], p)) { dist[v] = d; prev[v] = u; } }); }
+      if (prev[1] >= 0) { path = []; for (let v = 1; v > 0; v = prev[v]) path.unshift(N[v]); } }
+    if (s0[0] !== rme.x || s0[1] !== rme.y) path.unshift(s0);
+    const f = path.shift(); rme.tx = f[0]; rme.ty = f[1]; rme.path = path; rme.walk = true; roomFollow = true; }
   function updateRoom(dt) {
     time += dt; fade = Math.max(0, fade - dt * 1.5);
     const D = roomD, ox = Math.round((W - D.c.width) / 2);
-    if (rme) { rme.ft += dt; if (rme.walk) { const dx = rme.tx - rme.x, dy = rme.ty - rme.y, d = Math.hypot(dx, dy), v = 44 * dt; if (d <= v) { rme.x = rme.tx; rme.y = rme.ty; rme.walk = false; } else { rme.x += dx / d * v; rme.y += dy / d * v; rme.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; rme.face = dx < 0 ? -1 : 1; } } }
+    if (rme) { rme.ft += dt; if (rme.walk) { const dx = rme.tx - rme.x, dy = rme.ty - rme.y, d = Math.hypot(dx, dy), v = 44 * dt; if (d <= v) { rme.x = rme.tx; rme.y = rme.ty; const nx = rme.path && rme.path.shift(); if (nx) { rme.tx = nx[0]; rme.ty = nx[1]; } else rme.walk = false; } else { rme.x += dx / d * v; rme.y += dy / d * v; rme.dir = Math.abs(dx) > Math.abs(dy) ? 'side' : dy < 0 ? 'up' : 'down'; rme.face = dx < 0 ? -1 : 1; } } }
     roomThings = hooks.roomThings ? hooks.roomThings(room, spotN()) || [] : [];
     roomWalk.forEach(n => { n.ft += dt; n.t -= dt; if (n.st === 'walk') { n.x += n.face * (n.id === 'squirrel' ? 22 : n.id === 'magpie' ? 10 : 7) * dt; if (n.x < n.x0 || n.x > n.x1) { n.x = Math.max(n.x0, Math.min(n.x1, n.x)); n.face *= -1; } if (n.t <= 0) { n.st = 'idle'; n.t = rnd(1, 4); } } else if (n.t <= 0) { n.st = 'walk'; n.t = rnd(1, n.id === 'squirrel' ? 1.6 : 4); if (Math.random() < 0.5) n.face *= -1; } });
     if (!roomDrag && rme && roomFollow) roomCamY += ((rme.y - H * 0.62) - roomCamY) * Math.min(1, dt * 3);
@@ -1138,9 +1160,9 @@ const Scene = (() => {
     if (y < top + 8) { const z = roomD.zones.find(q => !roomOpen(q) && y >= q.y0 - 10 && y < q.y1 + 10) || roomD.zones.find(q => !roomOpen(q)); hooks.roomLocked && hooks.roomLocked(room, z ? z.need : 0); }
     else { const hit = roomHitList().filter(o => Math.abs(x - o.x) <= o.hw && y >= o.y - o.hh && y <= o.y + 5).sort((a, b) => Math.abs(x - a.x) + Math.abs(y - a.y + a.hh / 2) - (Math.abs(x - b.x) + Math.abs(y - b.y + b.hh / 2)))[0];
       if (hit) { const col = hooks.roomTap ? hooks.roomTap(room, hit.t, { x: e.clientX - rc.left, y: e.clientY - rc.top }) : null; if (col) burst(hit.x, hit.y - 6, col, 14, 30);
-        if (hit.t.kind === 'npc' || hit.t.kind === 'pot' || hit.t.kind === 'karma') { const side = rme.x < hit.x ? -1 : 1; rme.tx = Math.max(8, Math.min(roomD.c.width - 8, hit.x + side * 14)); rme.ty = Math.max(top + 14, hit.y + 2); rme.walk = true; roomFollow = true; }
+        if (hit.t.kind === 'npc' || hit.t.kind === 'pot' || hit.t.kind === 'karma') { const side = rme.x < hit.x ? -1 : 1; roomGo(hit.x + side * 14, hit.y + 2); }
         return; } }
-    rme.tx = Math.max(8, Math.min(roomD.c.width - 8, x)); rme.ty = Math.max(top + 14, Math.min(roomD.h - 6, y)); rme.walk = true; roomFollow = true; }
+    roomGo(x, y); }
   function render() {
     if (room) { renderRoom(); return; }
     if (office) {
@@ -1454,7 +1476,8 @@ const Scene = (() => {
     exitRoom() { if (!room) return; room = null; roomD = null; rme = null; roomDrag = null; parts = []; fade = 1; follow = true; },
     inRoom: () => room,
     roomNeed: k => ROOM_NEED[k] || 0,
-    roomMed(on) { if (!rme) return; rme.med = !!on; if (on && roomD && roomD.fall) { rme.tx = roomD.fall.x - 2; rme.ty = roomD.fall.y1 + 42; rme.walk = true; roomFollow = true; } },   // 명상: 폭포 앞 연못가로 걸어가 폭포를 바라보고 앉음
+    roomMe() { return rme ? { x: Math.round(rme.x), y: Math.round(rme.y), walk: rme.walk, ok: walkOk(rme.x, rme.y) } : null; },
+    roomMed(on) { if (!rme) return; rme.med = !!on; if (on && roomD && roomD.fall) { roomGo(roomD.fall.x - 2, roomD.fall.y1 + 42); } },   // 명상: 폭포 앞 연못가로 걸어가 폭포를 바라보고 앉음
     roomLookAt(kind, i) { if (!roomD) return; const p = kind === 'npc' ? (roomD.npcs || []).find(q => q.id === i) : thingPos({ kind, i }); if (p) { roomCamY = Math.max(0, Math.min(roomD.h - H, p.y - H * 0.55)); roomFollow = false; } },
     roomFocus(kind) { if (!roomD) return; const n = (roomD.npcs || []).find(q => q.id === kind); if (n) { roomCamY = Math.max(0, Math.min(roomD.h - H, n.y - H * 0.6)); roomFollow = false; } },
     roomPos(kind, i) { if (!roomD) return null; const p = kind === 'npc' ? (roomD.npcs || []).find(q => q.id === i) : thingPos({ kind, i }); return p ? { x: (p.x + Math.round((W - roomD.c.width) / 2)) * S, y: (p.y + (kind === 'prisoner' ? 14 : 0) - roomCamY) * S } : null; },
