@@ -496,11 +496,12 @@ const Game = (() => {
   function reset() { try { localStorage.removeItem(KEY); } catch (e) {} S = fresh(); Life.ensure(); Pets.ensure(); Story.ensure(); apply(); }
 
   // ---------- 저승 시즌 패스 ----------
-  const passSeason = (t = Date.now()) => kstDay(t).slice(0, 7);
+  const pNow = () => Date.now() + ((typeof Native !== 'undefined' && Native.isApp && Native.isApp()) ? 0 : (window.__evShift || 0));   // 미리보기(웹)에서만 날짜 옮겨 시험
+  const passSeason = (t = pNow()) => kstDay(t).slice(0, 7);
   function passSt() { const se = passSeason(); if (!S.pass || S.pass.s !== se) S.pass = { s: se, xp: 0, paid: false, f: [], p: [] }; return S.pass; }
   const passPaid = () => !!passSt().paid;
   const passLv = () => Math.min(PASS.LV, Math.floor(passSt().xp / PASS.XP));
-  function passDaysLeft() { const k = new Date(Date.now() + 9 * 3600e3), y = k.getUTCFullYear(), m = k.getUTCMonth(), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return last - k.getUTCDate() + 1; }   // 오늘 포함
+  function passDaysLeft() { const k = new Date(pNow() + 9 * 3600e3), y = k.getUTCFullYear(), m = k.getUTCMonth(), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return last - k.getUTCDate() + 1; }   // 오늘 포함
   function passXp(src, k = 1) { const n = (PASS.SRC[src] || 0) * k; if (!n || !S) return 0; const p = passSt(), lv0 = passLv();
     if (src === 'wraith') { const d = today(); if (!p.wd || p.wd.d !== d) p.wd = { d, n: 0 }; if (p.wd.n >= PASS.WRAITH_DAY) return 0; p.wd.n++; }
     p.xp = Math.min(PASS.LV * PASS.XP, p.xp + n); return passLv() > lv0 ? passLv() : 0; }
