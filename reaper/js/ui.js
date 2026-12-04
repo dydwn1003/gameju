@@ -1222,7 +1222,7 @@ const UI = (() => {
   }
   function roomTap(k, t, p) {
     const fp = (txt, cls) => float(p.x, p.y - 24, txt, cls || 'big');
-    if (t.kind === 'herb') { const r = Rooms.herb(t.i); if (!r) return null; Sound.play('collect'); toast(`<span><img class="px ric" src="${FIC(r.id)}" alt="">${fname(r.id)} +${r.n}</span> · <span>꽃밭에서 쓸 수 있어요</span>`, 2200); floatImg(p.x, p.y - 30, FIC(r.id, 3, 3), `${fname(r.id)} +${r.n}`); return '#8aff8a'; }
+    if (t.kind === 'herb') { const r = Rooms.herb(t.i); if (!r) return null; Sound.play('collect'); toast(`<span><img class="px ric" src="${FIC(r.id)}" alt="">${fname(r.id)} +${r.n}</span> · <span>꽃밭에서 쓸 수 있어요</span>`, 2200); floatImg(p.x, p.y - 26, FIC(r.id), `${fname(r.id)} +${r.n}`); return '#8aff8a'; }
     if (t.kind === 'hide') { const r = Rooms.findSoul(t.i); if (!r) return null; Sound.play('collect', 1); fp('+' + fmt(r.souls)); toast(`<span>👻 숨은 혼을 찾았어요 (${r.found}/${BAL.HIDE_N})</span> · <span>혼 +${fmt(r.souls)}</span>`, 2400);
       if (r.jade) got(`대숲에 숨은 혼을 모두 찾았어요!<br>옥 +${r.jade}`, { emo: '🎋', title: '숨바꼭질 끝!' }); return '#a8e0ff'; }
     if (t.kind === 'prisoner') { const r = Rooms.free(t.i); if (!r) return null; Sound.play('buy'); fp(`업화석 +${r.stone}`); toast(`<span>⛓ 「${pickOne(PRISON_TALK)}」</span> · <span>업화석 +${r.stone}</span>`, 3200); return '#c8d8ff'; }

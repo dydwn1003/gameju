@@ -1118,9 +1118,12 @@ const Scene = (() => {
     for (const p of parts) { g.globalAlpha = Math.min(1, p.life / p.max * 1.5) * (p.fly ? 0.5 + Math.sin(time * 8 + p.x) * 0.5 : 1); g.fillStyle = p.col; g.fillRect(Math.round(ox + p.x), Math.round(oy + p.y), 1, 1); }
     g.globalAlpha = 1;
     const dl = []; drawRoomThings(ox, oy, dl);
-    if (rme) dl.push({ y: rme.y, f: () => { const moving = rme.walk, im0 = SP.tinyReaper(kind, rank, moving ? rme.dir : 'down', moving ? 'walk' : 'idle', Math.floor(moving ? rme.ft * 8 : time * 2.5), myDeco()), im = rme.dir === 'side' && rme.face < 0 && moving ? flipOf(im0) : im0, x = ox + rme.x, y = oy + rme.y;
+    if (rme) dl.push({ y: rme.y, f: () => { const moving = rme.walk, sit = rme.med && !moving, im0 = SP.tinyReaper(kind, rank, moving ? rme.dir : sit ? 'up' : 'down', moving ? 'walk' : 'idle', Math.floor(moving ? rme.ft * 8 : sit ? 0 : time * 2.5), myDeco()), im = rme.dir === 'side' && rme.face < 0 && moving ? flipOf(im0) : im0, x = ox + rme.x, y = oy + rme.y;
       if (rme.med) { glow(x, y - 8, 16, '#a8e0ff', 0.25 + Math.sin(time * 3) * 0.1); }
-      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(x - 5), Math.round(y - 1), 10, 2); g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 1)); } });
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(x - 5), Math.round(y - 1), 10, 2);
+      if (sit) { const cut = 4, br = Math.round(Math.sin(time * 1.6) * 0.6); g.drawImage(im, 0, 0, im.width, im.height - cut, Math.round(x - im.width / 2), Math.round(y - im.height + 1 + cut + br), im.width, im.height - cut);   // 등을 보이고 앉아 폭포를 바라봄 (천천히 숨쉬기)
+        g.fillStyle = '#2a2540'; g.fillRect(Math.round(x - 5), Math.round(y - 2), 10, 2); if (Math.floor(time * 1.2) % 3 === 0) { g.fillStyle = 'rgba(200,236,255,0.8)'; g.fillRect(Math.round(x + 4), Math.round(y - 16 - (time * 6) % 6), 1, 1); } }
+      else g.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height + 1)); } });
     dl.sort((a, b) => a.y - b.y).forEach(d => d.f());
     // 안 열린 구역: 짙은 안개 (위로 갈수록 더 짙게) + 경계에 흐르는 안개 띠
     for (const z of D.zones) { if (roomOpen(z)) continue; const y0 = oy + z.y0, y1 = oy + z.y1; if (y1 < 0 || y0 > H) continue;
@@ -1451,7 +1454,7 @@ const Scene = (() => {
     exitRoom() { if (!room) return; room = null; roomD = null; rme = null; roomDrag = null; parts = []; fade = 1; follow = true; },
     inRoom: () => room,
     roomNeed: k => ROOM_NEED[k] || 0,
-    roomMed(on) { if (rme) rme.med = !!on; },
+    roomMed(on) { if (!rme) return; rme.med = !!on; if (on && roomD && roomD.fall) { rme.tx = roomD.fall.x - 2; rme.ty = roomD.fall.y1 + 42; rme.walk = true; roomFollow = true; } },   // 명상: 폭포 앞 연못가로 걸어가 폭포를 바라보고 앉음
     roomLookAt(kind, i) { if (!roomD) return; const p = kind === 'npc' ? (roomD.npcs || []).find(q => q.id === i) : thingPos({ kind, i }); if (p) { roomCamY = Math.max(0, Math.min(roomD.h - H, p.y - H * 0.55)); roomFollow = false; } },
     roomFocus(kind) { if (!roomD) return; const n = (roomD.npcs || []).find(q => q.id === kind); if (n) { roomCamY = Math.max(0, Math.min(roomD.h - H, n.y - H * 0.6)); roomFollow = false; } },
     roomPos(kind, i) { if (!roomD) return null; const p = kind === 'npc' ? (roomD.npcs || []).find(q => q.id === i) : thingPos({ kind, i }); return p ? { x: (p.x + Math.round((W - roomD.c.width) / 2)) * S, y: (p.y + (kind === 'prisoner' ? 14 : 0) - roomCamY) * S } : null; },
