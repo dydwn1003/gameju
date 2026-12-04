@@ -1259,9 +1259,9 @@ const UI = (() => {
   function hellShop() {
     const draw = () => { const items = Rooms.SHOP(), st = Rooms.stone(), L = Rooms.left();
       const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('hmerch', 0), 4)}"><div><h2>지옥 상인</h2><p>「업화석만 있으면 뭐든 바꿔 드리지. 크흐흐.」</p></div></div><p class="rm-stone">${RIC('hstone')}업화석 <b>${st}</b></p>
-        <div class="rm-shop">${items.map(it => { const why = it.decor && Decor.owned(it.id) > 0 ? '보유 중' : it.id === 'tk' && L.tk <= 0 ? '오늘 교환함' : '';
-          return `<div class="rm-it"><img class="px" src="${it.decor ? decoThumb(it.id, 2) : it.id === 'tk' ? ticketIc(2) : FIC(it.id)}"><span>${it.name}</span><button class="btn ${why || st < it.cost ? 'dark' : 'red'}" data-ex="${it.id}" ${why || st < it.cost ? 'disabled' : ''}>${why || `<span>업화석 ${it.cost}개</span>`}</button></div>`; }).join('')}</div>
-        <p class="mute rm-note">소환권은 하루 ${BAL.EX_TK_DAY}번</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+        <div class="rm-shop">${items.map(it => { const why = it.decor && Decor.owned(it.id) > 0 ? '보유 중' : it.day && Rooms.exUsed(it.id) >= it.day ? '오늘 교환함' : '';
+          return `<div class="rm-it"><img class="px" src="${it.decor ? decoThumb(it.id, 2) : it.id === 'tk' ? ticketIc(2) : IC(it.id, 2)}"><span>${it.name}${it.day ? `<small>하루 ${it.day}번</small>` : it.decor ? '<small>집무실 소품</small>' : ''}</span><button class="btn ${why || st < it.cost ? 'dark' : 'red'}" data-ex="${it.id}" ${why || st < it.cost ? 'disabled' : ''}>${why || `<span>업화석 ${it.cost}개</span>`}</button></div>`; }).join('')}</div>
+        <p class="mute rm-note">매일 한국 시간 0시에 다시 바꿀 수 있어요</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { if (Rooms.exchange(b.dataset.ex)) { Sound.play('buy'); toast(`<span>교환했어요</span> · <span>${Rooms.SHOP().find(x => x.id === b.dataset.ex).name}</span>`, 2200); draw(); } }); };
     draw();
   }

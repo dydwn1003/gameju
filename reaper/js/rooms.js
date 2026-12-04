@@ -35,7 +35,7 @@ const Rooms = (() => {
     const s = S(); if (!s) return null;
     const d = day();
     if (!s.rm || s.rm.day !== d) s.rm = { day: d, spring: 0, herb: [], hide: [], med: 0, medAt: 0, rid: -1, ridOk: 0, pot: 0, karma: 0, free: [], tk: 0, hideBonus: 0, cairn: 0, mirror: 0 };
-    s.rm.cairn = s.rm.cairn || 0; s.rm.mirror = s.rm.mirror || 0;   // 예전 저장에는 없던 칸
+    s.rm.cairn = s.rm.cairn || 0; s.rm.mirror = s.rm.mirror || 0; s.rm.ex = s.rm.ex || {};   // 예전 저장에는 없던 칸
     if (s.hellStone == null) s.hellStone = 0;
     return s.rm;
   }
@@ -124,18 +124,21 @@ const Rooms = (() => {
   function free(i) { const r = st(); if (rank() < 6 || r.free.includes(i) || r.free.length >= BAL.FREE_N) return null; r.free.push(i); S().hellStone += BAL.FREE_STONE; Game.save(); return { stone: BAL.FREE_STONE }; }
   // 지옥 상인 교환
   const SHOP = () => [
+    { id: 'soul', name: `혼 ${BAL.EX_SOUL_MIN >= 60 ? BAL.EX_SOUL_MIN / 60 + '시간' : BAL.EX_SOUL_MIN + '분'}치`, cost: BAL.EX_SOUL, day: BAL.EX_SOUL_DAY },
+    { id: 'jade', name: `옥 ${BAL.EX_JADE_N}개`, cost: BAL.EX_JADE, day: BAL.EX_JADE_DAY },
     { id: 'tk', name: '소환권 1장', cost: BAL.EX_TK, day: BAL.EX_TK_DAY },
-    { id: 'mang', name: '망각초 3개', cost: BAL.EX_MANG },
-    { id: 'lotus', name: '저승 연꽃 2개', cost: BAL.EX_LOTUS },
     { id: 'hellpot', name: '작은 지옥 가마솥', cost: BAL.EX_POT, decor: 1 },
     { id: 'skullcandle', name: '해골 촛대', cost: BAL.EX_SKULL, decor: 1 },
   ];
-  function canEx(it) { const r = st(), s = S(); if (rank() < 6 || (s.hellStone || 0) < it.cost) return false; if (it.id === 'tk' && r.tk >= it.day) return false; if (it.decor && Decor.owned(it.id) > 0) return false; return true; }
+  const exUsed = id => { const r = st(); return id === 'tk' ? r.tk : (r.ex[id] || 0); };   // 오늘 바꾼 횟수
+  function canEx(it) { const r = st(), s = S(); if (rank() < 6 || (s.hellStone || 0) < it.cost) return false; if (it.day && exUsed(it.id) >= it.day) return false; if (it.decor && Decor.owned(it.id) > 0) return false; return true; }
   function exchange(id) {
     const it = SHOP().find(x => x.id === id), r = st(), s = S(); if (!it || !canEx(it)) return false;
     if (it.decor) { if (!Decor.addHell(id)) return false; }
     else if (id === 'tk') { r.tk++; s.tickets = (s.tickets || 0) + 1; }
-    else { s.flowers = s.flowers || {}; s.flowers[id] = (s.flowers[id] || 0) + (id === 'mang' ? 3 : 2); }
+    else if (id === 'soul') { r.ex.soul = (r.ex.soul || 0) + 1; Game.gain(soulsMin(BAL.EX_SOUL_MIN)); }
+    else if (id === 'jade') { r.ex.jade = (r.ex.jade || 0) + 1; s.jade += BAL.EX_JADE_N; }
+    else return false;
     s.hellStone -= it.cost; Game.save(); return true;
   }
   // 오늘 남은 것 (방 위 막대 · 안내)
@@ -143,5 +146,5 @@ const Rooms = (() => {
     const r = st(); if (!r) return {};
     return { spring: BAL.SPRING_N - r.spring, herb: BAL.HERB_N - r.herb.length, hide: BAL.HIDE_N - r.hide.length, med: 1 - r.med, rid: r.rid < 0 ? 1 : 0, pot: BAL.POT_N - r.pot, karma: BAL.KARMA_N - r.karma, free: BAL.FREE_N - r.free.length, tk: BAL.EX_TK_DAY - r.tk, cairn: BAL.CAIRN_N - r.cairn, mirror: BAL.MIRROR_N - r.mirror };
   }
-  return { st, things, springLeft, valueMul, drink, herb, findSoul, medStart, medCancel, medLeft, medDone, riddle, answer, potStart, potEnd, potCap, potValue, cairnStart, cairnEnd, mirror, karmaHit, karmaOn, karmaNow, free, SHOP, canEx, exchange, left, stone: () => (S() && S().hellStone) || 0 };
+  return { st, things, springLeft, valueMul, drink, herb, findSoul, medStart, medCancel, medLeft, medDone, riddle, answer, potStart, potEnd, potCap, potValue, cairnStart, cairnEnd, mirror, karmaHit, karmaOn, karmaNow, free, SHOP, canEx, exchange, exUsed, left, stone: () => (S() && S().hellStone) || 0 };
 })();
