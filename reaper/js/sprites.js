@@ -196,6 +196,11 @@ const SP = (() => {
   UI_IC.cairn = ['....KKKK....', '...KijjjK...', '....KKKK....', '...KKKKKK...', '..KijjjjkK..', '...KKKKKK...', '..KKKKKKKK..', '.KijjjjjjkK.', '..KKKKKKKK..', '.KKKKKKKKKK.', 'KijjjjjjjjkK', '.KKKKKKKKKK.'];
   UI_IC.riddle = ['.....55.....', '..KKKKKKKK..', '.KBBBBBBBBK.', 'KBBBBBBBBBBK', 'KKKKKKKKKKKK', '..Kc....cK..', '..Kc....cK..', '..Kc....cK..', '..Kc....cK..', '.KKKKKKKKKK.', '.KxxxxxxxxK.', '.KKKKKKKKKK.'];
   UI_IC.mtn = ['......K.....', '.....KWK....', '....KWiWK...', '....KjjiK...', '...KjjjjjK..', '..K11jjjjjK.', '..K121jjjjK.', '.K22112jjjjK', '.K221122jjjK', 'K22221112jjK', 'K222222111jK', 'KKKKKKKKKKKK'];
+  // 주막 탕약 4종: 망각탕(사발 + 김) · 연꽃차(청자 찻잔 + 연꽃) · 혼불주(호리병 + 혼불) · 생사단(금 접시 위 붉은 단약)
+  UI_IC.br_mangtang = ['...z..z..z..', '..z..z..z...', '...z..z..z..', 'KKKKKKKKKKKK', 'Kn22332222nK', 'KnnnnnnnnnnK', '.KnnnnnnnnK.', '.KxnnnnnnxK.', '..KxxxxxxK..', '...KKKKKK...'];
+  UI_IC.br_lotustea = ['.....PP.....', '..P.PMMP.P..', '..PPPMMPPP..', 'KKKPPPPPPKKK', 'K3222222222K', '.K22222221K.', '..K222211K..', '...KKKKKK...', '...K1111K...', '...KKKKKK...'];
+  UI_IC.br_honju = ['....QQ....', '...QzzQ...', '...QzZQ...', '....KK....', '...KxxK...', '..KTTttK..', '..KTTTtK..', '...KTtK...', '.KTTTTTtK.', 'KTTBBBBTtK', 'KTTBy5BTtK', 'KTTBBBBTtK', '.KTTTTttK.', '..KKKKKK..'];
+  UI_IC.br_saengdan = ['.y..KKKK....', 'yWy.KoBBK.y.', '.yKoyBBBcK..', '..KBBBBBcK..', '..KBBBBccK..', '...KccccK...', '.KKKKKKKKKK.', 'K5555555554K', '.K44444444K.', '..KKKKKKKK..'];
   UI_IC.lock = ['...KKKK...', '..KiKKiK..', '..Ki..iK..', '..Ki..iK..', '.KKKKKKKK.', '.K555555K.', '.K54KK45K.', '.K554455K.', '.K555555K.', '.KKKKKKKK.'];
   // 업화석: 검보랏빛 흑요석에 붉은 업화가 갈라져 빛남
   UI_IC.hstone = ['....KKKK....', '...KllLLK...', '..KlwLLLLK..', '.KllLoBLLLK.', 'KlLLLBoLLLLK', 'KlLLBoyBLLRK', 'KLLLLBoBLLRK', 'KLLLBoLLLLRK', '.KLLoBLLLRK.', '..KLLLLLRK..', '...KLLRRK...', '....KKKK....'];

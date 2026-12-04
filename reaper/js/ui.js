@@ -110,6 +110,7 @@ const UI = (() => {
     if ((m = k.match(/^f(.+?)\d\d$/))) { const f = FLOWERS.find(x => x.id === m[1]); return f && [f.name, f.desc || '꽃밭에서 키우는 꽃']; }
     if ((m = k.match(/^dc(.+?)\d+$/))) { const d = Decor.D(m[1]); return d && [d.name, (d.desc || '') + ' · 집무실 소품']; }
     if ((m = k.match(/^sp(\d+)/))) { const x = SPECIALS[+m[1]]; return x && [x.name || x[0], x.desc || x[1] || '']; }
+    if ((m = k.match(/^br_(.+?)\d+$/))) { const R = RECIPES.find(x => x.id === m[1]); return R && [R.name, R.desc]; }
     if (/^tk\d/.test(k)) return IC_TIPS.tk;
     const n = k.replace(/\d+[mf]?$/, ''); return IC_TIPS[n] || null;
   }
@@ -820,7 +821,7 @@ const UI = (() => {
     // 효과 중인 것 모두 남은 시간과 함께 (2배 부적 · 탕약 · 운세 · 염라의 인장) — 누르면 설명
     const chips = [];
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
-    bs.forEach(k => chips.push(['b-' + k, { value: '🍵', spawn: '🪷', fight: '🍶' }[k], `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
+    bs.forEach(k => chips.push(['b-' + k, MIC({ value: 'br_mangtang', spawn: 'br_lotustea', fight: 'br_honju' }[k]), `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
     if (Rooms.springLeft() > 0) chips.push(['spring', MIC('spring'), `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);
     if (Life.fortuneMul() > 1) chips.push(['fortune', '🔮', `운세 ${S().fortune.last} ×${Life.fortuneMul()}`, fmtClock((S().fortune.until - Date.now()) / 1000), '오늘의 운세 효과']);
     if (Winter.giftOn()) chips.push(['gift', '🎁', '산타의 선물 +10%', fmtClock(Winter.giftLeft()), '혼 수확 10% 증가']);
@@ -2223,7 +2224,7 @@ const UI = (() => {
     } else if (sub === 'tavern') {
       const bs = ['value', 'spawn', 'fight'].filter(k => Life.buffLeft(k) > 0);
       h += `<div class="buffbox pbox">${bs.length ? bs.map(k => `<div><b>${BUFF_NAME[k]}</b> 효과 중 <span data-left-buff="${k}">${fmtClock(Life.buffLeft(k))}</span></div>`).join('') : '<span class="mute">지금 마신 탕약이 없어요. 꽃을 모아 달여 보세요.</span>'}</div>`;
-      h += RECIPES.map(r => { const ok = Life.canBrew(r); return `<div class="row pbox"><div class="ic"><img class="px" src="${IC(r.instant ? 'jade' : 'luck', 3)}"></div><div class="info"><div class="nm">${r.name}</div><div class="ds">${r.desc}</div>
+      h += RECIPES.map(r => { const ok = Life.canBrew(r); return `<div class="row pbox"><div class="ic"><img class="px" src="${IC('br_' + r.id, 3)}"></div><div class="info"><div class="nm">${r.name}</div><div class="ds">${r.desc}</div>
         <div class="need">${Object.entries(r.need).map(([k, v]) => `<span class="${(s.flowers[k] || 0) >= v ? 'ok' : ''}"><img class="px" src="${FIC(k)}">${fname(k)} ${s.flowers[k] || 0}/${v}</span>`).join('')}</div></div>
         <button class="btn red" data-brew="${r.id}" ${ok ? '' : 'disabled'}>달이기</button></div>`; }).join('');
       h += `<p class="note">같은 탕약을 또 마시면 시간이 늘어나요 (최대 4시간). 혼불주는 원귀 퇴치 화력이 3배!</p>`;
@@ -2264,7 +2265,7 @@ const UI = (() => {
     if (d.dexi != null) { dexInfo(+d.dexi); return true; }
     if (d.seed) { const f = FLOWERS.find(x => x.id === d.seed), j = f.soul ? 0 : f.jade, so = f.soul ? Life.seedSoulCost(f) : 0;
       askBuy('씨앗 구매', `${f.name} 씨앗 1개를 살까요?`, j, so, () => { if (Life.buySeed(d.seed, 1)) { Sound.play('buy'); got(`${f.name} 씨앗 +1`, { emo: '🌱' }); } else { Sound.play('no'); toast(j ? '옥이 부족해요' : '혼이 부족해요'); } renderLife($('#panel')); }); return true; }
-    if (d.brew) { const R0 = RECIPES.find(x => x.id === d.brew); confirmBox(`<h2>🍶 ${R0.name}</h2><p>${R0.desc}</p><p class="mute">재료: ${Object.entries(R0.need).map(([k, v]) => `${fname(k)} ${v}송이`).join(' · ')}</p><p>달일까요?</p>`, () => brewGo(d.brew), '달이기'); return true; }
+    if (d.brew) { const R0 = RECIPES.find(x => x.id === d.brew); confirmBox(`<h2>${MIC('br_' + R0.id)} ${R0.name}</h2><p>${R0.desc}</p><p class="mute">재료: ${Object.entries(R0.need).map(([k, v]) => `${fname(k)} ${v}송이`).join(' · ')}</p><p>달일까요?</p>`, () => brewGo(d.brew), '달이기'); return true; }
     if (d.slot) { askBuy('파견 칸 늘리기', '파견 칸을 1칸 늘릴까요?', Life.slotCost(), 0, () => { if (Life.buySlot()) { Sound.play('buy'); got(`파견 칸이 늘었어요! (${Life.slots()}칸)`, { ic: 'gate' }); } else { Sound.play('no'); toast('옥이 부족해요'); } renderLife($('#panel')); }); return true; }
     if (d.send) { if (Life.send(d.send)) { Sound.play('buy'); Life.qEvent('send'); toast('졸개를 순찰 보냈어요'); setTimeout(askPush, 1200); } renderLife($('#panel')); return true; }
     if (d.skip) { const [k, i] = d.skip.split(':'); speedUp(k, +i); return true; }
