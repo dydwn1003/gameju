@@ -319,9 +319,9 @@ const Life = (() => {
   }
   function qClaim(i) {
     const s = S(), q = s.quest.list[i]; if (!q || q.claimed || q.have < q.need) return 0;
-    const P = QUEST_POOL.find(x => x.id === q.id); q.claimed = true; s.jade += P.jade; Game.save(); return P.jade;
+    const P = QUEST_POOL.find(x => x.id === q.id); q.claimed = true; s.jade += P.jade; Game.passXp('quest'); Game.save(); return P.jade;
   }
-  function qBonus() { const s = S(); if (s.quest.bonus || !s.quest.list.every(q => q.claimed)) return 0; s.quest.bonus = true; s.jade += BAL.QUEST_BONUS; Game.save(); return BAL.QUEST_BONUS; }
+  function qBonus() { const s = S(); if (s.quest.bonus || !s.quest.list.every(q => q.claimed)) return 0; s.quest.bonus = true; s.jade += BAL.QUEST_BONUS; Game.passXp('qbonus'); Game.save(); return BAL.QUEST_BONUS; }
   const qReady = () => { const s = S(); return !!(s && s.quest) && (s.quest.list.some(q => !q.claimed && q.have >= q.need) || (!s.quest.bonus && s.quest.list.every(q => q.claimed))); };
 
   // ---------- 도깨비 상인 ----------

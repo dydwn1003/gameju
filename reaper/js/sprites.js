@@ -185,6 +185,8 @@ const SP = (() => {
   };
   // 저승 월급 봉투: 옥이 삐죽 나온 봉투 + 붉은 봉인
   UI_IC.mpass = ['....KKKK....', '...K1223K...', '...K1122K...', '.KKKKKKKKKK.', 'KTTTTTTTTTTK', 'KtTTTTTTTTtK', 'KTtTTTTTTtTK', 'KTTtTBBTtTTK', 'KTTTtBotTTTK', 'KTTTTBBTTTTK', 'KttttttttttK', '.KKKKKKKKKK.'];
+  // 저승 시즌 패스: 금 막대에 걸린 붉은 깃발 + 금빛 훈장
+  UI_IC.spass = ['.KKKKKKKKKK.', 'K4555555554K', '.KKKKKKKKKK.', '..KBBBBBBK..', '..KBo55oBK..', '..KB5yy5BK..', '..KB5yy5BK..', '..KBo55oBK..', '..KBBBBBBK..', '..KBBccBBK..', '..KBcKKcBK..', '..KKK..KKK..'];
   // 저승 뒷산 아이콘 (이모지 대신): 약수 · 명상 · 돌탑 · 정자 · 산
   UI_IC.spring = ['.....K......', '....KQK.....', '....KQK.....', '...KQzQK....', '...KQzQK....', '..KQQzQQK...', '..KQZQQQK...', '.KQZQQQQqK..', '.KQQQQQQqK..', '.KqQQQQqqK..', '..KqqqqqK...', '...KKKKK....'];
   UI_IC.med = ['....KKKK....', '...KSSSSK...', '...KSmmSK...', '...KSSSSK...', '....KKKK....', '..KKllllKK..', '.KllLLLLllK.', 'KSlLLLLLLlSK', 'KKlLLLLLLlKK', '.KLLLLLLLLK.', 'KLLLLLLLLLLK', '.KKKKKKKKKK.'];

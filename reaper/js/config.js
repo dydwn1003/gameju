@@ -49,6 +49,7 @@ const APP = {
     perm2: { id: 'yeomra_seal_7d', type: 'consumable' },
     noads: { id: 'remove_ads', type: 'nonconsumable' },
     monthly: { id: 'monthly_pass', type: 'consumable' },
+    spass: { id: 'season_pass', type: 'consumable' },   // 저승 시즌 패스 (매달 다시 삼)
     rank4: { id: 'rank_pack_4', ios: 'rank4_pack', type: 'consumable' },
     rank5: { id: 'rank_pack_5', ios: 'rank5_pack', type: 'consumable' },
     rank6: { id: 'rank_pack_6', ios: 'rank6_pack', type: 'consumable' },

@@ -47,9 +47,17 @@ const SHOP_IAP = [
   { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', perLife: true, rankReq: 5, jade: 300, hours: 3, tickets: 20, icon: 'rp5', desc: '옥 300 + 3시간치 혼 + 소환권 20장', tag: '환마다 1회' },
   { id: 'rank6', name: '명부 판관 승진 기념 패키지', price: '₩7,900', perLife: true, rankReq: 6, jade: 400, hours: 4, tickets: 25, icon: 'rp6', desc: '옥 400 + 4시간치 혼 + 소환권 25장', tag: '환마다 1회' },
   { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', perLife: true, rankReq: 7, jade: 500, hours: 4, tickets: 30, icon: 'rp7', desc: '옥 500 + 4시간치 혼 + 소환권 30장', tag: '환마다 1회' },
+  { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '이번 달 유료 보상 전부 열기 · 옥 4,000 + 소환권 50 + 10시간치 혼 + 2배 부적 120분', tag: '이번 달' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
 ];
+// 저승 시즌 패스: 한 달(한국 시간 달력 기준) 한 시즌 · 30단계 · 단계마다 점수 100
+// 점수: 출석 30 · 일일 의뢰 1개 20 · 의뢰 모두 끝내기 40 → 하루 최대 150 (20일이면 30단계)
+// 보상(옥 · 소환권)은 서버(pass_claim)가 같은 표로 확인하고 내줌 → docs/season_pass.sql 의 pass_rew 와 꼭 같게
+const PASS = { LV: 30, XP: 100, SRC: { attend: 30, quest: 20, qbonus: 40 }, END_LOCK: 3 };
+const PASS_REW = (lv, tr) => tr === 'f'
+  ? (lv % 5 === 0 ? { jade: 50 } : lv % 2 ? { jade: 10 } : { tk: 1 })
+  : Object.assign({ jade: 100 + (lv === 30 ? 1000 : 0) }, [5, 15, 25].includes(lv) ? { tk: 5, hours: 2 } : [10, 20].includes(lv) ? { tk: 10, boost: 60 } : lv === 30 ? { tk: 15, hours: 4 } : {});
 const JADE_SHOP = [
   // 시간 두루마리는 하루 2번까지 (한 달 진행 밸런스 보호)
   { id: 'j_time2', name: '시간의 두루마리', cost: 120, prices: [120, 120], day: 2, hours: 1, desc: '1시간치 혼 즉시 획득' },
@@ -364,7 +372,7 @@ const Game = (() => {
   }
   function attend() {
     const st = attendState(); if (!st.can) return 0;
-    S.attend = { day: today(), streak: st.streak + 1 }; S.jade += st.reward; save(); return st.reward;
+    S.attend = { day: today(), streak: st.streak + 1 }; S.jade += st.reward; passXp('attend'); save(); return st.reward;
   }
 
   // ---------- 상점 ----------
@@ -373,7 +381,7 @@ const Game = (() => {
   // 염라의 인장: 한 번에 최대 4개(28일)까지만 쌓임 — 4개가 활성화돼 있으면 더 못 삼
   const SEAL_MAX = 4;
   const sealCount = () => Math.ceil(Math.max(0, (S.sealUntil || 0) - Date.now()) / (7 * 86400e3));
-  function iapLeft(id) { const P = SHOP_IAP.find(p => p.id === id); if (P.rankReq && (!rankPackOpen(P) || rankPackBought(P))) return 0; if (P.once) return S.bought[id] ? 0 : 1; if (P.seal) return sealCount() >= SEAL_MAX ? 0 : SEAL_MAX - sealCount(); if (P.month) return monthDays() <= MONTH_RE ? 1 : 0; return P.daily ? P.daily - (iapDay().n[id] || 0) : Infinity; }
+  function iapLeft(id) { const P = SHOP_IAP.find(p => p.id === id); if (P.pass) return passPaid() || passDaysLeft() <= PASS.END_LOCK ? 0 : 1; if (P.rankReq && (!rankPackOpen(P) || rankPackBought(P))) return 0; if (P.once) return S.bought[id] ? 0 : 1; if (P.seal) return sealCount() >= SEAL_MAX ? 0 : SEAL_MAX - sealCount(); if (P.month) return monthDays() <= MONTH_RE ? 1 : 0; return P.daily ? P.daily - (iapDay().n[id] || 0) : Infinity; }
   // 저승 월급 봉투: 남은 기간이 MONTH_RE 일 이하일 때만 다시 살 수 있음 (다시 사면 30일 이어 붙임) · 하루 옥 100 은 서버(month_claim)가 확인하고 내줌
   const MONTH_RE = 5;
   // 승진 기념 패키지: 이번 생에서 그 계급 이상이면 살 수 있음 · 환마다 한 번
@@ -406,6 +414,7 @@ const Game = (() => {
     if (P.daily) { const d = iapDay(); d.n[id] = (d.n[id] || 0) + 1; }
     if (P.seal) S.sealUntil = Math.max(Date.now(), S.sealUntil || 0) + P.seal * 86400e3;
     if (P.perLife) { S.rpLife = S.rpLife || {}; S.rpLife[id] = S.reborn || 0; }
+    if (P.pass) { passSt().paid = true; }
     if (P.month) S.monthUntil = Math.max(Date.now(), S.monthUntil || 0) + P.month * 86400e3;
     S.bought[id] = (S.bought[id] || 0) + 1;
     if (P.jade) S.jade += P.jade;
@@ -484,10 +493,37 @@ const Game = (() => {
   }
   function reset() { try { localStorage.removeItem(KEY); } catch (e) {} S = fresh(); Life.ensure(); Pets.ensure(); Story.ensure(); apply(); }
 
+  // ---------- 저승 시즌 패스 ----------
+  const passSeason = (t = Date.now()) => kstDay(t).slice(0, 7);
+  function passSt() { const se = passSeason(); if (!S.pass || S.pass.s !== se) S.pass = { s: se, xp: 0, paid: false, f: [], p: [] }; return S.pass; }
+  const passPaid = () => !!passSt().paid;
+  const passLv = () => Math.min(PASS.LV, Math.floor(passSt().xp / PASS.XP));
+  function passDaysLeft() { const k = new Date(Date.now() + 9 * 3600e3), y = k.getUTCFullYear(), m = k.getUTCMonth(), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return last - k.getUTCDate() + 1; }   // 오늘 포함
+  function passXp(src) { const n = PASS.SRC[src] || 0; if (!n || !S) return 0; const p = passSt(), lv0 = passLv(); p.xp = Math.min(PASS.LV * PASS.XP, p.xp + n); return passLv() > lv0 ? passLv() : 0; }
+  const passCan = () => { const p = passSt(), lv = passLv(); for (let i = 1; i <= lv; i++) { if (!p.f.includes(i) || (p.paid && !p.p.includes(i))) return true; } return false; };
+  // r: 서버 pass_claim 결과 { ok, paid, jade, tk, nf, np, f, p } → 옥 · 소환권은 서버 숫자대로, 혼 · 부적은 새로 받은 단계의 표대로
+  function passGrant(r) {
+    if (!r || !r.ok || r.season !== passSeason()) return null; const p = passSt(); let hours = 0, boost = 0;
+    if (r.paid) p.paid = true;
+    (r.np || []).forEach(lv => { const w = PASS_REW(lv, 'p'); hours += w.hours || 0; boost += w.boost || 0; });
+    (r.nf || []).forEach(lv => { const w = PASS_REW(lv, 'f'); hours += w.hours || 0; boost += w.boost || 0; });
+    p.f = (r.f || []).slice(); p.p = (r.p || []).slice();
+    const jade = +r.jade || 0, tk = +r.tk || 0;
+    S.jade += jade; S.tickets = (S.tickets || 0) + tk;
+    if (hours) gain(incomePerSec(true) * 3600 * hours);
+    if (boost) addBoost(boost);
+    apply(); save(); return { jade, tk, hours, boost, n: (r.nf || []).length + (r.np || []).length };
+  }
+  // 서버 없이 시험할 때(테스트 페이지): 서버와 같은 규칙으로 바로 지급
+  function passLocal(upto) { const p = passSt(), nf = [], np = []; let jade = 0, tk = 0; const cap = Math.min(upto, passLv());
+    for (let lv = 1; lv <= cap; lv++) { if (!p.f.includes(lv)) { nf.push(lv); const w = PASS_REW(lv, 'f'); jade += w.jade || 0; tk += w.tk || 0; } if (p.paid && !p.p.includes(lv)) { np.push(lv); const w = PASS_REW(lv, 'p'); jade += w.jade || 0; tk += w.tk || 0; } }
+    return { ok: true, season: passSeason(), paid: p.paid, jade, tk, nf, np, f: p.f.concat(nf), p: p.p.concat(np) }; }
+
   return {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, get PERK_RESET_JADE() { return BAL.PERK_RESET_JADE; }, perkSpent, resetPerks, get STONE_EX_JADE() { return BAL.STONE_EX_JADE; }, get STONE_EX_N() { return BAL.STONE_EX_N; }, stoneExLeft, buyStones, stoneGain, lateOf,
+    PASS, PASS_REW, passSt, passPaid, passLv, passDaysLeft, passXp, passCan, passGrant, passLocal, passSeason,
     monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
   };
 })();
