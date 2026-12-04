@@ -254,7 +254,18 @@ const Scene = (() => {
     rect(cx - 3, top + 1, 6, 6, '#1a1a40'); rect(cx - 3, top + 1, 6, 3, '#c03030');
   }
   function stoneLamp(x2, x, y) { const rect = rectOn(x2); rect(x, y - 2, 8, 2, '#4a4048'); rect(x + 2, y - 10, 4, 8, '#5a5058'); rect(x - 1, y - 12, 10, 2, '#6a6070'); rect(x + 1, y - 17, 6, 5, '#5a5058'); rect(x + 2, y - 16, 4, 3, '#ffb040'); rect(x - 1, y - 19, 10, 2, '#6a6070'); }
-  function cauldron(x2, x, y) { const rect = rectOn(x2); rect(x + 1, y - 4, 12, 4, '#ff6a10'); rect(x + 3, y - 3, 8, 2, '#ffd040'); rect(x, y - 12, 14, 8, '#1a1418'); rect(x - 1, y - 13, 16, 2, '#3a3038'); rect(x + 2, y - 11, 2, 5, '#3a3038'); rect(x + 2, y - 15, 10, 2, '#ff8a3a'); }
+  function cauldron(x2, x, y) {   // 맵 가마솥 (가마솥 젓기 창과 같은 디자인을 작게): 장작 · 불 · 다리 · 무쇠 몸통(띠 · 리벳) · 고리 · 붉은 혼탕
+    const r = rectOn(x2), I = ['#0b090d', '#1d1922', '#28232e', '#353040', '#47414f', '#625a6a', '#867e8e'];
+    r(x + 1, y - 3, 12, 2, '#5a3420'); r(x + 1, y - 3, 12, 1, '#8a5a34'); r(x + 3, y - 2, 9, 2, '#4a2a18'); r(x, y - 3, 1, 2, '#c89a5a'); r(x + 13, y - 2, 1, 2, '#c89a5a');   // 장작
+    r(x + 3, y - 5, 2, 2, '#ff5a12'); r(x + 6, y - 6, 2, 3, '#ff5a12'); r(x + 9, y - 5, 2, 2, '#ff5a12'); r(x + 6, y - 5, 2, 2, '#ffb030'); r(x + 7, y - 4, 1, 1, '#fff2c8');   // 불
+    r(x + 2, y - 7, 1, 3, I[0]); r(x + 11, y - 7, 1, 3, I[0]); r(x + 6, y - 6, 1, 1, I[1]);                                                                     // 다리
+    [[2, 10], [1, 12], [0, 14], [0, 14], [0, 14], [1, 12], [2, 10]].forEach(([o, w], k) => { const yy = y - 14 + k; r(x + o, yy, w, 1, I[2]); r(x + o, yy, Math.max(1, Math.round(w * 0.3)), 1, I[k < 3 ? 5 : 4]); r(x + o + w - 3, yy, 3, 1, I[1]); r(x + o + 2, yy, 1, 1, k === 1 ? I[6] : I[k < 4 ? 5 : 3]); });   // 몸통 (왼쪽 하이라이트 · 오른쪽 그림자)
+    r(x + 1, y - 7, 12, 1, '#5a2a1a');                                                                                                                       // 바닥 반사광
+    r(x, y - 11, 14, 1, I[3]); [2, 5, 8, 11].forEach(k => r(x + k, y - 11, 1, 1, I[6]));                                                                    // 띠 + 리벳
+    r(x - 2, y - 13, 2, 3, I[0]); r(x - 2, y - 12, 1, 1, I[5]); r(x + 14, y - 13, 2, 3, I[0]); r(x + 15, y - 12, 1, 1, I[4]);                                // 고리 손잡이
+    r(x - 1, y - 16, 16, 2, I[4]); r(x - 1, y - 16, 16, 1, I[6]); r(x + 9, y - 16, 6, 1, I[3]);                                                             // 입구 테두리
+    r(x + 1, y - 16, 12, 1, '#8c1420'); r(x + 2, y - 16, 4, 1, '#de4436'); r(x + 9, y - 16, 1, 1, '#f57a52');                                               // 혼탕
+  }
   function rock(x2, x, y) { const rect = rectOn(x2); rect(x, y - 6, 12, 6, '#3a2420'); rect(x + 2, y - 10, 6, 4, '#4a2e28'); rect(x + 3, y - 10, 2, 1, '#6a4038'); rect(x + 8, y - 3, 3, 1, '#ff6a20'); }
   function palace(x2, cx, y) {
     const rect = rectOn(x2), w = 70;
@@ -1019,7 +1030,7 @@ const Scene = (() => {
     const chains = []; for (let k = 0; k < 6; k++) { const x = 14 + k * (w - 28) / 5 + (rr() - 0.5) * 10, len = 40 + rr() * 60; chains.push([Math.round(x) + 1, Math.round(150 + len + 4)]); for (let y = 150; y < 150 + len; y += 4) { r(Math.round(x), y, 2, 3, '#6a6a72'); r(Math.round(x), y, 1, 1, '#a8a8b0'); } r(Math.round(x) - 2, 150 + len, 6, 4, '#4a4a52'); }
     // 가마솥 · 해골 더미 · 불기둥 자리
     const pots = [[30, 300], [w - 34, 300], [40, 500], [w - 40, 520], [w / 2 - 50, 560], [w / 2 + 50, 470]];
-    pots.forEach(([x, y]) => { cauldron(x2, x - 7, y); lamps.push({ x, y: y - 8, col: '#ff7a20', r: 10, a: 0.32 }); });
+    pots.forEach(([x, y]) => { cauldron(x2, x - 7, y); lamps.push({ x, y: y - 3, col: '#ff7a20', r: 8, a: 0.2 }); });
     const skull = (x, y) => { r(x, y, 5, 4, '#e8dcc8'); r(x + 1, y + 1, 1, 1, '#1a0a0a'); r(x + 3, y + 1, 1, 1, '#1a0a0a'); r(x + 1, y + 4, 3, 1, '#c8bca8'); };
     for (let k = 0; k < 14; k++) skull(Math.round(rr() * (w - 8)), Math.round(240 + rr() * (h - 270)));
     // 입구 해골 문 (아래)
@@ -1090,6 +1101,8 @@ const Scene = (() => {
     g.drawImage(D.c, ox, oy);
     if (D.kind === 'hell') {   // 용암이 일렁임 · 불기둥
       for (let x = 0; x < D.c.width; x += 2) { const y = D.lava + Math.round(Math.sin(x * 0.15 + time * 3) * 6); g.fillStyle = (x + Math.floor(time * 10)) % 6 < 2 ? '#fff0a0' : '#ffb03a'; g.fillRect(ox + x, oy + y, 2, 1); }
+      (D.spots.pot || []).forEach(([x, y], i) => { const px = ox + x - 7, py = oy + y, f = Math.floor(time * 8 + i * 3) % 3; g.fillStyle = '#ff5a12'; g.fillRect(px + 3 + f, py - 6 - (f === 1 ? 1 : 0), 2, 2); g.fillStyle = '#ffd04a'; g.fillRect(px + 6 + (f === 2 ? 1 : 0), py - 6 - (f === 0 ? 1 : 0), 1, 2);   // 가마솥 불꽃 일렁임 · 혼탕 기포
+        if ((time * 2 + i * 0.7) % 1 < 0.35) { g.fillStyle = '#f57a52'; g.fillRect(px + 3 + ((i * 5 + Math.floor(time * 2)) % 8), py - 17, 1, 1); } if (Math.random() < 0.02) parts.push({ x: x + rnd(-5, 5), y: y - 17, vx: rnd(-2, 2), vy: -rnd(6, 12), life: 1.2, max: 1.2, col: '#e0d0e0', g: 0 }); });
       D.pillars.forEach(([x, y], i) => { const hh = 18 + Math.round(Math.sin(time * 7 + i) * 5); for (let k = 0; k < hh; k++) { const ww = Math.max(1, Math.round(4 * (1 - k / hh) + Math.sin(time * 20 + k) * 1)); g.fillStyle = k < hh * 0.35 ? '#fff0a0' : k < hh * 0.7 ? '#ff9a2a' : '#d8300c'; g.fillRect(ox + x - ww, oy + y - k, ww * 2, 1); } glow(ox + x, oy + y - 8, 12, '#ff6a1a', 0.3); });
       g.fillStyle = `rgba(255,60,10,${0.06 + Math.sin(time * 2) * 0.03})`; g.fillRect(0, 0, W, H);
     } else {   // 폭포 물줄기 흐름

@@ -1273,31 +1273,24 @@ const UI = (() => {
     const box = modal(`<h2>🍲 가마솥 젓기</h2><p class="mute" id="pot-left">오늘 남은 횟수 ${L.pot}/${BAL.POT_N}</p>
       <div class="pot-game"><div class="pot-bar"><i id="pot-t"></i></div><div class="pot-wrap"><canvas id="pot-cv"></canvas><div class="pot-hint" id="pot-hint">손가락으로 원을 그리며 저어요!</div></div>
       <div class="pot-cnt"><b id="pot-n">나온 혼 0개</b><small id="pot-v">혼 +0</small></div><button class="btn red" id="pot-go">시작 (${BAL.POT_SEC}초)</button></div><div class="acts"><button class="btn dark" data-act="close" id="pot-x">닫기</button></div>`);
-    const P = pixCanvas(box, '#pot-cv', 64, 64), cv = P.c, go = box.querySelector('#pot-go'), tEl = box.querySelector('#pot-t'), nEl = box.querySelector('#pot-n'), vEl = box.querySelector('#pot-v');
-    let run = false, done = false, t0 = 0, sum = 0, last = null, ang = -Math.PI / 2, turns = 0, souls = [], bub = [], raf = 0;
-    const cap = Rooms.potCap();
+    const P = pixCanvas(box, '#pot-cv', PotArt.W, PotArt.H), cv = P.c, go = box.querySelector('#pot-go'), tEl = box.querySelector('#pot-t'), nEl = box.querySelector('#pot-n'), vEl = box.querySelector('#pot-v');
+    let run = false, done = false, t0 = 0, sum = 0, last = null, ang = -Math.PI / 2, turns = 0, raf = 0, prevT = 0, prevSum = 0, spd = 0;
+    const cap = Rooms.potCap(), art = PotArt.create();
     function frame(now) {
-      if (!document.body.contains(cv)) return; const r = P.r, t = now / 1000; P.x2.clearRect(0, 0, 64, 64);
-      for (let i = 0; i < 9; i++) { const fh = 5 + Math.round(Math.abs(Math.sin(t * 9 + i * 1.7)) * 5); r(14 + i * 4, 60 - fh, 3, fh, i % 2 ? '#ff7a1a' : '#ffb03a'); r(15 + i * 4, 61 - fh, 1, 2, '#fff0a0'); }   // 불꽃
-      r(8, 26, 48, 26, '#1a1418'); r(6, 24, 52, 4, '#3a3038'); r(10, 50, 44, 4, '#120e12'); r(4, 30, 4, 3, '#3a3038'); r(56, 30, 4, 3, '#3a3038'); r(12, 34, 3, 12, '#2e262e');   // 솥 몸통 · 손잡이
-      r(9, 22, 46, 4, '#ff6a10'); r(11, 21, 42, 2, '#ff9a2a');                                                                       // 끓는 물
-      for (let i = 0; i < 6; i++) { const bx = 12 + ((i * 7 + Math.floor(t * 3) * 5) % 40), on = Math.sin(t * 6 + i) > 0.3; if (on) { r(bx, 20, 2, 2, '#ffd04a'); r(bx, 20, 1, 1, '#fff0a0'); } }   // 보글보글
-      for (let i = 0; i < 4; i++) { const k = (t * 0.6 + i / 4) % 1; P.x2.globalAlpha = 0.5 * (1 - k); r(16 + i * 10 + Math.sin(t * 2 + i) * 3, 18 - k * 16, 4, 3, '#e8e0f0'); } P.x2.globalAlpha = 1;   // 김
-      // 국자: 솥 가운데를 중심으로 손가락 방향을 따라 돎
-      const cx = 32, cy = 22, rx = 16, ry = 5, hx = cx + Math.cos(ang) * rx, hy = cy + Math.sin(ang) * ry;
-      for (let k = 0; k <= 20; k++) { const q = k / 20; r(hx + (Math.cos(ang) * 6) * q, hy - 18 * q, 2, 1, '#8a5a2a'); } r(hx - 2, hy - 1, 5, 3, '#6a6a72'); r(hx - 1, hy - 1, 3, 1, '#a8a8b0');
-      souls = souls.filter(s => now - s.t < 1400); souls.forEach(s => { const k = (now - s.t) / 1400, im = SP.soult(1, Math.floor(t * 6)); P.x2.globalAlpha = 1 - k; P.x2.drawImage(im, Math.round(s.x - im.width / 2), Math.round(18 - k * 20 - im.height)); P.x2.globalAlpha = 1; });
+      if (!document.body.contains(cv)) return; const dt = prevT ? Math.min(0.1, (now - prevT) / 1000) : 0.016; prevT = now;
+      spd += ((dt > 0 ? Math.abs(sum - prevSum) / (2 * Math.PI) / dt : 0) - spd) * Math.min(1, dt * 4); prevSum = sum;   // 젓는 빠르기 (바퀴/초) → 불 세기
+      art.draw(P.x2, now / 1000, dt, ang, spd);
       if (run) { const left = BAL.POT_SEC - (now - t0) / 1000; tEl.style.width = Math.max(0, left / BAL.POT_SEC * 100) + '%'; if (left <= 0) finish(); }
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);
-    const angOf = e => { const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left - rc.width / 2, y = e.clientY - rc.top - rc.height * 0.4; return Math.hypot(x, y) < rc.width * 0.08 ? null : Math.atan2(y, x); };
+    const angOf = e => { const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left - rc.width / 2, y = e.clientY - rc.top - rc.height * 0.37; return Math.hypot(x, y) < rc.width * 0.08 ? null : Math.atan2(y, x); };
     function move(e) {
       if (!run) return; e.preventDefault(); const a = angOf(e); if (a == null) return; ang = a;
       if (last != null) { let d = a - last; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) < Math.PI / 2) sum += d; }   // 한 번에 크게 튄 것은 무시
       last = a;
       const ok = Math.min(cap, Math.floor(Math.abs(sum) / (2 * Math.PI)), Math.floor((performance.now() - t0) / 1000 * BAL.POT_TPS) + 1);   // 초당 POT_TPS 바퀴까지만
-      if (ok > turns) { turns = ok; souls.push({ t: performance.now(), x: 20 + Math.random() * 24 }); Sound.play('collect'); nEl.textContent = `나온 혼 ${turns}개`; vEl.textContent = `혼 +${fmt(Rooms.potValue(turns))}`; }
+      if (ok > turns) { turns = ok; art.soul(); Sound.play('collect'); nEl.textContent = `나온 혼 ${turns}개`; vEl.textContent = `혼 +${fmt(Rooms.potValue(turns))}`; }
     }
     cv.addEventListener('pointerdown', e => { if (!run) return; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); last = angOf(e); });
     cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', () => { last = null; });
