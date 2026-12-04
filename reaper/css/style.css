@@ -1824,3 +1824,4 @@ body.in-room #toasts { top: 128px !important; }
 body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { display: none !important; }
 .mgrp.ev { margin-left: 4px; }
 .mgrp.ev > .mg-btn { border-color: rgba(140, 200, 255, 0.55); }
+.mgrp.chal > .mg-btn img { padding: 5px; image-rendering: pixelated; }
