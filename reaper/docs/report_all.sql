@@ -102,7 +102,7 @@ select * from (
   union all select 60000 + row_number() over (order by ua desc)::int, '6 다시 부를 결제자', coalesce(nm,'?') || ' (' || code || ')', rb::text, rk::text,
                    to_char(ua at time zone 'Asia/Seoul','MM-DD HH24:MI'), (now()::date - ua::date)::text, np::text, null, null from lost
   union all select 70000, '7 멈춘 계급 (7일+ 미접속)', '── 환 · 계급 ──', '계정수', '평균플레이시간', null, null, null, null, null
-  union all select 70000 + rb * 10 + rk, '7 멈춘 계급 (7일+ 미접속)', rb || '환 ' || rk || '계급', c::text, ph::text, null, null, null, null, null from stuck
+  union all select 70001 + rb * 10 + rk, '7 멈춘 계급 (7일+ 미접속)', rb || '환 ' || rk || '계급', c::text, ph::text, null, null, null, null, null from stuck
 ) t (순서, 섹션, 항목, c1, c2, c3, c4, c5, c6, c7) order by 순서;
 $$;
 revoke all on function public.report_all() from public, anon, authenticated;
