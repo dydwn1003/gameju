@@ -1825,3 +1825,12 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .mgrp.ev { margin-left: 4px; }
 .mgrp.ev > .mg-btn { border-color: rgba(140, 200, 255, 0.55); }
 .mgrp.chal > .mg-btn img { padding: 11px; image-rendering: pixelated; }
+/* 묶음 안 이벤트 버튼: 반짝임을 칸 안에 맞춤 */
+.mgrp .mg-pop > .sbtn.winter { overflow: visible; border-color: rgba(190, 230, 255, 0.7); background: linear-gradient(180deg, rgba(60, 100, 170, 0.9), rgba(28, 47, 102, 0.9)); animation: wRow 2.4s ease-in-out infinite; }
+.ev-ny .mgrp .mg-pop > .sbtn.winter { border-color: rgba(255, 211, 74, 0.75); background: linear-gradient(180deg, rgba(176, 32, 46, 0.9), rgba(106, 14, 28, 0.9)); animation-name: nyRow; }
+.mgrp .mg-pop > .sbtn.winter img { animation: none !important; box-shadow: none !important; border: 0 !important; background: none !important; }
+.mgrp .mg-pop > .sbtn.winter::after { top: 0; left: 0; right: 0; bottom: 0; width: auto; height: auto; margin: 0; border-radius: 10px; background-size: 300% 100%; }
+.mgrp .mg-pop > .sbtn.winter::before { top: 2px; left: 3px; font-size: 8px; }
+.mgrp .mg-pop > #btn-wattend::before { left: auto; right: 4px; top: auto; bottom: 2px; }
+@keyframes wRow { 50% { border-color: #ffffff; box-shadow: 0 0 6px rgba(200, 235, 255, 0.8); } }
+@keyframes nyRow { 50% { border-color: #fff4c0; box-shadow: 0 0 6px rgba(255, 220, 140, 0.8); } }
