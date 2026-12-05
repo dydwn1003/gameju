@@ -1005,7 +1005,7 @@ const UI = (() => {
     h += `</div><div class="sec">패키지</div><div class="grid2">`;
     h += SHOP_IAP.filter(P => !P.lvPack).sort((a, b) => !!b.pass - !!a.pass).map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px${P.rankReq ? ' rpimg' : ''}" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
       ${P.daily ? `<div class="ds" style="color:var(--gold)">하루 ${P.daily}번 · 오늘 ${Math.max(0, left)}번 남음</div>` : ''}${sl > 0 ? `<div class="ds" style="color:var(--jade)">효과 남은 기간 ${fmtDays(sl)}</div>` : ''}
-      ${P.pass || P.month ? `<button class="more-b" data-pdet="${P.id}">자세히 보기 ›</button>` : ''}${P.seal ? `<div class="ds" style="color:var(--mute)">최대 ${Game.SEAL_MAX}개(${Game.SEAL_MAX * 7}일)까지 쌓여요 · 지금 ${Game.sealCount()}개</div>` : ''}
+      ${P.seal ? `<div class="ds" style="color:var(--mute)">최대 ${Game.SEAL_MAX}개(${Game.SEAL_MAX * 7}일)까지 쌓여요 · 지금 ${Game.sealCount()}개</div>` : ''}
       <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.pass ? (Game.passPaid() ? '이번 달 구매 완료' : '다음 달에 열려요') : P.rankReq && Game.rankPackBought(P) ? '구매 완료' : P.rankReq && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? '구매 완료' : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
     h += `</div>${testPay() ? '<p class="note">테스트 버전: 실제 결제·광고 없이 바로 지급됩니다.</p>' : ''}`;
     P.innerHTML = h;
@@ -1068,7 +1068,6 @@ const UI = (() => {
       });
       return;
     }
-    if (t.dataset.pdet) { Sound.play('open'); if (t.dataset.pdet === 'monthly') monthBox(); else passBox(); return; }
     if (t.dataset.iap) { iapBox(t.dataset.iap); return; }
     if (t.dataset.pull) { doPull(t.dataset.pull); return; }
     if (t.dataset.pet) { petInfo(t.dataset.pet); return; }
