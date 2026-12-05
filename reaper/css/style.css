@@ -1644,6 +1644,11 @@ body.ui-off #side, body.ui-off #hud .rankline, body.ui-off #story-bar, body.ui-o
 /* 승진 기념 패키지 팝업 */
 .rp-box { overflow: hidden; }
 .rp-ic.lvp-ic { height: 60px; }
+.pg-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; text-align: left; }
+.pg-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 210, 110, 0.3); }
+.pg-row img { width: 22px; height: 22px; }
+.pg-row b { color: #fff0c8; font-size: 14px; }
+.pg-row small { color: #b2a8d4; font-weight: 400; font-size: 11px; }
 .lvp-time { text-align: center; margin: -2px 0 8px; color: #ffb4a8; font-size: 13px; }
 .lvp-time b { color: #ff6a5e; font-size: 16px; font-variant-numeric: tabular-nums; }
 .rp-head { position: relative; text-align: center; margin: -6px -6px 8px; padding: 18px 10px 12px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, rgba(255, 210, 90, 0.35), rgba(120, 40, 140, 0.15) 60%, transparent 75%); overflow: hidden; }

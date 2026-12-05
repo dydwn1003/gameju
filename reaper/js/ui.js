@@ -2328,8 +2328,23 @@ const UI = (() => {
   function grantPaid(gid, key) {
     const s = S(); if (key) { s.txDone = s.txDone || []; if (s.txDone.includes(key)) return; s.txDone.push(key); if (s.txDone.length > 300) s.txDone = s.txDone.slice(-300); }
     if (gid.startsWith('decor:')) { const d = Decor.D(gid.slice(6)); if (d && Decor.buyCash(d.id, true)) { Sound.play('promote'); got(`${d.name} 구입! 책상 뒤에 놓아 보세요`, { emo: '🏮' }); decoBar(); } }
-    else { const P = SHOP_IAP.find(p => p.id === gid); if (P && Game.iap(gid, true)) { Sound.play('promote'); got(`${P.name} 지급 완료!`, { emo: '🎁' }); if (P.month) setTimeout(() => monthClaim(true), 4000); if (P.pass) setTimeout(() => passBox(), 600); } }
+    else { const P = SHOP_IAP.find(p => p.id === gid), s0 = { souls: s.souls, jade: s.jade, tk: s.tickets || 0 }; if (P && Game.iap(gid, true)) { Sound.play('promote'); got(paidList(P, s0), { title: `${P.name} 지급 완료!`, ...(P.icon && /^(rp\d|lvp|spass|mpass|minion|luck|scroll|ledger)$/.test(P.icon) ? { ic: P.icon } : { emo: '🎁' }) }); if (P.month) setTimeout(() => monthClaim(true), 4000); if (P.pass) setTimeout(() => passBox(), 600); } }
     Game.save(); if (S().kind) Cloud.pushSave(S(), true); render();
+  }
+  // 결제로 받은 것: 산 순간 실제로 늘어난 양 (혼은 그때 수확량 기준이라 직접 보여 줌)
+  function paidList(P, s0) {
+    const s = S(), row = (ic, t) => `<span class="pg-row">${ic}<b>${t}</b></span>`, rows = [];
+    const dj = s.jade - s0.jade, dt = (s.tickets || 0) - s0.tk, ds = s.souls - s0.souls;
+    if (dj > 0) rows.push(row(RIC('jade', 2), `옥 +${fmt(dj)}`));
+    if (dt > 0) rows.push(row(`<img class="px" src="${ticketIc(2)}">`, `소환권 +${dt}장`));
+    if (P.hours && ds > 0) rows.push(row(RIC('soul', 2), `혼 +${fmt(ds)} <small>(${P.hours}시간치)</small>`));
+    if (P.boost) rows.push(row(RIC('luck', 2), `2배 부적 ${P.boost}분`));
+    if (P.minion) rows.push(row(RIC('minion', 2), `졸개 +${P.minion}명`));
+    if (P.seal) rows.push(row(RIC('ledger', 2), `염라의 인장 ${P.seal}일 (혼 수확 2배)`));
+    if (P.month) rows.push(row(RIC('mpass', 2), `월급 봉투 ${P.month}일 (매일 옥 ${P.mJade})`));
+    if (P.noAds) rows.push(row(RIC('scroll', 2), '광고 제거'));
+    if (P.pass) rows.push(row(RIC('spass', 2), '이번 달 시즌 패스 유료 보상 열림'));
+    return `<span class="pg-list">${rows.join('')}</span>`;
   }
   async function pay(gid) {
     if (testPay()) { grantPaid(gid); return; }

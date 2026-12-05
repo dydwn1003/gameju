@@ -48,7 +48,7 @@ const SHOP_IAP = [
   { id: 'rank6', name: '명부 판관 승진 기념 패키지', price: '₩7,900', perLife: true, rankReq: 6, jade: 400, hours: 4, tickets: 25, icon: 'rp6', desc: '옥 400 + 4시간치 혼 + 소환권 25장', tag: '환마다 1회' },
   { id: 'rank7', name: '시왕 승진 기념 패키지', price: '₩9,900', perLife: true, rankReq: 7, jade: 500, hours: 4, tickets: 30, icon: 'rp7', desc: '옥 500 + 4시간치 혼 + 소환권 30장', tag: '환마다 1회' },
   // 레벨업 한정 패키지: 이번 생에서 Lv.38 · 59 · 68 · 82 · 88 · 95 에 처음 오르면 30분 동안만 열림 (상점 목록엔 안 나옴 · 환생하면 다시)
-  { id: 'lvp1', name: '레벨업 축하 패키지', price: '₩2,900', lvPack: 1, jade: 300, tickets: 10, boost: 30, icon: 'lvp', desc: '옥 300 + 소환권 10장 + 2배 부적 30분', tag: '30분 한정' },
+  { id: 'lvp1', name: '레벨업 축하 패키지', price: '₩2,900', lvPack: 1, jade: 300, tickets: 10, hours: 1, boost: 30, icon: 'lvp', desc: '옥 300 + 소환권 10장 + 1시간치 혼 + 2배 부적 30분', tag: '30분 한정' },
   { id: 'lvp2', name: '레벨업 특별 패키지', price: '₩4,900', lvPack: 2, jade: 500, tickets: 20, hours: 3, icon: 'lvp', desc: '옥 500 + 소환권 20장 + 3시간치 혼', tag: '30분 한정' },
   { id: 'lvp3', name: '레벨업 황금 패키지', price: '₩7,900', lvPack: 3, jade: 800, tickets: 30, hours: 4, boost: 60, icon: 'lvp', desc: '옥 800 + 소환권 30장 + 4시간치 혼 + 2배 부적 60분', tag: '30분 한정' },
   { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '이번 달 유료 보상 전부 열기 · 옥 4,000 + 소환권 50 + 혼 21시간치 + 2배 부적 120분', tag: '이번 달' },
