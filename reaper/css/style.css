@@ -1852,3 +1852,4 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .ic-tip { position: fixed; z-index: 10050; max-width: 220px; padding: 7px 10px; border-radius: 10px; background: rgba(12, 9, 26, 0.96); border: 1.5px solid #ffd34a; color: #fff0c8; font-size: 11px; line-height: 1.45; box-shadow: 0 6px 16px rgba(0, 0, 0, .55); pointer-events: none; animation: tipIn .12s ease-out; }
 .ic-tip b { display: block; color: #ffd34a; font-size: 12px; margin-bottom: 1px; }
 @keyframes tipIn { from { opacity: 0; transform: translateY(4px); } }
+.card .more-b { display: block; margin: 2px auto 4px; padding: 2px 8px; border: 0; border-radius: 8px; background: rgba(255, 210, 110, 0.12); color: var(--gold); font-size: 10px; font-weight: 700; }

@@ -208,6 +208,7 @@ const SP = (() => {
   UI_IC.starter = ['..KK....KK..', '.KBoK..KoBK.', '.KBBBKKBBBK.', '..KKBccBKK..', 'KKKKKKKKKKKK', 'K3222Bo2223K', 'K1111Bc1111K', 'KKKKKKKKKKKK', '.K222Bo222K.', '.K111Bc111K.', '.K111Bc111K.', '.KKKKKKKKKK.'];
   UI_IC.promo = ['K5K.........', 'KxKKKKKKKKKK', 'KxKBBBB5BBoK', 'KxKBBB555BBK', 'KxKBB55555BK', 'KxKBBB555BBK', 'KxKBBB555BBK', 'KxKccccccccK', 'KxKKcKKcKKcK', 'KxK.K..K..K.', 'KxK.........', 'KnK.........'];
   UI_IC.seal = ['....KKKK....', '...K5yy5K...', '...K5555K...', '....K44K....', '..KKK44KKK..', '.K55555555K.', '.K5y555554K.', '.K44444444K.', '.KBoBBBBoBK.', '.KBBWBBWBBK.', '.KccccccccK.', '..KKKKKKKK..'];
+  UI_IC.noads = ['...K.....K....', '....K...K.....', '.....K.K......', 'KKKKKKKKKKK...', 'KjEEEEEEEjK...', 'KjEyEEyyEjK...', 'KjyEyEyEyjK...', 'KjyyyEyEyKKKK.', 'KjyEyEyyKeeeeK', 'KjEEEEEEKZZZZK', 'KKKKKKKKKeeeeK', '...KjjjK.KKKK.'];   // 광고 제거: 'AD' 화면 + 금지 표시
   UI_IC.lvp = ['....KK....', '...K55K...', '..K5yy5K..', '.K5yyyy5K.', 'K55yyyy55K', 'KKK5yy5KKK', '..K5yy5K..', '..K5yy5K..', '..K5445K..', '..KKKKKK..'];
   UI_IC.lock = ['...KKKK...', '..KiKKiK..', '..Ki..iK..', '..Ki..iK..', '.KKKKKKKK.', '.K555555K.', '.K54KK45K.', '.K554455K.', '.K555555K.', '.KKKKKKKK.'];
   // 업화석: 검보랏빛 흑요석에 붉은 업화가 갈라져 빛남

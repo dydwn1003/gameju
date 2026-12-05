@@ -155,6 +155,7 @@ const Remote = (() => {
       CHARMS: typeof CHARMS !== 'undefined' ? CHARMS : null,                                  // 부적 하나하나
       WINTER: typeof WINTER !== 'undefined' ? WINTER : null,                                  // 겨울 이벤트
       NEWYEAR: typeof NEWYEAR !== 'undefined' ? NEWYEAR : null,                               // 설날 이벤트
+      PASS: G.PASS || null, PASS_T: G.PASS_T || null, MONTH: G.MONTH || null,          // 시즌 패스 점수 · 보상표 · 월급 봉투 (서버 SQL 도 같은 값을 읽음)
       LATE: G.LATE || null, PERKS: G.PERKS || null, MINION_CAP_JADE: G.MINION_CAP_JADE || null, TW_SK: G.TW_SK || null,
       DOC_SEC: L.DOC_SEC || null, JUDGE_SEC: L.JUDGE_SEC || null, SLOT_JADE: L.SLOT_JADE || null, PROP: L.PROP || null,
       TOWER_SEC: extra.TOWER_SEC, TWX: extra.TWX, TG: extra.TG || null,

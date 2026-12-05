@@ -41,7 +41,7 @@ const SHOP_IAP = [
   { id: 'jade1200', name: '옥 1,200개', price: '₩12,000', jade: 1200, icon: 'jade', tag: '+20%', desc: '옥 1,200개를 바로 받아요 · 같은 돈으로 옥 100개를 살 때보다 20% 더 많아요' },
   { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, icon: 'starter', desc: '옥 200 + 졸개 2명 즉시 고용 · 막 시작한 차사에게 딱 맞는 첫 선물', tag: '1회 한정' },
   { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'promo', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
-  { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'mpass', desc: '바로 옥 300 + 30일 동안 매일 옥 100 (총 3,300)', tag: '30일' },
+  { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'mpass', desc: '바로 옥 + 30일 동안 매일 옥을 받아요', tag: '30일' },   // jade · mJade 는 config/balance 의 MONTH 로 바꿀 수 있음 (서버도 같은 값)
   // 승진 기념 패키지: 이번 생(환)에서 그 계급에 오르면 열리고, 환마다 한 번씩 살 수 있음 (혼은 산 순간의 수확량 기준)
   { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', perLife: true, rankReq: 4, jade: 200, hours: 2, tickets: 10, icon: 'rp4', desc: '옥 200 + 2시간치 혼 + 소환권 10장', tag: '환마다 1회' },
   { id: 'rank5', name: '판관 승진 기념 패키지', price: '₩5,900', perLife: true, rankReq: 5, jade: 300, hours: 3, tickets: 20, icon: 'rp5', desc: '옥 300 + 3시간치 혼 + 소환권 20장', tag: '환마다 1회' },
@@ -51,9 +51,9 @@ const SHOP_IAP = [
   { id: 'lvp1', name: '레벨업 축하 패키지', price: '₩2,900', lvPack: 1, jade: 300, tickets: 10, hours: 1, boost: 30, icon: 'lvp', desc: '옥 300 + 소환권 10장 + 1시간치 혼 + 2배 부적 30분', tag: '30분 한정' },
   { id: 'lvp2', name: '레벨업 특별 패키지', price: '₩4,900', lvPack: 2, jade: 500, tickets: 20, hours: 3, icon: 'lvp', desc: '옥 500 + 소환권 20장 + 3시간치 혼', tag: '30분 한정' },
   { id: 'lvp3', name: '레벨업 황금 패키지', price: '₩7,900', lvPack: 3, jade: 800, tickets: 30, hours: 4, boost: 60, icon: 'lvp', desc: '옥 800 + 소환권 30장 + 4시간치 혼 + 2배 부적 60분', tag: '30분 한정' },
-  { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '이번 달 유료 보상 전부 열기 · 옥 4,000 + 소환권 50 + 혼 21시간치 + 2배 부적 120분', tag: '이번 달' },
+  { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '매월 새 시즌 · 유료 보상을 모두 열어요', tag: '이번 달' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'seal', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
-  { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
+  { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'noads', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
 ];
 // 저승 시즌 패스: 한 달(한국 시간 달력 기준) 한 시즌 · 30단계 · 단계마다 점수 800 (열심히 하면 약 10일)
 // 점수: 출석 300 · 일일 의뢰 1개 200 · 의뢰 모두 끝내기 400 · 원귀 1마리 10(하루 30마리까지) · 저승탑 1층 10
@@ -61,9 +61,15 @@ const SHOP_IAP = [
 // 보상(옥 · 소환권)은 서버(pass_claim)가 같은 표로 확인하고 내줌 → docs/season_pass.sql 의 pass_rew 와 꼭 같게
 const PASS = { LV: 30, XP: 800, SRC: { attend: 300, quest: 200, qbonus: 400, wraith: 10, tower: 10, parade: 50, tgift: 50, pull: 1 }, WRAITH_DAY: 30, END_LOCK: 3 };
 const PASS_HOURS = { 1: 1, 5: 2, 10: 2, 15: 2, 18: 2, 20: 2, 23: 2, 25: 2, 28: 2, 30: 4 };   // 유료 혼(시간치)이 나오는 단계
-const PASS_REW = (lv, tr) => tr === 'f'
-  ? (lv % 5 === 0 ? { jade: 50 } : lv % 2 ? { jade: 10 } : { tk: 1 })
-  : Object.assign({ jade: 100 + (lv === 30 ? 1000 : 0) }, PASS_HOURS[lv] ? { hours: PASS_HOURS[lv] } : {}, [5, 15, 25].includes(lv) ? { tk: 5 } : [10, 20].includes(lv) ? { tk: 10, boost: 60 } : lv === 30 ? { tk: 15 } : {});
+// 보상표: PASS_T.f[단계] (무료) · PASS_T.p[단계] (유료) = { jade, tk, hours, boost } — 0번은 안 씀
+// 서버 config/balance 의 PASS_T 로 바꿀 수 있음 (서버 pass_rew 도 같은 값을 읽어서 옥 · 소환권을 내줌)
+const PASS_T = { f: [null], p: [null] };
+for (let lv = 1; lv <= 30; lv++) {
+  PASS_T.f.push({ jade: lv % 5 === 0 ? 50 : lv % 2 ? 10 : 0, tk: lv % 5 !== 0 && lv % 2 === 0 ? 1 : 0, hours: 0, boost: 0 });
+  PASS_T.p.push({ jade: 100 + (lv === 30 ? 1000 : 0), tk: [5, 15, 25].includes(lv) ? 5 : [10, 20].includes(lv) ? 10 : lv === 30 ? 15 : 0, hours: PASS_HOURS[lv] || 0, boost: [10, 20].includes(lv) ? 60 : 0 });
+}
+const PASS_REW = (lv, tr) => (PASS_T[tr] || [])[lv] || {};
+const passSum = () => PASS_T.p.slice(1).reduce((a, w) => ({ jade: a.jade + w.jade, tk: a.tk + w.tk, hours: a.hours + w.hours, boost: a.boost + w.boost }), { jade: 0, tk: 0, hours: 0, boost: 0 });
 const LV_PACK = { 38: 1, 59: 2, 68: 2, 82: 3, 88: 3, 95: 3 }, LV_PACK_MIN = 30;   // 레벨 → 패키지 단계 · 열려 있는 시간(분)
 const JADE_SHOP = [
   // 시간 두루마리는 하루 2번까지 (한 달 진행 밸런스 보호)
@@ -408,7 +414,7 @@ const Game = (() => {
     if (!r) return 0;
     if (r.until > 0) S.monthUntil = r.until;   // 남은 기간은 서버 결제 기록 기준
     if (r.claimed || r.ok) { S.monthGot = today(); S.monthLog = (S.monthLog || []).filter(d => d !== today()).concat(today()).slice(-90); }   // 받은 날 (30일 판에 ✔ 표시)
-    const j = r.ok ? Math.max(0, Math.min(100, +r.jade || 0)) : 0; if (j) S.jade += j;
+    const j = r.ok ? Math.max(0, Math.min(1000, +r.jade || 0)) : 0; if (j) S.jade += j;
     save(); return j;
   }
   const sealLeft = () => Math.max(0, ((S.sealUntil || 0) - Date.now()) / 1000);
@@ -548,8 +554,8 @@ const Game = (() => {
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, get PERK_RESET_JADE() { return BAL.PERK_RESET_JADE; }, perkSpent, resetPerks, get STONE_EX_JADE() { return BAL.STONE_EX_JADE; }, get STONE_EX_N() { return BAL.STONE_EX_N; }, stoneExLeft, buyStones, stoneGain, lateOf,
-    PASS, PASS_REW, passSt, passPaid, passLv, passDaysLeft, passXp, passTk, passCan, passGrant, passLocal, passSeason,
-    lvpCheck, lvpActive, lvpLeft, LV_PACK, monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
+    PASS, PASS_REW, PASS_T, passSum, passSt, passPaid, passLv, passDaysLeft, passXp, passTk, passCan, passGrant, passLocal, passSeason,
+    lvpCheck, lvpActive, lvpLeft, LV_PACK, monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { PASS, PASS_T, MONTH: SHOP_IAP.find(p => p.id === 'monthly'), towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
   };
 })();
 

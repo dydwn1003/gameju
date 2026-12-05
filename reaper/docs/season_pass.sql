@@ -27,14 +27,24 @@ create index if not exists pass_claims_at on public.pass_claims (user_id, at);
 alter table public.pass_claims enable row level security;
 revoke all on public.pass_claims from anon, authenticated;
 
--- 보상표: 무료 = 5단계마다 옥 50 · 홀수 단계 옥 10 · 짝수 단계 소환권 1
+-- 보상표 (config/balance 의 PASS_T 로 바꿀 수 있음 · 게임도 같은 값을 읽음): 무료 = 5단계마다 옥 50 · 홀수 단계 옥 10 · 짝수 단계 소환권 1
 --         유료 = 단계마다 옥 100 (30단계는 +1,000) · 5/15/25 소환권 5 · 10/20 소환권 10 · 30 소환권 15  (혼 · 2배 부적은 게임이 줌)
+-- 서버 config/balance 의 숫자 하나 읽기 (없거나 숫자가 아니면 기본값)
+create or replace function public.bal_num(p_path text[], p_def numeric) returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce((select case when jsonb_typeof(d.data #> p_path) = 'number' and (d.data #>> p_path)::numeric >= 0 then (d.data #>> p_path)::numeric end
+                     from docs d where d.path = 'config/balance' limit 1), p_def)
+$$;
+revoke all on function public.bal_num(text[], numeric) from public, anon, authenticated;
+
 create or replace function public.pass_rew(p_lv int, p_track text, out jade int, out tk int)
-language sql immutable as $$
-  select case when p_track = 'f' then (case when p_lv % 5 = 0 then 50 when p_lv % 2 = 1 then 10 else 0 end)
-              else 100 + case when p_lv = 30 then 1000 else 0 end end,
-         case when p_track = 'f' then (case when p_lv % 5 <> 0 and p_lv % 2 = 0 then 1 else 0 end)
-              else case when p_lv in (5, 15, 25) then 5 when p_lv in (10, 20) then 10 when p_lv = 30 then 15 else 0 end end
+language sql stable security definer set search_path = public as $$
+  select bal_num(array['PASS_T', p_track, p_lv::text, 'jade'],
+           case when p_track = 'f' then (case when p_lv % 5 = 0 then 50 when p_lv % 2 = 1 then 10 else 0 end)
+                else 100 + case when p_lv = 30 then 1000 else 0 end end)::int,
+         bal_num(array['PASS_T', p_track, p_lv::text, 'tk'],
+           case when p_track = 'f' then (case when p_lv % 5 <> 0 and p_lv % 2 = 0 then 1 else 0 end)
+                else case when p_lv in (5, 15, 25) then 5 when p_lv in (10, 20) then 10 when p_lv = 30 then 15 else 0 end end)::int
 $$;
 revoke all on function public.pass_rew(int, text) from public, anon, authenticated;
 
@@ -87,6 +97,30 @@ create view public.pass_list with (security_invoker = true) as
   from pass_claims c group by c.season, c.user_id, case when c.user_id is null then c.dev end;
 revoke all on public.pass_list from anon, authenticated;
 
+-- 월급 봉투: 하루 옥은 config/balance 의 MONTH.mJade (받은 양을 기록해 두고 check_save 가 그만큼 허용)
+alter table public.month_claims add column if not exists jade int;
+create or replace function public.month_claim(p_dev text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid(); v_until timestamptz; n int; v_j int := bal_num(array['MONTH', 'mJade'], 100)::int;
+  v_day date := (now() at time zone 'Asia/Seoul')::date;
+begin
+  if coalesce(p_dev, '') = '' then return jsonb_build_object('ok', false); end if;
+  if exists (select 1 from bans b where b.user_id = v_uid) then return jsonb_build_object('ok', false); end if;
+  v_until := month_until(p_dev, v_uid);
+  if v_until is null or v_day >= (v_until at time zone 'Asia/Seoul')::date then   -- 산 날부터 30일(30번)
+    return jsonb_build_object('ok', false, 'until', case when v_until is null then 0 else floor(extract(epoch from v_until) * 1000) end);
+  end if;
+  if exists (select 1 from month_claims c where c.day = v_day and (c.dev = p_dev or (v_uid is not null and c.user_id = v_uid))) then
+    return jsonb_build_object('ok', false, 'claimed', true, 'until', floor(extract(epoch from v_until) * 1000));
+  end if;
+  insert into month_claims (day, dev, user_id, jade) values (v_day, p_dev, v_uid, v_j) on conflict do nothing;
+  get diagnostics n = row_count;
+  return jsonb_build_object('ok', n = 1, 'claimed', n = 0, 'jade', case when n = 1 then v_j else 0 end, 'until', floor(extract(epoch from v_until) * 1000));
+end $$;
+revoke all on function public.month_claim(text) from public;
+grant execute on function public.month_claim(text) to anon, authenticated;
+
 create or replace function public.check_save() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -107,7 +141,7 @@ begin
   else v_since := now() - interval '30 days'; v_hours := least(coalesce((n ->> 'playSec')::numeric, 0) / 3600, 24); end if;
 
   -- 최근 서버가 확인한 결제 · 최근 운영자 우편 (결제로 산 옥은 몇 번을 사든 전부 허용)
-  select coalesce(sum(case r.product when 'jade_100' then 100 when 'jade_550' then 550 when 'jade_1200' then 1200 when 'starter_pack' then 200 when 'promo_pack' then 300 when 'monthly_pass' then 300 when 'rank_pack_4' then 200 when 'rank_pack_5' then 300 when 'rank_pack_6' then 400 when 'rank_pack_7' then 500 when 'rank4_pack' then 200 when 'rank5_pack' then 300 when 'rank6_pack' then 400 when 'rank7_pack' then 500 when 'lvpack_1' then 300 when 'lvpack_2' then 500 when 'lvpack_3' then 800 else 0 end), 0),
+  select coalesce(sum(case r.product when 'jade_100' then 100 when 'jade_550' then 550 when 'jade_1200' then 1200 when 'starter_pack' then 200 when 'promo_pack' then 300 when 'monthly_pass' then bal_num(array['MONTH', 'jade'], 300) when 'rank_pack_4' then 200 when 'rank_pack_5' then 300 when 'rank_pack_6' then 400 when 'rank_pack_7' then 500 when 'rank4_pack' then 200 when 'rank5_pack' then 300 when 'rank6_pack' then 400 when 'rank7_pack' then 500 when 'lvpack_1' then 300 when 'lvpack_2' then 500 when 'lvpack_3' then 800 else 0 end), 0),
          count(*) filter (where r.product = 'yeomra_seal_7d'), count(*) filter (where r.product = 'remove_ads'),
          count(*) filter (where r.product not in ('jade_100','jade_550','jade_1200','starter_pack','promo_pack','yeomra_seal_7d','remove_ads','monthly_pass','season_pass','rank_pack_4','rank_pack_5','rank_pack_6','rank_pack_7','rank4_pack','rank5_pack','rank6_pack','rank7_pack','lvpack_1','lvpack_2','lvpack_3'))
     into v_paid, v_seal_paid, v_noads_paid, v_cash_paid
@@ -123,7 +157,7 @@ begin
   --    + 예전에 삭제된 소품(옥좌 1,500 · 용상 1,100)을 옥으로 돌려받는 경우. 허용량을 2,000 넘게 초과하면 정지, 조금 넘으면 기록
   d := coalesce((n ->> 'jade')::numeric, 0) - coalesce((o ->> 'jade')::numeric, 0);
   -- 월급 봉투: 서버가 확인하고 내준 하루 옥 100 (지난 저장 이후 받은 만큼)
-  select 100 * count(*) into v_month from month_claims c
+  select coalesce(sum(coalesce(c.jade, 100)), 0) into v_month from month_claims c
    where (c.user_id = new.user_id or (v_dev is not null and c.dev = v_dev)) and c.at > v_since - interval '1 hour';
   -- 시즌 패스: 서버가 확인하고 내준 옥 · 소환권 (지난 저장 이후 받은 만큼)
   select coalesce(sum(c.jade), 0), coalesce(sum(c.tk), 0) into v_pass, v_pass_tk from pass_claims c
