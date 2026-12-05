@@ -978,7 +978,7 @@ const UI = (() => {
         <button class="btn red" data-act="test" ${ok ? '' : 'disabled'}>${ok ? '승진하기' : `레벨 ${N.lv}에 승진할 수 있어요`}</button></div>`;
     } else {
       html += `<div class="promo pbox"><div class="looks"><div><div class="lk-w"><canvas class="mg" id="mg-now" width="48" height="20"></canvas><canvas id="lk-now" width="44" height="51"></canvas></div><span>염라대왕</span></div></div><div class="t">염라대왕에 올랐다!</div>
-        <div class="d">윤회하면 직급과 수련이 처음으로 돌아가지만<br>모든 수확량이 영구히 <b style="color:var(--gold)">×${(1 + (s.reborn + 1) * 1.5).toFixed(1)}</b> (지금 ×${Game.rebornMult().toFixed(1)})가 된다.<br>옥과 구매한 상품은 유지된다.</div>
+        <div class="d">윤회하면 직급과 수련이 처음으로 돌아가지만<br>모든 수확량이 영구히 <b style="color:var(--gold)">×${(1 + (s.reborn + 1) * BAL.rbMulStep).toFixed(1)}</b> (지금 ×${Game.rebornMult().toFixed(1)})가 된다.<br>옥과 구매한 상품은 유지된다.</div>
         <div class="rb-next">${rbNextHtml()}</div>
         <button class="btn red" data-act="reborn">윤회하기</button></div>`;
     }
@@ -1084,7 +1084,7 @@ const UI = (() => {
   function act(a) {
     if (a === 'office') { enterOffice(); return; }
     if (a === 'test') { if (!Game.canTest()) return; const old = S().rank, R0 = RANKS[old].region; if (Game.promote()) { Scene.pillar(); promoted(RANKS[S().rank].region !== R0, old); Board.push(true); if (S().kind && Cloud.signedIn()) Cloud.pushSave(S(), true); } render(); }
-    else if (a === 'reborn') confirmBox(`<h2>윤회</h2><p>직급·수련·보유한 혼이 처음으로 돌아갑니다.<br>모든 수확량이 영구히 ×${(1 + (S().reborn + 1) * 1.5).toFixed(1)}가 됩니다.</p><div class="rb-next">${rbNextHtml()}</div>`, () => rebornScene());
+    else if (a === 'reborn') confirmBox(`<h2>윤회</h2><p>직급·수련·보유한 혼이 처음으로 돌아갑니다.<br>모든 수확량이 영구히 ×${(1 + (S().reborn + 1) * BAL.rbMulStep).toFixed(1)}가 됩니다.</p><div class="rb-next">${rbNextHtml()}</div>`, () => rebornScene());
     else if (a === 'perks') perkModal();
     else if (a === 'rbpv') rbPreview();
     else if (a === 'boostAd') { closeModal(); boostAd(); }

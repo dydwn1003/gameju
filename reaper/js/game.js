@@ -106,7 +106,7 @@ const Game = (() => {
   const today = () => kstDay();
 
   // ---------- 수치 ----------
-  const rebornMult = () => 1 + S.reborn * 1.5;
+  const rebornMult = () => 1 + S.reborn * BAL.rbMulStep;
   // ===== 윤회 =====
   // 후반 어려움: 각 수련의 뒤쪽(35%→85% 구간에서 서서히)부터 비용이 (윤회 배수 × LATE[환]) 배가 됨
   // → 초반은 윤회 배수만큼 빠르고, 후반은 첫 생보다 LATE 배 오래 걸림 (1환 1.0 · 2환 1.15 · 3환 1.3 · 4환 1.45 · 5환 이상 1.6)
@@ -116,7 +116,7 @@ const Game = (() => {
   function hardMul(id, k) {
     if (!S.reborn) return 1;
     const prog = k / Math.max(1, UPGRADES.find(u => u.id === id).max);
-    const late = Math.pow(rebornMult() * lateOf(S.reborn), smooth(0.35, 0.85, prog));
+    const late = Math.pow(rebornMult() * lateOf(S.reborn), smooth(BAL.lateFrom, Math.max(BAL.lateFrom + 0.01, BAL.lateTo), prog));
     const fast = S.rank < 2 ? 1 - 0.15 * perkLv('fast') : 1; // 특성: 윤회 직후 첫 두 계급 수련 비용 할인
     return late * fast;
   }
