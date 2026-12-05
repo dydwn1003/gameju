@@ -293,9 +293,9 @@ const Game = (() => {
   }
   // ---------- 비용 ----------
   // 후반 계급 벽: 2환부터 차사장 이상 수련 비용 1.5배 (0~1환은 1.0.7 이전 비용 그대로)
-  // 계급 수련 비용 배수: 서버 rbRankCost {환: [9계급]} 가 있으면 그 환(없으면 바로 아래 환 중 가장 높은 것)의 값, 없으면 기본 규칙
+  // 계급 수련 비용 배수: 서버 rbRankCost {환: [9계급]} 에 그 환이 있으면 그 값, 적은 가장 높은 환보다 위면 그 가장 높은 환의 값, 아니면 기본 규칙
   const rankCost = () => {
-    const R = BAL.rbRankCost; if (R) { let k = -1; for (const x in R) if (+x <= S.reborn && +x > k) k = +x; if (k >= 0) return R[k][Math.min(S.rank, 8)] || 1; }
+    const R = BAL.rbRankCost; if (R) { const top = Math.max(...Object.keys(R).map(Number)), k = R[S.reborn] ? S.reborn : S.reborn > top ? top : -1; if (k >= 0) return R[k][Math.min(S.rank, 8)] || 1; }
     return (S.reborn >= BAL.rankCostFrom ? RANK_COST_RB[Math.min(S.rank, 8)] : 1) || 1;
   };
   function cost(id, n = 1) {
