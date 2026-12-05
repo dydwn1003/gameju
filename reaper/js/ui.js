@@ -62,7 +62,7 @@ const UI = (() => {
     const box = modal(`<h2><img class="px mp-hic" src="${IC('spass', 3)}" alt="">${P.name} <small class="ps-mon">${+p.s.slice(5)}월 시즌</small></h2>
       <div class="ps-top"><div class="ps-lvbig"><small>단계</small><b>${lv}</b><small>/ ${PS.LV}</small></div>
         <div class="ps-info"><div class="ps-bar"><i style="width:${Math.round(xp / PS.XP * 100)}%"></i><span>${full ? '모든 단계 달성!' : `다음 단계까지 ${fmt(xp)}/${fmt(PS.XP)}`}</span></div>
-        <small>출석 +${PS.SRC.attend} · 일일 의뢰 1개 +${PS.SRC.quest} · 의뢰 모두 끝내기 +${PS.SRC.qbonus} · 원귀 1마리 +${PS.SRC.wraith}(하루 ${PS.WRAITH_DAY}마리) · 저승탑 1층 +${PS.SRC.tower} · 백귀야행 +${PS.SRC.parade} · 접속 선물 +${PS.SRC.tgift} · 소환권 10장 +${PS.SRC.tk10}</small>
+        <small>출석 +${PS.SRC.attend} · 일일 의뢰 1개 +${PS.SRC.quest} · 의뢰 모두 끝내기 +${PS.SRC.qbonus} · 원귀 1마리 +${PS.SRC.wraith}(하루 ${PS.WRAITH_DAY}마리) · 저승탑 1층 +${PS.SRC.tower} · 백귀야행 +${PS.SRC.parade} · 접속 선물 +${PS.SRC.tgift} · 소환 1회 +${PS.SRC.pull}</small>
         <small class="ps-left">남은 기간 ${left}일 · 말일 밤 12시에 끝나요 (받지 않은 보상은 사라져요)</small></div></div>
       <div class="ps-head"><b></b><span>무료</span><span class="p">시즌 패스</span></div>
       <div class="ps-list">${rows}</div>
@@ -3110,11 +3110,12 @@ const UI = (() => {
     gachaShow(pick, { charm: 1, fuse: grades[grades.length - 1], fuseAll: grades, total: r.length, ups, news }); render();
   }
   function doCharmPull(kind, opt) {
-    if (kind === 'ad') { ad(() => { const r = Charms.adPull(); if (r) gachaShow(r, { charm: 1 }); render(); }); return; }
+    if (kind === 'ad') { ad(() => { const r = Charms.adPull(); if (r) { Game.passTk(r.length || 1); gachaShow(r, { charm: 1 }); } render(); }); return; }
     if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Charms.pull(1, true); gachaShow(r, { charm: 1 }); render(); return; }
     if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; Game.passTk(10); const r = Charms.pull(10, true); gachaShow(r, { charm: 1 }); render(); return; }
     if (!opt || !opt.ok) { askBuy('부적 소환', `부적을 ${kind}회 소환할까요?`, CHARM_COST[kind], 0, () => doCharmPull(kind, { ok: true })); return; }
     const r = Charms.pull(+kind); if (!r) { Sound.play('no'); toast('옥이 부족해요'); return; }
+    Game.passTk(+kind);
     gachaShow(r, { charm: 1 }); render();
   }
   function charmInfo(id) {
@@ -3150,11 +3151,12 @@ const UI = (() => {
   }
   function petIcon(p, known) { const k = 'pi' + p.id + known; if (urls[k]) return urls[k]; let c = SP.pet(p, 0); if (!known) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2444'; g.fillRect(0, 0, d.width, d.height); c = d; } return (urls[k] = toURL(c, 4)); }
   function doPull(kind, opt) {
-    if (kind === 'ad') { ad(() => { const r = Pets.adPull(); if (r) gachaShow(r); render(); }); return; }
+    if (kind === 'ad') { ad(() => { const r = Pets.adPull(); if (r) { Game.passTk(r.length || 1); gachaShow(r); } render(); }); return; }
     if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Pets.pull(1, true); gachaShow(r); render(); tutEv('pull'); return; }
     if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; Game.passTk(10); const r = Pets.pull(10, true); gachaShow(r); render(); tutEv('pull'); return; } // 10회는 옥과 같이 A 이상 1마리 확정
     if (!opt || !opt.ok) { askBuy('영물 소환', `영물을 ${kind}회 소환할까요?`, PULL_COST[kind], 0, () => doPull(kind, { ok: true })); return; }
     const r = Pets.pull(+kind); if (!r) { Sound.play('no'); toast('옥이 부족해요'); return; }
+    Game.passTk(+kind);
     gachaShow(r); render(); tutEv('pull');
   }
   function petInfo(id) {

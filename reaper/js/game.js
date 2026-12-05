@@ -55,11 +55,11 @@ const SHOP_IAP = [
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
 ];
-// 저승 시즌 패스: 한 달(한국 시간 달력 기준) 한 시즌 · 30단계 · 단계마다 점수 1,000
+// 저승 시즌 패스: 한 달(한국 시간 달력 기준) 한 시즌 · 30단계 · 단계마다 점수 800 (열심히 하면 약 10일)
 // 점수: 출석 300 · 일일 의뢰 1개 200 · 의뢰 모두 끝내기 400 · 원귀 1마리 10(하루 30마리까지) · 저승탑 1층 10
-//       백귀야행 1번 50 · 소환권 10장 쓸 때마다 5 · 접속 선물 50
+//       백귀야행 1번 50 · 소환 1회 1 (소환권 · 옥 · 광고, 한도 없음) · 접속 선물 50
 // 보상(옥 · 소환권)은 서버(pass_claim)가 같은 표로 확인하고 내줌 → docs/season_pass.sql 의 pass_rew 와 꼭 같게
-const PASS = { LV: 30, XP: 1000, SRC: { attend: 300, quest: 200, qbonus: 400, wraith: 10, tower: 10, parade: 50, tgift: 50, tk10: 5 }, WRAITH_DAY: 30, END_LOCK: 3 };
+const PASS = { LV: 30, XP: 800, SRC: { attend: 300, quest: 200, qbonus: 400, wraith: 10, tower: 10, parade: 50, tgift: 50, pull: 1 }, WRAITH_DAY: 30, END_LOCK: 3 };
 const PASS_HOURS = { 1: 1, 5: 2, 10: 2, 15: 2, 18: 2, 20: 2, 23: 2, 25: 2, 28: 2, 30: 4 };   // 유료 혼(시간치)이 나오는 단계
 const PASS_REW = (lv, tr) => tr === 'f'
   ? (lv % 5 === 0 ? { jade: 50 } : lv % 2 ? { jade: 10 } : { tk: 1 })
@@ -524,7 +524,7 @@ const Game = (() => {
   function passXp(src, k = 1) { const n = (PASS.SRC[src] || 0) * k; if (!n || !S) return 0; const p = passSt(), lv0 = passLv();
     if (src === 'wraith') { const d = today(); if (!p.wd || p.wd.d !== d) p.wd = { d, n: 0 }; if (p.wd.n >= PASS.WRAITH_DAY) return 0; p.wd.n++; }
     p.xp = Math.min(PASS.LV * PASS.XP, p.xp + n); return passLv() > lv0 ? passLv() : 0; }
-  function passTk(n) { const p = passSt(); p.tku = (p.tku || 0) + n; const k = Math.floor(p.tku / 10); if (k > 0) { p.tku -= k * 10; passXp('tk10', k); } }   // 소환권 10장마다
+  function passTk(n) { if (n > 0) passXp('pull', n); }   // 소환 1회마다 (소환권 · 옥 · 광고 모두)
   const passCan = () => { const p = passSt(), lv = passLv(); for (let i = 1; i <= lv; i++) { if (!p.f.includes(i) || (p.paid && !p.p.includes(i))) return true; } return false; };
   // r: 서버 pass_claim 결과 { ok, paid, jade, tk, nf, np, f, p } → 옥 · 소환권은 서버 숫자대로, 혼 · 부적은 새로 받은 단계의 표대로
   function passGrant(r) {
