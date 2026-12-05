@@ -39,8 +39,8 @@ const SHOP_IAP = [
   { id: 'jade100', name: '옥 100개', price: '₩1,200', jade: 100, icon: 'jade', desc: '옥 100개를 보석함에 바로 넣어 드려요 · 영물 소환 · 부적 · 소품에 써요' },
   { id: 'jade550', name: '옥 550개', price: '₩5,900', jade: 550, icon: 'jade', tag: '+10%', desc: '옥 550개를 바로 받아요 · 같은 돈으로 옥 100개를 살 때보다 10% 더 많아요' },
   { id: 'jade1200', name: '옥 1,200개', price: '₩12,000', jade: 1200, icon: 'jade', tag: '+20%', desc: '옥 1,200개를 바로 받아요 · 같은 돈으로 옥 100개를 살 때보다 20% 더 많아요' },
-  { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, icon: 'minion', desc: '옥 200 + 졸개 2명 즉시 고용 · 막 시작한 차사에게 딱 맞는 첫 선물', tag: '1회 한정' },
-  { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'luck', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
+  { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, icon: 'starter', desc: '옥 200 + 졸개 2명 즉시 고용 · 막 시작한 차사에게 딱 맞는 첫 선물', tag: '1회 한정' },
+  { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'promo', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
   { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'mpass', desc: '바로 옥 300 + 30일 동안 매일 옥 100 (총 3,300)', tag: '30일' },
   // 승진 기념 패키지: 이번 생(환)에서 그 계급에 오르면 열리고, 환마다 한 번씩 살 수 있음 (혼은 산 순간의 수확량 기준)
   { id: 'rank4', name: '차사장 승진 기념 패키지', price: '₩3,900', perLife: true, rankReq: 4, jade: 200, hours: 2, tickets: 10, icon: 'rp4', desc: '옥 200 + 2시간치 혼 + 소환권 10장', tag: '환마다 1회' },
@@ -52,7 +52,7 @@ const SHOP_IAP = [
   { id: 'lvp2', name: '레벨업 특별 패키지', price: '₩4,900', lvPack: 2, jade: 500, tickets: 20, hours: 3, icon: 'lvp', desc: '옥 500 + 소환권 20장 + 3시간치 혼', tag: '30분 한정' },
   { id: 'lvp3', name: '레벨업 황금 패키지', price: '₩7,900', lvPack: 3, jade: 800, tickets: 30, hours: 4, boost: 60, icon: 'lvp', desc: '옥 800 + 소환권 30장 + 4시간치 혼 + 2배 부적 60분', tag: '30분 한정' },
   { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '이번 달 유료 보상 전부 열기 · 옥 4,000 + 소환권 50 + 혼 21시간치 + 2배 부적 120분', tag: '이번 달' },
-  { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'ledger', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
+  { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'seal', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'scroll', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
 ];
 // 저승 시즌 패스: 한 달(한국 시간 달력 기준) 한 시즌 · 30단계 · 단계마다 점수 800 (열심히 하면 약 10일)
@@ -70,7 +70,7 @@ const JADE_SHOP = [
   { id: 'j_time2', name: '시간의 두루마리', cost: 120, prices: [120, 120], day: 2, hours: 1, desc: '1시간치 혼 즉시 획득' },
   { id: 'j_time8', name: '큰 시간의 두루마리', cost: 430, prices: [430, 430], day: 2, hours: 3, desc: '3시간치 혼 즉시 획득' },
   { id: 'j_boost', name: '2배 부적 30분', cost: 240, boost: 30, desc: '30분간 혼 수확 2배' },
-  { id: 'j_minion', name: '특급 졸개', cost: 300, minion: 1, desc: '졸개 1명 즉시 고용 · 윤회해도 사라지지 않아요' },
+  { id: 'j_minion', name: '특급 졸개', cost: 300, minion: 1, desc: '윤회해도 남는 졸개 1명' },
 ];
 const ATTEND = [20, 30, 40, 50, 60, 80, 150];
 const AD_LIMIT = { boost: 8, jade: 3, jfree: 2, skip: 12, wraith: 5 }; // skip: 광고로 시간 단축은 하루 12번 (광고 제거 사용자도 같은 횟수) // 하루 횟수 (jfree: 광고 없이 무료로 받는 옥)

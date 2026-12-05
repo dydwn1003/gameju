@@ -973,36 +973,89 @@ const Scene = (() => {
   function pine(x2, x, y, s) { const r = rectOn(x2); r(x - 1, y - 4, 2, 4, '#3a2618'); for (let i = 0; i < 4; i++) { const ww = (4 - i) * s + 1; r(x - ww, y - 6 - i * 4 * s / 1.5, ww * 2, 4, i % 2 ? '#1f4a34' : '#2a5e40'); } r(x - 1, y - 6 - 16 * s / 1.5, 2, 3, '#2a5e40'); }
   function bakeMountain(w) {
     const h = 760, c = document.createElement('canvas'); c.width = w; c.height = h; const x2 = c.getContext('2d'), r = rectOn(x2), rr = seeded(907), lamps = [];
-    for (let y = 0; y < 300; y++) r(0, y, w, 1, mix('#151230', '#3a3466', y / 300));                     // 밤하늘
-    for (let k = 0; k < 60; k++) r(Math.floor(rr() * w), Math.floor(rr() * 200), 1, 1, rr() < 0.3 ? '#fff6c8' : '#c8d0ff');
-    r(w - 40, 34, 10, 10, '#f4ecc8'); r(w - 41, 36, 12, 6, '#f4ecc8'); r(w - 37, 36, 3, 3, '#d8cfa0');   // 달
-    ridge(x2, w, 170, 3, '#262446', 11); ridge(x2, w, 215, 4, '#2c3a52', 23);                            // 먼 산줄기
-    // 땅: 위(산꼭대기)는 서늘한 초록 → 아래(입구)는 밝은 초록
-    for (let y = 250; y < h; y++) { const t = (y - 250) / (h - 250), c1 = mix('#2c4a3e', '#3c6a46', t), c2 = mix('#365a46', '#4a7a50', t); for (let x = 0; x < w; x++) { const n = Math.sin(x * 0.13 + y * 0.07) + Math.sin(x * 0.05 - y * 0.03); r(x, y, 1, 1, n + BAYER[y & 3][x & 3] * 1.2 > 1.1 ? c2 : c1); } }
-    for (let y = 250; y < 262; y++) r(0, y, w, 1, mix('#2c3a52', '#2c4a3e', (y - 250) / 12));
-    // 돌계단 길: 아래 가운데에서 지그재그로 산꼭대기 정자까지
+    const px = (x, y, c) => r(x, y, 1, 1, c), dith = (x, y, t) => BAYER[((y % 4) + 4) % 4][((x % 4) + 4) % 4] < t;
+    // 밤하늘: 6단 색을 도트 무늬로 부드럽게 이음
+    const SK = ['#0b0a1e', '#121030', '#1a1840', '#24224f', '#30305e', '#3e3e6c'];
+    for (let y = 0; y < 300; y++) { const t = Math.min(y / 260, 1) * (SK.length - 1), i = Math.min(Math.floor(t), SK.length - 2), f = t - i; for (let x = 0; x < w; x++) px(x, y, dith(x, y, f) ? SK[i + 1] : SK[i]); }
+    for (let k = 0; k < 80; k++) { const x = Math.floor(rr() * w), y = Math.floor(rr() * 190), b = rr();
+      if (b < 0.08) { px(x, y, '#fffbe0'); px(x - 1, y, '#7a78b0'); px(x + 1, y, '#7a78b0'); px(x, y - 1, '#7a78b0'); px(x, y + 1, '#7a78b0'); } else px(x, y, b < 0.4 ? '#fff6c8' : b < 0.7 ? '#c8d0ff' : '#6a6aa0'); }
+    { const mx = w - 40, my = 40; for (let yy = -24; yy <= 24; yy++) for (let xx = -24; xx <= 24; xx++) { const d = Math.hypot(xx, yy); if (d > 10 && d < 24 && dith(mx + xx, my + yy, (1 - (d - 10) / 14) * 0.5)) px(mx + xx, my + yy, '#34346a'); }   // 달무리
+      for (let yy = -9; yy <= 9; yy++) for (let xx = -9; xx <= 9; xx++) { const d = Math.hypot(xx, yy); if (d <= 9.2) px(mx + xx, my + yy, d > 8.2 ? '#fff8dc' : xx + yy > 7 ? '#d8cfa0' : '#f4ecc8'); }
+      [[-3, -2, 2], [3, 2, 3], [-2, 4, 1], [4, -4, 1]].forEach(([a, b2, s]) => r(mx + a, my + b2, s, s, '#dcd2a8')); }
+    [[w * 0.18, 70, 46], [w * 0.62, 96, 60], [w * 0.3, 128, 38], [w - 60, 58, 34]].forEach(([cx, cy, L]) => { cx = Math.round(cx);   // 가는 구름
+      r(cx, cy, L, 1, '#2c2a58'); r(cx + 6, cy - 1, L - 14, 1, '#3a3870'); r(cx + 10, cy + 1, L - 6, 1, '#221f48'); r(cx + 14, cy - 2, L - 26, 1, '#46448a'); });
+    // 산줄기 3겹 (먼 산일수록 푸르고 흐리게 · 꼭대기는 달빛 테두리) + 사이사이 안개
+    const ridge2 = (base, amp, col, rim, s, f, snow) => { for (let x = 0; x < w; x++) { const n = Math.sin(x * f + s) * 0.5 + Math.sin(x * f * 2.3 + s * 1.7) * 0.3 + Math.sin(x * f * 5.1 + s * 0.3) * 0.15 + (rr() - 0.5) * 0.06, y = Math.round(base - amp * (n + 1) / 2);
+      r(x, y, 1, 300 - y, col); px(x, y, rim); if (snow && y < base - amp * 0.72) { px(x, y + 1, snow); if (rr() < 0.6) px(x, y + 2, snow); } } };
+    const mist = (y0, y1, col, m) => { for (let y = y0; y < y1; y++) { const t = (1 - Math.abs((y - (y0 + y1) / 2) / ((y1 - y0) / 2))) * m; for (let x = 0; x < w; x++) if (dith(x, y, t)) px(x, y, col); } };
+    ridge2(176, 80, '#1c1a3c', '#3e3c70', 1.3, 0.035, '#5a5a8e'); mist(150, 190, '#2c2a56', 0.55);
+    ridge2(214, 50, '#202848', '#3a4670', 4.1, 0.05); mist(196, 226, '#2a3456', 0.5);
+    ridge2(246, 26, '#1c3038', '#2e4a52', 2.2, 0.08); mist(232, 252, '#2a4048', 0.45);
+    // 땅: 위(산꼭대기)는 서늘한 초록 → 아래(입구)는 밝은 초록 · 3가지 풀색 무늬
+    for (let y = 250; y < h; y++) { const t = (y - 250) / (h - 250), c0 = mix('#24403a', '#33603f', t), c1 = mix('#2c4a3e', '#3c6a46', t), c2 = mix('#365a46', '#4a7a50', t);
+      for (let x = 0; x < w; x++) { const n = Math.sin(x * 0.13 + y * 0.07) + Math.sin(x * 0.05 - y * 0.03) + Math.sin(x * 0.31 + y * 0.23) * 0.4; px(x, y, n + BAYER[y & 3][x & 3] * 1.2 > 1.1 ? c2 : n < -1.1 ? c0 : c1); } }
+    // 산 능선 위 나무 그림자 (하늘과 땅 경계를 자연스럽게)
+    for (let x = 0; x < w; x++) { const hh = 3 + Math.round(Math.abs(Math.sin(x * 0.45) * 4 + Math.sin(x * 1.3) * 2)); r(x, 256 - hh, 1, hh + 6, '#1a3430'); if (hh > 6) px(x, 256 - hh, '#2a4a40'); }
+    for (let y = 262; y < 272; y++) for (let x = 0; x < w; x++) if (dith(x, y, (272 - y) / 10)) px(x, y, '#1a3430');
+    // 정자가 앉은 봉우리
+    { const cx = w / 2; for (let y = 194; y < 268; y++) { const hw = Math.round(18 + Math.pow((y - 194) / 74, 0.7) * 46 + Math.sin(y * 0.4) * 1.5); for (let x = cx - hw; x <= cx + hw; x++) px(x, y, (x === Math.round(cx - hw) || x === Math.round(cx + hw)) ? '#3e6650' : dith(x, y, 0.3 + Math.sin(x * 0.2 + y * 0.1) * 0.2) ? '#2e4e40' : '#284438'); } }
+    // 풀 · 그늘 · 작은 돌
+    for (let k = 0; k < 34; k++) { const cx = rr() * w, cy = 280 + rr() * (h - 290), rw = 6 + rr() * 10; for (let yy = -4; yy <= 4; yy++) for (let xx = -rw; xx <= rw; xx++) if (xx * xx / (rw * rw) + yy * yy / 16 <= 1 && dith(Math.round(cx + xx), Math.round(cy + yy), 0.5)) px(Math.round(cx + xx), Math.round(cy + yy), mix('#20382e', '#2c5038', (cy - 280) / (h - 280))); }
+    for (let k = 0; k < 280; k++) { const x = Math.round(rr() * w), y = Math.round(272 + rr() * (h - 276)), c = mix('#3e6a50', '#62965a', (y - 272) / (h - 272)); px(x, y - 1, c); px(x - 1, y, c); px(x + 1, y, c); if (rr() < 0.4) px(x + 2, y - 1, c); }
+    for (let k = 0; k < 26; k++) { const x = Math.round(rr() * w), y = Math.round(280 + rr() * (h - 290)); r(x, y, 4, 2, '#5a5a62'); r(x, y, 3, 1, '#8a8a94'); px(x + 3, y + 1, '#3a3a42'); }
+    // 돌계단 길: 아래 가운데에서 지그재그로 산꼭대기 정자까지 (가장자리 돌 · 이끼 · 그늘)
     const pts = [[w / 2, h + 4], [w / 2, 690], [w * 0.38, 600], [w * 0.5, 520], [w * 0.62, 430], [w * 0.46, 340], [w / 2, 250], [w / 2, 205]];
-    for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.ceil(Math.abs(ay - by) / 5); for (let k = 0; k <= n; k++) { const t = k / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; r(x - 10, y - 2, 20, 4, '#7a7468'); r(x - 10, y - 2, 20, 1, '#a8a294'); r(x - 10, y + 1, 20, 1, '#5a564e'); } }
+    const steps = []; for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.ceil(Math.abs(ay - by) / 5); for (let k = 0; k <= n; k++) { const t = k / n; steps.push([ax + (bx - ax) * t, ay + (by - ay) * t]); } }
+    steps.forEach(([x, y]) => r(x - 12, y - 1, 24, 5, '#1e362a'));
+    steps.forEach(([x, y]) => { const v = rr(), top = v < 0.3 ? '#8a8476' : v < 0.7 ? '#7e786c' : '#746e62';
+      r(x - 10, y - 2, 20, 4, top); r(x - 10, y - 2, 20, 1, v < 0.5 ? '#b0aa9a' : '#a09a8a'); r(x - 10, y + 1, 20, 1, '#545048');
+      r(x - 11, y - 2, 2, 4, '#5a564c'); r(x + 9, y - 2, 2, 4, '#4a463e');
+      if (v < 0.18) { px(x - 10 + Math.round(rr() * 4), y - 1, '#4e7a44'); px(x - 11, y, '#4e7a44'); } else if (v > 0.86) { px(x + 8 - Math.round(rr() * 4), y - 1, '#4e7a44'); px(x + 10, y, '#4e7a44'); }
+      if (rr() < 0.12) r(x - 4 + Math.round(rr() * 8), y - 1, 1, 2, '#5a564c'); });
     // ① 산길 입구 · 약수터 (아래)
     x2.drawImage(SP.jangseung(), Math.round(w / 2 - 24), h - 48); x2.drawImage(SP.jangseung(), Math.round(w / 2 + 14), h - 48);
-    { const sx = 34, sy = 640; for (let yy = -9; yy <= 9; yy++) for (let xx = -16; xx <= 16; xx++) { const d = (xx * xx) / 256 + (yy * yy) / 81; if (d <= 1) r(sx + xx, sy + yy, 1, 1, d > 0.7 ? '#6a6a72' : d > 0.5 ? '#8a8a94' : '#3a6ab0'); }
-      r(sx - 6, sy - 4, 8, 1, '#a8d8ff'); r(sx + 2, sy - 1, 6, 1, '#a8d8ff'); r(sx - 22, sy - 26, 10, 18, '#5a5a62'); r(sx - 21, sy - 25, 8, 2, '#8a8a94'); r(sx - 19, sy - 22, 4, 10, '#3a3a42');   // 바위에서 물이 졸졸
-      r(sx + 14, sy - 14, 2, 10, '#6a4a2a'); r(sx + 11, sy - 15, 6, 3, '#8a6a3a');                                          // 표주박
+    const pool = (cx, cy, a, b) => { for (let yy = -b - 2; yy <= b + 2; yy++) for (let xx = -a - 3; xx <= a + 3; xx++) { const d = (xx * xx) / (a * a) + (yy * yy) / (b * b), X = cx + xx, Y = cy + yy;
+        if (d <= 0.62) px(X, Y, d < 0.25 ? '#244e8a' : dith(X, Y, (d - 0.25) * 2.5) ? '#3a6ab0' : '#2c5c9c');
+        else if (d <= 1.25) { const s = Math.sin(xx * 0.9 + yy * 1.3) > 0; px(X, Y, yy < 0 ? (s ? '#9a9aa4' : '#7a7a84') : (s ? '#6a6a74' : '#4e4e58')); } }
+      r(cx - a * 0.4, cy - 2, a * 0.35, 1, '#a8d8ff'); r(cx + a * 0.05, cy + 1, a * 0.3, 1, '#7ab8e8'); };
+    { const sx = 34, sy = 640; pool(sx, sy, 14, 7);
+      r(sx - 22, sy - 26, 10, 18, '#5a5a62'); r(sx - 21, sy - 25, 8, 2, '#8a8a94'); r(sx - 19, sy - 22, 4, 10, '#3a3a42'); r(sx - 22, sy - 26, 1, 18, '#7a7a84'); r(sx - 17, sy - 18, 6, 1, '#7ab8e8'); r(sx - 12, sy - 17, 1, 9, '#a8d8ff');   // 바위에서 물이 졸졸
+      r(sx + 14, sy - 14, 2, 10, '#6a4a2a'); r(sx + 11, sy - 15, 6, 3, '#8a6a3a'); px(sx + 11, sy - 15, '#b08a50');                                          // 표주박
       lamps.push({ x: sx, y: sy, col: '#7fc8ff', r: 10, a: 0.18 }); }
-    for (let k = 0; k < 10; k++) { const x = rr() < 0.5 ? 6 + rr() * 30 : w - 8 - rr() * 30, y = 590 + rr() * 150; if (Math.abs(x - 34) < 26 && Math.abs(y - 640) < 24) continue; pine(x2, Math.round(x), Math.round(y), 1); }
+    const pine2 = (x, y, s) => { r(x - 4, y, 9, 1, '#1e362a'); r(x - 1, y - 5, 3, 6, '#4a3020'); px(x + 1, y - 4, '#2a1a10'); px(x + 1, y - 2, '#2a1a10'); let top = y - 4; const th = Math.round(5 * s);
+      for (let i = 0; i < 4; i++) { const ww = Math.max(2, Math.round((7 - i * 1.5) * s)); for (let j = 0; j < th; j++) { const hw = Math.max(1, Math.round(ww * (j + 1) / th)), yy = top - th + j;
+          if (j === th - 1) r(x - hw, yy, hw * 2 + 1, 1, '#173a2a'); else { r(x - hw, yy, hw, 1, '#2f6a48'); r(x, yy, hw + 1, 1, '#1f4a36'); if (j === 0 || hw > 2 && (j + i) % 3 === 0) px(x - hw, yy, '#4a8a5a'); } }
+        top -= Math.round(th * 0.62); } px(x, top - th + 2, '#4a8a5a'); };
+    for (let k = 0; k < 12; k++) { const x = rr() < 0.5 ? 6 + rr() * 30 : w - 8 - rr() * 30, y = 590 + rr() * 150; if (Math.abs(x - 34) < 26 && Math.abs(y - 640) < 24) continue; pine2(Math.round(x), Math.round(y), 0.9 + rr() * 0.4); }
     // ② 대나무 숲 · 폭포 (가운데)
-    for (let k = 0; k < 16; k++) { const x = rr() < 0.5 ? 2 + rr() * 34 : w - 70 - rr() * 20, y = 330 + rr() * 200; bamboo(x2, Math.round(x), Math.round(y), 40 + Math.round(rr() * 20), rr() < 0.5); }
-    { const fx = w - 34; r(fx - 26, 300, 52, 170, '#4a4a56'); for (let y = 300; y < 470; y += 3) r(fx - 26 + ((y * 7) % 9), y, 6, 2, '#5a5a66');   // 절벽
-      r(fx - 8, 304, 16, 166, '#7ab8e8'); r(fx - 6, 304, 2, 166, '#cfeaff'); r(fx + 3, 304, 1, 166, '#a8d8ff');                                    // 폭포
-      for (let yy = -10; yy <= 10; yy++) for (let xx = -30; xx <= 30; xx++) { const d = xx * xx / 900 + yy * yy / 100; if (d <= 1) r(fx + xx, 480 + yy, 1, 1, d > 0.75 ? '#6a6a72' : '#3a6ab0'); }
+    const bamboo2 = (x, y, hh, front) => { const c = front ? '#4a9a50' : '#2a5a34', hi = front ? '#7aca70' : '#3a7a44', j = front ? '#2a6a30' : '#1a3a22', lf = front ? '#5aaa58' : '#2e6438';
+      r(x - 1, y, 5, 1, '#1e362a'); r(x, y - hh, 2, hh, c); r(x, y - hh, 1, hh, hi); for (let k = 6; k < hh; k += 8) r(x - 1, y - k, 4, 1, j);
+      for (let k = 0; k < 4; k++) { const ly = y - hh + 2 + k * 5, d = k % 2 ? 1 : -1, lx = d > 0 ? x + 2 : x - 1; r(d > 0 ? lx : lx - 3, ly, 3, 1, lf); px(d > 0 ? lx + 3 : lx - 4, ly + 1, lf); px(d > 0 ? lx + 4 : lx - 5, ly + 1, j); } };
+    for (let k = 0; k < 18; k++) { const x = rr() < 0.5 ? 2 + rr() * 34 : w - 70 - rr() * 20, y = 330 + rr() * 200; bamboo2(Math.round(x), Math.round(y), 40 + Math.round(rr() * 20), rr() < 0.5); }
+    { const fx = w - 34;   // 절벽: 층층이 갈라진 바위 · 이끼
+      for (let y = 296; y < 474; y++) { const xl = Math.round(fx - 26 + Math.sin(y * 0.13) * 2 + Math.sin(y * 0.37)), xr = Math.round(fx + 26 + Math.sin(y * 0.11 + 1) * 2);
+        for (let x = xl; x <= xr; x++) { const st = (y + Math.round(Math.sin(x * 0.25) * 2)) % 12, ck = (x + Math.round(Math.sin(y * 0.3) * 2) + Math.floor(y / 12) * 7) % 13;
+          px(x, y, x - xl < 2 ? '#6a6a76' : xr - x < 2 ? '#34343e' : st === 0 ? '#34343e' : st === 1 ? '#5e5e6a' : ck === 0 ? '#3a3a46' : '#4a4a56'); }
+        if (y < 304 || (Math.sin(y * 0.21) > 0.75 && dith(xl, y, 0.6))) { r(xl, y, y < 304 ? xr - xl : 3, 1, y < 300 ? '#4a7a50' : '#3a6a44'); } }
+      for (let x = fx - 8; x < fx + 8; x++) { const c = ['#5a98d8', '#7ab8e8', '#6aa8e0', '#8ac8f0'][(x + 2) & 3]; r(x, 302, 1, 168, c); }   // 폭포
+      r(fx - 8, 302, 1, 168, '#cfeaff'); r(fx + 7, 302, 1, 168, '#a8d8ff'); for (let y = 300; y < 308; y++) for (let x = fx - 9; x < fx + 9; x++) if (dith(x, y, 0.6)) px(x, y, '#e8f6ff');
+      pool(fx, 480, 28, 9);
+      for (let yy = -16; yy <= 6; yy++) for (let xx = -24; xx <= 24; xx++) { const d = Math.hypot(xx / 24, yy / 16); if (d < 1 && dith(fx + xx, 472 + yy, (1 - d) * 0.55)) px(fx + xx, 472 + yy, '#d8f0ff'); }   // 물보라
       lamps.push({ x: fx, y: 470, col: '#a8e0ff', r: 14, a: 0.16 }); }
-    // ③ 산꼭대기 정자 (위)
-    { const px = w / 2, py = 205; r(px - 30, py, 60, 6, '#6a5a50'); r(px - 30, py, 60, 1, '#9a8a7a');
-      [-24, -8, 8, 24].forEach(dx => { r(px + dx - 1, py - 22, 3, 22, '#9a2a2a'); r(px + dx - 1, py - 22, 1, 22, '#c84040'); });
-      r(px - 28, py - 25, 56, 3, '#2a6a5a'); for (let i = 0; i < 52; i += 4) r(px - 26 + i, py - 24, 2, 1, '#e0b040');
-      for (let i = 0; i < 9; i++) { const ww = 70 - i * 6; r(px - ww / 2, py - 26 - i, ww, 1, i % 2 ? '#24302e' : '#2e3e3a'); } r(px - 36, py - 26, 4, 2, '#24302e'); r(px + 32, py - 26, 4, 2, '#24302e'); r(px - 3, py - 37, 6, 3, '#e0b040');
-      lamps.push({ x: px - 20, y: py - 18, col: '#ffcf6a', r: 7, a: 0.25 }, { x: px + 20, y: py - 18, col: '#ffcf6a', r: 7, a: 0.25 }); }
-    for (let k = 0; k < 9; k++) { const x = rr() < 0.5 ? 8 + rr() * 50 : w - 10 - rr() * 50, y = 230 + rr() * 60; if (Math.abs(x - w / 2) < 44) continue; pine(x2, Math.round(x), Math.round(y), 1.3); }
+    // ③ 산꼭대기 정자 (위): 돌 기단 · 붉은 기둥 · 단청 · 끝이 들린 기와지붕 · 청사초롱
+    { const px0 = w / 2, py = 205; r(px0 - 32, py, 64, 7, '#6a6458'); r(px0 - 32, py, 64, 1, '#a09a8a'); r(px0 - 32, py + 6, 64, 1, '#3e3a34'); for (let i = -28; i < 32; i += 9) r(px0 + i, py + 2, 1, 4, '#4e4a42');
+      [-24, -8, 8, 24].forEach(dx => { r(px0 + dx - 1, py - 22, 3, 22, '#8a2424'); px(px0 + dx - 1, py - 22, '#c84040'); r(px0 + dx - 1, py - 21, 1, 21, '#c84040'); r(px0 + dx - 2, py - 2, 5, 2, '#5a5448'); });
+      r(px0 - 28, py - 26, 56, 4, '#2a6a5a'); for (let i = 0; i < 56; i += 4) { px(px0 - 28 + i, py - 25, '#e0b040'); px(px0 - 26 + i, py - 24, '#c84040'); } r(px0 - 28, py - 23, 56, 1, '#1a4a3e');
+      for (let i = 0; i < 11; i++) { const ww = 76 - i * 6; for (let x = 0; x < ww; x++) px(px0 - ww / 2 + x, py - 27 - i, i === 0 ? '#1a2422' : (x + (i & 1)) % 3 === 0 ? '#24302e' : '#34443f'); }
+      r(px0 - 40, py - 29, 4, 2, '#1a2422'); r(px0 + 36, py - 29, 4, 2, '#1a2422'); px(px0 - 41, py - 30, '#34443f'); px(px0 + 40, py - 30, '#34443f');   // 처마 끝 들림
+      r(px0 - 10, py - 38, 20, 1, '#1a2422'); r(px0 - 3, py - 41, 6, 3, '#e0b040'); px(px0 - 1, py - 42, '#fff0a0');
+      [-20, 20].forEach(dx => { r(px0 + dx - 1, py - 22, 3, 5, '#c83a2a'); px(px0 + dx, py - 21, '#ffcf6a'); px(px0 + dx, py - 17, '#e0b040'); });
+      lamps.push({ x: px0 - 20, y: py - 18, col: '#ffcf6a', r: 7, a: 0.25 }, { x: px0 + 20, y: py - 18, col: '#ffcf6a', r: 7, a: 0.25 }); }
+    for (let k = 0; k < 10; k++) { const x = rr() < 0.5 ? 8 + rr() * 50 : w - 10 - rr() * 50, y = 236 + rr() * 56; if (Math.abs(x - w / 2) < 44) continue; pine2(Math.round(x), Math.round(y), 1.1 + rr() * 0.4); }
+    // 돌 석등: 산길을 따라 은은한 불빛
+    [[w / 2 - 18, 712], [w / 2 + 18, 712], [w * 0.5 - 20, 528], [w / 2 - 20, 268], [w / 2 + 20, 268]].forEach(([x, y]) => { x = Math.round(x);
+      r(x - 4, y, 9, 1, '#1e362a'); r(x - 3, y - 2, 7, 2, '#6a6a72'); r(x - 1, y - 8, 3, 6, '#7a7a84'); px(x - 1, y - 8, '#9a9aa4'); r(x - 3, y - 13, 7, 5, '#8a8a94'); r(x - 1, y - 12, 3, 3, '#ffd27a'); px(x, y - 11, '#fff6c8');
+      r(x - 4, y - 15, 9, 2, '#5a5a64'); r(x - 2, y - 16, 5, 1, '#6a6a74'); px(x, y - 17, '#6a6a74'); lamps.push({ x, y: y - 11, col: '#ffcf6a', r: 8, a: 0.22 }); });
     // 더 구체적으로: 약수터 평상 · 돌탑 · 이정표 · 정자 앞 바위 · 폭포 옆 돌다리
     { const bx = 70, by = 664; r(bx, by, 22, 3, '#7a5a3a'); r(bx, by, 22, 1, '#9a7a50'); r(bx + 1, by + 3, 2, 4, '#5a3a22'); r(bx + 19, by + 3, 2, 4, '#5a3a22'); r(bx + 4, by - 2, 4, 2, '#e8e0d0'); r(bx + 5, by - 3, 2, 1, '#8ac8e8'); }   // 평상 + 사발
     [[w - 30, 700], [w * 0.28, 585]].forEach(([tx, ty]) => { for (let i = 0; i < 5; i++) { const ww = 12 - i * 2; r(Math.round(tx - ww / 2), ty - i * 3, ww, 3, i % 2 ? '#8a8478' : '#a8a294'); } });            // 돌탑
@@ -1134,6 +1187,8 @@ const Scene = (() => {
       g.fillStyle = `rgba(255,60,10,${0.06 + Math.sin(time * 2) * 0.03})`; g.fillRect(0, 0, W, H);
     } else {   // 폭포 물줄기 흐름
       const f = D.fall; for (let y = f.y0; y < f.y1; y += 3) { const s = (y + Math.floor(time * 60)) % 9; if (s < 2) { g.fillStyle = '#ffffff'; g.fillRect(ox + f.x - 6 + ((y * 5) % 12), oy + y, 2, 2); } }
+      for (let i = 0; i < 12; i++) { const bl = Math.sin(time * 2 + i * 1.7); if (bl < 0.1) continue; const fx2 = ((i * 47 + Math.sin(time * 0.4 + i) * 22) % D.c.width + D.c.width) % D.c.width, fy2 = 290 + (i * 61) % 440 + Math.sin(time * 0.7 + i * 2) * 10;   // 반딧불이
+        glow(ox + fx2, oy + fy2, 3, '#c8ff7a', 0.25 * bl); g.fillStyle = bl > 0.6 ? '#f4ffc0' : '#c8ff7a'; g.fillRect(Math.round(ox + fx2), Math.round(oy + fy2), 1, 1); }
       const sp = D.spring; if (Math.sin(time * 3) > 0.6) { g.fillStyle = '#dff4ff'; g.fillRect(ox + sp.x - 13, oy + sp.y - 12 + Math.round((time * 20) % 6), 1, 2); }
     }
     for (const l of D.lamps) glow(ox + l.x, oy + l.y, l.r + Math.round(Math.sin(time * 6 + l.x) * 0.8), l.col, l.a);

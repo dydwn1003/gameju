@@ -202,6 +202,12 @@ const SP = (() => {
   UI_IC.br_honju = ['....QQ....', '...QzzQ...', '...QzZQ...', '....KK....', '...KxxK...', '..KTTttK..', '..KTTTtK..', '...KTtK...', '.KTTTTTtK.', 'KTTBBBBTtK', 'KTTBy5BTtK', 'KTTBBBBTtK', '.KTTTTttK.', '..KKKKKK..'];
   UI_IC.br_saengdan = ['.y..KKKK....', 'yWy.KoBBK.y.', '.yKoyBBBcK..', '..KBBBBBcK..', '..KBBBBccK..', '...KccccK...', '.KKKKKKKKKK.', 'K5555555554K', '.K44444444K.', '..KKKKKKKK..'];
   // 레벨업 한정 패키지: 금빛 위 화살표
+  // 상점 상품 아이콘: 시간의 두루마리(모래시계) · 큰 두루마리(금 축) · 신입 차사 선물 상자 · 승진 응원 깃발 · 염라의 인장(옥새)
+  UI_IC.tscroll = ['.KK......KK.', 'KxxKKKKKKxxK', 'KnxTTTTTTxnK', 'KnxTnnnnTxnK', 'KnxTt55tTxnK', 'KnxTTttTTxnK', 'KnxTTt5TTxnK', 'KnxTt55tTxnK', 'KnxTnnnnTxnK', 'KnxTTTTTTxnK', 'KxxKKKKKKxxK', '.KK......KK.'];
+  UI_IC.tscroll2 = ['.KK......KK.', 'K44KKKKKK44K', 'K54TTTTTT45K', 'K54TnnnnT45K', 'K54Tt55tT45K', 'K54TTttTT45K', 'K54TTt5TT45K', 'K54Tt55tT45K', 'K54TnnnnT45K', 'K54TTTTTT45K', 'K44KKKKKK44K', '.KK......KK.'];
+  UI_IC.starter = ['..KK....KK..', '.KBoK..KoBK.', '.KBBBKKBBBK.', '..KKBccBKK..', 'KKKKKKKKKKKK', 'K3222Bo2223K', 'K1111Bc1111K', 'KKKKKKKKKKKK', '.K222Bo222K.', '.K111Bc111K.', '.K111Bc111K.', '.KKKKKKKKKK.'];
+  UI_IC.promo = ['K5K.........', 'KxKKKKKKKKKK', 'KxKBBBB5BBoK', 'KxKBBB555BBK', 'KxKBB55555BK', 'KxKBBB555BBK', 'KxKBBB555BBK', 'KxKccccccccK', 'KxKKcKKcKKcK', 'KxK.K..K..K.', 'KxK.........', 'KnK.........'];
+  UI_IC.seal = ['....KKKK....', '...K5yy5K...', '...K5555K...', '....K44K....', '..KKK44KKK..', '.K55555555K.', '.K5y555554K.', '.K44444444K.', '.KBoBBBBoBK.', '.KBBWBBWBBK.', '.KccccccccK.', '..KKKKKKKK..'];
   UI_IC.lvp = ['....KK....', '...K55K...', '..K5yy5K..', '.K5yyyy5K.', 'K55yyyy55K', 'KKK5yy5KKK', '..K5yy5K..', '..K5yy5K..', '..K5445K..', '..KKKKKK..'];
   UI_IC.lock = ['...KKKK...', '..KiKKiK..', '..Ki..iK..', '..Ki..iK..', '.KKKKKKKK.', '.K555555K.', '.K54KK45K.', '.K554455K.', '.K555555K.', '.KKKKKKKK.'];
   // 업화석: 검보랏빛 흑요석에 붉은 업화가 갈라져 빛남
