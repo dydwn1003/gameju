@@ -193,6 +193,9 @@ const Remote = (() => {
     // 주간 순위 보상 {top:[[옥,소환권]×3], rest:[옥,소환권], join:[옥,소환권]} — 서버 weekly_close 도 같은 값을 읽어요
     const W = cfg && cfg.weekReward, ok2 = a => Array.isArray(a) && a.length === 2 && a.every(num);
     BAL.weekReward = W && Array.isArray(W.top) && W.top.length === 3 && W.top.every(ok2) && ok2(W.rest) && ok2(W.join) ? W : null;
+    // 환별 계급 수련 비용 배수 {"4":[9계급], "5":[…]} — 적은 환과 그 위 환(다음 적은 환 전까지)에 적용, 없는 환은 rankCost 기본 규칙
+    const RC = cfg && cfg.rbRankCost; BAL.rbRankCost = null;
+    if (RC && typeof RC === 'object' && !Array.isArray(RC)) { const o = {}; for (const k in RC) { const i = +k, a = RC[k]; if (Number.isInteger(i) && i >= 0 && Array.isArray(a) && a.length === 9 && a.every(v => num(v) && v > 0)) o[i] = a; } if (Object.keys(o).length) BAL.rbRankCost = o; }
     if (typeof SOUL_MUL !== 'undefined') SOUL_MUL = BAL.soulMul;
   }
   let cur = null;
