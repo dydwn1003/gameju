@@ -492,7 +492,7 @@ const UI = (() => {
     setTimeout(noticeStartup, 1500); setInterval(refreshMail, 60e3); setTimeout(refreshMail, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(refreshMail, 800); }); // 새 우편 · 공지 N 표시: 1분마다 + 게임으로 돌아올 때
     Board.listen(applyPlace); Board.init();
     $('#story-bar').addEventListener('click', storyTap);
-    $('#buffs').addEventListener('click', e => { const c = e.target.closest('[data-bf]'); if (c && c.classList.contains('bf-lvp')) return lvPackBox(+c.dataset.bf); if (c) toast(`${c.dataset.nm} · ${c.dataset.bf} · ⏱ ${c.querySelector('b').textContent}`, 2400); });
+    $('#buffs').addEventListener('click', e => { const c = e.target.closest('[data-bf]'); if (c && c.classList.contains('bf-lvp')) { e.stopPropagation(); return c.dataset.bf === 'list' ? lvpDrop(c) : lvPackBox(+c.dataset.bf); } if (c) toast(`${c.dataset.nm} · ${c.dataset.bf} · ⏱ ${c.querySelector('b').textContent}`, 2400); });
     $('#btn-set').addEventListener('click', settings);
     $('#cur-jade').addEventListener('click', () => { goTab('shop'); });
     $('#panel').addEventListener('click', onPanel);
@@ -823,7 +823,10 @@ const UI = (() => {
     const bs = ['value', 'spawn', 'fight'].filter(k => Life.buffLeft(k) > 0);
     // 효과 중인 것 모두 남은 시간과 함께 (2배 부적 · 탕약 · 운세 · 염라의 인장) — 누르면 설명
     const chips = [];
-    Game.lvpActive().forEach(t => chips.push(['lvp', MIC('lvp'), '한정 패키지', fmtClock(Game.lvpLeft(t)), String(t)]));   // 레벨업 한정 패키지는 늘 맨 앞
+    { const L = Game.lvpActive();   // 레벨업 한정 패키지는 늘 맨 앞 · 여러 개면 하나로 묶고 누르면 목록(드롭박스)
+      if (L.length === 1) chips.push(['lvp', MIC('lvp'), '한정 패키지', fmtClock(Game.lvpLeft(L[0])), String(L[0])]);
+      else if (L.length > 1) chips.push(['lvp', MIC('lvp'), `한정 패키지 ${L.length}개 ▾`, fmtClock(Math.min(...L.map(t => Game.lvpLeft(t)))), 'list']);
+      lvpDDFill(); }
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
     bs.forEach(k => chips.push(['b-' + k, MIC({ value: 'br_mangtang', spawn: 'br_lotustea', fight: 'br_honju' }[k]), `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
     if (Rooms.springLeft() > 0) chips.push(['spring', MIC('spring'), `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);
@@ -1353,10 +1356,10 @@ const UI = (() => {
   function riddleModal() {
     const r = Rooms.st(), q = Rooms.riddle();
     if (r.rid >= 0) { modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sinseon', 0), 4)}"><div><h2>정자 신선</h2><p>「오늘 문제는 이미 풀었지. ${r.ridOk ? '허허, 제법이었네!' : '아쉬웠구먼.'} 내일 또 오게.」</p></div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`); return; }
-    const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sinseon', 0), 4)}"><div><h2>정자 신선의 수수께끼</h2><p>「맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼을 조금 주지. 하루 한 문제라네.」</p></div></div>
+    const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sinseon', 0), 4)}"><div><h2>정자 신선의 수수께끼</h2><p>「맞히면 혼 ${BAL.RIDDLE_OK_MIN}분치, 틀려도 ${BAL.RIDDLE_MIN}분치를 주지. 하루 한 문제라네.」</p></div></div>
       <p class="rm-q">${q.q}</p><div class="rm-opts">${q.opts.map((o, i) => `<button class="btn dark" data-rq="${i}">${o}</button>`).join('')}</div>`);
     box.querySelectorAll('[data-rq]').forEach(b => b.onclick = () => { const res = Rooms.answer(+b.dataset.rq); if (!res) return; closeModal();
-      if (res.ok) { Sound.play('promote'); got(`「허허, 정답일세!」<br>옥 +${res.jade}`, { ic: 'riddle', title: '정답!' }); } else { Sound.play('no'); got(`「아깝구먼. 답은 '${res.right}'일세.」<br>혼 +${fmt(res.souls)}`, { ic: 'riddle', title: '아쉬워요' }); } });
+      if (res.ok) { Sound.play('promote'); got(`「허허, 정답일세!」<br>혼 +${fmt(res.souls)}`, { ic: 'riddle', title: '정답!' }); } else { Sound.play('no'); got(`「아깝구먼. 답은 '${res.right}'일세.」<br>혼 +${fmt(res.souls)}`, { ic: 'riddle', title: '아쉬워요' }); } });
   }
   function okjolModal() {
     const L = Rooms.left();
@@ -1486,7 +1489,7 @@ const UI = (() => {
         <li><b>${MIC('cairn')}소원 돌탑</b> 왼쪽 <u>노란 화살표</u> 돌탑을 누르고, 흔들리는 돌을 눌러 쌓아요 · ${BAL.CAIRN_JADE_AT}층 이상이면 옥 +${BAL.CAIRN_JADE}</li>
         <li><b>${MIC('soul')}숨은 혼 찾기</b> 중간 대숲 양쪽의 <u>파란 화살표</u> 혼을 누르면 혼을 얻어요 · 모두 찾으면 옥 +${BAL.HIDE_JADE}${lock(4)}</li>
         <li><b>${MIC('med')}폭포 명상</b> 폭포 옆 수행승을 누르고 ${BAL.MED_SEC}초 동안 뒷산에 머물면 옥 +${BAL.MED_JADE}${lock(4)}</li>
-        <li><b>${MIC('riddle')}정자 신선</b> 맨 위 정자의 신선이 하루 한 문제 수수께끼를 내요 · 맞히면 옥 +${BAL.RIDDLE_JADE}${lock(7)}</li>
+        <li><b>${MIC('riddle')}정자 신선</b> 맨 위 정자의 신선이 하루 한 문제 수수께끼를 내요 · 맞히면 혼 ${BAL.RIDDLE_OK_MIN}분치${lock(7)}</li>
       </ul><p class="mute rm-note">매일 한국 시간 0시에 다시 채워져요</p>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
   }
@@ -3022,7 +3025,7 @@ const UI = (() => {
       if (s.rank >= 7) g.riddle = 1;   // 한꺼번에 열린 사람은 한 번에 안내
     } else if (s.rank >= 7 && !g.riddle) {
       g.riddle = 1; Game.save(); Sound.play('promote');
-      box = modal(`<h2>${MIC('riddle')}정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 옥 ${BAL.RIDDLE_JADE}개, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span><em>👉 저승 뒷산에 들어가 화면을 <b>위로 끝까지</b> 끌면 꼭대기 정자에 신선이 있어요. 신선을 누르세요</em></div></div>
+      box = modal(`<h2>${MIC('riddle')}정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 혼 ${BAL.RIDDLE_OK_MIN}분치, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span><em>👉 저승 뒷산에 들어가 화면을 <b>위로 끝까지</b> 끌면 꼭대기 정자에 신선이 있어요. 신선을 누르세요</em></div></div>
         <div class="acts rg-acts"><button class="btn red rg-wide" id="rg-mt">정자로 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);
       box.querySelector('#rg-mt').onclick = () => { go('mountain'); setTimeout(() => Scene.roomLookAt && Scene.roomLookAt('npc', 'sinseon'), 300); };
     } else { next && next(); return; }
@@ -3049,6 +3052,14 @@ const UI = (() => {
   }
   // 승진 기념 패키지 팝업 (승진 직후 한 번 · 안 사면 상점에 남아 있음)
   // 레벨업 한정 패키지 팝업 (그 레벨에 처음 오른 뒤 30분만 · 상점 목록엔 없음)
+  // 한정 패키지 여러 개: 칩 아래에 목록
+  function lvpDrop(a) { let d = $('#lvp-dd'); if (d) { d.remove(); return; } Sound.play('tap');
+    d = document.createElement('div'); d.id = 'lvp-dd'; document.body.appendChild(d); const r = a.getBoundingClientRect(); d.style.left = Math.round(r.left) + 'px'; d.style.top = Math.round(r.bottom + 4) + 'px'; lvpDDFill(true);
+    d.addEventListener('click', e => { const b = e.target.closest('[data-lvpt]'); if (!b) return; d.remove(); lvPackBox(+b.dataset.lvpt); });
+    setTimeout(() => document.addEventListener('click', function off(e) { const x = $('#lvp-dd'); if (!x) return document.removeEventListener('click', off); if (!x.contains(e.target)) { x.remove(); document.removeEventListener('click', off); } }), 0); }
+  function lvpDDFill(force) { const d = $('#lvp-dd'); if (!d) return; const L = Game.lvpActive(); if (L.length < 2) { d.remove(); return; }
+    const sig = L.join(); if (force || d.dataset.sig !== sig) { d.dataset.sig = sig; d.innerHTML = L.map(t => { const P = SHOP_IAP.find(p => p.lvPack === Game.LV_PACK[t]); return `<button data-lvpt="${t}"><img class="px" src="${IC('lvp', 2)}" alt=""><span>Lv.${t} ${P ? P.name : ''}</span><b>${fmtClock(Game.lvpLeft(t))}</b></button>`; }).join(''); }
+    else d.querySelectorAll('[data-lvpt]').forEach(b => { b.querySelector('b').textContent = fmtClock(Game.lvpLeft(+b.dataset.lvpt)); }); }
   function lvPackBox(t) {
     const tier = Game.LV_PACK[t], P = SHOP_IAP.find(p => p.lvPack === tier); if (!P || !Game.lvpActive().includes(t)) return;
     const souls = P.hours ? Game.incomePerSec(true) * 3600 * P.hours : 0;

@@ -86,7 +86,7 @@ const Rooms = (() => {
   function riddle() { const rr = seededDay('rid'), q = RIDDLES[Math.floor(rr() * RIDDLES.length)], order = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } return { q: q[0], opts: order.map(k => q[1][k]), ans: order.indexOf(q[2]) }; }
   function answer(k) {
     const r = st(); if (rank() < 7 || r.rid >= 0) return null; const q = riddle(); r.rid = k; r.ridOk = k === q.ans ? 1 : 0;
-    let out; if (r.ridOk) { S().jade += BAL.RIDDLE_JADE; out = { ok: true, jade: BAL.RIDDLE_JADE }; } else { const v = soulsMin(BAL.RIDDLE_MIN); Game.gain(v); out = { ok: false, souls: v, right: q.opts[q.ans] }; }
+    let out; if (r.ridOk) { const v = soulsMin(BAL.RIDDLE_OK_MIN); Game.gain(v); out = { ok: true, souls: v }; } else { const v = soulsMin(BAL.RIDDLE_MIN); Game.gain(v); out = { ok: false, souls: v, right: q.opts[q.ans] }; }
     Game.save(); return out;
   }
   // ---------- 팔열지옥 ----------
