@@ -1290,7 +1290,7 @@ const UI = (() => {
   // ---------- 다른 장소: 저승 뒷산 · 팔열지옥 골짜기 (마을 길 끝 입구) ----------
   const ROOM_NAME = { mountain: '저승 뒷산', hell: '팔열지옥 골짜기' };
   function enterRoom(k) {
-    const need = Scene.roomNeed(k); if (S().rank < need) { Sound.play('no'); toast(`${RANKS[need].name} 승진 후 열려요`, 2600); return; }
+    const need = Scene.roomNeed(k); if (Game.roomRank() < need) { Sound.play('no'); toast(`${RANKS[need].name} 승진 후 열려요`, 2600); return; }
     if (Scene.inRoom()) return;
     Scene.enterRoom(k); Sound.setBgm(k);
     let bar = $('#room-bar'); if (!bar) { bar = document.createElement('div'); bar.id = 'room-bar'; $('#stage').appendChild(bar); }
@@ -1303,7 +1303,7 @@ const UI = (() => {
   function roomTick(dt) {
     if (!Scene.inRoom || !Scene.inRoom()) return;
     if (S().kind) Game.gain(Game.incomePerSec() * dt);   // 다른 장소에 있어도 마을에서 거두던 만큼 계속 쌓임
-    const k = Scene.inRoom(), L = Rooms.left(), rk = S().rank;
+    const k = Scene.inRoom(), L = Rooms.left(), rk = Game.roomRank();
     // 폭포 명상 · 업보 원귀(한 번 건드리면 화력으로 계속 깎임)
     if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { ic: 'med', title: '명상 완료' }); } }
     if (k === 'hell' && Rooms.karmaOn()) karmaRes(Rooms.karmaHit(Game.wraithDps() * Charms.wraithMul() * dt));
@@ -1481,7 +1481,7 @@ const UI = (() => {
         box.querySelector('#mr-res').innerHTML = r.kind === 'soul' ? `<span>거울 속에 지난 선행이 비쳤어요</span><br><span>혼 +${fmt(r.souls)}</span>` : r.kind === 'stone' ? `<span>거울 속 업보가 굳어 업화석이 되었어요</span><br><span>업화석 +${r.stone}</span>` : r.kind === 'buff' ? `<span>거울이 길을 비춰 줘요</span><br><span>${r.min}분 동안 혼령이 더 자주 나타나요</span>` : '<span>거울이 뿌옇게 흐려졌어요… 내일 다시 비춰 봐요</span>'; }, 900); };
   }
   function sanjigiModal() {
-    const rk = S().rank, lock = n => rk < n ? `<em>${MIC('lock')}${RANKS[n].name} 승진 후 열려요</em>` : '';
+    const rk = Game.roomRank(), lock = n => rk < n ? `<em>${MIC('lock')}${RANKS[n].name} 승진 후 열려요</em>` : '';
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('sanjigi', 0), 4)}"><div><h2>산지기</h2><p>「저승 뒷산에 잘 왔소. 머리 위에 화살표가 통통 뛰는 것은 오늘 해 볼 수 있는 것이오. 다 하면 화살표가 사라지지.」</p></div></div>
       <ul class="rm-list sj-list">
         <li><b>${MIC('spring')}약수터 할멈</b> 왼쪽 약수터의 할멈을 누르면 약수를 마셔요 · ${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%</li>
@@ -3009,12 +3009,12 @@ const UI = (() => {
   }
   // 새 장소 안내: 차사장이 되면 뒷산 · 지옥 (0환 첫 승진 · 이미 차사장 이상이면 한 번), 시왕이 되면 정자 신선
   let promoAt = 0, lvpQ = 0;
-  const roomGuideDue = () => { const s = S(), g = s.rmGuide || {}; return s.kind && s.tut === 'done' && ((s.rank >= 4 && !g.rooms) || (s.rank >= 7 && !g.riddle)); };
+  const roomGuideDue = () => { const s = S(), g = s.rmGuide || {}; return s.kind && s.tut === 'done' && ((Game.roomRank() >= 4 && !g.rooms) || (Game.roomRank() >= 7 && !g.riddle)); };
   function roomGuide(next) {
     const s = S(); s.rmGuide = s.rmGuide || {}; const g = s.rmGuide, npc = id => `<img class="px" src="${toURL(SP.npct(id, 0), 3)}">`;
     const go = k => { closeModal(); if (Scene.inOffice && Scene.inOffice()) return; enterRoom(k); };
     let box;
-    if (s.rank >= 4 && !g.rooms) {
+    if (Game.roomRank() >= 4 && !g.rooms) {
       g.rooms = 1; Game.save(); Sound.play('promote');
       box = modal(`<h2>🗺 새 장소가 열렸어요!</h2><p class="mute">${RANKS[4].name}부터 마을 길 양 끝의 두 곳에 들어갈 수 있어요. 매일 한국 시간 0시에 다시 채워져요.</p>
         <div class="rg-card">${npc('sanjigi')}<div><b>${MIC('mtn')}저승 뒷산 <small>마을 길 오른쪽 끝 장승</small></b><span>약수(${BAL.SPRING_MIN}분 동안 혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%) · 약초 캐기 · 소원 돌탑 · 대숲 숨은 혼 · 폭포 명상(옥)</span><em>👉 마을 화면을 <b>오른쪽 끝</b>까지 끌면 보이는 장승 · 돌탑 입구(<b>저승 뒷산</b> 이름표)를 누르세요</em></div></div>
@@ -3022,8 +3022,8 @@ const UI = (() => {
         <p class="mute rg-foot">마을로 돌아올 때는 왼쪽 위 <b>◀ 마을로</b>를 누르세요 · ${MIC('riddle')}뒷산 꼭대기 정자의 신선은 ${RANKS[7].name}부터 만날 수 있어요</p>
         <div class="acts rg-acts"><button class="btn red" id="rg-hell">지옥 가 보기</button><button class="btn" id="rg-mt">뒷산 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);
       box.querySelector('#rg-mt').onclick = () => go('mountain'); box.querySelector('#rg-hell').onclick = () => go('hell');
-      if (s.rank >= 7) g.riddle = 1;   // 한꺼번에 열린 사람은 한 번에 안내
-    } else if (s.rank >= 7 && !g.riddle) {
+      if (Game.roomRank() >= 7) g.riddle = 1;   // 한꺼번에 열린 사람은 한 번에 안내
+    } else if (Game.roomRank() >= 7 && !g.riddle) {
       g.riddle = 1; Game.save(); Sound.play('promote');
       box = modal(`<h2>${MIC('riddle')}정자 신선을 만날 수 있어요!</h2><div class="rg-card">${npc('sinseon')}<div><b>정자 신선의 수수께끼 <small>저승 뒷산 꼭대기 정자</small></b><span>하루에 한 문제를 내요. 맞히면 혼 ${BAL.RIDDLE_OK_MIN}분치, 틀려도 혼 ${BAL.RIDDLE_MIN}분치를 줘요.</span><em>👉 저승 뒷산에 들어가 화면을 <b>위로 끝까지</b> 끌면 꼭대기 정자에 신선이 있어요. 신선을 누르세요</em></div></div>
         <div class="acts rg-acts"><button class="btn red rg-wide" id="rg-mt">정자로 가 보기</button><button class="btn dark rg-wide" id="rg-later" data-act="close">나중에</button></div>`, true);

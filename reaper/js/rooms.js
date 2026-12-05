@@ -42,7 +42,7 @@ const Rooms = (() => {
   // 날마다 바뀌는 자리 (하루 동안은 같은 자리)
   function seededDay(salt) { let h = 2166136261; const str = day() + salt; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
   function pick(n, total, salt) { const rr = seededDay(salt), a = Array.from({ length: total }, (_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, Math.min(n, total)); }
-  const rank = () => (S() ? S().rank : 0);
+  const rank = () => (S() ? Game.roomRank() : 0);
   const soulsMin = m => Game.incomePerSec(true) * 60 * m;
 
   // 장면에 보일 것: { kind, i } — 자리는 장면의 자리 목록(spots[kind][i])에서 고름

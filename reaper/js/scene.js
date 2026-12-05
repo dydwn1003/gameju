@@ -1101,7 +1101,7 @@ const Scene = (() => {
       walk: { rects: [[6, 236, w - 6, ly - 18], [6, ly + 18, w - 6, h - 6], [w / 2 - 8, ly - 22, w / 2 + 8, ly + 22]], nodes: [[w / 2, ly - 22], [w / 2, ly + 22]] },   // 걸을 수 있는 곳: 용암 위·아래 바닥 + 사슬 다리
       zones: [{ y0: 0, y1: h, need: 4, key: 'hell' }] };
   }
-  const roomOpen = z => rank >= z.need;
+  let roomRk = 0; const roomOpen = z => roomRk >= z.need;
   function roomTopOpen() { let top = roomD.h; for (const z of roomD.zones.slice().sort((a, b) => b.y1 - a.y1)) { if (!roomOpen(z)) break; top = z.y0; } return top; }
   // 걸을 수 있는 곳만 이동: 가장 가까운 걸을 수 있는 점으로 맞추고, 막히면 갈림길(노드)을 거쳐 돌아간다
   function walkNear(x, y) { const W2 = roomD.walk; if (!W2) return [x, y]; let best = null, bd = 1e9;
@@ -1517,7 +1517,7 @@ const Scene = (() => {
     setXmas(on) { on = !!on; if (on !== xmas) { xmas = on; if (groundC) build(); } },
     setNy(on) { ny = !!on; },
     setRegion(i) { const n = Math.max(0, Math.min(REGIONS.length - 1, i)); if (n !== region || !groundC) { region = n; build(); } },
-    setKind(k) { kind = k; }, setRank(r) { rank = r; }, setReborn(n) { rbTier = n || 0; }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞
+    setKind(k) { kind = k; }, setRank(r) { rank = r; }, setRoomRank(r) { roomRk = r; }, setReborn(n) { rbTier = n || 0; }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞
       const sv = [g, camX, camY, rbTier, time]; g = ctx; camX = 0; camY = 0; rbTier = t; time = tm;
       try { if (layer === 'under') rbUnder({ x, y }, h); else { const k = Math.min(t, 5); if (k) rbOrbs(x, y, h, k, false);
         if (k >= 4) for (let i = 0; i < (k >= 5 ? 3 : 4); i++) { const life = (tm * 0.8 + i * 0.29) % 1; g.globalAlpha = 1 - life; g.fillStyle = k >= 5 ? '#fff4c8' : (i % 2 ? '#ffb04a' : '#ff6a5a'); g.fillRect(Math.round(x + Math.sin(i * 7.3) * 6), Math.round(y - h * 0.2 - life * 16), 1, 1); } g.globalAlpha = 1; }
