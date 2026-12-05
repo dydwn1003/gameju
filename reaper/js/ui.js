@@ -823,6 +823,7 @@ const UI = (() => {
     const bs = ['value', 'spawn', 'fight'].filter(k => Life.buffLeft(k) > 0);
     // 효과 중인 것 모두 남은 시간과 함께 (2배 부적 · 탕약 · 운세 · 염라의 인장) — 누르면 설명
     const chips = [];
+    Game.lvpActive().forEach(t => chips.push(['lvp', MIC('lvp'), '한정 패키지', fmtClock(Game.lvpLeft(t)), String(t)]));   // 레벨업 한정 패키지는 늘 맨 앞
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
     bs.forEach(k => chips.push(['b-' + k, MIC({ value: 'br_mangtang', spawn: 'br_lotustea', fight: 'br_honju' }[k]), `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
     if (Rooms.springLeft() > 0) chips.push(['spring', MIC('spring'), `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);
@@ -830,7 +831,6 @@ const UI = (() => {
     if (Winter.giftOn()) chips.push(['gift', '🎁', '산타의 선물 +10%', fmtClock(Winter.giftLeft()), '혼 수확 10% 증가']);
     if (NewYear.giftOn()) chips.push(['gift', '🥣', '떡국 한 그릇 +10%', fmtClock(NewYear.giftLeft()), '혼 수확 10% 증가']);
     { const cb = Game.champBonus(); if (cb > 0) { const W = 7 * 864e5, left = Math.max(0, ((Game.weekRec().id + 1) * W - 9 * 36e5 - 3 * 864e5 - Date.now()) / 1000); chips.push(['champ', '👑', `주간 순위 보상 +${Math.round(cb * 100)}%`, fmtDays(left), `혼 수확량 ${Math.round(cb * 100)}% 증가 (다음 주간 보상까지)`]); } }
-    Game.lvpActive().forEach(t => chips.push(['lvp', MIC('lvp'), `Lv.${t} 한정 패키지`, fmtClock(Game.lvpLeft(t)), String(t)]));
     if (Game.sealLeft() > 0) chips.push(['seal', '📜', '염라의 인장 ×2', fmtDays(Game.sealLeft()), '모든 혼 수확 2배']);
     const bsig = chips.map(c => c[0] + c[2]).join('|');
     if (bsig !== buffChips) { buffChips = bsig; $('#buffs').innerHTML = chips.map(c => `<span class="bf bf-${c[0]}" data-bf="${c[4]}" data-nm="${c[2]}"><i>${c[1]}</i>${c[2]} <b>${c[3]}</b></span>`).join(''); }

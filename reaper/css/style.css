@@ -375,6 +375,8 @@ html, body { background: var(--n0); }
 .buffs span { padding: 1px 7px; }
 .buffs .bf-boost { background: rgba(140, 30, 40, 0.85); border-color: rgba(255, 140, 120, 0.7); color: #ffe3c8; animation: bfGlow 1.6s ease-in-out infinite; }
 @keyframes bfGlow { 50% { box-shadow: 0 0 8px rgba(255, 110, 90, 0.7); } }
+.buffs .bf-lvp { background: rgba(120, 80, 10, 0.9); border-color: #ffd34a; color: #fff0c8; animation: bfGlow 1.6s ease-in-out infinite; }
+.buffs .bf-lvp i img { width: 12px; height: 12px; vertical-align: -2px; }
 .buffs .bf-seal { background: rgba(30, 70, 60, 0.85); border-color: rgba(120, 230, 190, 0.5); color: #c8ffe8; }
 /* 오른쪽 둥근 버튼 */
 #side { top: 52px; right: 10px; gap: 12px; }
