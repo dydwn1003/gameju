@@ -130,19 +130,20 @@ const UI = (() => {
   let passBusy = false;
   async function passClaim(manual, upto, one, tr) {
     const s = S(); if (passBusy || !s.kind) return; const lv = upto == null ? Game.passLv() : upto, say = t => { if (manual) toast(t, 3200); };
+    const sig = () => { const q = Game.passSt(); return JSON.stringify([q.s, q.paid, q.f, q.p, q.xp]); }, sig0 = sig(), redo = () => { if ((manual || sig() !== sig0) && $('#modal.on .ps-list')) passBox(true); };   // 열 때 하는 조용한 동기화는 바뀐 게 있을 때만 창을 다시 그림 (창이 두 번 뜨지 않게)
     let r = null;
     if (testPay()) r = Game.passLocal(lv, one, tr);
     else {
       if (!Cloud.ready()) { try { await Cloud.init(); } catch (e) {} }
-      if (!Cloud.ready()) { say('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); if ($('#modal.on .ps-list')) passBox(true); return; }
+      if (!Cloud.ready()) { say('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); redo(); return; }
       passBusy = true; try { r = await Cloud.rpcRows('pass_claim', one ? { p_dev: Stats.devId(), p_upto: lv, p_lv: one, p_track: tr } : { p_dev: Stats.devId(), p_upto: lv }); } finally { passBusy = false; }
     }
-    if (!r || typeof r !== 'object' || !r.ok) { say('서버 응답이 없어요. 잠시 뒤 다시 눌러 주세요'); if ($('#modal.on .ps-list')) passBox(true); return; }
+    if (!r || typeof r !== 'object' || !r.ok) { say('서버 응답이 없어요. 잠시 뒤 다시 눌러 주세요'); redo(); return; }
     const g = Game.passGrant(r); passHud(); const open = $('#modal.on .ps-list');
     if (g && g.n) { Sound.play('buy'); hud(); render(); if (Cloud.signedIn()) Cloud.pushSave(S(), true);
       const t = [g.jade ? `옥 +${fmt(g.jade)}` : '', g.tk ? `소환권 +${g.tk}` : '', g.hours ? `혼 ${g.hours}시간치` : '', g.boost ? `2배 부적 ${g.boost}분` : ''].filter(Boolean).join(' · ');
       if (manual || open) got(`<span>시즌 패스 보상 ${g.n}개</span><br><span>${t}</span>`, { ic: 'spass', then: () => passBox(true) }); }
-    else { if (manual) say('지금 받을 보상이 없어요'); if (open) passBox(true); }
+    else { if (manual) say('지금 받을 보상이 없어요'); if (open) redo(); }
   }
   function passHud() {
     const b = $('#btn-pass'); if (!b || !S()) return; const lv = Game.passLv();
