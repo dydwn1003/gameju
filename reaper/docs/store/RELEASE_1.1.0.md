@@ -23,17 +23,17 @@
 </ko-KR>
 
 <en-US>
-[NEW] Underworld Hills & Valley of the Eight Hot Hells (from Chief Envoy)
-- Hills: spring water, herbs, hidden souls, waterfall meditation, wishing cairn, Pavilion Sage riddles
-- Hell: stir the cauldron, karma wraiths, rescue souls, trade Karma Stones with the Hell Merchant
+[NEW] Underworld Hills & Hell Valley (from Chief Envoy)
+- Hills: spring, herbs, hidden souls, meditation, cairn, Sage riddles
+- Hell: cauldron, karma wraiths, rescues; trade Karma Stones with the Hell Merchant
 - New music for each place
 
 [NEW] Underworld Season Pass
-- 30 tiers of free and premium rewards every month
-- Earn points from attendance, requests, wraiths, tower, Night Parade and summons
+- 30 tiers of free & premium rewards each month
+- Points from attendance, requests, wraiths, tower, Night Parade, summons
 
-[NEW] 30-minute Level-Up Packs
-[Improved] Perks / Challenge / Event menu groups, easier office decorating, new pixel icons, fixes
+[NEW] 30-min Level-Up Packs
+[Improved] Perks/Challenge/Event menus, easier decorating, pixel icons, fixes
 </en-US>
 
 <ja-JP>
