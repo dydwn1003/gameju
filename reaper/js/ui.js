@@ -663,6 +663,7 @@ const UI = (() => {
     MEGA.forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return toURL(c, sc); })());
   // 옥 · 혼 · 소환권은 어디서나 게임 속 도트 아이콘으로 (이모지 💎 🔥 🎫 대신)
   const MIC = k => `<img class="px ric" src="${k === 'herb' ? FIC('mang') : IC(k, 2)}" alt="">`;   // 뒷산 도트 아이콘 (이모지 대신)
+  const TIC = (sc = 2) => `<img class="px ric" src="${Raid.icon(sc)}" alt="">`;   // 토벌패
   const RIC = (k, sc = 2) => `<img class="px ric" src="${k === 'tk' ? ticketIc(sc) : IC(k, sc)}" alt="">`;
   const attIc = (r, sc = 2) => r.hours ? IC('soul', sc) : r.jade ? IC('jade', sc) : r.tickets ? ticketIc(sc) : FIC(Object.keys(r.seed)[0], 0, sc);
   // 이벤트 꾸미기 아이콘: 그림이 있는 건 저승사자에 입혀서, 부적 날리기는 부적 그림으로
@@ -1295,7 +1296,8 @@ const UI = (() => {
     if (Scene.inRoom()) return;
     Scene.enterRoom(k); Sound.setBgm(k);
     let bar = $('#room-bar'); if (!bar) { bar = document.createElement('div'); bar.id = 'room-bar'; $('#stage').appendChild(bar); }
-    bar.innerHTML = `<button class="btn dark" id="rm-out">◀ 마을로</button><div><b>${ROOM_NAME[k]}</b><small id="rm-sub"></small></div>`; roomSub = '';
+    bar.innerHTML = `<button class="btn dark" id="rm-out">◀ 마을로</button><div><b>${ROOM_NAME[k]}</b><small id="rm-sub"></small></div>${k === 'hell' && Raid.on() ? '<button class="btn red" id="rm-raid">⚔️ 토벌</button>' : ''}`; roomSub = '';
+    if (bar.querySelector('#rm-raid')) bar.querySelector('#rm-raid').onclick = raidModal;
     bar.classList.add('on'); $('#side').style.display = 'none'; document.body.classList.add('in-room');
     bar.querySelector('#rm-out').onclick = exitRoom;
     let sg = $('#room-signs'); if (!sg) { sg = document.createElement('div'); sg.id = 'room-signs'; $('#stage').appendChild(sg); }
@@ -1366,7 +1368,76 @@ const UI = (() => {
     const L = Rooms.left();
     modal(`<div class="rm-npc"><img class="px" src="${toURL(SP.npct('okjol', 0), 4)}"><div><h2>옥졸</h2><p>「여긴 죄 많은 혼이 끓는 팔열지옥이오. 차사님, 일손 좀 거들어 주시겠소?」</p></div></div>
       <ul class="rm-list"><li>👹 업보 원귀 물리치기 · <span>업화석 +${BAL.KARMA_STONE}</span></li><li>⛓ 사슬에 묶인 영혼 풀어 주기 · <span>업화석 +${BAL.FREE_STONE}</span></li><li>🍲 가마솥 젓기 · <span>${BAL.POT_SEC}초 동안 시계 방향으로 빙글빙글</span> · <span>한 번 저으면 ${BAL.POT_CD >= 60 ? BAL.POT_CD / 60 + '시간' : BAL.POT_CD + '분'} 쉬어요</span>${Rooms.potCd() > 0 && L.pot > 0 ? ` · <span>다음 ${fmtClock(Rooms.potCd())} 뒤</span>` : ''}</li><li>${RIC('hstone')}업화석은 지옥 상인에게 바꿀 수 있어요</li></ul>
-      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+      <div class="acts">${Raid.on() ? '<button class="btn red" id="oj-raid">⚔️ 토벌하러 가기</button>' : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
+    const rb = $('#oj-raid'); if (rb) rb.onclick = raidModal;
+  }
+
+  // ---------- 팔열지옥 토벌 (raid.js) ----------
+  const towerImg = (id, i, sc) => toURL(TOWER_ART.art(id, i), sc);
+  async function raidModal() {
+    if (!Raid.on()) { toast('토벌은 지금 쉬는 중이에요', 2200); return; }
+    let opened = true;
+    const draw = () => {
+      const f = Raid.foe(), b = Raid.boss(), w = Raid.state(), T = Raid.title(), login = Cloud.signedIn && Cloud.signedIn();
+      const pct = w && w.hp ? Math.min(100, (w.total || 0) / w.hp * 100) : 0;
+      const top = w && w.top && w.top.length ? `<div class="rd-top">${w.top.slice(0, 3).map((t, i) => `<span>${['🥇', '🥈', '🥉'][i]} ${esc(t.nick || '?')} <b>${fmt(t.pts)}</b></span>`).join('')}</div>` : '';
+      const box = modal(`<h2>⚔️ 팔열지옥 토벌</h2>
+        <div class="rd-card rd-wk"><img class="px" src="${towerImg(b.art, 0, 3)}"><div><b>이번 주 · ${b.name}</b>
+          ${w ? `<div class="rd-hp"><i style="width:${100 - pct}%"></i>${[25, 50, 75].map(p => `<em class="${pct >= p ? 'ok' : ''}" style="left:${100 - p}%"></em>`).join('')}</div>
+            <small>${pct >= 100 ? '처치 완료!' : `${pct.toFixed(1)}% 토벌`} · 참여 ${fmt(w.n || 0)}명 · 내 점수 <b>${fmt(w.my || 0)}</b></small>
+            <small class="mute">25 · 50 · 75% ${TIC()}각 ${w.st || 10} · 처치 ${TIC()}${w.sk || 20} · 월요일 우편 (1점이라도 기여)</small>`
+          : `<small>${login ? '불러오는 중…' : '로그인하면 모두 함께 대장을 쓰러뜨려요 (일일 토벌은 그대로 할 수 있어요)'}</small>`}</div></div>${top}
+        <div class="rd-card"><img class="px" src="${towerImg(f.art, 0, 3)}"><div><b>오늘의 상대 · ${f.name}</b><small>${BAL.raidSec}초 동안 마구 터치! 깎은 만큼 점수 (최대 100)</small><small>${TIC()}토벌패 ${BAL.raidTokMin}~${BAL.raidTokMax} · 혼 ${BAL.raidSoulMin}~${BAL.raidSoulMax}분치</small></div></div>
+        <p class="rm-stone">${TIC(3)}토벌패 <b>${fmt(Raid.tok())}</b>${T ? ` · <span class="rd-title">👑 ${T.name}</span>` : ''}${Raid.dmgMul() > 1 ? ` · <span>토벌 피해 +${Math.round((Raid.dmgMul() - 1) * 100)}%</span>` : ''}</p>
+        <div class="acts">${Raid.left() > 0 ? `<button class="btn red" id="rd-go">⚔️ 토벌하기 (${Raid.left()})</button>` : Raid.adLeft() > 0 ? `<button class="btn jade" id="rd-ad">광고 보고 한 번 더 (${Raid.adLeft()})</button>` : '<button class="btn dark" disabled>오늘 토벌 끝 · 내일 0시</button>'}
+          <button class="btn" id="rd-shop">${TIC()}토벌 상점</button><button class="btn dark" data-act="close">닫기</button></div>`);
+      const go = box.querySelector('#rd-go'); if (go) go.onclick = () => raidFight('free');
+      const ab = box.querySelector('#rd-ad'); if (ab) ab.onclick = () => { closeModal(); ad(() => raidFight('ad')); };
+      box.querySelector('#rd-shop').onclick = raidShop;
+      return box;
+    };
+    const box = draw();
+    if (Cloud.signedIn && Cloud.signedIn()) { await Raid.load(); if (opened && document.body.contains(box)) draw(); }
+  }
+  function raidFight(kind) {
+    const F = Raid.start(kind); if (!F) { toast('오늘은 더 토벌할 수 없어요', 2200); return; }
+    const f = Raid.foe(), im0 = towerImg(f.art, 0, 6), im1 = towerImg(f.art, 1, 6);
+    const box = modal(`<h2>⚔️ ${f.name}</h2><div class="rd-fight"><div class="rd-fhp"><i id="rd-fh"></i><b id="rd-fp">0점</b></div><div class="rd-time" id="rd-t">${BAL.raidSec}</div>
+      <div class="rd-stage" id="rd-st"><img class="px" id="rd-im" src="${im0}"></div><p class="mute">옥졸을 마구 터치하세요! 졸개와 영물도 함께 싸워요</p></div>`, true);
+    const st = box.querySelector('#rd-st'), im = box.querySelector('#rd-im'), fh = box.querySelector('#rd-fh'), fp = box.querySelector('#rd-fp'), tEl = box.querySelector('#rd-t');
+    let last = performance.now(), fr = 0, alt = 0, done = false; const end = last + BAL.raidSec * 1000;
+    const upd = () => { const p = Math.min(100, F.dmg / F.hp * 100); fh.style.width = (100 - p) + '%'; fp.textContent = Math.floor(p) + '점'; if (p >= 100) fin(); };
+    st.addEventListener('pointerdown', e => { if (done) return; const d = Raid.tap(); Raid.hit(d); Sound.play('hit'); float(e.clientX, e.clientY - 20, '-' + fmt(d), 'dmg'); im.classList.remove('hit'); void im.offsetWidth; im.classList.add('hit'); upd(); });
+    function loop(now) {
+      if (done) return; if (!document.body.contains(box)) { fin(); return; }
+      const dt = Math.min(0.1, (now - last) / 1000); last = now; Raid.hit(Raid.dps() * dt);
+      fr += dt; if (fr > 0.35) { fr = 0; alt ^= 1; im.src = alt ? im1 : im0; }
+      tEl.textContent = Math.max(0, Math.ceil((end - now) / 1000)); upd();
+      if (!done) { if (now >= end) fin(); else requestAnimationFrame(loop); }
+    }
+    function fin() {
+      if (done) return; done = true; const r = Raid.finish(); if (!r) return;
+      Raid.send(r.score); Sound.play(r.kill ? 'promote' : 'kill');
+      setTimeout(() => got(`${r.kill ? '옥졸을 쓰러뜨렸어요!' : '옥졸이 도망쳤어요'}<br>토벌 점수 <b>${r.score}</b>점${Cloud.signedIn && Cloud.signedIn() ? ' (이번 주 대장에게!)' : ''}<br>${TIC()}토벌패 +${r.tok} · 혼 +${fmt(r.souls)}`, { src: Raid.icon(5), title: r.kill ? '토벌 성공!' : '토벌 끝', then: raidModal }), r.kill ? 450 : 150);
+    }
+    requestAnimationFrame(loop);
+  }
+  function raidShop() {
+    const r = Raid.st(), T = Raid.TITLES(), P = PETS.find(p => p.id === 'hwagyeon'), tok = Raid.tok();
+    const btn = (attr, cost, ok, label) => label ? `<button class="btn dark" disabled>${label}</button>` : `<button class="btn ${ok && tok >= cost ? 'red' : 'dark'}" ${attr} ${ok && tok >= cost ? '' : 'disabled'}>${TIC()}${fmt(cost)}</button>`;
+    const tRow = t => `<div class="rm-it"><i>👑</i><span><b>${t.name}</b><small>혼 수확 +${Math.round(t.val * 100)}%${t.dmg ? ` · 토벌 피해 +${Math.round(t.dmg * 100)}%` : ''}${t.hs ? ` · 업화석 +${Math.round(t.hs * 100)}%` : ''}</small>${r.title < t.lv - 1 ? `<small>앞 단계 칭호를 먼저 얻어요</small>` : ''}</span>${btn(`data-rt="${t.lv}"`, t.cost, r.title === t.lv - 1, r.title >= t.lv ? '보유' : '')}</div>`;
+    const W = Raid.WEEKLY(), wic = id => id === 'boost' ? '<i>🧧</i>' : `<img class="px" src="${id === 'tk' ? ticketIc(2) : IC(id === 'hstone' ? 'hstone' : 'soul', 2)}">`;
+    const box = modal(`<h2>${TIC(3)}토벌 상점</h2><p class="rm-stone">${TIC(3)}토벌패 <b>${fmt(tok)}</b></p>
+      <h3 class="rd-h">👑 토벌 칭호 <small>가장 높은 칭호 하나만 적용</small></h3><div class="rm-shop">${T.map(tRow).join('')}</div>
+      <h3 class="rd-h">🐾 전용 영물</h3><div class="rm-shop"><div class="rm-it"><img class="px" src="${toURL(SP.pet(P, 0), 2)}"><span><b>${P.name} <em style="color:${PET_GRADES.SSS.col};font-style:normal">SSS</em></b><small>데리고 있으면 토벌 피해 +${Math.round(BAL.raidPetDmg * 100)}%</small><small class="mute">${P.desc}</small></span>${btn('id="rd-pet"', BAL.raidPet, true, Raid.petOwned() ? '보유' : '')}</div></div>
+      <h3 class="rd-h">🔁 매주 교환 <small>월요일 0시에 다시</small></h3><div class="rm-shop">${W.map(it => `<div class="rm-it">${wic(it.id)}<span>${it.name}<small>이번 주 ${Raid.bought(it.id)}/${it.max}</small></span>${btn(`data-rw="${it.id}"`, it.cost, Raid.bought(it.id) < it.max, Raid.bought(it.id) >= it.max ? '이번 주 끝' : '')}</div>`).join('')}</div>
+      <div class="acts"><button class="btn dark" id="rd-back">◀ 토벌</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelector('#rd-back').onclick = raidModal;
+    box.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { const t = T[+b.dataset.rt - 1];
+      confirmBox(`<h2>👑 ${t.name}</h2><p>토벌패 <b>${fmt(t.cost)}개</b>로 칭호를 얻을까요?</p><p class="mute">혼 수확 +${Math.round(t.val * 100)}% (영구)</p>`, () => { if (Raid.buyTitle(t.lv)) { Sound.play('promote'); got(`칭호 「${t.name}」을(를) 얻었어요!<br>혼 수확 +${Math.round(t.val * 100)}%`, { emo: '👑', title: '칭호 획득', then: raidShop }); } else raidShop(); }); });
+    const pb = box.querySelector('#rd-pet'); if (pb) pb.onclick = () => confirmBox(`<h2>🐾 ${P.name}</h2><p>토벌패 <b>${fmt(BAL.raidPet)}개</b>로 SSS 영물 ${P.name}을(를) 데려올까요?</p>`, () => { if (Raid.buyPet()) { Sound.play('promote'); got(`SSS 영물 「${P.name}」이(가) 함께해요!<br><small>영물 창에서 데리고 다닐 수 있어요</small>`, { src: toURL(SP.pet(P, 0), 5), title: '영물 획득', then: raidShop }); } else raidShop(); });
+    box.querySelectorAll('[data-rw]').forEach(b => b.onclick = () => { const g = Raid.buy(b.dataset.rw); if (!g) return; Sound.play('buy');
+      toast(g.tickets ? `${RIC('tk')}소환권 +1` : g.boost ? '2배 부적 30분이 켜졌어요' : g.hstone ? `${RIC('hstone')}업화석 +${g.hstone}` : `${RIC('soul')}혼 +${fmt(g.souls)}`, 2200); raidShop(); });
   }
   function hellShop() {
     const draw = () => { const items = Rooms.SHOP(), st = Rooms.stone(), L = Rooms.left();
@@ -1702,7 +1773,7 @@ const UI = (() => {
   // 예전 빌드는 영물 우편을 '받음'으로만 처리했음 → 받은 기록은 있는데 영물이 안 들어간 우편을 채워 줌
   function fixPetMail(list) { const s = S(), gotM = s.mailGot || {}; s.petMail = s.petMail || {}; let n = 0; (list || []).forEach(m => { if (m.pet && gotM[m.id] && !s.petMail[m.id] && mailFor(m)) { s.petMail[m.id] = 1; if (Pets.grant(m.pet, m.petN || 1)) n++; } }); if (n) { Game.save(); render(); got(`우편 영물 ${n}통을 받았어요!`, { emo: '🐾' }); } }
   async function refreshMail() { if (!Board.canMail()) return; try { mailCache = await Board.mails(); fixPetMail(mailCache); const gotM = S().mailGot || {}; generalNew = myMails(mailCache).some(m => !gotM[m.id]); mailWatch(); const nl = await loadNotices(); $('#btn-notice .dot').classList.toggle('on', nl.some(n => (n.at || 0) > (S().noticeSeen || 0))); } catch (e) {} }
-  const rewardChips = m => [m.jade ? `${RIC('jade')}옥 ${m.jade}` : '', m.souls ? `${RIC('soul')}혼 ${fmt(m.souls)}` : '', m.tickets ? `${RIC('tk')}소환권 ${m.tickets}` : '', m.hours ? `${RIC('soul')}${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
+  const rewardChips = m => [m.jade ? `${RIC('jade')}옥 ${m.jade}` : '', m.souls ? `${RIC('soul')}혼 ${fmt(m.souls)}` : '', m.tickets ? `${RIC('tk')}소환권 ${m.tickets}` : '', m.raid ? `${TIC()}토벌패 ${m.raid}` : '', m.hours ? `${RIC('soul')}${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
   // acc: 받은 것을 모아서 '무엇을 받았는지' 창에 보여 줌 { jade, tickets, souls, hours, decor: [], pets: [] }
   function claimMail(m, acc) {
     const s = S(); s.mailGot = s.mailGot || {}; if (s.mailGot[m.id] || !mailFor(m)) return false; s.mailGot[m.id] = Date.now();
@@ -1710,13 +1781,14 @@ const UI = (() => {
     if (m.jade) { s.jade += +m.jade; a.jade = (a.jade || 0) + (+m.jade); }
     if (m.souls) { Game.gain(+m.souls); a.souls = (a.souls || 0) + (+m.souls); }
     if (m.tickets) { s.tickets = (s.tickets || 0) + (+m.tickets); a.tickets = (a.tickets || 0) + (+m.tickets); }
+    if (m.raid) { Raid.addTok(+m.raid); a.raid = (a.raid || 0) + (+m.raid); }
     if (m.hours) { const v = Game.incomePerSec(true) * 3600 * m.hours; Game.gain(v); a.souls = (a.souls || 0) + v; a.hours = (a.hours || 0) + (+m.hours); }
     if (m.decor && Decor.D(m.decor)) { const dc = Decor.ensure(); dc.own[m.decor] = (dc.own[m.decor] || 0) + 1; (a.decor = a.decor || []).push(Decor.D(m.decor).name); }
     if (m.pet) { Pets.grant(m.pet, m.petN || 1); (s.petMail = s.petMail || {})[m.id] = 1; const P = PETS.find(p => p.id === m.pet); if (P) (a.pets = a.pets || []).push(P.name + ((m.petN || 1) > 1 ? ` ×${m.petN}` : '')); } // 영물 (처음이면 도감 등록, 있으면 여분)
     Game.save(); return true;
   }
   // 한 줄 = 아이콘 칸 + 글 칸 (번역이 한 덩어리로 되게 글 칸 안에는 태그를 넣지 않음)
-  const gainLines = a => [a.jade ? [RIC('jade', 3), `옥 ${fmt(a.jade)}개`] : null, a.tickets ? [RIC('tk', 3), `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? [RIC('soul', 3), a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
+  const gainLines = a => [a.jade ? [RIC('jade', 3), `옥 ${fmt(a.jade)}개`] : null, a.raid ? [TIC(3), `토벌패 ${fmt(a.raid)}개`] : null, a.tickets ? [RIC('tk', 3), `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? [RIC('soul', 3), a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
     ...(a.decor || []).map(n => ['🏮', esc(n)]), ...(a.pets || []).map(n => ['🐾', esc(n)])].filter(Boolean).map(([i, t]) => `<i>${i}</i><em>${t}</em>`);
   async function mailModal() {
     const admin = Board.online() && await Board.checkOwner();
@@ -3541,5 +3613,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal() }; // _cloudSync: 저장 맞추기 시험용
 })();

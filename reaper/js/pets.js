@@ -132,6 +132,7 @@ const PETS = [
   { id: 'kkachiho', name: '까치호랑이', g: 'SSSS', mapArt: 1, kind: 'quad', e: 'all', pal: {"H": "#ff9a3a", "B": "#ff9a3a", "b": "#2a1e14", "y": "#3a5cc0"}, aura: '#ffb070', desc: '민화 속 까치와 함께 다니는 호랑이' },
   { id: 'seollok', name: '눈꽃 백록', g: 'SS', ex: 1, mapArt: 1, kind: 'quad', e: 'all', pal: {"H": "#f4f8ff", "B": "#f4f8ff", "b": "#ffffff", "y": "#7ad0ff"}, aura: '#bfe8ff', desc: '동짓날 밤에만 나타나는 흰 사슴 (2026 겨울 이벤트)' },
   { id: 'jeongmi', name: '정미년 붉은 양', g: 'SS', ex: 1, mapArt: 1, mapBob: 1, kind: 'quad', e: 'all', pal: {"H": "#d8323c", "B": "#d8323c", "b": "#ff8a6a", "y": "#ffd34a"}, aura: '#ffb070', desc: '2027 정미년 새해에만 만나는 붉은 양 (2027 새해 이벤트)' },
+  { id: 'hwagyeon', name: '화견', g: 'SSS', ex: 1, kind: 'quad', e: 'all', pal: { H: '#c0401e', B: '#9a2c16', b: '#ffb03a' }, acc: 'shag', aura: '#ff7a3a', desc: '업화를 두른 지옥의 사냥개 · 토벌 상점 전용' },
   { id: 'yunhoe', name: '윤회의 봉황', g: 'SSS', ex: 1, kind: 'bird', e: 'all', pal: {"H": "#f4f0ff", "B": "#f4f0ff", "b": "#b88aff", "y": "#6ac8ff"}, aura: '#e8d8ff', desc: '다섯 번의 생을 함께한 불사조 (5환 전용)' },
 ];
 const PULL_COST = { 1: 50, 10: 450 };

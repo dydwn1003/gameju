@@ -103,7 +103,7 @@ const Rooms = (() => {
   function mirror() {
     const r = st(); if (rank() < 4 || r.mirror >= BAL.MIRROR_N) return null; r.mirror++; const x = Math.random(), s = S(); let out;
     if (x < 0.4) { const v = soulsMin(BAL.MIRROR_MIN); Game.gain(v); out = { kind: 'soul', souls: v }; }
-    else if (x < 0.65) { s.hellStone += BAL.MIRROR_STONE; out = { kind: 'stone', stone: BAL.MIRROR_STONE }; }
+    else if (x < 0.65) { s.hellStone += (typeof Raid !== 'undefined' ? Raid.hs(BAL.MIRROR_STONE) : BAL.MIRROR_STONE); out = { kind: 'stone', stone: BAL.MIRROR_STONE }; }
     else if (x < 0.9) { s.buffs = s.buffs || {}; s.buffs.spawn = Math.min(Date.now() + 4 * 3600e3, Math.max(Date.now(), s.buffs.spawn || 0) + BAL.MIRROR_BUFF * 60e3); out = { kind: 'buff', min: BAL.MIRROR_BUFF }; }
     else out = { kind: 'none' };
     Game.save(); return out;
@@ -119,11 +119,11 @@ const Rooms = (() => {
   function karmaHit(dmg) {
     const r = st(); if (rank() < 4 || r.karma >= BAL.KARMA_N || !kw) return null;
     kw.hit = true; kw.hp -= dmg; if (kw.hp > 0) return { hp: kw.hp, max: kw.max };
-    r.karma++; S().hellStone += BAL.KARMA_STONE; const v = soulsMin(BAL.KARMA_MIN); Game.gain(v); kw = null; Game.save();
+    r.karma++; S().hellStone += (typeof Raid !== 'undefined' ? Raid.hs(BAL.KARMA_STONE) : BAL.KARMA_STONE); const v = soulsMin(BAL.KARMA_MIN); Game.gain(v); kw = null; Game.save();
     return { dead: true, stone: BAL.KARMA_STONE, souls: v, left: BAL.KARMA_N - r.karma };
   }
   const karmaOn = () => !!(kw && kw.hit && st() && st().karma < BAL.KARMA_N);
-  function free(i) { const r = st(); if (rank() < 4 || r.free.includes(i) || r.free.length >= BAL.FREE_N) return null; r.free.push(i); S().hellStone += BAL.FREE_STONE; Game.save(); return { stone: BAL.FREE_STONE }; }
+  function free(i) { const r = st(); if (rank() < 4 || r.free.includes(i) || r.free.length >= BAL.FREE_N) return null; r.free.push(i); S().hellStone += (typeof Raid !== 'undefined' ? Raid.hs(BAL.FREE_STONE) : BAL.FREE_STONE); Game.save(); return { stone: BAL.FREE_STONE }; }
   // 지옥 상인 교환
   const SHOP = () => [
     { id: 'soul', name: `혼 ${BAL.EX_SOUL_MIN >= 60 ? BAL.EX_SOUL_MIN / 60 + '시간' : BAL.EX_SOUL_MIN + '분'}치`, cost: BAL.EX_SOUL, day: BAL.EX_SOUL_DAY },

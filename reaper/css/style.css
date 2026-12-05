@@ -1856,3 +1856,29 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 #lvp-dd button { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid rgba(255, 210, 110, 0.35); border-radius: 9px; background: rgba(52, 40, 10, 0.85); color: #fff0c8; font-size: 11px; font-weight: 700; white-space: nowrap; }
 #lvp-dd button img { width: 16px; height: 16px; }
 #lvp-dd button b { margin-left: auto; padding-left: 8px; color: var(--gold); font-variant-numeric: tabular-nums; }
+/* ---------- 팔열지옥 토벌 ---------- */
+.rd-card { display: flex; gap: 10px; align-items: center; text-align: left; padding: 8px 10px; margin: 6px 0; border-radius: 12px; background: rgba(255, 90, 42, 0.08); border: 1px solid rgba(255, 90, 42, 0.25); }
+.rd-card > img { width: 56px; flex: none; image-rendering: pixelated; }
+.rd-card > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.rd-card b { font-size: 13px; }
+.rd-card small { font-size: 11px; color: var(--mute); }
+.rd-card small b { color: #ffd76a; font-size: 11px; }
+.rd-wk { background: rgba(255, 40, 20, 0.12); }
+.rd-hp { position: relative; height: 12px; border-radius: 6px; background: #2a0e0a; border: 1px solid #7a2c1a; margin: 4px 0; overflow: hidden; }
+.rd-hp i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ff3a1a, #ff8a3a); transition: width .4s; }
+.rd-hp em { position: absolute; top: 0; bottom: 0; width: 2px; background: #ffd7a8aa; }
+.rd-hp em.ok { background: #7ee2a0; }
+.rd-top { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; font-size: 11px; margin: 2px 0 4px; }
+.rd-top b { color: #ffd76a; }
+.rd-title { color: #ffb38a; font-weight: 700; }
+.rd-h { font-size: 13px; text-align: left; margin: 10px 0 4px; }
+.rd-h small { font-size: 10px; color: var(--mute); font-weight: 400; }
+.rd-fight { display: flex; flex-direction: column; align-items: center; gap: 6px; user-select: none; -webkit-user-select: none; }
+.rd-fhp { position: relative; width: 100%; height: 20px; border-radius: 10px; background: #2a0e0a; border: 2px solid #7a2c1a; overflow: hidden; }
+.rd-fhp i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #ff3a1a, #ff8a3a); }
+.rd-fhp b { position: relative; display: block; text-align: center; font-size: 12px; line-height: 16px; text-shadow: 0 1px 2px #000; }
+.rd-time { font-size: 28px; font-weight: 900; color: #ffd76a; line-height: 1; }
+.rd-stage { width: 100%; height: 220px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: radial-gradient(circle at 50% 70%, #6a1a0e 0%, #2a0c08 60%, #140806 100%); cursor: pointer; touch-action: manipulation; }
+.rd-stage img { height: 180px; image-rendering: pixelated; pointer-events: none; }
+.rd-stage img.hit { animation: rdHit .14s; }
+@keyframes rdHit { 0% { transform: translateX(-4px) scale(.96); filter: brightness(2.2); } 100% { transform: none; filter: none; } }

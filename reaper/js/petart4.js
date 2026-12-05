@@ -39,3 +39,7 @@ Object.assign(PET3, {
   jeongmi: { rows: PET_SHAPES.goat, pal: {"B": "#d8323c", "W": "#ff8a6a", "A": "#8a1a26", "y": "#ffd34a", "E": "#2a0a10", "w": "#fff4c0"} },
   yunhoe: { base: 'bonghwang', pal: {"B": "#f4f0ff", "W": "#b88aff", "A": "#8a6ac8", "y": "#6ac8ff", "o": "#ff8ad0", "L": "#ffffff"} },
 });
+// 화견 (팔열지옥 토벌 상점 전용 SSS) — 업화 갈기 · 불꽃 꼬리 · 빛나는 눈
+PET3.hwagyeon = { pal: { B: '#8a2214', A: '#5a140c', W: '#ff8a3a', o: '#ff6a1a', y: '#ffd34a', E: '#ffe24a', w: '#fff6c0' }, rows: [
+  '.o.........K..K...', 'oyo.......KoKKoK..', 'oyyo......KBBBBBK.', '.oyoK....KoBBwEBBK', '..KoK...KooBBBBBBK', '..KBK..KyoBBBBAAK.',
+  '...KBKKBoyBBBBKK..', '...KBBBBByoBBBK...', '...KBABBBBBBABK...', '...KBBWWWWWWBBK...', '...KBBKKKKKKBBK...', '...KoK......KoK...', '...KK.......KK....'] };

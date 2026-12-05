@@ -58,6 +58,27 @@ var BAL = {
   DECOR_PER: 0.001,    // 집무실 품격 1당 수확량 + (0.001 = 0.1% · 품격 10당 1%)
   DECOR_MAX: 0.3,      // 집무실 품격 수확량 보너스 최대 (0.3 = +30% · 품격 300에서 최대)
   STONE_BASE: 2,       // 윤회석: 이 값 + 지금 환 개수
+  // ---------- 팔열지옥 토벌 (raid.js) ----------
+  raidOn: 1,           // 토벌 켜기 (0 = 끔)
+  raidN: 1,            // 일일 토벌 하루 횟수
+  raidAd: 1,           // 광고 보고 추가 토벌 하루 횟수
+  raidSec: 30,         // 토벌 전투 시간 (초)
+  raidTps: 4,          // 옥졸 체력: 1초에 이만큼 터치 + 자동 공격으로 raidSec 초 걸리는 양
+  raidHpMul: 1,        // 옥졸 체력 배율
+  raidTokMin: 2,       // 토벌패 (점수 1점일 때)
+  raidTokMax: 6,       // 토벌패 (처치 100점일 때)
+  raidSoulMin: 15,     // 혼 몇 분치 (1점)
+  raidSoulMax: 30,     // 혼 몇 분치 (100점)
+  raidT1: 150, raidT2: 400, raidT3: 900,          // 칭호 가격 (토벌패)
+  raidV1: 0.05, raidV2: 0.10, raidV3: 0.15,       // 칭호 혼 수확 +
+  raidD2: 0.10, raidD3: 0.20,                     // 칭호 토벌 피해 +
+  raidHs3: 0.10,       // 3단계 칭호 업화석 획득 +
+  raidPet: 1800,       // 화견 (SSS) 가격
+  raidPetDmg: 0.15,    // 화견을 데리고 있으면 토벌 피해 +
+  raidTkC: 15, raidTkW: 3,        // 교환: 소환권 1장 가격 · 주간 횟수
+  raidBoostC: 20, raidBoostW: 2,  // 교환: 2배 부적 30분
+  raidHsC: 10, raidHsN: 3, raidHsW: 3,   // 교환: 업화석 N개
+  raidSoulC: 10, raidSoulW: 2,    // 교환: 혼 1시간치
   rbMulStep: 1.5,      // 윤회 1환마다 혼 수확 배수 + (1환 2.5배 · 2환 4배 …)
   lateFrom: 0.35,      // 윤회 후반 비용(LATE)이 붙기 시작하는 강화 진행도
   lateTo: 0.85,        // 윤회 후반 비용(LATE)이 다 붙는 강화 진행도
