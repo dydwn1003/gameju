@@ -1,4 +1,4 @@
--- 돌아와요 우편 (2026-12-04): 매일 한국 시간 20시에 48시간 넘게 접속하지 않은 로그인 계정에게 우편 + 푸시
+-- 돌아와요 우편 (2026-12-04 · 12-06 24시간으로): 매일 한국 시간 20시에 24시간 넘게 접속하지 않은 로그인 계정에게 우편 + 푸시
 --   · 같은 사람은 4일에 한 번만 (계속 안 들어오면 4일마다 다시)
 --   · 우편은 4일 동안만 받을 수 있어서, 오래 안 들어온 사람이 돌아와도 한 번에 한 통만 받음 (겹쳐 받기 없음)
 --   · 운영자 · 정지 계정 · 게스트(계정 없음)는 빠짐
@@ -27,7 +27,7 @@ declare
 begin
   select array_agg(s.user_id::text), array_agg(coalesce(s.data ->> 'name', '?')) into v_uids, v_nicks
     from saves s
-   where s.updated_at < now() - interval '48 hours'
+   where s.updated_at < now() - interval '24 hours'
      and s.data ->> 'kind' is not null
      and s.user_id not in (select user_id from admins)
      and s.user_id not in (select user_id from bans)
