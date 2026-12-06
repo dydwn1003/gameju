@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#120f18" />
+<title>픽셀 대장간</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <!-- 전투 HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-row">
+      <div class="hp"><div id="hp-fill"></div><span id="hp-text">100</span></div>
+      <div id="hud-stage" class="chip">1-초원</div>
+      <div id="hud-timer" class="chip">0:40</div>
+    </div>
+    <div id="hud-loot" class="loot"></div>
+  </div>
+  <div id="banner" class="hidden"></div>
+  <div id="joy" class="hidden"><div id="joy-stick"></div></div>
+
+  <!-- 타이틀 -->
+  <section id="title" class="screen">
+    <canvas id="title-art" width="96" height="96"></canvas>
+    <h1>픽셀 대장간</h1>
+    <p class="sub">도트를 찍으면, 그 도트가 무기가 된다</p>
+    <ul class="howto">
+      <li>몬스터가 떨어뜨린 <b>색깔 픽셀</b>을 모은다</li>
+      <li>8×8 대장간에 픽셀을 찍어 <b>무기를 그린다</b></li>
+      <li>모양과 색이 그대로 <b>능력</b>이 된다</li>
+    </ul>
+    <button id="btn-start" class="btn big">시작하기</button>
+    <p id="best" class="dim"></p>
+  </section>
+
+  <!-- 대장간 -->
+  <section id="forge" class="screen hidden">
+    <header class="forge-head">
+      <div>
+        <div class="dim small">다음 전투</div>
+        <div id="next-stage" class="next">1. 초원</div>
+        <div id="next-hint" class="hint"></div>
+      </div>
+      <div class="hp-mini"><span>HP</span><b id="forge-hp">100</b></div>
+    </header>
+
+    <div class="grid-wrap">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <div id="palette" class="palette"></div>
+
+    <div class="tools">
+      <button id="btn-erase" class="btn tool">지우개</button>
+      <button id="btn-clear" class="btn tool">전부 지우기</button>
+      <button id="btn-share" class="btn tool">코드 복사</button>
+      <button id="btn-load" class="btn tool">코드 입력</button>
+    </div>
+
+    <div id="stats" class="stats"></div>
+
+    <button id="btn-go" class="btn big go">출격!</button>
+  </section>
+
+  <!-- 게임 오버 -->
+  <section id="over" class="screen hidden">
+    <h2>대장간이 무너졌다</h2>
+    <div id="over-stats" class="over-stats"></div>
+    <div class="dim small">마지막 무기</div>
+    <canvas id="over-weapon" width="128" height="128"></canvas>
+    <div id="over-code" class="code"></div>
+    <button id="btn-retry" class="btn big">다시 하기</button>
+  </section>
+
+  <div id="toast" class="hidden"></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
