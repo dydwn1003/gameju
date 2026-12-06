@@ -142,3 +142,9 @@ html, body {
 .code { font-size: 11px; color: var(--dim); word-break: break-all; max-width: 320px; }
 
 #toast { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: #000c; border: 2px solid var(--gold); border-radius: 6px; padding: 8px 14px; font-size: 13px; white-space: nowrap; z-index: 10; }
+
+#modal { position: absolute; inset: 0; background: #000a; display: flex; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+.modal-box { width: 100%; max-width: 380px; background: var(--panel); border: 2px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+#modal-text { font: 16px monospace; background: #0d0b12; color: var(--text); border: 2px solid var(--line); border-radius: 6px; padding: 8px; resize: none; word-break: break-all; user-select: text; -webkit-user-select: text; }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+#modal-ok { background: var(--gold); color: #2a1a00; }

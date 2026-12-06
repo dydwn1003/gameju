@@ -452,26 +452,48 @@
 
   $('btn-erase').addEventListener('click', () => { eraser = !eraser; renderForge(); });
   $('btn-clear').addEventListener('click', () => { S.grid.fill(0); renderForge(); });
+  // 코드 창 (브라우저 팝업 대신 게임 안 창)
+  let modalOk = null;
+  function openModal(title, text, okLabel, onOk) {
+    $('modal-title').textContent = title;
+    const ta = $('modal-text');
+    ta.value = text;
+    ta.readOnly = !onOk;
+    $('modal-ok').textContent = okLabel;
+    modalOk = onOk;
+    $('modal').classList.remove('hidden');
+    if (onOk) ta.focus(); else ta.select();
+  }
+  const closeModal = () => { $('modal').classList.add('hidden'); modalOk = null; };
+  $('modal-cancel').addEventListener('click', closeModal);
+  $('modal-ok').addEventListener('click', () => {
+    const fn = modalOk;
+    if (fn) { if (fn($('modal-text').value) !== false) closeModal(); return; }
+    // 복사 모드
+    const code = $('modal-text').value;
+    const fallback = () => { $('modal-text').select(); toast('길게 눌러 직접 복사해 주세요'); };
+    try {
+      navigator.clipboard.writeText(code).then(() => { toast('무기 코드를 복사했어요'); closeModal(); }, fallback);
+    } catch (e) { fallback(); }
+  });
+
   $('btn-share').addEventListener('click', () => {
-    const code = encodeGrid(S.grid);
-    const done = () => toast('무기 코드를 복사했어요');
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(done, () => window.prompt('무기 코드', code));
-    } else window.prompt('무기 코드', code);
+    openModal('내 무기 코드 — 친구에게 보내 보세요', encodeGrid(S.grid), '복사', null);
   });
   $('btn-load').addEventListener('click', () => {
-    const code = window.prompt('친구의 무기 코드를 붙여넣으세요');
-    if (!code) return;
-    const g = decodeGrid(code.trim());
-    if (!g) { toast('올바른 코드가 아니에요'); return; }
-    const need = [0, 0, 0, 0, 0];
-    for (const v of g) need[v]++;
-    const lack = [];
-    for (const k of [1, 2, 3, 4]) if (need[k] > S.inv[k]) lack.push(`${COLORS[k].name} ${need[k] - S.inv[k]}`);
-    if (lack.length) { toast(`픽셀 부족: ${lack.join(', ')}개`); return; }
-    S.grid = g;
-    renderForge();
-    toast('무기를 불러왔어요');
+    openModal('친구의 무기 코드를 붙여넣으세요', '', '불러오기', (code) => {
+      const g = decodeGrid(code.trim());
+      if (!g) { toast('올바른 코드가 아니에요'); return false; }
+      const need = [0, 0, 0, 0, 0];
+      for (const v of g) need[v]++;
+      const lack = [];
+      for (const k of [1, 2, 3, 4]) if (need[k] > S.inv[k]) lack.push(`${COLORS[k].name} ${need[k] - S.inv[k]}`);
+      if (lack.length) { toast(`픽셀 부족: ${lack.join(', ')}개`); return false; }
+      S.grid = g;
+      renderForge();
+      toast('무기를 불러왔어요');
+      return true;
+    });
   });
   $('btn-go').addEventListener('click', () => {
     if (!S.weapon) { toast('픽셀을 하나 이상 찍어야 해요'); return; }
@@ -935,8 +957,8 @@
 
   function gameOver() {
     S.mode = 'over';
-    const best = Math.max(S.stage + 1, Number(localStorage.getItem(BEST_KEY) || 0));
-    localStorage.setItem(BEST_KEY, String(best));
+    let best = S.stage + 1;
+    try { best = Math.max(best, Number(localStorage.getItem(BEST_KEY) || 0)); localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* 저장 불가 환경 */ }
     $('over-stats').innerHTML = `
       도달 스테이지 <b>${stageLabel(S.stage)}</b><br/>
       처치 <b>${S.kills}</b> · 모은 픽셀 <b>${S.collected}</b><br/>
@@ -1113,7 +1135,8 @@
 
   // 타이틀 그림
   drawGridTo($('title-art'), START_GRID);
-  const best = localStorage.getItem(BEST_KEY);
+  let best = null;
+  try { best = localStorage.getItem(BEST_KEY); } catch (e) { /* 저장 불가 환경 */ }
   if (best) $('best').textContent = `최고 기록: ${best}스테이지`;
   show('title');
 })();
