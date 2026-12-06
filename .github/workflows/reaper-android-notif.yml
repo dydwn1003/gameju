@@ -49,6 +49,7 @@ jobs:
         if: always()
         with:
           name: notif-${{ matrix.name }}
+          retention-days: 3
           path: |
             notif-*.txt
             out_last.png
