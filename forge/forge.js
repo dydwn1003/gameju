@@ -357,55 +357,40 @@
 
   // 도감에 실리는 특성 (secret = 숨겨진 특성)
   const TRAITS = [
-    { id: 'pierce', name: '관통', desc: '일자로 길게 그리면 적을 꿰뚫는다' },
-    { id: 'cross', name: '사방 발사', desc: '십자 모양이면 네 방향으로 쏜다' },
-    { id: 'scatter', name: '산탄', desc: '떨어진 조각이 여럿이면 여러 발이 나간다' },
-    { id: 'orbit', name: '수호 고리', desc: '속이 빈 모양은 몸 주위를 돈다' },
-    { id: 'sym', name: '균형', desc: '좌우나 상하 대칭이면 피해와 치명타가 오른다' },
-    { id: 'heavy', name: '묵직함', desc: '많이 찍을수록 넉백이 세진다' },
-    { id: 'light', name: '가벼움', desc: '적게 찍을수록 빠르게 쏜다' },
-    { id: 'needle', name: '바늘', secret: true, hint: '아주아주 작게…', desc: '12칸 이하: 엄청난 연사와 탄속' },
-    { id: 'hammer', name: '거인의 망치', secret: true, hint: '화면이 꽉 차도록…', desc: '640칸 이상: 맞은 자리에 충격파' },
+    { id: 'pierce', name: '관통', desc: '가늘고 길게 그리면 적을 꿰뚫는다' },
+    { id: 'multi', name: '발사구', desc: '뾰족한 선 끝(1칸 굵기) 하나마다 탄이 하나씩 나간다' },
+    { id: 'orbit', name: '수호 구슬', desc: '막힌 구멍 하나마다 구슬이 몸 주위를 돈다' },
+    { id: 'split', name: '분열탄', desc: '떨어진 조각이 있으면 맞는 순간 탄이 쪼개진다' },
+    { id: 'sym', name: '균형', desc: '좌우나 상하 대칭이면 치명타가 잘 터진다' },
+    { id: 'blunt', name: '뭉툭함', desc: '꽉 채운 덩어리는 사거리가 짧고 느리다 (약점)' },
+    { id: 'needle', name: '바늘', secret: true, hint: '아주아주 작게…', desc: '10칸 이하: 엄청난 연사와 탄속' },
+    { id: 'star', name: '별', secret: true, hint: '끝이 많고 반듯한 모양…', desc: '끝 5개 이상 + 대칭: 탄이 적을 쫓아간다' },
+    { id: 'eye', name: '눈', secret: true, hint: '구멍 안에 무언가를…', desc: '구멍 속에 떠 있는 조각: 맞은 자리에서 폭발' },
     { id: 'prism', name: '프리즘', secret: true, hint: '네 가지 색을 고르게…', desc: '네 속성이 각각 12% 이상: 저항을 무시' },
-    { id: 'pure', name: '순수', secret: true, hint: '딱 한 가지 색만으로 큼직하게…', desc: '한 색만 120칸 이상: 피해 +30%' },
-    { id: 'fortress', name: '성채', secret: true, hint: '속이 아주 넓게 빈…', desc: '빈 속 120칸 이상: 받는 피해 -30%' },
-    { id: 'stardust', name: '별가루', secret: true, hint: '점을 흩뿌리듯…', desc: '외톨이 점 24개 이상: 치명타 +25%' },
+    { id: 'pure', name: '순수', secret: true, hint: '딱 한 가지 색만으로…', desc: '한 색만 60칸 이상: 피해 +30%' },
+    { id: 'stardust', name: '별가루', secret: true, hint: '점을 흩뿌리듯…', desc: '외톨이 점 12개 이상: 치명타 +25%' },
   ];
   const TRAIT = Object.fromEntries(TRAITS.map((t) => [t.id, t]));
+
+  // 무기 하나에 찍을 수 있는 최대 칸 (스테이지마다 늘어난다)
+  const weightCap = (stage) => Math.min(320, 100 + stage * 20);
 
   function analyze(g) {
     const el = [0, 0, 0, 0, 0];
     const vals = new Set();
-    let n = 0;
+    let n = 0, sr = 0, sc = 0;
     let r0 = N, r1 = -1, c0 = N, c1 = -1;
     for (let i = 0; i < NN; i++) {
       if (!g[i]) continue;
       n++; el[ELEM_OF(g[i])]++; vals.add(g[i]);
       const r = (i / N) | 0, c = i % N;
+      sr += r; sc += c;
       r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c);
     }
     if (n === 0) return null;
+    const filled = (r, c) => inside(r, c) && !!g[idx(r, c)];
 
-    // 조각 (대각선까지 이어진 덩어리) + 외톨이 점
-    const seen = new Uint8Array(NN);
-    let comps = 0, lonely = 0;
-    for (let i = 0; i < NN; i++) {
-      if (!g[i] || seen[i]) continue;
-      let size = 0;
-      const st = [i]; seen[i] = 1;
-      while (st.length) {
-        const j = st.pop(), r = (j / N) | 0, c = j % N;
-        size++;
-        for (const [dr, dc] of D8) {
-          const rr = r + dr, cc = c + dc;
-          if (inside(rr, cc) && g[idx(rr, cc)] && !seen[idx(rr, cc)]) { seen[idx(rr, cc)] = 1; st.push(idx(rr, cc)); }
-        }
-      }
-      if (size >= 3) comps++;
-      if (size === 1) lonely++;
-    }
-
-    // 빈 속
+    // 바깥과 이어진 빈칸 표시
     const out = new Uint8Array(NN);
     const st = [];
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
@@ -418,42 +403,74 @@
         if (inside(rr, cc) && !g[idx(rr, cc)] && !out[idx(rr, cc)]) { out[idx(rr, cc)] = 1; st.push(idx(rr, cc)); }
       }
     }
-    let enclosed = 0;
-    for (let i = 0; i < NN; i++) if (!g[i] && !out[i]) enclosed++;
+    // 구멍 개수 (막힌 빈칸 덩어리, 2칸 이상)
+    const hseen = new Uint8Array(NN);
+    let holes = 0;
+    for (let i = 0; i < NN; i++) {
+      if (g[i] || out[i] || hseen[i]) continue;
+      let size = 0;
+      const q = [i]; hseen[i] = 1;
+      while (q.length) {
+        const j = q.pop(), r = (j / N) | 0, c = j % N;
+        size++;
+        for (const [dr, dc] of D4) {
+          const rr = r + dr, cc = c + dc, k = idx(rr, cc);
+          if (inside(rr, cc) && !g[k] && !out[k] && !hseen[k]) { hseen[k] = 1; q.push(k); }
+        }
+      }
+      if (size >= 2) holes++;
+    }
 
-    // 가장 긴 일자
-    let line = 0;
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    // 조각, 외톨이 점, 구멍 속 섬(눈)
+    const seen = new Uint8Array(NN);
+    let comps = 0, lonely = 0, island = false;
+    for (let i = 0; i < NN; i++) {
+      if (!g[i] || seen[i]) continue;
+      let size = 0, touchesOut = false;
+      const q = [i]; seen[i] = 1;
+      while (q.length) {
+        const j = q.pop(), r = (j / N) | 0, c = j % N;
+        size++;
+        if (r === 0 || c === 0 || r === N - 1 || c === N - 1) touchesOut = true;
+        for (const [dr, dc] of D8) {
+          const rr = r + dr, cc = c + dc;
+          if (!inside(rr, cc)) continue;
+          const k = idx(rr, cc);
+          if (g[k]) { if (!seen[k]) { seen[k] = 1; q.push(k); } }
+          else if (out[k]) touchesOut = true;
+        }
+      }
+      if (size >= 3) comps++;
+      if (size === 1) lonely++;
+      if (!touchesOut) island = true;
+    }
+
+    // 뾰족한 끝: 이웃이 딱 하나인 칸
+    let tips = 0;
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       if (!g[idx(r, c)]) continue;
-      for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
-        if (inside(r - dr, c - dc) && g[idx(r - dr, c - dc)]) continue;
-        let len = 0, rr = r, cc = c;
-        while (inside(rr, cc) && g[idx(rr, cc)]) { len++; rr += dr; cc += dc; }
-        line = Math.max(line, len);
-      }
+      let k = 0;
+      for (const [dr, dc] of D8) if (filled(r + dr, c + dc)) k++;
+      if (k === 1) tips++;
     }
 
-    // 십자
-    let cross = false;
-    const bh = r1 - r0 + 1, bw = c1 - c0 + 1;
-    if (bh >= 7 && bw >= 7) {
-      const cr = (r0 + r1) / 2, cc = (c0 + c1) / 2, band = Math.max(0.6, Math.min(bh, bw) / 6);
-      let armIn = 0, armTot = 0, corner = 0, up = 0, dn = 0, lf = 0, rt = 0;
-      for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-        const v = Math.abs(c - cc) <= band, h = Math.abs(r - cr) <= band, f = !!g[idx(r, c)];
-        if (v || h) {
-          armTot++;
-          if (f) {
-            armIn++;
-            if (v && r < cr - band) up++;
-            if (v && r > cr + band) dn++;
-            if (h && c < cc - band) lf++;
-            if (h && c > cc + band) rt++;
-          }
-        } else if (f) corner++;
-      }
-      cross = armIn / armTot > 0.55 && corner <= n * 0.12 && up >= 4 && dn >= 4 && lf >= 4 && rt >= 4;
+    // 길쭉함 (주축 길이 / 두께)
+    const mr = sr / n, mc = sc / n;
+    let vrr = 0, vcc = 0, vrc = 0;
+    for (let i = 0; i < NN; i++) {
+      if (!g[i]) continue;
+      const dr = ((i / N) | 0) - mr, dc = (i % N) - mc;
+      vrr += dr * dr; vcc += dc * dc; vrc += dr * dc;
     }
+    vrr /= n; vcc /= n; vrc /= n;
+    const tr = vrr + vcc, det = vrr * vcc - vrc * vrc;
+    const disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    const len = Math.sqrt(12 * (tr / 2 + disc)) + 1;
+    const wid = Math.sqrt(12 * Math.max(0, tr / 2 - disc)) + 1;
+    const elong = len / wid;
+
+    const bh = r1 - r0 + 1, bw = c1 - c0 + 1;
+    const density = n / (bh * bw);
 
     // 대칭
     let mLR = 0, mTB = 0;
@@ -463,16 +480,14 @@
       if (f !== !!g[idx(r, cmid - c)]) mLR++;
       if (f !== !!g[idx(rmid - r, c)]) mTB++;
     }
-    const tol = Math.max(2, Math.floor(n * 0.04));
-    const sym = n >= 24 && (mLR <= tol || mTB <= tol);
+    const sym = n >= 16 && Math.min(mLR, mTB) <= Math.max(1, Math.floor(n * 0.04));
 
-    const u = n / 16; // 8×8 시절 기준 환산
     const w = {
-      n, el, comps, enclosed, line, cross, sym, lonely,
-      dmg: 3 + u * 0.55,
-      cd: 0.24 + u * 0.014,
-      range: 320, speed: 440, pierce: 0, shots: 1, dirs: 1, orbit: 0, crit: 0.05,
-      knock: 40 + u * 3, armor: 0, shock: false, prism: false,
+      n, el, comps, holes, tips, elong, density, sym, lonely, island,
+      dmg: 4 + n * 0.2,
+      cd: 0.32 + n * 0.0055,
+      range: 300, speed: 420, pierce: 0, shots: 1, fan: 0, orbit: 0, split: 0, crit: 0.05,
+      knock: 40 + n * 0.6, homing: false, explode: false, prism: false,
       fire: el[2] / n, ice: el[3] / n, bolt: el[4] / n,
       traits: [], tags: [],
     };
@@ -481,53 +496,60 @@
     w.elem = ELEMS[best].key;
     const add = (id, cls, t) => { w.traits.push(id); w.tags.push({ cls, t }); };
 
-    if (line >= 17) {
-      w.pierce = Math.floor((line - 13) / 4);
-      w.range += 12 * (line - 16);
-      w.speed += 90;
-      add('pierce', 'shape', `관통 ${w.pierce} · 일자 ${line}칸`);
+    const blunt = density >= 0.7 && n >= 30 && Math.min(bw, bh) >= 5;
+    if (blunt) {
+      w.range = 150; w.speed = 280; w.dmg *= 0.8; w.cd *= 1.15; w.knock *= 2;
+      add('blunt', 'bad', `뭉툭함 · 밀도 ${Math.round(density * 100)}% 사거리 반토막`);
     }
-    if (cross) { w.dirs = 4; w.dmg *= 0.75; add('cross', 'shape', '사방 발사 · 십자'); }
-    else if (comps >= 3) { w.shots = Math.min(comps, 7); w.dmg *= 0.7; add('scatter', 'shape', `산탄 ${w.shots}발 · 조각 ${comps}개`); }
-    if (enclosed >= 6) { w.orbit = Math.min(1 + Math.floor(enclosed / 32), 6); add('orbit', 'shape', `수호 고리 ${w.orbit}개 · 빈 속 ${enclosed}칸`); }
-    if (sym) { w.dmg *= 1.25; w.crit = 0.2; add('sym', 'shape', '균형 · 피해+25% 치명 20%'); }
-    if (n >= 480) add('heavy', '', '묵직함 · 넉백 강화');
+    if (elong >= 3.5 && !blunt) {
+      w.pierce = Math.min(6, Math.floor(elong - 2));
+      w.speed += 120; w.range += 60;
+      add('pierce', 'shape', `관통 ${w.pierce} · 길쭉함 ${elong.toFixed(1)}`);
+    }
+    if (tips >= 2) {
+      w.shots = Math.min(tips, 8);
+      w.dmg *= (1 + 0.22 * (w.shots - 1)) / w.shots;
+      w.fan = Math.min(1.7, 0.28 * (w.shots - 1));
+      add('multi', 'shape', `발사구 ${w.shots}개 · 끝 ${tips}개`);
+    }
+    if (holes >= 1) { w.orbit = Math.min(holes, 6); add('orbit', 'shape', `수호 구슬 ${w.orbit}개 · 구멍 ${holes}개`); }
+    if (comps >= 2) { w.split = Math.min(comps, 5); add('split', 'shape', `분열탄 ${w.split}갈래 · 조각 ${comps}개`); }
+    if (sym) { w.crit += 0.2; w.dmg *= 1.1; add('sym', 'shape', '균형 · 치명 +20%'); }
     // 숨겨진 특성
-    if (n <= 12) { w.cd *= 0.5; w.dmg *= 0.6; w.speed += 220; add('needle', 'secret', '바늘 · 초고속 연사'); }
-    else if (n <= 96) add('light', '', '가벼움 · 빠른 연사');
-    if (n >= 640) { w.shock = true; add('hammer', 'secret', '거인의 망치 · 충격파'); }
+    if (n <= 10) { w.cd *= 0.45; w.dmg *= 0.6; w.speed += 250; add('needle', 'secret', '바늘 · 초고속 연사'); }
+    if (tips >= 5 && sym) { w.homing = true; add('star', 'secret', '별 · 유도탄'); }
+    if (island) { w.explode = true; add('eye', 'secret', '눈 · 폭발탄'); }
     if (el[1] >= n * 0.12 && el[2] >= n * 0.12 && el[3] >= n * 0.12 && el[4] >= n * 0.12) { w.prism = true; add('prism', 'secret', '프리즘 · 저항 무시'); }
-    if (vals.size === 1 && n >= 120) { w.dmg *= 1.3; add('pure', 'secret', '순수 · 피해 +30%'); }
-    if (enclosed >= 120) { w.armor = 0.3; add('fortress', 'secret', '성채 · 받는 피해 -30%'); }
-    if (lonely >= 24) { w.crit += 0.25; add('stardust', 'secret', '별가루 · 치명 +25%'); }
+    if (vals.size === 1 && n >= 60 && !blunt) { w.dmg *= 1.3; add('pure', 'secret', '순수 · 피해 +30%'); }
+    if (lonely >= 12) { w.crit += 0.25; add('stardust', 'secret', '별가루 · 치명 +25%'); }
 
     if (el[2]) w.tags.push({ cls: 'fire', t: `화상 ${Math.round(w.fire * 100)}%` });
     if (el[3]) w.tags.push({ cls: 'ice', t: `빙결 감속 ${Math.round(w.ice * 100)}%` });
     if (el[4]) w.tags.push({ cls: 'bolt', t: `연쇄 번개 ${Math.round(w.bolt * 100)}%` });
-    w.dps = (w.dmg * w.shots * w.dirs) / w.cd;
+    w.dps = (w.dmg * w.shots) / w.cd;
 
-    // 명장 감정: 이름과 등급
+    // 명장 감정
     const secrets = w.traits.filter((t) => TRAIT[t].secret).length;
-    const shapes = w.traits.filter((t) => !TRAIT[t].secret && t !== 'heavy' && t !== 'light').length;
-    w.stars = clamp(1 + shapes + secrets * 2, 1, 5);
+    const shapes = w.traits.filter((t) => !TRAIT[t].secret && t !== 'blunt').length;
+    w.stars = clamp(1 + shapes + secrets * 2 - (blunt ? 2 : 0), 1, 5);
     const elemAdj = w.prism ? '무지개' : { steel: '강철', fire: '화염', ice: '서리', bolt: '뇌전' }[w.elem];
-    const adjOrder = [['hammer', '거인의'], ['fortress', '성채의'], ['stardust', '별가루'], ['pure', '순수한'], ['pierce', '꿰뚫는'], ['cross', '사방의'], ['scatter', '흩날리는'], ['orbit', '수호의'], ['sym', '균형잡힌']];
+    const adjOrder = [['eye', '심연의'], ['star', '별빛'], ['stardust', '별가루'], ['pure', '순수한'], ['split', '갈라지는'], ['pierce', '꿰뚫는'], ['orbit', '수호의'], ['sym', '균형잡힌'], ['blunt', '투박한']];
     const adj = (adjOrder.find(([id]) => w.traits.includes(id)) || [null, ''])[1];
-    const long = Math.max(bh, bw) / Math.min(bh, bw) >= 2.2 || line >= Math.max(bh, bw) * 0.6;
-    const fill = n / (bh * bw);
     let noun;
-    if (n <= 12) noun = '바늘';
-    else if (n >= 640) noun = '망치';
-    else if (cross) noun = '수리검';
-    else if (comps >= 3) noun = '파편';
-    else if (enclosed >= 6) noun = enclosed >= 120 ? '방패' : '고리';
-    else if (long) noun = n < 70 ? '단검' : n < 300 ? '장검' : '대검';
-    else noun = fill > 0.6 ? (n < 300 ? '방패' : '망치') : n < 200 ? '부적' : '도끼';
+    if (n <= 10) noun = '바늘';
+    else if (blunt) noun = '벽돌';
+    else if (tips >= 5) noun = '별';
+    else if (tips >= 3) noun = '삼지창';
+    else if (island) noun = '눈';
+    else if (holes >= 1) noun = holes >= 3 ? '방패' : '고리';
+    else if (elong >= 3.5) noun = n < 50 ? '단검' : n < 130 ? '장검' : '창';
+    else if (comps >= 2) noun = '파편';
+    else noun = n < 60 ? '부적' : '도끼';
     w.name = `${adj ? adj + ' ' : ''}${elemAdj} ${noun}`;
 
     const baked = bake(bw, bh, (r, c) => (g[idx(r + r0, c + c0)] ? PIX[g[idx(r + r0, c + c0)]] : null));
     w.baked = baked;
-    const target = 30 + Math.sqrt(n) * 1.3;
+    const target = 26 + Math.sqrt(n) * 1.4;
     w.sprite = upscale(baked, Math.max(1, Math.round(target / Math.max(baked.width, baked.height))));
     return w;
   }
@@ -536,13 +558,13 @@
   // 스테이지 / 적
   // =====================================================================
   const ENEMIES = {
-    slime: { hp: 10, speed: 46, dmg: 8, r: 13, elem: null, drop: 1, anim: 'hop' },
-    firebat: { hp: 7, speed: 88, dmg: 6, r: 12, elem: 'fire', drop: 2, anim: 'flap' },
-    iceslime: { hp: 17, speed: 38, dmg: 10, r: 14, elem: 'ice', drop: 3, anim: 'hop' },
-    skeleton: { hp: 22, speed: 56, dmg: 12, r: 14, elem: 'bolt', drop: 4, anim: 'walk' },
+    slime: { hp: 15, speed: 50, dmg: 10, r: 13, elem: null, drop: 1, anim: 'hop' },
+    firebat: { hp: 11, speed: 92, dmg: 8, r: 12, elem: 'fire', drop: 2, anim: 'flap' },
+    iceslime: { hp: 26, speed: 42, dmg: 13, r: 14, elem: 'ice', drop: 3, anim: 'hop' },
+    skeleton: { hp: 34, speed: 60, dmg: 15, r: 14, elem: 'bolt', drop: 4, anim: 'walk' },
     goldslime: { hp: 30, speed: 72, dmg: 0, r: 13, elem: null, drop: 4, anim: 'hop', flee: true, life: 9 },
-    golem: { hp: 520, speed: 40, dmg: 20, r: 34, elem: null, drop: 1, boss: true, name: '돌 골렘', anim: 'walk' },
-    flamelord: { hp: 900, speed: 50, dmg: 22, r: 34, elem: 'fire', drop: 2, boss: true, name: '화염 군주', anim: 'float' },
+    golem: { hp: 900, speed: 44, dmg: 24, r: 34, elem: null, drop: 1, boss: true, name: '돌 골렘', anim: 'walk' },
+    flamelord: { hp: 1600, speed: 54, dmg: 26, r: 34, elem: 'fire', drop: 2, boss: true, name: '화염 군주', anim: 'float' },
   };
 
   const STAGES = [
@@ -554,7 +576,7 @@
     { name: '화염 군주의 성', theme: 'castle', boss: 'flamelord', mix: [['firebat', 0.65], ['skeleton', 0.35]] },
   ];
   const stageDef = (s) => STAGES[s % STAGES.length];
-  const stageScale = (s) => Math.pow(1.3, s);
+  const stageScale = (s) => Math.pow(1.35, s);
   const stageLabel = (s) => `${s + 1}. ${stageDef(s).name}`;
 
   function pickEnemy(s) {
@@ -579,12 +601,12 @@
   const START_GRID = (() => {
     const g = new Array(NN).fill(0);
     const set = (r, c, v) => { if (inside(r, c)) g[idx(r, c)] = v; };
-    // 기본 검: 세 줄 칼날 + 코등이 + 손잡이 + 폼멜
-    set(0, 31, 1); set(1, 30, 1); set(1, 31, 2); set(0, 30, 1);
-    for (let t = 0; t < 18; t++) { set(2 + t, 29 - t, 1); set(3 + t, 29 - t, 1); set(4 + t, 29 - t, 2); }
-    for (let k = -4; k <= 4; k++) { set(21 + k, 10 + k, 2); set(22 + k, 10 + k, 2); }
-    for (let t = 0; t < 6; t++) { set(23 + t, 8 - t, 2); set(24 + t, 8 - t, 2); }
-    for (let r = 28; r <= 30; r++) for (let c = 0; c <= 2; c++) set(r, c, 1);
+    // 기본 검: 두 줄 칼날 + 뾰족한 끝 + 두꺼운 코등이 + 손잡이
+    set(1, 30, 1); set(2, 29, 1);
+    for (let t = 0; t < 16; t++) { set(3 + t, 28 - t, 1); set(4 + t, 28 - t, 2); }
+    for (let k = -4; k <= 4; k++) { set(20 + k, 11 + k, 2); set(20 + k, 12 + k, 2); }
+    for (let t = 0; t < 5; t++) { set(22 + t, 9 - t, 2); set(23 + t, 9 - t, 2); }
+    for (const [r, c] of [[27, 3], [28, 3], [27, 4], [28, 4], [28, 2], [29, 2], [29, 3]]) set(r, c, 1);
     return g;
   })();
 
@@ -612,7 +634,7 @@
   // 도감
   const DEX_KEY = 'pixelForgeDex';
   let dex = new Set();
-  try { dex = new Set(JSON.parse(localStorage.getItem(DEX_KEY) || '[]')); } catch (err) { /* 저장 불가 */ }
+  try { dex = new Set(JSON.parse(localStorage.getItem(DEX_KEY) || '[]').filter((id) => TRAIT[id])); } catch (err) { /* 저장 불가 */ }
   function discover(ids) {
     const fresh = ids.filter((id) => !dex.has(id));
     if (!fresh.length) return;
@@ -707,6 +729,7 @@
     if (tool === 'erase') { g[i] = 0; return true; }
     const cur = g[i];
     if (cur === selColor) return true;
+    if (!cur) { let k = 0; for (const v of g) if (v) k++; if (k >= weightCap(S.stage)) return 'cap'; }
     const e = ELEM_OF(selColor);
     const free = availEl(e) + (cur && ELEM_OF(cur) === e ? 1 : 0);
     if (free <= 0) return false;
@@ -722,8 +745,9 @@
       if (mirrorOn) cells.push([r + off + dr, N - 1 - (c + off + dc)]);
     }
     for (const [rr, cc] of cells) {
-      if (!paintCell(rr, cc)) {
-        if (!stroke.warned) { toast(`${ELEMS[ELEM_OF(selColor)].name} 픽셀이 부족해요`); stroke.warned = true; }
+      const ok = paintCell(rr, cc);
+      if (ok !== true) {
+        if (!stroke.warned) { toast(ok === 'cap' ? `무게 한도 ${weightCap(S.stage)}칸을 넘을 수 없어요` : `${ELEMS[ELEM_OF(selColor)].name} 픽셀이 부족해요`); stroke.warned = true; }
         return;
       }
     }
@@ -751,13 +775,13 @@
     let short = false;
     while (q.length) {
       const [rr, cc] = q.shift();
-      if (!paintCell(rr, cc)) { short = true; break; }
+      if (paintCell(rr, cc) !== true) { short = true; break; }
       for (const [dr, dc] of D4) {
         const nr = rr + dr, nc = cc + dc, k = idx(nr, nc);
         if (inside(nr, nc) && !seen.has(k) && g[k] === from) { seen.add(k); q.push([nr, nc]); }
       }
     }
-    if (short) toast('픽셀이 모자라서 일부만 채웠어요');
+    if (short) toast('픽셀이나 무게 한도가 모자라서 일부만 채웠어요');
     refreshForge();
   }
 
@@ -909,6 +933,8 @@
         if (need[e] > have) lack.push(`${ELEMS[e].name} ${need[e] - have}`);
       }
       if (lack.length) { toast(`픽셀 부족: ${lack.join(', ')}개`); return false; }
+      const cnt = g.filter((v) => v).length;
+      if (cnt > weightCap(S.stage)) { toast(`무게 ${cnt}칸 · 지금 한도는 ${weightCap(S.stage)}칸이에요`); return false; }
       pushUndo();
       S.slots[S.cur] = g;
       refreshForge();
@@ -973,14 +999,15 @@
       $('wname').innerHTML = `<span class="stars s${w.stars}">${'★'.repeat(w.stars)}${'☆'.repeat(5 - w.stars)}</span> ${w.name}`;
       st.innerHTML = `
         <div class="row"><span>주 속성</span><b style="color:${w.prism ? '#ffffff' : ELEMS[ELEM_ID[w.elem]].hex}">${w.prism ? '무지개' : ELEM_NAME[w.elem]}</b></div>
-        <div class="row"><span>공격력</span><b>${w.dmg.toFixed(1)}${w.shots > 1 ? ' ×' + w.shots : ''}${w.dirs > 1 ? ' ×4방향' : ''}</b></div>
+        <div class="row"><span>무게</span><b>${w.n} / ${weightCap(S.stage)}칸</b></div>
+        <div class="row"><span>공격력</span><b>${w.dmg.toFixed(1)}${w.shots > 1 ? ' ×' + w.shots + '발' : ''}</b></div>
         <div class="row"><span>공격 간격</span><b>${w.cd.toFixed(2)}초</b></div>
         <div class="row"><span>초당 피해</span><b>${w.dps.toFixed(0)}</b></div>`;
       discover(w.traits);
     }
     $('tags').innerHTML = w && w.tags.length
       ? w.tags.map((t) => `<span class="tag ${t.cls}">${t.t}</span>`).join('')
-      : '<span class="dim small">모양에 따라 특성이 붙어요. 숨겨진 특성도 있어요!</span>';
+      : '<span class="dim small">뾰족한 끝 · 가늘고 긴 모양 · 구멍 · 떨어진 조각 · 대칭에 특성이 붙어요</span>';
     drawWeaponTo($('preview'), w, 8);
 
     $('next-stage').textContent = stageLabel(S.stage);
@@ -1066,7 +1093,7 @@
       px: WORLD / 2, py: WORLD / 2, face: 1, aim: -Math.PI / 4, moving: 0,
       iframe: 0, hurtFx: 0,
       fireT: S.weapons.map(() => 0),
-      armor: Math.min(0.5, S.weapons.reduce((a, w) => a + w.armor, 0)),
+      armor: 0,
       enemies: [], bullets: [], ebullets: [], drops: [], parts: [], texts: [], bolts: [], rings: [],
       orbitA: 0, loot: { 1: 0, 2: 0, 3: 0, 4: 0 },
       shake: 0, boss: null, ending: 0,
@@ -1092,12 +1119,16 @@
     const e = {
       type, def, x, y, face: 1, ph: Math.random() * 6,
       hp: def.hp * sc, maxHp: def.hp * sc,
-      dmg: def.dmg * Math.pow(1.12, S.stage),
+      dmg: def.dmg * Math.pow(1.15, S.stage),
       speed: def.speed * (1 + Math.min(S.stage, 10) * 0.03),
       r: def.r, elem: def.elem,
       burn: 0, burnDps: 0, slow: 0, flash: 0, kx: 0, ky: 0,
-      orbHit: -9, shootT: 2.5, spawnFx: 0.35, life: def.life || 0,
+      orbHit: -9, shootT: 2.5, spawnFx: 0.35, life: def.life || 0, size: 1,
     };
+    if (!def.boss && !def.flee && S.stage >= 1 && Math.random() < 0.05 + S.stage * 0.01) {
+      e.elite = true; e.size = 1.5; e.r *= 1.4;
+      e.hp *= 4; e.maxHp *= 4; e.dmg *= 1.5; e.speed *= 0.9;
+    }
     B.enemies.push(e);
     return e;
   }
@@ -1183,7 +1214,7 @@
       if (w.fire && e.elem !== 'fire' && Math.random() < w.fire) { e.burn = 2.5; e.burnDps = w.dmg * 0.35; }
       if (w.ice && e.elem !== 'ice' && Math.random() < w.ice) e.slow = 1.6;
       if (w.bolt && Math.random() < w.bolt) chain(e, base, w);
-      if (w.shock) shockwave(e.x, e.y, base * 0.5, w, e);
+
     }
     if (e.hp <= 0) killEnemy(e);
   }
@@ -1240,6 +1271,9 @@
       for (let i = 0; i < 8; i++) B.drops.push({ x: e.x + rand(-40, 40), y: e.y + rand(-40, 40), c: 1 + (i % 4), t: Math.random() * 3 });
       burst(e.x, e.y, '#ffe45c', 40, 260, 80);
       banner('황금 슬라임 처치!', '픽셀이 쏟아진다', 1400);
+    } else if (e.elite) {
+      for (let i = 0; i < 3; i++) B.drops.push({ x: e.x + rand(-24, 24), y: e.y + rand(-24, 24), c: e.def.drop, t: Math.random() * 3 });
+      B.shake = Math.max(B.shake, 0.2);
     } else if (Math.random() < 0.35 + Math.min(0.35, B.combo * 0.01)) {
       B.drops.push({ x: e.x, y: e.y, c: e.def.drop, t: Math.random() * 3 });
     }
@@ -1254,11 +1288,9 @@
     if (!target) return false;
     const base = Math.atan2(target.y - B.py, target.x - B.px) + (k ? rand(-0.08, 0.08) : 0);
     if (k === 0) B.aim = base;
-    for (let d = 0; d < w.dirs; d++) {
-      for (let s = 0; s < w.shots; s++) {
-        const a = base + d * Math.PI / 2 + (s - (w.shots - 1) / 2) * 0.16;
-        B.bullets.push({ w, x: B.px, y: B.py - 6, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, a, life: w.range / w.speed, pierce: w.pierce, hit: new Set() });
-      }
+    for (let k2 = 0; k2 < w.shots; k2++) {
+      const a = base + (w.shots > 1 ? (k2 / (w.shots - 1) - 0.5) * w.fan : 0);
+      B.bullets.push({ w, x: B.px, y: B.py - 6, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, a, life: (w.range / w.speed) * (w.homing ? 1.5 : 1), pierce: w.pierce, hit: new Set() });
     }
     return true;
   }
@@ -1294,10 +1326,10 @@
     if (B.ending <= 0) {
       B.spawnT -= dt;
       const d = stageDef(S.stage);
-      const interval = Math.max(0.28, (1.0 - S.stage * 0.06) * (d.boss ? 1.6 : 1));
+      const interval = Math.max(0.22, (0.85 - S.stage * 0.06) * (d.boss ? 1.5 : 1));
       if (B.spawnT <= 0 && B.enemies.length < 80) {
         B.spawnT = interval;
-        const k = 1 + Math.floor(B.t / 15);
+        const k = 1 + Math.floor(B.t / 12);
         for (let i = 0; i < k; i++) spawnEnemy(pickEnemy(S.stage));
       }
       // 황금 슬라임
@@ -1332,18 +1364,38 @@
       }
     });
 
+    const newFrags = [];
     for (const b of B.bullets) {
+      if (b.w.homing && !b.frag) {
+        let tg = null, bd = 260 * 260;
+        for (const e of B.enemies) { if (e.dead || b.hit.has(e)) continue; const d = (e.x - b.x) ** 2 + (e.y - b.y) ** 2; if (d < bd) { bd = d; tg = e; } }
+        if (tg) {
+          const want = Math.atan2(tg.y - b.y, tg.x - b.x);
+          let diff = want - b.a; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+          b.a += clamp(diff, -5 * dt, 5 * dt);
+          const sp = Math.hypot(b.vx, b.vy);
+          b.vx = Math.cos(b.a) * sp; b.vy = Math.sin(b.a) * sp;
+        }
+      }
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       for (const e of B.enemies) {
         if (e.dead || b.hit.has(e)) continue;
         const rr = e.r + 8;
         if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 > rr * rr) continue;
         b.hit.add(e);
-        hurtEnemy(e, b.w.dmg, b.w, { knock: true, fx: b.x - b.vx * 0.05, fy: b.y - b.vy * 0.05 });
+        hurtEnemy(e, b.w.dmg * (b.frag ? 0.4 : 1), b.w, { knock: !b.frag, fx: b.x - b.vx * 0.05, fy: b.y - b.vy * 0.05, noProc: b.frag });
+        if (!b.frag && b.w.explode) shockwave(b.x, b.y, b.w.dmg * 0.6, b.w, e);
+        if (!b.frag && b.w.split && !b.didSplit) {
+          b.didSplit = true;
+          for (let q = 0; q < b.w.split; q++) {
+            const a = b.a + Math.PI + (q / b.w.split - 0.5) * 2.4 + Math.PI;
+            newFrags.push({ w: b.w, frag: true, x: b.x, y: b.y, vx: Math.cos(a) * 300, vy: Math.sin(a) * 300, a, life: 0.35, pierce: 0, hit: new Set([e]) });
+          }
+        }
         if (b.pierce-- <= 0) { b.life = 0; break; }
       }
     }
-    B.bullets = B.bullets.filter((b) => b.life > 0);
+    B.bullets = B.bullets.filter((b) => b.life > 0).concat(newFrags);
 
     for (const e of B.enemies) {
       if (e.dead) continue;
@@ -1436,7 +1488,7 @@
     for (const d of B.drops) collect(d);
     const gained = [1, 2, 3, 4].filter((k) => B.loot[k]).map((k) => `${ELEMS[k].name}+${B.loot[k]}`).join(' ');
     const before = slotsOpen();
-    S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.3);
+    S.hp = Math.min(S.maxHp, S.hp + S.maxHp * 0.15);
     S.stage++;
     S.mode = 'forge';
     B = null;
@@ -1594,7 +1646,11 @@
         ctx.beginPath(); ctx.arc(ex, ey - h / 2 + oy, h * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
         if (Math.random() < 0.5) B.parts.push({ x: e.x + rand(-26, 26), y: e.y - h * 0.8 + oy, vx: 0, vy: -60, life: 0.5, t: 0, color: Math.random() < 0.5 ? '#ff9a1a' : '#ffe45c', size: 4, g: 0 });
       }
-      drawSprite(s, ex, ey - h / 2 + oy, e.face, e.flash > 0, sx, sy, alpha);
+      if (e.elite) {
+        ctx.globalAlpha = 0.35 + 0.15 * Math.sin(B.t * 6); ctx.strokeStyle = '#ff4a6a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(ex, ey + 2, h * 0.6, h * 0.2, 0, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      drawSprite(s, ex, ey - h * e.size / 2 + oy, e.face, e.flash > 0, sx * e.size, sy * e.size, alpha);
       if (e.slow > 0) {
         ctx.fillStyle = '#9fe0ff';
         for (let k = 0; k < 3; k++) ctx.fillRect(ex - 10 + k * 9, ey - h + 2 + oy + ((B.t * 20 + k * 5) % 8), 2, 2);
@@ -1626,12 +1682,13 @@
 
     for (const b of B.bullets) {
       const img = b.w.sprite;
+      const fs = b.frag ? 0.4 : 1;
       for (let k = 2; k >= 0; k--) {
         ctx.save();
         ctx.globalAlpha = k === 0 ? 1 : 0.22 / k;
         ctx.translate(b.x - cx - b.vx * 0.02 * k, b.y - cy - b.vy * 0.02 * k);
         ctx.rotate(b.a + Math.PI / 4);
-        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        ctx.drawImage(img, -img.width * fs / 2, -img.height * fs / 2, img.width * fs, img.height * fs);
         ctx.restore();
       }
     }

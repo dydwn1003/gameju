@@ -229,3 +229,5 @@ canvas { image-rendering: pixelated; }
 .dex-list li.secret.got b { color: #ffb0f0; }
 #toast { animation: pop .3s ease-out; }
 #toast.special { box-shadow: 0 0 0 3px #ff8ae0, 0 0 20px #ff8ae088; color: #ffe0ff; }
+
+.tag.bad { background: #4a1414; color: #ffb0b0; box-shadow: 0 0 0 2px #0a0712, inset 0 0 0 1px #ff5a5a66; }
