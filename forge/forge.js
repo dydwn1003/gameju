@@ -550,9 +550,18 @@
     const baked = bake(bw, bh, (r, c) => (g[idx(r + r0, c + c0)] ? PIX[g[idx(r + r0, c + c0)]] : null));
     w.baked = baked;
     const target = 26 + Math.sqrt(n) * 1.4;
-    w.sprite = upscale(baked, Math.max(1, Math.round(target / Math.max(baked.width, baked.height))));
+    w.sprite = upscale(baked, clamp(Math.round(target / Math.max(baked.width, baked.height)), 1, 3));
     return w;
   }
+
+  // 스킬: 무기의 주 속성이 정한다. 게이지가 차면 버튼 한 번으로 장착한 모든 무기의 스킬이 터진다.
+  const SKILLS = {
+    steel: { name: '칼날 폭풍', desc: '무기가 사방으로 16자루 날아간다' },
+    fire: { name: '화염 폭발', desc: '주변을 크게 태워 버린다' },
+    ice: { name: '눈보라', desc: '화면의 적을 3초간 얼린다' },
+    bolt: { name: '천둥', desc: '가까운 적 10마리에 벼락' },
+  };
+  const SKILL_CHARGE = 14; // 초
 
   // =====================================================================
   // 스테이지 / 적
@@ -705,7 +714,8 @@
     p.clearRect(0, 0, cv.width, cv.height);
     if (!w) return;
     const b = w.baked;
-    const sc = Math.max(1, Math.floor(Math.min((cv.width - pad) / b.width, (cv.height - pad) / b.height)));
+    const fit = Math.floor(Math.min((cv.width - pad) / b.width, (cv.height - pad) / b.height));
+    const sc = Math.max(1, Math.min(fit, Math.floor((cv.width - pad) / 20)));
     const dw = b.width * sc, dh = b.height * sc;
     const grd = p.createRadialGradient(cv.width / 2, cv.height / 2, 2, cv.width / 2, cv.height / 2, cv.width / 2);
     grd.addColorStop(0, ELEMS[ELEM_ID[w.elem]].hex + '55');
@@ -1002,7 +1012,8 @@
         <div class="row"><span>무게</span><b>${w.n} / ${weightCap(S.stage)}칸</b></div>
         <div class="row"><span>공격력</span><b>${w.dmg.toFixed(1)}${w.shots > 1 ? ' ×' + w.shots + '발' : ''}</b></div>
         <div class="row"><span>공격 간격</span><b>${w.cd.toFixed(2)}초</b></div>
-        <div class="row"><span>초당 피해</span><b>${w.dps.toFixed(0)}</b></div>`;
+        <div class="row"><span>초당 피해</span><b>${w.dps.toFixed(0)}</b></div>
+        <div class="row" title="${SKILLS[w.elem].desc}"><span>스킬</span><b class="skill-name ${w.elem}">${SKILLS[w.elem].name}</b></div>`;
       discover(w.traits);
     }
     $('tags').innerHTML = w && w.tags.length
@@ -1030,6 +1041,7 @@
     const battle = name === 'battle';
     $('hud').classList.toggle('hidden', !battle);
     canvas.classList.toggle('hidden', !battle);
+    $('skill').classList.toggle('hidden', !battle);
     if (!battle) { $('joy').classList.add('hidden'); $('banner').classList.add('hidden'); $('combo').classList.add('hidden'); }
   }
 
@@ -1097,7 +1109,7 @@
       enemies: [], bullets: [], ebullets: [], drops: [], parts: [], texts: [], bolts: [], rings: [],
       orbitA: 0, loot: { 1: 0, 2: 0, 3: 0, 4: 0 },
       shake: 0, boss: null, ending: 0,
-      combo: 0, comboT: 0,
+      combo: 0, comboT: 0, charge: 0.35, skillFx: 0,
       goldT: rand(8, 16), golds: 0,
       theme: d.theme, decos,
     };
@@ -1135,8 +1147,9 @@
 
   // --- 입력 ---
   const keys = new Set();
-  window.addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
+  window.addEventListener('keydown', (e) => { keys.add(e.key.toLowerCase()); if ((e.key === ' ' || e.key.toLowerCase() === 'e') && S.mode === 'battle') { e.preventDefault(); castSkill(); } });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  $('skill').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); castSkill(); });
   const joy = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
   const JR = 50;
   canvas.addEventListener('pointerdown', (e) => {
@@ -1219,6 +1232,50 @@
     if (e.hp <= 0) killEnemy(e);
   }
 
+  function onScreen(e, pad) {
+    return Math.abs(e.x - B.px) < W / 2 + pad && Math.abs(e.y - B.py) < H / 2 + pad;
+  }
+  function castSkill() {
+    if (!B || S.mode !== 'battle' || B.charge < 1 || B.ending > 0) return;
+    B.charge = 0; B.skillFx = 0.5;
+    B.shake = Math.max(B.shake, 0.35);
+    const names = [];
+    for (const w of S.weapons) {
+      const p = Math.max(8, w.dps);
+      names.push(SKILLS[w.elem].name);
+      if (w.elem === 'steel') {
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2;
+          B.bullets.push({ w, x: B.px, y: B.py - 6, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, a, life: 0.9, pierce: 4, hit: new Set(), dmgMul: p * 0.9 / w.dmg });
+        }
+      } else if (w.elem === 'fire') {
+        B.rings.push({ x: B.px, y: B.py, t: 0, R: 190, col: '#ff8a3a', dur: 0.45 });
+        burst(B.px, B.py, '#ff8a3a', 40, 320, 40);
+        for (const e of B.enemies) {
+          if (e.dead || (e.x - B.px) ** 2 + (e.y - B.py) ** 2 > 190 * 190) continue;
+          if (e.elem !== 'fire') { e.burn = 4; e.burnDps = p * 0.6; }
+          hurtEnemy(e, p * 2.4, w, { knock: true, fx: B.px, fy: B.py, noProc: true });
+        }
+      } else if (w.elem === 'ice') {
+        B.rings.push({ x: B.px, y: B.py, t: 0, R: Math.max(W, H) * 0.7, col: '#8ee8ff', dur: 0.5 });
+        B.freezeFx = 0.6;
+        for (const e of B.enemies) {
+          if (e.dead || !onScreen(e, 40)) continue;
+          if (e.elem !== 'ice') { e.freeze = e.def.boss ? 1.2 : 3; e.slow = Math.max(e.slow, 4.5); }
+          hurtEnemy(e, p * 0.8, w, { noProc: true });
+        }
+      } else {
+        const tg = B.enemies.filter((e) => !e.dead && onScreen(e, 20))
+          .sort((a, b) => ((a.x - B.px) ** 2 + (a.y - B.py) ** 2) - ((b.x - B.px) ** 2 + (b.y - B.py) ** 2)).slice(0, 10);
+        for (const e of tg) {
+          B.bolts.push({ x1: e.x + rand(-30, 30), y1: e.y - 420, x2: e.x, y2: e.y, t: -Math.random() * 0.1, seed: Math.random() * 1000, big: true });
+          hurtEnemy(e, p * 2.2, w, { noProc: true });
+        }
+      }
+    }
+    banner([...new Set(names)].join(' + '), '스킬 발동!', 900);
+  }
+
   function shockwave(x, y, dmg, w, skip) {
     B.rings.push({ x, y, t: 0 });
     B.shake = Math.max(B.shake, 0.1);
@@ -1256,6 +1313,7 @@
     }
     S.kills++;
     B.combo++; B.comboT = 2;
+    B.charge = Math.min(1, B.charge + (e.elite ? 0.08 : e.def.boss ? 0 : 0.012));
     S.bestCombo = Math.max(S.bestCombo, B.combo);
     burst(e.x, e.y, ELEMS[e.def.drop].hex, e.def.boss ? 70 : 12, e.def.boss ? 340 : 170, 60);
     burst(e.x, e.y, '#ffffff', e.def.boss ? 20 : 4, 120);
@@ -1312,6 +1370,10 @@
     B.iframe = Math.max(0, B.iframe - dt);
     B.hurtFx = Math.max(0, B.hurtFx - dt);
     if (B.moving && Math.random() < dt * 10) B.parts.push({ x: B.px + rand(-6, 6), y: B.py + 20, vx: rand(-15, 15), vy: rand(-20, -5), life: 0.35, t: 0, color: '#ffffff40', size: 3, g: 0 });
+
+    // 스킬 게이지
+    if (B.ending <= 0) B.charge = Math.min(1, B.charge + dt / SKILL_CHARGE);
+    B.skillFx = Math.max(0, B.skillFx - dt);
 
     // 콤보
     if (B.comboT > 0) { B.comboT -= dt; if (B.comboT <= 0) B.combo = 0; }
@@ -1383,7 +1445,7 @@
         const rr = e.r + 8;
         if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 > rr * rr) continue;
         b.hit.add(e);
-        hurtEnemy(e, b.w.dmg * (b.frag ? 0.4 : 1), b.w, { knock: !b.frag, fx: b.x - b.vx * 0.05, fy: b.y - b.vy * 0.05, noProc: b.frag });
+        hurtEnemy(e, b.w.dmg * (b.frag ? 0.4 : 1) * (b.dmgMul || 1), b.w, { knock: !b.frag, fx: b.x - b.vx * 0.05, fy: b.y - b.vy * 0.05, noProc: b.frag });
         if (!b.frag && b.w.explode) shockwave(b.x, b.y, b.w.dmg * 0.6, b.w, e);
         if (!b.frag && b.w.split && !b.didSplit) {
           b.didSplit = true;
@@ -1408,7 +1470,8 @@
         if (e.hp <= 0) { killEnemy(e); continue; }
       }
       e.slow = Math.max(0, e.slow - dt);
-      const sp = e.speed * (e.slow > 0 ? 0.45 : 1);
+      e.freeze = Math.max(0, (e.freeze || 0) - dt);
+      const sp = e.freeze > 0 ? 0 : e.speed * (e.slow > 0 ? 0.45 : 1);
       let a = Math.atan2(B.py - e.y, B.px - e.x);
       if (e.def.flee) {
         a += Math.PI + Math.sin(B.t * 2 + e.ph) * 0.6;
@@ -1459,9 +1522,10 @@
     for (const t of B.texts) t.t += dt;
     B.texts = B.texts.filter((t) => t.t < 0.75);
     for (const l of B.bolts) l.t += dt;
-    B.bolts = B.bolts.filter((l) => l.t < 0.16);
+    B.bolts = B.bolts.filter((l) => l.t < (l.big ? 0.3 : 0.16));
     for (const r of B.rings) r.t += dt;
-    B.rings = B.rings.filter((r) => r.t < 0.3);
+    B.rings = B.rings.filter((r) => r.t < (r.dur || 0.3));
+    B.freezeFx = Math.max(0, (B.freezeFx || 0) - dt);
     B.shake = Math.max(0, B.shake - dt);
     updateHud();
   }
@@ -1518,6 +1582,12 @@
 
   function updateHud() {
     if (!B) return;
+    const sk = $('skill');
+    const ready = B.charge >= 1;
+    sk.style.setProperty('--p', (B.charge * 100).toFixed(1) + '%');
+    sk.classList.toggle('ready', ready);
+    const lbl = ready ? '스킬!' : Math.round(B.charge * 100) + '%';
+    if (sk.dataset.v !== lbl) { sk.dataset.v = lbl; sk.querySelector('b').textContent = lbl; }
     $('hp-fill').style.width = (S.hp / S.maxHp) * 100 + '%';
     $('hp-text').textContent = `${Math.ceil(S.hp)} / ${S.maxHp}`;
     $('hud-stage').textContent = stageLabel(S.stage);
@@ -1614,9 +1684,11 @@
 
     // 충격파 고리
     for (const r of B.rings) {
-      ctx.globalAlpha = 1 - r.t / 0.3;
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(r.x - cx, r.y - cy, 20 + r.t * 200, 0, Math.PI * 2); ctx.stroke();
+      const dur = r.dur || 0.3, k = r.t / dur;
+      ctx.globalAlpha = 1 - k;
+      ctx.strokeStyle = r.col || '#ffffff'; ctx.lineWidth = r.R ? 6 : 3;
+      ctx.beginPath(); ctx.arc(r.x - cx, r.y - cy, r.R ? 20 + (r.R - 20) * Math.sqrt(k) : 20 + r.t * 200, 0, Math.PI * 2); ctx.stroke();
+      if (r.R) { ctx.globalAlpha = (1 - k) * 0.25; ctx.fillStyle = r.col; ctx.fill(); }
     }
     ctx.globalAlpha = 1;
 
@@ -1708,14 +1780,15 @@
       for (let i = 1; i <= steps; i++) {
         const nx = l.x1 + (l.x2 - l.x1) * (i / steps) - cx + (i < steps ? (R() - 0.5) * 22 : 0);
         const ny = l.y1 + (l.y2 - l.y1) * (i / steps) - cy + (i < steps ? (R() - 0.5) * 22 : 0);
-        ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 4;
+        ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = l.big ? 9 : 4;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
-        ctx.strokeStyle = '#ffe45c'; ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffe45c'; ctx.lineWidth = l.big ? 4 : 2;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
         px = nx; py = ny;
       }
     }
 
+    if (B.freezeFx > 0) { ctx.globalAlpha = B.freezeFx * 0.5; ctx.fillStyle = '#bff4ff'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     for (const p of B.parts) {
       ctx.globalAlpha = 1 - p.t / p.life;
       ctx.fillStyle = p.color;
