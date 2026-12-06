@@ -14,14 +14,13 @@
 
   <!-- 전투 HUD -->
   <div id="hud" class="hidden">
+    <div class="xp"><div id="prog-fill"></div><span id="hud-stage">1. 초원</span></div>
     <div class="hud-row">
-      <div class="hp"><div id="hp-fill"></div><span id="hp-text">100</span></div>
-      <div id="hud-timer" class="chip">0:40</div>
+      <div class="chip kills"><i class="ico" data-icon="skull"></i><b id="hud-kills">0</b></div>
+      <div id="hud-timer" class="timer">0:40</div>
+      <div class="chip life"><i class="ico" data-icon="heart"></i><b id="hp-text">100</b></div>
     </div>
-    <div class="hud-row second">
-      <div id="hud-stage" class="chip small">1. 초원</div>
-      <div id="hud-loot" class="loot"></div>
-    </div>
+    <div id="hud-loot" class="loot"></div>
   </div>
   <div id="banner" class="hidden"></div>
   <div id="combo" class="hidden"></div>
@@ -36,10 +35,10 @@
       <p class="sub">도트를 찍으면, 그 도트가 무기가 된다</p>
     </div>
     <ol class="howto">
-      <li><i class="dot d1"></i>몬스터가 떨어뜨린 <b>색 픽셀</b>을 모으고</li>
-      <li><i class="dot d2"></i>32×32 모루에 <b>무기를 그리면</b></li>
-      <li><i class="dot d3"></i>모양과 색이 그대로 <b>능력</b>이 된다</li>
-      <li><i class="dot d4"></i>무기 색에 따라 <b>스킬</b>이 생기고, 숨겨진 특성으로 <b>도감</b>을 채우자</li>
+      <li><i class="dot d1"></i><span>몬스터가 떨어뜨린 <b>색 픽셀</b>을 모으고</span></li>
+      <li><i class="dot d2"></i><span>32×32 모루에 <b>무기를 그리면</b></span></li>
+      <li><i class="dot d3"></i><span>모양과 색이 그대로 <b>능력·스킬</b>이 된다</span></li>
+      <li><i class="dot d4"></i><span>숨겨진 특성을 찾아 <b>도감</b>을 채우자</span></li>
     </ol>
     <button id="btn-start" class="btn big">시작하기</button>
     <p id="best" class="dim small"></p>

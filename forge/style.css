@@ -6,13 +6,13 @@
   TYPE   Galmuri 도트 한글 폰트, 계단식 픽셀 테두리
 */
 :root {
-  --bg: #140f1f;
-  --bg2: #1e1630;
-  --panel: #241b36;
-  --panel2: #2e2342;
-  --line: #4a3a66;
-  --ink: #f5efff;
-  --dim: #a99cc4;
+  --bg: #16214a;
+  --bg2: #1f2d63;
+  --panel: #263a7a;
+  --panel2: #34509c;
+  --line: #4e6ec0;
+  --ink: #ffffff;
+  --dim: #a8bce8;
   --gold: #ffc847;
   --ember: #ff8a2a;
   --red: #ff6a3d;
@@ -241,3 +241,73 @@ canvas { image-rendering: pixelated; }
 #skill.ready b { color: #2a1400; font-size: 17px; }
 @keyframes skillPulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 3px #0a0712, 0 0 22px #ffc847; } }
 .skill-name.steel { color: #e8ecf4; } .skill-name.fire { color: #ff8a3a; } .skill-name.ice { color: #7fdcff; } .skill-name.bolt { color: #ffe45c; }
+
+/* =====================================================================
+   밝은 캐주얼 모바일 스킨 — 두툼한 3D 버튼, 파란 하늘 패널, 금빛 포인트
+   ===================================================================== */
+.pixel, .btn, .stage-card, .hp-mini, .stats, .pv-box, .over-card, .howto, .modal-box, .chip, .hp {
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--edge, #0b1230),
+    0 var(--px) 0 0 var(--edge, #0b1230),
+    calc(var(--px) * -1) 0 0 0 var(--edge, #0b1230),
+    var(--px) 0 0 0 var(--edge, #0b1230),
+    0 calc(var(--px) * 2) 0 0 var(--lip, #0b123099),
+    inset 0 var(--px) 0 0 var(--hi, #ffffff2a),
+    inset 0 calc(var(--px) * -2) 0 0 var(--lo, #00000038);
+}
+.screen {
+  background:
+    repeating-linear-gradient(135deg, #ffffff06 0 14px, transparent 14px 28px),
+    radial-gradient(ellipse 90% 50% at 50% -5%, #4f7ae0 0%, transparent 70%),
+    radial-gradient(ellipse 80% 40% at 50% 105%, #ffb84a33 0%, transparent 70%),
+    linear-gradient(#1d2d66, #131b40);
+}
+.btn { background: linear-gradient(#4566b8, #34509c); text-shadow: 0 2px 0 #0b1230; }
+.btn:active { transform: translateY(3px); --lip: transparent; }
+.btn.big {
+  background: linear-gradient(#ffe66a 0 45%, #ffbe2e 55%);
+  color: #5a2600; text-shadow: 0 1px 0 #fff8;
+  --hi: #fffbe0; --lo: #e08a10; --edge: #4a1c00; --lip: #8a4000;
+  letter-spacing: 1px;
+}
+.btn.big.go { background: linear-gradient(#a6f06a 0 45%, #5ccc3a 55%); color: #0f3a08; --hi: #e8ffd0; --lo: #36952a; --edge: #0c2a06; --lip: #1f6a14; }
+.tool.sel { background: linear-gradient(#ffd85a, #ffb22e); color: #4a2000; text-shadow: none; --hi: #fff6c8; --lo: #d0800e; }
+.stage-card, .hp-mini, .stats, .howto, .over-card, .modal-box { background: linear-gradient(#2e4790, #253b7a); }
+.pal { background: linear-gradient(#2e4790, #253b7a); box-shadow: 0 -3px 0 #0b1230, 0 3px 0 #0b1230, -3px 0 0 #0b1230, 3px 0 0 #0b1230, 0 7px 0 #0b123099, inset 0 3px 0 #ffffff22; }
+.pv-box { background: radial-gradient(circle, #4a70d0, #1c2c66); }
+.slot.sel { background: linear-gradient(#ffd85a, #ffb22e); --hi: #fff6c8; --lo: #d0800e; }
+.slot.sel .slot-label { color: #5a2600; }
+.slot canvas { background: radial-gradient(circle, #3a5aac, #16224e); }
+.next { color: #ffe066; text-shadow: 0 2px 0 #0b1230; }
+.stats .row b { color: #ffe066; }
+.tag { background: #1c2c62; box-shadow: 0 0 0 2px #0b1230, inset 0 2px 0 #ffffff22; }
+.anvil {
+  background: linear-gradient(#8a95b8, #5c6688);
+  box-shadow:
+    0 -4px 0 0 #0b1230, 0 4px 0 0 #0b1230, -4px 0 0 0 #0b1230, 4px 0 0 0 #0b1230,
+    inset 0 4px 0 0 #c4cce6, inset 0 -6px 0 0 #3c4466,
+    0 12px 0 -2px #0b123099, 0 0 40px #6aa0ff33;
+}
+#title h1 { color: #ffe066; text-shadow: 0 3px 0 #e07a10, 0 6px 0 #0b1230, 0 10px 18px #0008; }
+#over h2 { text-shadow: 0 3px 0 #8a1020, 0 6px 0 #0b1230; }
+
+/* 전투 HUD */
+#hud { padding: max(10px, env(safe-area-inset-top)) 12px 0; }
+.xp { position: relative; height: 22px; background: #0b1230; box-shadow: 0 0 0 3px #0b1230, 0 5px 0 #0b123088; overflow: hidden; }
+#prog-fill { height: 100%; width: 0; background: linear-gradient(#8ee0ff 0 35%, #3aa0ff 35%); transition: width .2s linear; }
+#prog-fill.boss { background: linear-gradient(#ff9aa8 0 35%, #e8304a 35%); }
+#hud-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; text-shadow: 0 2px 0 #0b1230, 1px 0 0 #0b1230, -1px 0 0 #0b1230; }
+#hud .hud-row { justify-content: space-between; margin-top: 10px; }
+.timer { font-size: 24px; color: #fff; text-shadow: 0 3px 0 #0b1230, 2px 0 0 #0b1230, -2px 0 0 #0b1230, 0 -2px 0 #0b1230; min-width: 80px; text-align: center; }
+.chip { background: #0b1230b0; display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 15px; }
+.chip b { font-weight: normal; }
+.chip.life b { color: #ff8a9a; }
+.ico { display: inline-block; width: 18px; height: 18px; }
+.ico svg { width: 100%; height: 100%; display: block; }
+#hud .loot { justify-content: center; margin: 10px 0 0; font-size: 12px; opacity: .92; }
+.loot i { transform: rotate(45deg) scale(.85); }
+#skill { background: conic-gradient(#ffd24a var(--p, 0%), #1c2a5c 0); box-shadow: 0 0 0 3px #0b1230, 0 6px 0 #0b1230; }
+#skill i { background: radial-gradient(#3a5aac, #1c2a5c); }
+#hud #hp-text { position: static; display: inline; font-size: inherit; text-shadow: none; }
+#grid { background: #1a2148; }
+#toast { bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px)); box-shadow: 0 0 0 3px var(--gold), 0 6px 0 #0b1230; background: #0b1230f0; }
