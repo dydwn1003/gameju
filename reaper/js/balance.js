@@ -62,9 +62,10 @@ var BAL = {
   raidOn: 1,           // 토벌 켜기 (0 = 끔)
   raidN: 1,            // 일일 토벌 하루 횟수
   raidAd: 1,           // 광고 보고 추가 토벌 하루 횟수
-  raidSec: 30,         // 토벌 전투 시간 (초)
-  raidTps: 4,          // 옥졸 체력: 1초에 이만큼 터치 + 자동 공격으로 raidSec 초 걸리는 양
-  raidHpMul: 1,        // 옥졸 체력 배율
+  raidSec: 45,         // 토벌 전투 시간 (초)
+  raidHearts: 3,       // 토벌 목숨 (탄 · 장판에 맞으면 1개씩)
+  raidTps: 4,          // 대장 체력: 1초에 이만큼 터치 + 자동 공격으로 raidSec 초 내내 걸리는 양
+  raidHpMul: 1.2,      // 대장 체력 배율 (약점 5배 · 칭호 · 화견을 감안해 조금 높게)
   raidTokMin: 2,       // 토벌패 (점수 1점일 때)
   raidTokMax: 6,       // 토벌패 (처치 100점일 때)
   raidSoulMin: 15,     // 혼 몇 분치 (1점)

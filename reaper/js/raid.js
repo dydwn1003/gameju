@@ -1,5 +1,5 @@
 // ===== 팔열지옥 토벌 =====
-// 일일 토벌: 하루 BAL.raidN 번 (+ 광고 BAL.raidAd 번) 30초 터치 전투 → 깎은 체력 비율 = 토벌 점수 0~100 → 토벌패 · 혼
+// 일일 토벌: 하루 BAL.raidN 번 (+ 광고 BAL.raidAd 번) 저승탑 무대에서 이번 주 대장과 싸움 (목숨 3 · 아주 어려운 패턴) → 깎은 체력 비율 = 토벌 점수 0~100 → 토벌패 · 혼
 // 주간 토벌: 모든 플레이어의 점수 합이 이번 주 지옥 대장 체력을 깎음 (서버 raid_hit · raid_state · 월요일 raid_close 우편)
 // 토벌패로 토벌 상점: 능력치 칭호 3단계 · SSS 영물 화견 · 매주 바뀌는 교환품
 const HELLS = ['등활지옥', '흑승지옥', '중합지옥', '규환지옥', '대규환지옥', '초열지옥', '대초열지옥', '무간지옥'];
@@ -33,8 +33,8 @@ const Raid = (() => {
   // 남은 횟수
   const left = () => { const r = st(); return r ? Math.max(0, BAL.raidN - r.n) : 0; };
   const adLeft = () => { const r = st(); return r ? Math.max(0, BAL.raidAd - r.ad) : 0; };
-  // 전투 체력: 1초에 raidTps 번 터치 + 자동 공격으로 raidSec 초 버텨야 다 깎이는 양
-  const hp = () => Math.max(1, (Game.tapDmg() * Charms.wraithMul() * BAL.raidTps + Game.wraithDps() * Charms.wraithMul()) * BAL.raidSec * BAL.raidHpMul);
+  // 전투 체력 (저승탑 무대와 같은 피해 기준): 1초에 raidTps 번 터치 + 자동 공격으로 raidSec 초 내내 안 맞고 버텨야 다 깎이는 양 × raidHpMul
+  const hp = () => Math.max(1, Game.wraithDps() * (BAL.towerTap * BAL.raidTps + 1) * BAL.raidSec * BAL.raidHpMul);
   const tap = () => Game.tapDmg() * Charms.wraithMul() * dmgMul();
   const dps = () => Game.wraithDps() * Charms.wraithMul() * dmgMul();
   // 전투 시작 (횟수 차감) · kind 'free' | 'ad'
@@ -97,5 +97,5 @@ const Raid = (() => {
   let tokC = null; const tokArt = () => tokC || (tokC = bake(TOK, TOK_PAL));
   const urlC = {}; const icon = (sc = 2) => urlC[sc] || (urlC[sc] = toURL(tokArt(), sc));
   const addTok = n => { const r = st(); if (r && n > 0) { r.tok += n; Game.save(); } };
-  return { icon, st, on, TITLES, title, valBonus, dmgMul, petOn, hs, foe, boss, left, adLeft, hp, tap, dps, start, hit, finish, send, load, state: () => wkState, WEEKLY, bought, petOwned, buyTitle, buyPet, buy, addTok, tok: () => (st() || {}).tok || 0 };
+  return { fightHp: () => fight ? fight.hp : 1, icon, st, on, TITLES, title, valBonus, dmgMul, petOn, hs, foe, boss, left, adLeft, hp, tap, dps, start, hit, finish, send, load, state: () => wkState, WEEKLY, bought, petOwned, buyTitle, buyPet, buy, addTok, tok: () => (st() || {}).tok || 0 };
 })();

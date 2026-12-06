@@ -1387,7 +1387,7 @@ const UI = (() => {
             <small>${pct >= 100 ? '처치 완료!' : `${pct.toFixed(1)}% 토벌`} · 참여 ${fmt(w.n || 0)}명 · 내 점수 <b>${fmt(w.my || 0)}</b></small>
             <small class="mute">25 · 50 · 75% ${TIC()}각 ${w.st || 10} · 처치 ${TIC()}${w.sk || 20} · 월요일 우편 (1점이라도 기여)</small>`
           : `<small>${login ? '불러오는 중…' : '로그인하면 모두 함께 대장을 쓰러뜨려요 (일일 토벌은 그대로 할 수 있어요)'}</small>`}</div></div>${top}
-        <div class="rd-card"><img class="px" src="${towerImg(f.art, 0, 3)}"><div><b>오늘의 상대 · ${f.name}</b><small>${BAL.raidSec}초 동안 마구 터치! 깎은 만큼 점수 (최대 100)</small><small>${TIC()}토벌패 ${BAL.raidTokMin}~${BAL.raidTokMax} · 혼 ${BAL.raidSoulMin}~${BAL.raidSoulMax}분치</small></div></div>
+        <div class="rd-card"><div><b>⚔️ 오늘의 토벌 · ${b.name}에게 도전</b><small>저승탑처럼 움직이며 탄 · 장판을 피하고 대장을 공격! ${BAL.raidSec}초 · 목숨 ${BAL.raidHearts}개</small><small>체력이 깎일수록 패턴이 빨라지고 겹쳐요 · 깎은 만큼 점수 (최대 100)</small><small>${TIC()}토벌패 ${BAL.raidTokMin}~${BAL.raidTokMax} · 혼 ${BAL.raidSoulMin}~${BAL.raidSoulMax}분치</small></div></div>
         <p class="rm-stone">${TIC(3)}토벌패 <b>${fmt(Raid.tok())}</b>${T ? ` · <span class="rd-title">👑 ${T.name}</span>` : ''}${Raid.dmgMul() > 1 ? ` · <span>토벌 피해 +${Math.round((Raid.dmgMul() - 1) * 100)}%</span>` : ''}</p>
         <div class="acts">${Raid.left() > 0 ? `<button class="btn red" id="rd-go">⚔️ 토벌하기 (${Raid.left()})</button>` : Raid.adLeft() > 0 ? `<button class="btn jade" id="rd-ad">광고 보고 한 번 더 (${Raid.adLeft()})</button>` : '<button class="btn dark" disabled>오늘 토벌 끝 · 내일 0시</button>'}
           <button class="btn" id="rd-shop">${TIC()}토벌 상점</button><button class="btn dark" data-act="close">닫기</button></div>`);
@@ -1399,28 +1399,46 @@ const UI = (() => {
     const box = draw();
     if (Cloud.signedIn && Cloud.signedIn()) { await Raid.load(); if (opened && document.body.contains(box)) draw(); }
   }
+  // 토벌 전투: 저승탑 무대에서 이번 주 대장과 싸움 · 목숨 BAL.raidHearts 개 · BAL.raidSec 초 · 깎은 체력 비율 = 점수
   function raidFight(kind) {
-    const F = Raid.start(kind); if (!F) { toast('오늘은 더 토벌할 수 없어요', 2200); return; }
-    const f = Raid.foe(), im0 = towerImg(f.art, 0, 6), im1 = towerImg(f.art, 1, 6);
-    const box = modal(`<h2>⚔️ ${f.name}</h2><div class="rd-fight"><div class="rd-fhp"><i id="rd-fh"></i><b id="rd-fp">0점</b></div><div class="rd-time" id="rd-t">${BAL.raidSec}</div>
-      <div class="rd-stage" id="rd-st"><img class="px" id="rd-im" src="${im0}"></div><p class="mute">옥졸을 마구 터치하세요! 졸개와 영물도 함께 싸워요</p></div>`, true);
-    const st = box.querySelector('#rd-st'), im = box.querySelector('#rd-im'), fh = box.querySelector('#rd-fh'), fp = box.querySelector('#rd-fp'), tEl = box.querySelector('#rd-t');
-    let last = performance.now(), fr = 0, alt = 0, done = false; const end = last + BAL.raidSec * 1000;
-    const upd = () => { const p = Math.min(100, F.dmg / F.hp * 100); fh.style.width = (100 - p) + '%'; fp.textContent = Math.floor(p) + '점'; if (p >= 100) fin(); };
-    st.addEventListener('pointerdown', e => { if (done) return; const d = Raid.tap(); Raid.hit(d); Sound.play('hit'); float(e.clientX, e.clientY - 20, '-' + fmt(d), 'dmg'); im.classList.remove('hit'); void im.offsetWidth; im.classList.add('hit'); upd(); });
-    function loop(now) {
-      if (done) return; if (!document.body.contains(box)) { fin(); return; }
-      const dt = Math.min(0.1, (now - last) / 1000); last = now; Raid.hit(Raid.dps() * dt);
-      fr += dt; if (fr > 0.35) { fr = 0; alt ^= 1; im.src = alt ? im1 : im0; }
-      tEl.textContent = Math.max(0, Math.ceil((end - now) / 1000)); upd();
-      if (!done) { if (now >= end) fin(); else requestAnimationFrame(loop); }
-    }
-    function fin() {
-      if (done) return; done = true; const r = Raid.finish(); if (!r) return;
-      Raid.send(r.score); Sound.play(r.kill ? 'promote' : 'kill');
-      setTimeout(() => got(`${r.kill ? '옥졸을 쓰러뜨렸어요!' : '옥졸이 도망쳤어요'}<br>토벌 점수 <b>${r.score}</b>점${Cloud.signedIn && Cloud.signedIn() ? ' (이번 주 대장에게!)' : ''}<br>${TIC()}토벌패 +${r.tok} · 혼 +${fmt(r.souls)}`, { src: Raid.icon(5), title: r.kill ? '토벌 성공!' : '토벌 끝', then: raidModal }), r.kill ? 450 : 150);
-    }
-    requestAnimationFrame(loop);
+    if (tower) return; const F = Raid.start(kind); if (!F) { toast('오늘은 더 토벌할 수 없어요', 2200); return; }
+    closeModal(); if (sheetOpen()) closeSheet();
+    const back = Scene.inRoom() ? 'hell' : null; if (back) exitRoom();   // 지옥도 안에서 시작했으면 끝나고 다시 지옥도로
+    const b = Raid.boss();
+    tower = { raid: 1, back, f: 30, el: 0, taps: [], cleared: 0, auto: 0, cd: {}, act: {}, hearts: BAL.raidHearts, limit: BAL.raidSec, type: 'boss', done: false, inv: 0 };
+    document.body.classList.add('parading', 'towering'); const bar = $('#tower-bar'); bar.classList.add('on');
+    bar.innerHTML = '<b class="tw-f">⚔️ 토벌</b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><span class="tw-x"></span><button id="tw-quit">포기</button>';
+    bar.querySelector('#tw-quit').onclick = () => raidEnd('quit');
+    Scene.enterArena(); Sound.setBgm('hell');
+    Scene.twStage({ f: 30, zone: 2, type: 'boss', raid: 1, imps: true, weakOn: true, foes: [{ kind: 'art', id: b.art, pat: 'raid', z: 1, name: b.name, aura: '#ff3a1a', hp: F.hp, main: 1, boss: 1 }] });
+    Scene.twMods({ all: 1, boss: 1, freeze: 1, chain: 1 });
+    const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner boss'; bn.innerHTML = `<b>${b.name}</b><small>${BAL.raidSec}초 · 목숨 ${BAL.raidHearts}개 · 깎은 만큼 점수!</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1900);
+    Sound.play('promote');
+  }
+  function raidTick(dt) {
+    const t = tower; if (!t || t.done || t.ending) return;
+    t.el += dt; t.inv = Math.max(0, t.inv - dt);
+    t.auto += dt; if (t.auto >= 0.5) { t.auto = 0; Scene.twAuto(Game.wraithDps() * 0.5 * Raid.dmgMul()); }
+    const bar = $('#tower-bar'), left = Math.max(0, t.limit - t.el), inf = Scene.twInfo();
+    const l = bar.querySelector('.tw-l'); l.textContent = left.toFixed(1) + '초'; l.classList.toggle('warn', left < 8);
+    const hpI = bar.querySelector('.tw-hp i'); hpI.style.width = Math.max(0, Math.min(1, left / t.limit)) * 100 + '%'; hpI.parentNode.classList.toggle('low', left < 8);
+    const sc = inf && inf.max ? Math.floor((1 - inf.hp / inf.max) * 100) : 0;
+    bar.querySelector('.tw-x').textContent = '❤️'.repeat(Math.max(0, t.hearts)) + '🖤'.repeat(Math.max(0, BAL.raidHearts - t.hearts)) + ` ${sc}점`;
+    if (left <= 0) raidEnd('time');
+  }
+  function raidHurt() {
+    const t = tower; if (!t || t.done || t.ending || t.inv > 0) return; t.inv = 1; t.hearts--; Sound.play('no');
+    float(innerWidth / 2, innerHeight * 0.55, '💔', 'big'); if (t.hearts <= 0) { t.ending = 1; setTimeout(() => raidEnd('dead'), 0); }   // 화면 갱신 도중에 무대를 지우지 않게 한 박자 뒤에
+  }
+  function raidEnd(why) {
+    const t = tower; if (!t || !t.raid || t.done) return; t.done = true;
+    const inf = Scene.twInfo(); if (inf && inf.max) Raid.hit((inf.max - inf.hp) / inf.max * Raid.fightHp());
+    tower = null;
+    Scene.exitArena(); Sound.setBgm('village'); document.body.classList.remove('parading', 'towering'); $('#tower-bar').classList.remove('on'); $('#tower-bar').innerHTML = ''; if (t.back) enterRoom(t.back);
+    const r = Raid.finish(); if (!r) return;
+    Raid.send(r.score); Sound.play(r.kill ? 'promote' : 'kill');
+    const head = r.kill ? '대장을 쓰러뜨렸어요!' : why === 'dead' ? '목숨을 모두 잃었어요' : why === 'quit' ? '토벌을 그만뒀어요' : '시간이 다 됐어요';
+    setTimeout(() => got(`${head}<br>토벌 점수 <b>${r.score}</b>점${Cloud.signedIn && Cloud.signedIn() ? ' (이번 주 대장에게!)' : ''}<br>${TIC()}토벌패 +${r.tok} · 혼 +${fmt(r.souls)}`, { src: Raid.icon(5), title: r.kill ? '토벌 성공!' : '토벌 끝', then: raidModal }), r.kill ? 600 : 300);
   }
   function raidShop() {
     const r = Raid.st(), T = Raid.TITLES(), P = PETS.find(p => p.id === 'hwagyeon'), tok = Raid.tok();
@@ -3420,13 +3438,13 @@ const UI = (() => {
     if (twPending() >= 3) { twHold(true); twAlloc(); } else if (twPending()) twPickNext();   // 많이 밀렸으면 한 화면에서 나눠 찍기
   }
   // ===== 탑 스킬 =====
-  const TWK = () => Game.TW_SK, twA = id => Game.towerSk().a[id] || 0, twP = id => Game.towerSk().p[id] || 0;
+  const TWK = () => Game.TW_SK, twA = id => tower && tower.raid ? 0 : Game.towerSk().a[id] || 0, twP = id => tower && tower.raid ? 0 : Game.towerSk().p[id] || 0;   // 토벌 중에는 탑 스킬 · 강화 없음
   const TW_ORDER = ['sweep', 'shield', 'freeze', 'rapid', 'spirit', 'chain', 'eye', 'bomb'];
   function twCd(id) { const D = TWK()[id], lv = twA(id); return Math.max(4, (D.cd - (id === 'sweep' ? BAL.TWX.sweepCdLv : BAL.TWX.cdLv) * (lv - 1)) * (1 - BAL.TWX.pCd * twP('p_cd'))); }
   function twDur(id) { const D = TWK()[id], lv = twA(id) - 1; return (D.dur || 0) + lv * (BAL.TWX.durLv[id] || 0); }
   const twOn = id => tower && tower.act[id] > 0;
-  function twTapMul() { return (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
-  function twAutoMul() { return Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
+  function twTapMul() { if (tower && tower.raid) return Raid.dmgMul(); return (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
+  function twAutoMul() { if (tower && tower.raid) return Raid.dmgMul(); return Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
   function twSetMods() { Scene.twMods({ all: tower && tower.pow ? 1 + BAL.TWX.pow : 1, boss: 1 + BAL.TWX.pBoss * twP('p_boss'), freeze: 1 + BAL.TWX.freezeDmg, chain: 1 + BAL.TWX.chainDmg }); }
   function twButtons() {
     const sk = $('#tw-skills'); sk.classList.add('on'); const own = TW_ORDER.filter(id => twA(id));
@@ -3517,6 +3535,7 @@ const UI = (() => {
     if (boss) Sound.play('promote');
   }
   function towerTick(dt) {
+    if (tower && tower.raid) { raidTick(dt); return; }
     if (!tower || tower.done || tower.hold) return;
     { const inf0 = Scene.twInfo(); if (!(inf0 && inf0.freeze > 0)) tower.el += dt; }   // 시간 멈춤 동안은 제한 시간도 멈춤
     for (const k in tower.cd) tower.cd[k] = Math.max(0, tower.cd[k] - dt);
@@ -3539,8 +3558,8 @@ const UI = (() => {
     tower.f = f + 1; setTimeout(() => { if (!tower) return; if (twPending()) { tower.hold = true; twPickNext(() => { if (tower) towerFloor(); }); } else towerFloor(); }, 1000);
   }
   function twTap(i, isWeak, x, y) { if (!tower || tower.done || !towerTapOk()) return; charmZap(); const inf = Scene.twInfo(), d = Game.towerTap() * twTapMul() * Scene.twMul(i) * (isWeak ? BAL.TWX.weakX + BAL.TWX.pWeak * twP('p_weak') + (inf && inf.eye > 0 ? BAL.TWX.eyeX : 0) : 1) * (twOn('rapid') ? BAL.TWX.rapidHits : 1); if (isWeak) { Sound.play('promote'); float(x, y - 20, '약점!', 'big'); } else Sound.play('hit'); float(x + rnd(-14, 14), y - 10, '-' + fmt(d), isWeak ? 'big crit' : 'dmg pop'); Scene.twHit(i, d, isWeak ? 'crit' : 'tap'); }
-  function twClear() { towerFloorClear(); }
-  function twHurt() { if (!tower || tower.done) return; Sound.play('no'); if (tower.type === 'dodge') { tower.hearts--; float(innerWidth / 2, innerHeight * 0.55, '💔', 'dmg'); if (tower.hearts <= 0) towerFail(); } else { const pen = Math.max(0.5, BAL.TWX.hitPen - BAL.TWX.pTough * twP('p_tough')); tower.el += pen; float(innerWidth / 2, innerHeight * 0.55, '-' + pen.toFixed(1) + '초', 'dmg'); } }
+  function twClear() { if (tower && tower.raid) { tower.ending = 1; setTimeout(() => raidEnd('kill'), 0); return; } towerFloorClear(); }
+  function twHurt() { if (!tower || tower.done) return; if (tower.raid) { raidHurt(); return; } Sound.play('no'); if (tower.type === 'dodge') { tower.hearts--; float(innerWidth / 2, innerHeight * 0.55, '💔', 'dmg'); if (tower.hearts <= 0) towerFail(); } else { const pen = Math.max(0.5, BAL.TWX.hitPen - BAL.TWX.pTough * twP('p_tough')); tower.el += pen; float(innerWidth / 2, innerHeight * 0.55, '-' + pen.toFixed(1) + '초', 'dmg'); } }
   function twLoot(x, y) { if (!tower || tower.done) return; tower.loot++; Sound.play('collect', 2); float(x, y - 10, `🏮 ${tower.loot}`, 'big'); if (tower.loot >= 10) towerFloorClear(); }
   // 쓰러짐: 옥 100개로 지금 층부터 다시 할지 물어봄 (실패한 시간은 기록에 더해서 순위가 유리해지지 않게)
   function towerFail() {

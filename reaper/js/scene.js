@@ -179,12 +179,29 @@ const Scene = (() => {
   }
   function twHurtNow() { shake = 3; for (let k = 0; k < 6; k++) parts.push({ x: reaper.x, y: reaper.y - 8, vx: rnd(-40, 40), vy: rnd(-40, 10), life: 0.4, max: 0.4, col: '#ff5a5a', g: 60 }); hooks.twHurt && hooks.twHurt(); }
   // 보스 패턴: 도깨비 대장(방망이 내려찍기 · 부채꼴 도깨비불 · 금화 비) · 천년 구미호(여우불 소용돌이 · 분신 · 세 갈래) · 저승왕(심판의 빛기둥 · 저승사자 소환 · 겹 고리)
-  const TW_PAT = { gobking: ['smash', 'fan', 'smash', 'coins'], foxqueen: ['spiral', 'fan3', 'clones', 'spiral'], deathking: ['pillars', 'ring', 'summon', 'pillars'] };
+  const TW_PAT = { gobking: ['smash', 'fan', 'smash', 'coins'], foxqueen: ['spiral', 'fan3', 'clones', 'spiral'], deathking: ['pillars', 'ring', 'summon', 'pillars'], raid: ['chase', 'wall', 'cross', 'flower', 'rows', 'pillars', 'chase', 'spiral', 'wall', 'ring'] };   // 팔열지옥 토벌 대장: 아주 어려운 패턴 (체력이 깎일수록 빨라지고 겹쳐 나옴)
   function twPattern(f, dt, rage) {
     if (f.spiral > 0) { f.spiral -= dt; f.sa = (f.sa || 0) + dt * 5.5; f.st2 = (f.st2 || 0) - dt; if (f.st2 <= 0) { f.st2 = 0.07; for (let k = 0; k < 2; k++) { const a = f.sa + k * Math.PI; tw.shots.push({ x: f.x, y: f.sy - f.h * 0.5, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, t: 0, col: '#ff6ad0' }); } } return; }
     f.pc -= dt; if (f.pc > 0) return;
+    if (tw.raid) { twRaidPat(f); return; }
     const hard = tw.f >= 20, hell = tw.f >= 30, L = TW_PAT[f.pat], p = L[f.pi++ % L.length]; f.pc = hell ? (rage ? 0.85 : 1.35) : hard ? (rage ? 1.1 : 1.8) : (rage ? 1.6 : 2.5);   // 30층 저승왕: 가장 빠르게   // 20층부터: 더 자주 · 더 많이
-    const fy = f.sy - f.h * 0.5;
+    twPatDo(f, p, rage, hard, hell);
+  }
+  // 토벌 대장: 체력 66% · 33% 아래로 갈수록 단계가 올라 더 빠르고, 마지막 단계는 패턴 두 개가 겹쳐 나옴
+  function twRaidPat(f) {
+    const r = f.hp / f.max, ph = r > 0.66 ? 0 : r > 0.33 ? 1 : 2, L = TW_PAT.raid;
+    if (ph > (f.ph || 0)) { f.ph = ph; shake = 6; for (let k = 0; k < 30; k++) parts.push({ x: f.x + rnd(-14, 14), y: f.sy - f.h * rnd(0.1, 0.9), vx: rnd(-60, 60), vy: rnd(-80, 0), life: 0.7, max: 0.7, col: k % 2 ? '#ff3a1a' : '#ffd34a', g: 50 }); hooks.raidPhase && hooks.raidPhase(ph); }
+    f.pc = [1.25, 0.95, 0.75][ph];
+    twPatDo(f, L[f.pi++ % L.length], ph >= 1, true, true, ph);
+    if (ph >= 2) twPatDo(f, L[(f.pi + 3) % L.length], true, true, true, ph);
+  }
+  function twPatDo(f, p, rage, hard, hell, ph = 0) {
+    const fy = f.sy - f.h * 0.5, yTop = H * 0.2 + 12, yBot = H * 0.82;
+    if (p === 'chase') { const n = 4 + ph; for (let k = 0; k < n; k++) setTimeout(() => { if (tw && !f.dead) tw.warns.push({ kind: 'circle', x: reaper.x + rnd(-6, 6), y: reaper.y - 6, r: 16 + ph * 2, t: 0, life: 0.62 }); }, k * 260); }
+    if (p === 'wall') { const gap = rnd(20, W - 20), gw = 20 - ph * 2; for (let x = 6; x < W - 4; x += 7) if (Math.abs(x - gap) > gw / 2) tw.shots.push({ x, y: yTop - 4, vx: 0, vy: 44 + ph * 8, t: 0, col: '#ff5a2a' }); }
+    if (p === 'rows') { const n = 2 + ph; for (let k = 0; k < n; k++) tw.warns.push({ kind: 'row', y: k === 0 ? reaper.y - 6 : rnd(yTop, yBot - 6), t: -k * 0.18, life: 0.85 }); }
+    if (p === 'cross') { tw.warns.push({ kind: 'col', x: reaper.x, t: 0, life: 0.8 }); tw.warns.push({ kind: 'row', y: reaper.y - 6, t: 0, life: 0.8 }); if (ph) { tw.warns.push({ kind: 'col', x: reaper.x + (Math.random() < 0.5 ? -26 : 26), t: -0.3, life: 0.8 }); } }
+    if (p === 'flower') { const n = 14 + ph * 4; twShoot({ x: f.x, y: fy }, false, n, 0, 36, '#ff6ad0'); setTimeout(() => { if (tw && !f.dead) twShoot({ x: f.x, y: fy }, false, n, 0, 30, '#ffd34a'); }, 300); f.spiral = 0.9 + ph * 0.4; }
     if (p === 'smash') { tw.warns.push({ kind: 'circle', x: reaper.x, y: reaper.y - 6, r: 18, t: 0, life: hard ? 0.8 : 0.95 }); if (rage || hard) tw.warns.push({ kind: 'circle', x: reaper.x + rnd(-30, 30), y: reaper.y - 6 + rnd(-10, 10), r: 18, t: -0.4, life: 0.95 }); }
     if (p === 'fan') twShoot({ x: f.x, y: fy }, true, rage ? 7 : 5, 0.24, 48, '#ffb040');
     if (p === 'fan3') { twShoot({ x: f.x, y: fy }, true, hard ? 5 : 3, 0.18, hard ? 64 : 56, '#ff6ad0'); if (hard) setTimeout(() => { if (tw && !f.dead) twShoot({ x: f.x, y: f.sy - f.h * 0.5 }, true, 5, 0.22, 60, '#ff9ae8'); }, 380); }
@@ -731,8 +748,9 @@ const Scene = (() => {
         tw.warns.forEach(w => { w.t += dt; if (!w.done && w.t >= w.life) { w.done = 1; let hit = false;
             if (w.kind === 'circle') { hit = Math.hypot(reaper.x - w.x, (reaper.y - 6 - w.y) * 1.6) < w.r; for (let k = 0; k < 18; k++) parts.push({ x: w.x + rnd(-w.r, w.r), y: w.y + rnd(-w.r * 0.5, w.r * 0.5), vx: rnd(-30, 30), vy: rnd(-60, -10), life: 0.5, max: 0.5, col: k % 2 ? '#ffd34a' : '#ff5a2a', g: 80 }); shake = 4; }
             if (w.kind === 'col') { hit = Math.abs(reaper.x - w.x) < 7; shake = 2; }
+            if (w.kind === 'row') { hit = Math.abs(reaper.y - 6 - w.y) < 7; shake = 2; }
             if (hit) { if (tw.shield > 0) { tw.shieldHit = 0.4; for (let k = 0; k < 10; k++) { const q = k / 10 * Math.PI * 2; parts.push({ x: reaper.x + Math.cos(q) * 12, y: reaper.y - 8 + Math.sin(q) * 12, vx: Math.cos(q) * 30, vy: Math.sin(q) * 30, life: 0.35, max: 0.35, col: '#9ae8ff', g: 0 }); } } else twHurtNow(); } } });
-        tw.warns = tw.warns.filter(w => w.t < w.life + (w.kind === 'col' ? 0.35 : 0.2));
+        tw.warns = tw.warns.filter(w => w.t < w.life + (w.kind === 'col' || w.kind === 'row' ? 0.35 : 0.2));
         }
         if (tw.type === 'loot') { tw.lt -= dt; if (tw.lt <= 0) { tw.lt = 0.62; let lx, ly, n = 0; do { lx = rnd(16, W - 16); ly = rnd(H * 0.3, H - 18); } while (twBlocked(lx, ly + 4) && ++n < 20); tw.loot.push({ x: lx, y: ly, t: 0, life: 1.7 }); } tw.loot.forEach(q => q.t += dt); tw.loot = tw.loot.filter(q => !q.got && q.t < q.life); }
         if (!frozen) tw.shots.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (Math.hypot(q.x - reaper.x, q.y - (reaper.y - 8)) < (tw.shield > 0 ? 12 : 6)) { q.hit = 1; if (tw.shield > 0) { tw.shieldHit = 0.3; for (let k = 0; k < 4; k++) parts.push({ x: q.x, y: q.y, vx: rnd(-30, 30), vy: rnd(-30, 30), life: 0.3, max: 0.3, col: '#9ae8ff', g: 0 }); } else twHurtNow(); } });
@@ -1289,6 +1307,7 @@ const Scene = (() => {
         if (weak && !weak.on.dead) { const f = weak.on, wx = Math.round(f.x + weak.dx), wy = Math.round(f.sy - f.h * 0.5 + weak.dy), pulse = 1 + Math.sin(time * 14) * 0.3; weak.sx = wx; weak.sy = wy; glow(wx, wy, 8 * pulse, '#ffd34a', 0.5); g.fillStyle = '#0f0c18'; g.fillRect(wx - 3, wy - 4, 6, 8); g.fillStyle = '#f4e4b0'; g.fillRect(wx - 2, wy - 3, 4, 6); g.fillStyle = '#d8323c'; g.fillRect(wx - 1, wy - 2, 2, 1); g.fillRect(wx - 1, wy, 2, 1); g.globalAlpha = 1 - weak.t / weak.life; g.strokeStyle = '#ffd34a'; g.strokeRect(wx - 6 - weak.t * 4, wy - 7 - weak.t * 4, 12 + weak.t * 8, 14 + weak.t * 8); g.globalAlpha = 1; }
         tw.warns.forEach(w => { const k = Math.min(1, w.t / w.life); if (w.t < 0) return;
           if (w.kind === 'circle') { if (!w.done) { g.globalAlpha = 0.18 + 0.25 * k; g.fillStyle = '#ff3a2a'; for (let yy = -w.r * 0.6; yy <= w.r * 0.6; yy++) { const hw = Math.sqrt(Math.max(0, 1 - (yy / (w.r * 0.6)) ** 2)) * w.r * k; g.fillRect(Math.round(w.x - hw), Math.round(w.y + yy), Math.round(hw * 2), 1); } g.globalAlpha = 1; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.fillStyle = '#ff5a3a'; g.fillRect(Math.round(w.x + Math.cos(a) * w.r), Math.round(w.y + Math.sin(a) * w.r * 0.6), 1, 1); } } else { glow(w.x, w.y, w.r, '#ffb040', 0.5); } }
+          if (w.kind === 'row') { const y0 = Math.round(w.y); if (!w.done) { g.globalAlpha = 0.15 + 0.3 * k; g.fillStyle = '#ff5a2a'; g.fillRect(0, y0 - 6, W, 12); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(0, y0, W, 1); } else { g.globalAlpha = 0.85; g.fillStyle = '#ffe0c0'; g.fillRect(0, y0 - 7, W, 14); g.fillStyle = '#ff5a2a'; g.fillRect(0, y0 - 9, W, 2); g.fillRect(0, y0 + 7, W, 2); g.globalAlpha = 1; } }
           if (w.kind === 'col') { if (!w.done) { g.globalAlpha = 0.15 + 0.3 * k; g.fillStyle = '#c88aff'; g.fillRect(Math.round(w.x - 6), Math.round(H * 0.22), 12, H); g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.fillRect(Math.round(w.x), Math.round(H * 0.22), 1, H); } else { g.globalAlpha = 0.85; g.fillStyle = '#f0e0ff'; g.fillRect(Math.round(w.x - 7), Math.round(H * 0.22), 14, H); g.fillStyle = '#c88aff'; g.fillRect(Math.round(w.x - 9), Math.round(H * 0.22), 2, H); g.fillRect(Math.round(w.x + 7), Math.round(H * 0.22), 2, H); g.globalAlpha = 1; } } });
         twFxFront();
         tw.shots.forEach(q => { glow(q.x, q.y, 4, q.col, 0.45); g.fillStyle = '#ffffff'; g.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, 2, 2); g.fillStyle = q.col; g.fillRect(Math.round(q.x) - 2, Math.round(q.y), 1, 1); g.fillRect(Math.round(q.x) + 1, Math.round(q.y) - 1, 1, 1); });
