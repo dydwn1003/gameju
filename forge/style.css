@@ -311,3 +311,5 @@ canvas { image-rendering: pixelated; }
 #hud #hp-text { position: static; display: inline; font-size: inherit; text-shadow: none; }
 #grid { background: #1a2148; }
 #toast { bottom: max(108px, calc(env(safe-area-inset-bottom) + 96px)); box-shadow: 0 0 0 3px var(--gold), 0 6px 0 #0b1230; background: #0b1230f0; }
+.tag.form { background: linear-gradient(#ffd85a, #ffb22e); color: #4a2000; box-shadow: 0 0 0 2px #0b1230, inset 0 2px 0 #fff6c8; }
+.stats .row b.form-name { color: #9ff0ff; }

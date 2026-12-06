@@ -436,10 +436,159 @@
     { id: 'pure', name: '순수', secret: true, hint: '딱 한 가지 색만으로…', desc: '한 색만 60칸 이상: 피해 +30%' },
     { id: 'stardust', name: '별가루', secret: true, hint: '점을 흩뿌리듯…', desc: '외톨이 점 12개 이상: 치명타 +25%' },
   ];
+  // 무기 형태: 그림을 보고 무엇인지 알아본다
+  const FORMS = {
+    sword: { name: '칼', act: '근접 베기', how: '긴 칼날 + 짧은 가로막이(코등이)', desc: '앞쪽을 크게 휘둘러 여럿을 벤다' },
+    spear: { name: '창', act: '던져서 관통', how: '긴 막대 끝에 뾰족한 촉, 또는 아주 긴 막대', desc: '멀리 던져 줄줄이 꿰뚫는다' },
+    gun: { name: '총', act: '빠른 연사', how: '굵기 2칸 이상 가로 총열 + 뒤쪽 아래 손잡이', desc: '작은 총알을 빠르게 쏜다' },
+    bow: { name: '활', act: '화살 사격', how: '곧은 시위 + 둥글게 휜 활대 (D 모양)', desc: '화살이 멀리 날아가 꿰뚫는다' },
+    staff: { name: '지팡이', act: '유도 마법', how: '막대 끝에 고리(구멍)', desc: '적을 쫓아가 터지는 마법 구슬' },
+    hammer: { name: '망치', act: '내려찍기', how: '막대 끝에 크고 무거운 머리', desc: '내려찍어 주변을 한꺼번에 강타' },
+    shield: { name: '방패', act: '밀쳐내기', how: '꽉 찬 둥근 덩어리', desc: '주변을 밀쳐내고 받는 피해를 줄인다' },
+    charm: { name: '부적', act: '던지기', how: '그 밖의 모든 모양', desc: '그림 그대로 날아가며 모양 특성을 모두 받는다' },
+  };
+  for (const [k, f] of Object.entries(FORMS)) if (k !== 'charm') TRAITS.unshift({ id: 'form_' + k, name: `${f.name} · ${f.act}`, form: true, desc: `${f.how} → ${f.desc}` });
   const TRAIT = Object.fromEntries(TRAITS.map((t) => [t.id, t]));
+
 
   // 무기 하나에 찍을 수 있는 최대 칸 (스테이지마다 늘어난다)
   const weightCap = (stage) => Math.min(320, 100 + stage * 20);
+
+  // 그림 → 무기 형태 판별
+  function classifyForm(g, N, info) {
+    const { n, holes, elong, density } = info;
+    const idx = (r, c) => r * N + c;
+    const cells = [];
+    for (let i = 0; i < N * N; i++) if (g[i]) cells.push([(i / N) | 0, i % N]);
+    let r0 = N, r1 = -1, c0 = N, c1 = -1;
+    for (const [r, c] of cells) { r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+    const H = r1 - r0 + 1, W = c1 - c0 + 1;
+    // 잘라낸 격자의 8방향 변형 (변형 좌표 → 원래 좌표)
+    const maps = [
+      [H, W, (r, c) => [r, c]], [H, W, (r, c) => [r, W - 1 - c]], [H, W, (r, c) => [H - 1 - r, c]], [H, W, (r, c) => [H - 1 - r, W - 1 - c]],
+      [W, H, (r, c) => [c, r]], [W, H, (r, c) => [H - 1 - c, r]], [W, H, (r, c) => [c, W - 1 - r]], [W, H, (r, c) => [H - 1 - c, W - 1 - r]],
+    ];
+    const variants = maps.map(([h, w, f]) => {
+      const m = Array.from({ length: h }, (_, r) => Array.from({ length: w }, (_, c) => { const [or, oc] = f(r, c); return !!g[idx(or + r0, oc + c0)]; }));
+      const [a0, b0] = f(0, 0), [a1, b1] = f(0, 1);
+      m.fwd = Math.atan2(a1 - a0, b1 - b0); // 변형에서 오른쪽(+c)이 원래 그림에서 가리키는 방향
+      return m;
+    });
+    // 총: 위쪽 가로 총열 + 뒤쪽 아래로 손잡이 (Γ 모양)
+    const isGun = (m) => {
+      const h = m.length, w = m[0].length;
+      if (w < 7 || h < 4 || w < h * 1.15) return false;
+      const fill = m.map((row) => row.filter(Boolean).length);
+      let a = -1;
+      for (let r = 0; r < Math.ceil(h * 0.4); r++) if (fill[r] >= w * 0.55) { a = r; break; }
+      if (a < 0) return false;
+      let b = a;
+      while (b + 1 < h && fill[b + 1] >= w * 0.55) b++;
+      if (b - a + 1 < 2 || b - a + 1 > Math.max(2, Math.ceil(h * 0.45))) return false;
+      let above = 0, below = 0, gc = 0, rowsBelow = 0, front = 0;
+      for (let r = 0; r < a; r++) above += fill[r];
+      for (let r = b + 1; r < h; r++) {
+        let any = false;
+        for (let c = 0; c < w; c++) if (m[r][c]) { below++; gc += c; any = true; if (c > w * 0.6) front++; }
+        if (any) rowsBelow++;
+      }
+      if (rowsBelow < Math.max(2, h * 0.3) || below < 3) return false;
+      return above <= n * 0.12 && front <= below * 0.12 && gc / below <= w * 0.42;
+    };
+    // 활: 한쪽은 곧은 시위, 반대쪽은 둥글게 휜 활대 (D 모양)
+    const isBow = (m) => {
+      const h = m.length, w = m[0].length;
+      if (h < 8 || w < 3 || h < w * 1.2 || density > 0.5) return false;
+      let str = 0;
+      for (let r = 0; r < h; r++) if (m[r][0] || (w > 4 && m[r][1])) str++;
+      if (str < h * 0.6) return false;
+      const right = m.map((row) => { for (let c = w - 1; c >= 0; c--) if (row[c]) return c; return -1; });
+      let mid = -1;
+      for (let r = Math.floor(h * 0.3); r <= Math.ceil(h * 0.7) && r < h; r++) mid = Math.max(mid, right[r]);
+      const ends = Math.max(right[0], right[h - 1]);
+      let asym = 0, fat = 0;
+      for (let r = 0; r < h; r++) { asym += Math.abs(right[r] - right[h - 1 - r]); if (m[r].filter(Boolean).length > 4) fat++; }
+      return mid >= w * 0.6 && ends <= w * 0.5 && mid >= 3 && asym / h <= 1.2 && fat <= h * 0.2;
+    };
+    const DEF = -Math.PI / 4;
+    const gv = variants.find(isGun);
+    if (gv) return { form: 'gun', sub: elong >= 3.5 ? 'rifle' : 'pistol', fwd: gv.fwd };
+    const bv = variants.find(isBow);
+    if (bv) return { form: 'bow', fwd: bv.fwd };
+    if (elong < 1.8 && density >= 0.5 && n >= 25) return { form: 'shield', fwd: DEF };
+    if (elong < 1.35) return { form: 'charm', fwd: DEF };
+
+    // 주축을 따라 두께 측정
+    let mr = 0, mc = 0;
+    for (const [r, c] of cells) { mr += r; mc += c; }
+    mr /= n; mc /= n;
+    let vrr = 0, vcc = 0, vrc = 0;
+    for (const [r, c] of cells) { vrr += (r - mr) ** 2; vcc += (c - mc) ** 2; vrc += (r - mr) * (c - mc); }
+    const tr = vrr + vcc, det = vrr * vcc - vrc * vrc, lam = tr / 2 + Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    let ar = vrc, ac = lam - vrr;
+    if (Math.abs(ar) + Math.abs(ac) < 1e-6) { if (vrr >= vcc) { ar = 1; ac = 0; } else { ar = 0; ac = 1; } }
+    const al = Math.hypot(ar, ac); ar /= al; ac /= al;
+    const bs = 1 / Math.max(Math.abs(ar), Math.abs(ac)); // 대각선이면 칸 간격이 넓다
+    const pts = cells.map(([r, c]) => ({ t: ((r - mr) * ar + (c - mc) * ac) / bs, u: (-(r - mr) * ac + (c - mc) * ar) / bs }));
+    const tmin = Math.min(...pts.map((p) => p.t));
+    const L = Math.round(Math.max(...pts.map((p) => p.t)) - tmin) + 1;
+    const lo = new Array(L).fill(Infinity), hi = new Array(L).fill(-Infinity), cnt = new Array(L).fill(0), usum = new Array(L).fill(0);
+    for (const p of pts) {
+      const b = Math.min(L - 1, Math.round(p.t - tmin));
+      lo[b] = Math.min(lo[b], p.u); hi[b] = Math.max(hi[b], p.u); cnt[b]++; usum[b] += p.u;
+    }
+    const wd = lo.map((v, b) => (cnt[b] ? hi[b] - v + 1 : 0));
+    const axA = Math.atan2(ar, ac); // +t 방향
+    // 무게가 덜 실린 쪽(가는 끝)을 앞쪽으로
+    let half = 0; for (const p of pts) half += p.t > 0 ? 1 : -1;
+    const thinFwd = half > 0 ? axA + Math.PI : axA;
+    const sorted = wd.filter((v) => v > 0).sort((a, b) => a - b);
+    const wm = sorted[Math.floor(sorted.length / 2)];
+    const thr = Math.max(wm * 1.7, wm + 2.2);
+    // 두꺼운 구간 찾기
+    const runs = [];
+    for (let b = 0; b < L; b++) {
+      if (wd[b] < thr) continue;
+      let e = b;
+      while (e + 1 < L && (wd[e + 1] >= thr || (e + 2 < L && wd[e + 2] >= thr && wd[e + 1] >= wm * 1.5))) e++;
+      runs.push({ s: b, e, mx: Math.max(...wd.slice(b, e + 1)) });
+      b = e;
+    }
+    if (!runs.length && elong < 2.3) return { form: 'charm', fwd: DEF };
+    if (!runs.length) {
+      if (elong >= 5) return { form: 'spear', sub: 'javelin', fwd: thinFwd, len: L };
+      return { form: 'sword', sub: 'dagger', fwd: thinFwd, len: L };
+    }
+    const run = runs.reduce((a, b) => (b.e - b.s > a.e - a.s || (b.e - b.s === a.e - a.s && b.mx > a.mx) ? b : a));
+    const before = run.s, after = L - 1 - run.e; // 양쪽 남은 길이
+    const nearSide = before <= after ? 'start' : 'end';
+    const headFwd = nearSide === 'start' ? axA + Math.PI : axA; // 머리 쪽
+    const tailFwd = nearSide === 'start' ? axA : axA + Math.PI; // 머리 반대쪽
+    const outer = Math.min(before, after), inner = Math.max(before, after);
+    const ext = run.e - run.s + 1;
+    const outerW = nearSide === 'start' ? wd.slice(0, run.s) : wd.slice(run.e + 1).reverse(); // 끝 → 안쪽 순서
+    // 끝에 붙은 머리: 망치 / 도끼 / 지팡이
+    if (outer <= 1 && ext <= L * 0.5 && inner >= L * 0.35) {
+      if (holes >= 1) return { form: 'staff', fwd: headFwd, len: L };
+      // 머리 바로 옆 손잡이 중심선을 기준으로 머리가 한쪽으로 쏠렸으면 도끼
+      const hb = before <= after ? [run.e + 1, run.e + 2, run.e + 3] : [run.s - 1, run.s - 2, run.s - 3];
+      let hu = 0, hc = 0;
+      for (const b of hb) if (b >= 0 && b < L && cnt[b]) { hu += usum[b]; hc += cnt[b]; }
+      hu = hc ? hu / hc : 0;
+      let sideA = 0, sideB = 0;
+      for (let b = run.s; b <= run.e; b++) if (cnt[b]) { sideA = Math.max(sideA, hi[b] - hu); sideB = Math.max(sideB, hu - lo[b]); }
+      const off = Math.min(sideA, sideB) / Math.max(1, Math.max(sideA, sideB)) < 0.45 ? 1 : 0;
+      return { form: 'hammer', sub: off ? 'axe' : 'hammer', fwd: headFwd, len: L };
+    }
+    // 바깥쪽이 점점 넓어지는 삼각형 촉: 창
+    const tapered = outerW.length >= 2 && outerW.every((v, i) => i === 0 || v >= outerW[i - 1] - 0.6) && outerW[outerW.length - 1] >= wm * 1.3;
+    if (tapered && outer <= L * 0.4 && inner >= L * 0.45) return { form: 'spear', sub: 'spear', fwd: headFwd, len: L };
+    // 짧고 넓은 가로막이 + 긴 칼날: 칼
+    if (outer >= 1 && outer / L >= 0.05 && outer / L <= 0.45 && ext <= Math.max(4, L * 0.25) && inner >= L * 0.45) return { form: 'sword', sub: L * Math.max(1, wm) >= 36 ? 'great' : 'sword', fwd: tailFwd, len: L };
+    if (holes >= 1 && outer <= L * 0.25) return { form: 'staff', fwd: headFwd, len: L };
+    if (elong >= 5) return { form: 'spear', sub: 'javelin', fwd: thinFwd, len: L };
+    return { form: 'charm', fwd: DEF };
+  }
 
   function analyze(g) {
     const el = [0, 0, 0, 0, 0];
@@ -562,29 +711,57 @@
     w.elem = ELEMS[best].key;
     const add = (id, cls, t) => { w.traits.push(id); w.tags.push({ cls, t }); };
 
-    const blunt = density >= 0.7 && n >= 30 && Math.min(bw, bh) >= 5;
+    // 그림이 무엇인지 알아보고 공격 방식을 정한다
+    const F = n <= 10 ? { form: 'charm', fwd: -Math.PI / 4 } : classifyForm(g, N, { n, holes, elong, density });
+    w.form = F.form; w.sub = F.sub || ''; w.fwd = F.fwd; w.arc = 0; w.aoe = 0;
+    const flen = F.len || len;
+    const proj = ['charm', 'spear', 'bow', 'staff', 'gun'].includes(w.form);
+    if (w.form !== 'charm') {
+      w.traits.push('form_' + w.form);
+      w.tags.push({ cls: 'form', t: `${FORMS[w.form].name} · ${FORMS[w.form].act}` });
+    }
+    if (w.form === 'sword') {
+      w.dmg *= 1.6; w.cd *= 0.95; w.knock *= 1.3;
+      w.range = clamp(40 + flen * 3.4, 64, 150); w.arc = w.sub === 'great' ? 2.6 : 2.1;
+    } else if (w.form === 'hammer') {
+      w.dmg *= 2.0; w.cd *= 1.45; w.knock *= 2.2;
+      w.range = clamp(40 + flen * 2.6, 64, 130); w.aoe = 56 + Math.sqrt(n) * 3;
+    } else if (w.form === 'shield') {
+      w.dmg *= 0.7; w.knock *= 3; w.aoe = 66 + Math.sqrt(n) * 2; w.range = w.aoe; w.armor = 0.15;
+    } else if (w.form === 'spear') {
+      w.dmg *= 1.25; w.cd *= 1.1; w.speed = 640; w.range = 520; w.pierce = Math.max(3, Math.min(8, Math.floor(elong - 1)));
+    } else if (w.form === 'gun') {
+      const rifle = w.sub === 'rifle';
+      w.dmg *= rifle ? 0.48 : 0.34; w.cd *= rifle ? 0.42 : 0.3; w.speed = 950; w.range = rifle ? 520 : 420; w.pierce = rifle ? 1 : 0;
+    } else if (w.form === 'bow') {
+      w.speed = 720; w.range = 560; w.pierce = 1;
+    } else if (w.form === 'staff') {
+      w.speed = 300; w.range = 400; w.cd *= 1.15; w.homing = true; w.explode = true;
+    }
+
+    const blunt = w.form === 'charm' && density >= 0.7 && n >= 30 && Math.min(bw, bh) >= 5;
     if (blunt) {
       w.range = 150; w.speed = 280; w.dmg *= 0.8; w.cd *= 1.15; w.knock *= 2;
       add('blunt', 'bad', `뭉툭함 · 밀도 ${Math.round(density * 100)}% 사거리 반토막`);
     }
-    if (elong >= 3.5 && !blunt) {
+    if (w.form === 'charm' && elong >= 3.5 && !blunt) {
       w.pierce = Math.min(6, Math.floor(elong - 2));
       w.speed += 120; w.range += 60;
       add('pierce', 'shape', `관통 ${w.pierce} · 길쭉함 ${elong.toFixed(1)}`);
     }
-    if (tips >= 2) {
-      w.shots = Math.min(tips, 8);
+    if (tips >= 2 && ['charm', 'bow', 'staff'].includes(w.form)) {
+      w.shots = Math.min(tips, w.form === 'charm' ? 8 : 5);
       w.dmg *= (1 + 0.22 * (w.shots - 1)) / w.shots;
       w.fan = Math.min(1.7, 0.28 * (w.shots - 1));
       add('multi', 'shape', `발사구 ${w.shots}개 · 끝 ${tips}개`);
     }
-    if (holes >= 1) { w.orbit = Math.min(holes, 6); add('orbit', 'shape', `수호 구슬 ${w.orbit}개 · 구멍 ${holes}개`); }
-    if (comps >= 2) { w.split = Math.min(comps, 5); add('split', 'shape', `분열탄 ${w.split}갈래 · 조각 ${comps}개`); }
+    if (holes >= 1 && w.form !== 'staff' && w.form !== 'bow') { w.orbit = Math.min(holes, 6); add('orbit', 'shape', `수호 구슬 ${w.orbit}개 · 구멍 ${holes}개`); }
+    if (comps >= 2 && proj && w.form !== 'gun') { w.split = Math.min(comps, 5); add('split', 'shape', `분열탄 ${w.split}갈래 · 조각 ${comps}개`); }
     if (sym) { w.crit += 0.2; w.dmg *= 1.1; add('sym', 'shape', '균형 · 치명 +20%'); }
     // 숨겨진 특성
     if (n <= 10) { w.cd *= 0.45; w.dmg *= 0.6; w.speed += 250; add('needle', 'secret', '바늘 · 초고속 연사'); }
-    if (tips >= 5 && sym) { w.homing = true; add('star', 'secret', '별 · 유도탄'); }
-    if (island) { w.explode = true; add('eye', 'secret', '눈 · 폭발탄'); }
+    if (tips >= 5 && sym && proj) { w.homing = true; add('star', 'secret', '별 · 유도탄'); }
+    if (island && proj) { w.explode = true; add('eye', 'secret', '눈 · 폭발탄'); }
     if (el[1] >= n * 0.12 && el[2] >= n * 0.12 && el[3] >= n * 0.12 && el[4] >= n * 0.12) { w.prism = true; add('prism', 'secret', '프리즘 · 저항 무시'); }
     if (vals.size === 1 && n >= 60 && !blunt) { w.dmg *= 1.3; add('pure', 'secret', '순수 · 피해 +30%'); }
     if (lonely >= 12) { w.crit += 0.25; add('stardust', 'secret', '별가루 · 치명 +25%'); }
@@ -596,13 +773,18 @@
 
     // 명장 감정
     const secrets = w.traits.filter((t) => TRAIT[t].secret).length;
-    const shapes = w.traits.filter((t) => !TRAIT[t].secret && t !== 'blunt').length;
+    const shapes = w.traits.filter((t) => !TRAIT[t].secret && t !== 'blunt').length; // 형태도 +1
     w.stars = clamp(1 + shapes + secrets * 2 - (blunt ? 2 : 0), 1, 5);
     const elemAdj = w.prism ? '무지개' : { steel: '강철', fire: '화염', ice: '서리', bolt: '뇌전' }[w.elem];
     const adjOrder = [['eye', '심연의'], ['star', '별빛'], ['stardust', '별가루'], ['pure', '순수한'], ['split', '갈라지는'], ['pierce', '꿰뚫는'], ['orbit', '수호의'], ['sym', '균형잡힌'], ['blunt', '투박한']];
     const adj = (adjOrder.find(([id]) => w.traits.includes(id)) || [null, ''])[1];
     let noun;
-    if (n <= 10) noun = '바늘';
+    const formNoun = {
+      sword: { dagger: '단검', sword: '검', great: '대검' }[w.sub], spear: w.sub === 'javelin' ? '투창' : '창',
+      gun: w.sub === 'rifle' ? '소총' : '권총', bow: '활', staff: '지팡이', hammer: w.sub === 'axe' ? '도끼' : '망치', shield: '방패',
+    }[w.form];
+    if (formNoun) noun = formNoun;
+    else if (n <= 10) noun = '바늘';
     else if (blunt) noun = '벽돌';
     else if (tips >= 5) noun = '별';
     else if (tips >= 3) noun = '삼지창';
@@ -1075,6 +1257,7 @@
       $('wname').innerHTML = `<span class="stars s${w.stars}">${'★'.repeat(w.stars)}${'☆'.repeat(5 - w.stars)}</span> ${w.name}`;
       st.innerHTML = `
         <div class="row"><span>주 속성</span><b style="color:${w.prism ? '#ffffff' : ELEMS[ELEM_ID[w.elem]].hex}">${w.prism ? '무지개' : ELEM_NAME[w.elem]}</b></div>
+        <div class="row"><span>형태</span><b class="form-name">${FORMS[w.form].name} · ${FORMS[w.form].act}</b></div>
         <div class="row"><span>무게</span><b>${w.n} / ${weightCap(S.stage)}칸</b></div>
         <div class="row"><span>공격력</span><b>${w.dmg.toFixed(1)}${w.shots > 1 ? ' ×' + w.shots + '발' : ''}</b></div>
         <div class="row"><span>공격 간격</span><b>${w.cd.toFixed(2)}초</b></div>
@@ -1084,7 +1267,7 @@
     }
     $('tags').innerHTML = w && w.tags.length
       ? w.tags.map((t) => `<span class="tag ${t.cls}">${t.t}</span>`).join('')
-      : '<span class="dim small">뾰족한 끝 · 가늘고 긴 모양 · 구멍 · 떨어진 조각 · 대칭에 특성이 붙어요</span>';
+      : '<span class="dim small">칼 · 창 · 총 · 활 · 지팡이 · 망치 · 방패를 그려 보세요. 그린 모양대로 공격해요</span>';
     drawWeaponTo($('preview'), w, 8);
 
     $('next-stage').textContent = stageLabel(S.stage);
@@ -1171,8 +1354,8 @@
       px: WORLD / 2, py: WORLD / 2, face: 1, aim: -Math.PI / 4, moving: 0,
       iframe: 0, hurtFx: 0,
       fireT: S.weapons.map(() => 0),
-      armor: 0,
-      enemies: [], bullets: [], ebullets: [], drops: [], parts: [], texts: [], bolts: [], rings: [],
+      armor: Math.min(0.45, S.weapons.reduce((a, w) => a + (w.armor || 0), 0)),
+      enemies: [], bullets: [], ebullets: [], drops: [], parts: [], texts: [], bolts: [], rings: [], slashes: [],
       orbitA: 0, loot: { 1: 0, 2: 0, 3: 0, 4: 0 },
       shake: 0, boss: null, ending: 0,
       combo: 0, comboT: 0, charge: 0.35, skillFx: 0, kills: 0,
@@ -1404,19 +1587,74 @@
   }
 
   function fire(w, k) {
-    let target = null, bd = w.range * w.range;
+    const melee = w.form === 'sword' || w.form === 'hammer' || w.form === 'shield';
+    const reach = melee ? w.range + 24 : w.range;
+    let target = null, bd = reach * reach;
     for (const e of B.enemies) {
+      if (e.dead) continue;
       const d = (e.x - B.px) ** 2 + (e.y - B.py) ** 2;
       if (d < bd) { bd = d; target = e; }
     }
     if (!target) return false;
-    const base = Math.atan2(target.y - B.py, target.x - B.px) + (k ? rand(-0.08, 0.08) : 0);
+    const base = Math.atan2(target.y - B.py, target.x - B.px) + (k && !melee ? rand(-0.08, 0.08) : 0);
     if (k === 0) B.aim = base;
+
+    if (w.form === 'sword') {
+      B.slashes.push({ w, k, kind: 'slash', a: base, t: 0, dur: 0.22, dir: (B.swingDir = -(B.swingDir || 1)) });
+      for (const e of B.enemies) {
+        if (e.dead) continue;
+        const dx = e.x - B.px, dy = e.y - B.py, d = Math.hypot(dx, dy);
+        if (d > w.range + e.r) continue;
+        let da = Math.atan2(dy, dx) - base; da = Math.atan2(Math.sin(da), Math.cos(da));
+        if (Math.abs(da) <= w.arc / 2 || d < 22) hurtEnemy(e, w.dmg, w, { knock: true, fx: B.px, fy: B.py });
+      }
+      return true;
+    }
+    if (w.form === 'hammer') {
+      const d = Math.min(Math.sqrt(bd), w.range);
+      const x = B.px + Math.cos(base) * d, y = B.py + Math.sin(base) * d;
+      B.slashes.push({ w, k, kind: 'slam', a: base, x, y, t: 0, dur: 0.28, hit: false });
+      return true;
+    }
+    if (w.form === 'shield') {
+      B.slashes.push({ w, k, kind: 'bash', a: base, t: 0, dur: 0.3 });
+      B.rings.push({ x: B.px, y: B.py, t: 0, R: w.aoe, col: '#cfe8ff', dur: 0.3 });
+      for (const e of B.enemies) {
+        if (e.dead || (e.x - B.px) ** 2 + (e.y - B.py) ** 2 > (w.aoe + e.r) ** 2) continue;
+        hurtEnemy(e, w.dmg, w, { knock: true, fx: B.px, fy: B.py });
+      }
+      return true;
+    }
+    const kind = { gun: 'bullet', bow: 'arrow', staff: 'orb' }[w.form] || 'sprite';
+    const mx = B.px + Math.cos(base) * 18, my = B.py - 8 + Math.sin(base) * 18;
+    if (w.form === 'gun') {
+      for (let q = 0; q < 3; q++) B.parts.push({ x: mx, y: my, vx: Math.cos(base) * rand(60, 160) + rand(-30, 30), vy: Math.sin(base) * rand(60, 160) + rand(-30, 30), life: 0.12, t: 0, color: '#fff3a0', size: 3, g: 0 });
+      B.muzzle = 0.06;
+    }
     for (let k2 = 0; k2 < w.shots; k2++) {
-      const a = base + (w.shots > 1 ? (k2 / (w.shots - 1) - 0.5) * w.fan : 0);
-      B.bullets.push({ w, x: B.px, y: B.py - 6, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, a, life: (w.range / w.speed) * (w.homing ? 1.5 : 1), pierce: w.pierce, hit: new Set() });
+      const a = base + (w.shots > 1 ? (k2 / (w.shots - 1) - 0.5) * w.fan : 0) + (w.form === 'gun' ? rand(-0.06, 0.06) : 0);
+      B.bullets.push({ w, kind, x: mx, y: my, vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, a, life: (w.range / w.speed) * (w.homing ? 1.5 : 1), pierce: w.pierce, hit: new Set() });
     }
     return true;
+  }
+
+  // 근접 공격 진행 (망치는 내려찍는 순간 타격)
+  function updateSlashes(dt) {
+    for (const s of B.slashes) {
+      s.t += dt;
+      if (s.kind === 'slam' && !s.hit && s.t >= s.dur * 0.55) {
+        s.hit = true;
+        B.rings.push({ x: s.x, y: s.y, t: 0, R: s.w.aoe, col: '#ffffff', dur: 0.32 });
+        B.shake = Math.max(B.shake, 0.18);
+        burst(s.x, s.y, '#d8c8a8', 14, 200);
+        for (const e of B.enemies) {
+          if (e.dead || (e.x - s.x) ** 2 + (e.y - s.y) ** 2 > (s.w.aoe + e.r) ** 2) continue;
+          hurtEnemy(e, s.w.dmg, s.w, { knock: true, fx: s.x, fy: s.y });
+        }
+      }
+    }
+    B.slashes = B.slashes.filter((s) => s.t < s.dur);
+    B.muzzle = Math.max(0, (B.muzzle || 0) - dt);
   }
 
   function update(dt) {
@@ -1436,6 +1674,8 @@
     B.iframe = Math.max(0, B.iframe - dt);
     B.hurtFx = Math.max(0, B.hurtFx - dt);
     if (B.moving && Math.random() < dt * 10) B.parts.push({ x: B.px + rand(-6, 6), y: B.py + 20, vx: rand(-15, 15), vy: rand(-20, -5), life: 0.35, t: 0, color: '#ffffff40', size: 3, g: 0 });
+
+    updateSlashes(dt);
 
     // 스킬 게이지
     if (B.ending <= 0) B.charge = Math.min(1, B.charge + dt / SKILL_CHARGE);
@@ -1823,18 +2063,50 @@
     });
 
     for (const b of B.bullets) {
+      const bx = b.x - cx, by = b.y - cy;
+      if (b.kind === 'bullet') {
+        const col = b.w.elem === 'steel' ? '#fff3a0' : ELEMS[ELEM_ID[b.w.elem]].hex;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(b.a);
+        ctx.fillStyle = OUTLINE; ctx.fillRect(-9, -3, 16, 6);
+        ctx.globalAlpha = 0.5; ctx.fillStyle = col; ctx.fillRect(-20, -1, 12, 2); ctx.globalAlpha = 1;
+        ctx.fillStyle = col; ctx.fillRect(-8, -2, 14, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, -1, 5, 2);
+        ctx.restore();
+        continue;
+      }
+      if (b.kind === 'arrow') {
+        const ai = arrowSprite(b.w.elem);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(b.a);
+        ctx.drawImage(ai, -ai.width / 2, -ai.height / 2);
+        ctx.restore();
+        continue;
+      }
+      if (b.kind === 'orb') {
+        const col = ELEMS[ELEM_ID[b.w.elem]].hex;
+        const pulse = 1 + Math.sin(B.t * 20 + b.x) * 0.15;
+        ctx.globalAlpha = 0.3; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(bx, by, 13 * pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = OUTLINE;
+        ctx.fillRect(bx - 7, by - 5, 14, 10); ctx.fillRect(bx - 5, by - 7, 10, 14);
+        ctx.fillStyle = col; ctx.fillRect(bx - 6, by - 4, 12, 8); ctx.fillRect(bx - 4, by - 6, 8, 12);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(bx - 3, by - 3, 4, 4);
+        if (Math.random() < 0.5) B.parts.push({ x: b.x, y: b.y, vx: rand(-20, 20), vy: rand(-20, 20), life: 0.3, t: 0, color: col, size: 3, g: 0 });
+        continue;
+      }
       const img = b.w.sprite;
       const fs = b.frag ? 0.4 : 1;
       for (let k = 2; k >= 0; k--) {
         ctx.save();
         ctx.globalAlpha = k === 0 ? 1 : 0.22 / k;
         ctx.translate(b.x - cx - b.vx * 0.02 * k, b.y - cy - b.vy * 0.02 * k);
-        ctx.rotate(b.a + Math.PI / 4);
+        ctx.rotate(b.a - b.w.fwd);
         ctx.drawImage(img, -img.width * fs / 2, -img.height * fs / 2, img.width * fs, img.height * fs);
         ctx.restore();
       }
     }
     ctx.globalAlpha = 1;
+
+    for (const s of B.slashes) drawSlash(s, cx, cy);
 
     for (const b of B.ebullets) {
       const x = Math.round(b.x - cx), y = Math.round(b.y - cy);
@@ -1918,6 +2190,50 @@
     }
   }
 
+  const ARROWS = {};
+  function arrowSprite(elem) {
+    if (!ARROWS[elem]) {
+      const rows = ['ff.........h..', '.ffsssssssshHh.', 'ff.........h..'];
+      const pal = { f: '#ff5a5a', s: '#b07a44', h: ELEMS[ELEM_ID[elem]].hex, H: '#ffffff' };
+      ARROWS[elem] = upscale(bake(15, 3, (r, c) => pal[rows[r][c]] || null), 2);
+    }
+    return ARROWS[elem];
+  }
+
+  function drawHeld(w, x, y, ang, scale) {
+    const s = Math.min(scale, 40 / Math.max(w.sprite.width, w.sprite.height));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang - w.fwd);
+    ctx.drawImage(w.sprite, -w.sprite.width * s / 2, -w.sprite.height * s / 2, w.sprite.width * s, w.sprite.height * s);
+    ctx.restore();
+  }
+
+  function drawSlash(s, cx, cy) {
+    const k = s.t / s.dur, px = B.px - cx, py = B.py - cy - 10;
+    const col = s.w.elem === 'steel' ? '#ffffff' : ELEMS[ELEM_ID[s.w.elem]].hex;
+    if (s.kind === 'slash') {
+      const e = 1 - (1 - k) * (1 - k);
+      const half = s.w.arc / 2, from = s.a - half * s.dir, cur = from + s.w.arc * s.dir * e;
+      // 초승달 궤적
+      ctx.save();
+      ctx.globalAlpha = 0.85 * (1 - k);
+      ctx.strokeStyle = col; ctx.lineWidth = 12 * (1 - k * 0.5); ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(px, py, s.w.range * 0.78, Math.min(from, cur), Math.max(from, cur));
+      ctx.stroke();
+      ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(px, py, s.w.range * 0.86, Math.min(from, cur), Math.max(from, cur)); ctx.stroke();
+      ctx.restore();
+      drawHeld(s.w, px + Math.cos(cur) * s.w.range * 0.42, py + Math.sin(cur) * s.w.range * 0.42, cur, 0.9);
+    } else if (s.kind === 'slam') {
+      const k2 = Math.min(1, k / 0.55);
+      const ang = s.a - 1.6 * (1 - k2 * k2);
+      const d = Math.hypot(s.x - B.px, s.y - B.py) * 0.6;
+      drawHeld(s.w, px + Math.cos(ang) * d, py + Math.sin(ang) * d, ang, 1);
+    } else if (s.kind === 'bash') {
+      drawHeld(s.w, px + Math.cos(s.a) * (16 + 14 * Math.sin(k * Math.PI)), py + Math.sin(s.a) * (16 + 14 * Math.sin(k * Math.PI)), s.a, 0.8);
+    }
+  }
+
   function drawPlayer(cx, cy, sp) {
     const w = S.weapons[0];
     const blink = B.iframe > 0 && Math.floor(B.t * 20) % 2;
@@ -1926,13 +2242,15 @@
     const h = sp.player.img.height;
     const behind = Math.sin(B.aim) < 0;
     const drawWeapon = () => {
-      if (!w) return;
-      ctx.save();
-      ctx.translate(x + Math.cos(B.aim) * 16, y - h * 0.45 + bob + Math.sin(B.aim) * 12);
-      ctx.rotate(B.aim + Math.PI / 4);
-      const s = Math.min(0.55, 34 / Math.max(w.sprite.width, w.sprite.height));
-      ctx.drawImage(w.sprite, -w.sprite.width * s / 2, -w.sprite.height * s / 2, w.sprite.width * s, w.sprite.height * s);
-      ctx.restore();
+      if (!w || B.slashes.some((s) => s.k === 0)) return;
+      const gunKick = w.form === 'gun' && B.muzzle > 0 ? -3 : 0;
+      const hx = x + Math.cos(B.aim) * (16 + gunKick), hy = y - h * 0.45 + bob + Math.sin(B.aim) * 12;
+      drawHeld(w, hx, hy, B.aim, w.form === 'gun' || w.form === 'bow' ? 0.75 : 0.55);
+      if (w.form === 'gun' && B.muzzle > 0) {
+        ctx.fillStyle = '#fff3a0';
+        const fx = hx + Math.cos(B.aim) * 18, fy = hy + Math.sin(B.aim) * 18;
+        ctx.fillRect(fx - 5, fy - 5, 10, 10); ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - 2, fy - 2, 4, 4);
+      }
     };
     if (B.armor > 0) {
       ctx.globalAlpha = 0.18; ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 2;
