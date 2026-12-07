@@ -845,7 +845,7 @@ const UI = (() => {
     // 승진할 수 있게 되면: 처음 두 번은 놓치지 않게 창으로 (첫 승진 전에 그만두는 사람이 많았음) · 그 뒤로는 알림만
     if (Game.canTest() && S().notified !== S().rank) {
       const busy = $('#modal').classList.contains('on') || tutEl || document.querySelector('.tk-bg') || parade;
-      if (S().rank <= 1 && !busy) { S().notified = S().rank; Sound.play('promote'); got(`레벨 <b>${Game.nextRank().lv}</b> 달성!<br><b>${RANKS[S().rank + 1].name}</b>(으)로 승진하면 혼 수확이 크게 늘어요`, { emo: '📜', title: '승진할 수 있어요!', actions: [{ label: '승진하러 가기', cls: 'red', fn: () => goTab('rank') }] }); }
+      if (S().rank <= 1 && !busy) { S().notified = S().rank; Sound.play('promote'); got(`레벨 <b>${Game.nextRank().lv}</b> 달성!<br><b>${RANKS[S().rank + 1].name}</b>(으)로 승진하면 혼 수확이 크게 늘어요`, { art: canPromoArt(), title: '승진할 수 있어요!', actions: [{ label: '승진하러 가기', cls: 'red', fn: () => goTab('rank') }] }); canPromoGo(); }
       else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
     }
     { const t = Game.lvpCheck(); if (t) lvpQ = t; }   // 레벨업 한정 패키지: 다른 창이 없을 때 띄움 (못 띄우면 위쪽 칩으로 다시 열 수 있음)
@@ -2727,9 +2727,40 @@ const UI = (() => {
     box.querySelector('#m-ok').onclick = () => { closeModal(); ok(); };
   }
   // 얻은 것 · 산 것 알림 창 (확인을 누르면 닫힘). soft: 다른 창·대화가 떠 있으면 짧은 알림으로 대신
+  // '승진할 수 있어요!' 그림: 저승 임명장(두루마리 · 붉은 끈 · 도장) + 다음 계급 옷차림의 나
+  let cpScroll = '';
+  function cpScrollURL() {
+    if (cpScroll) return cpScroll;
+    const W = 20, rows = [];
+    const rod = ['5nnnnnnnnnnnnnnnnnn5', '4xxxxxxxxxxxxxxxxxx4'];
+    rows.push(...rod);
+    const txt = { 3: [5, 14, 'B'], 4: [6, 13, 'c'], 6: [4, 15, 'x'], 8: [4, 12, 'x'], 10: [4, 15, 'x'], 12: [4, 10, 'x'] };
+    for (let y = 2; y < 20; y++) {
+      let r = '..' + 'T'.repeat(15) + 't' + '..';
+      const a = [...r];
+      if (y === 2 || y === 19) for (let x = 2; x < 18; x++) a[x] = 't';
+      const t = txt[y]; if (t) for (let x = t[0]; x <= t[1]; x++) a[x] = t[2];
+      rows.push(a.join(''));
+    }
+    // 도장 (붉은 네모 · 안쪽 무늬)
+    const seal = ['cccccc', 'cBBBBc', 'cBoBBc', 'cBBoBc', 'cBBBBc', 'cccccc'];
+    seal.forEach((sr, i) => { const a = [...rows[13 + i]]; [...sr].forEach((ch, j) => { a[10 + j] = ch; }); rows[13 + i] = a.join(''); });
+    rows.push(...rod);
+    // 붉은 끈 (아래 막대에서 늘어진 매듭 · 술)
+    const cord = ['...Bc...............', '...cB...............', '..BooB..............', '...BB...............', '..BcBc..............', '..c.Bc..............', '..B..c..............'];
+    rows.push(...cord);
+    const c = outline(bake(rows.map(r => r.padEnd(W, '.'))), '#0f0c18');
+    return (cpScroll = toURL(c, 4));
+  }
+  const canPromoArt = () => `<div class="cp-art"><span class="cp-glow"></span><img class="px cp-scroll" src="${cpScrollURL()}"><canvas class="cp-me" id="cp-me" width="44" height="51"></canvas><i class="cp-sp s1"></i><i class="cp-sp s2"></i><i class="cp-sp s3"></i><i class="cp-sp s4"></i></div>`;
+  function canPromoGo() {
+    const c = document.getElementById('cp-me'); if (!c) return;
+    previews = previews.filter(p => p.c.id !== 'cp-me');
+    previews.push({ c, kind: S().kind || 'm', rank: Math.min(S().rank + 1, RANKS.length - 1), pose: 'reap', dc: 1, keep: 1 });
+  }
   function got(html, opt = {}) {
     if (opt.soft && ($('#modal').classList.contains('on') || document.querySelector('.tk-bg') || document.getElementById('tut') || parade)) return toast(html, 3000, opt.actions);
-    const box = modal(`<div class="got"><div class="got-ic">${opt.ic ? `<img class="px" src="${IC(opt.ic, 5)}">` : (opt.src ? `<img class="px" src="${opt.src}">` : (opt.emo || '🎁'))}</div><h2>${opt.title || '획득!'}</h2><p class="got-t">${html}</p></div><div class="acts">${(opt.actions || []).map((a, i) => `<button class="btn ${a.cls || 'jade'}" data-ga="${i}">${a.label}</button>`).join('')}<button class="btn red" id="got-ok">확인</button></div>`);
+    const box = modal(`<div class="got"><div class="got-ic">${opt.art ? opt.art : opt.ic ? `<img class="px" src="${IC(opt.ic, 5)}">` : (opt.src ? `<img class="px" src="${opt.src}">` : (opt.emo || '🎁'))}</div><h2>${opt.title || '획득!'}</h2><p class="got-t">${html}</p></div><div class="acts">${(opt.actions || []).map((a, i) => `<button class="btn ${a.cls || 'jade'}" data-ga="${i}">${a.label}</button>`).join('')}<button class="btn red" id="got-ok">확인</button></div>`);
     (opt.actions || []).forEach((a, i) => { box.querySelector(`[data-ga="${i}"]`).onclick = () => { closeModal(); a.fn(); }; });
     box.querySelector('#got-ok').onclick = () => { closeModal(); if (opt.then) opt.then(); };
   }

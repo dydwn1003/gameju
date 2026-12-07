@@ -1992,3 +1992,13 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .fest-gift b { color: #ffd34a; } .fest-gift span { font-size: 15px; } .fest-gift small { color: var(--mute); font-size: 11px; }
 
 .rp-box .refund-note { font-size: 9px; line-height: 1.35; padding: 5px 7px; margin-top: 8px; }
+/* '승진할 수 있어요!' 그림 */
+.cp-art { position: relative; width: 196px; height: 124px; margin: 2px auto 4px; }
+.cp-art .cp-glow { position: absolute; left: 50%; top: 50%; width: 170px; height: 110px; margin: -55px 0 0 -85px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 211, 74, .35), rgba(255, 140, 60, .12) 60%, transparent); animation: cpGlow 2.4s ease-in-out infinite; }
+.got-ic .cp-art img.cp-scroll { position: absolute; left: 14px; top: 8px; width: 88px; height: 112px; animation: cpBob 2.6s ease-in-out infinite; }
+.cp-art .cp-me { position: absolute; right: 10px; bottom: 0; width: 88px; height: 102px; image-rendering: pixelated; filter: drop-shadow(0 0 5px rgba(255, 211, 74, .7)); }
+.cp-art .cp-sp { position: absolute; width: 6px; height: 6px; background: #fff6c8; transform: rotate(45deg); box-shadow: 0 0 6px #ffd34a; opacity: 0; animation: cpSp 1.8s ease-in-out infinite; }
+.cp-art .s1 { left: 6px; top: 10px; } .cp-art .s2 { left: 98px; top: 4px; animation-delay: .5s; } .cp-art .s3 { right: 4px; top: 30px; animation-delay: 1s; } .cp-art .s4 { left: 92px; bottom: 14px; animation-delay: 1.4s; }
+@keyframes cpGlow { 50% { opacity: .55; transform: scale(.92); } }
+@keyframes cpBob { 50% { transform: translateY(-3px); } }
+@keyframes cpSp { 0%, 100% { opacity: 0; transform: rotate(45deg) scale(.3); } 50% { opacity: 1; transform: rotate(45deg) scale(1); } }
