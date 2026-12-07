@@ -1997,9 +1997,11 @@ const UI = (() => {
   }
   const myMails = list => (list || []).filter(mailFor);
   // 예전 빌드는 영물 우편을 '받음'으로만 처리했음 → 받은 기록은 있는데 영물이 안 들어간 우편을 채워 줌
+  // 업화석은 1.1.1부터 → 예전 앱에서 받은 우편이면 업데이트 후 채워 줌
+  function fixHsMail(list) { const s = S(), gotM = s.mailGot || {}; s.hsMail = s.hsMail || {}; let n = 0; (list || []).forEach(m => { if (m.hstone && gotM[m.id] && !s.hsMail[m.id] && mailFor(m)) { s.hsMail[m.id] = 1; s.hellStone = (s.hellStone || 0) + (+m.hstone); n += +m.hstone; } }); if (n) { Game.save(); toast(`우편 업화석 ${n}개를 채워 드렸어요`, 2600); } }
   function fixPetMail(list) { const s = S(), gotM = s.mailGot || {}; s.petMail = s.petMail || {}; let n = 0; (list || []).forEach(m => { if (m.pet && gotM[m.id] && !s.petMail[m.id] && mailFor(m)) { s.petMail[m.id] = 1; if (Pets.grant(m.pet, m.petN || 1)) n++; } }); if (n) { Game.save(); render(); got(`우편 영물 ${n}통을 받았어요!`, { emo: '🐾' }); } }
-  async function refreshMail() { if (!Board.canMail()) return; try { mailCache = await Board.mails(); fixPetMail(mailCache); const gotM = S().mailGot || {}; generalNew = myMails(mailCache).some(m => !gotM[m.id]); mailWatch(); const nl = await loadNotices(); $('#btn-notice .dot').classList.toggle('on', nl.some(n => (n.at || 0) > (S().noticeSeen || 0))); } catch (e) {} }
-  const rewardChips = m => [m.jade ? `${RIC('jade')}옥 ${m.jade}` : '', m.souls ? `${RIC('soul')}혼 ${fmt(m.souls)}` : '', m.tickets ? `${RIC('tk')}소환권 ${m.tickets}` : '', m.raid ? `${TIC()}토벌패 ${m.raid}` : '', m.hours ? `${RIC('soul')}${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
+  async function refreshMail() { if (!Board.canMail()) return; try { mailCache = await Board.mails(); fixPetMail(mailCache); fixHsMail(mailCache); const gotM = S().mailGot || {}; generalNew = myMails(mailCache).some(m => !gotM[m.id]); mailWatch(); const nl = await loadNotices(); $('#btn-notice .dot').classList.toggle('on', nl.some(n => (n.at || 0) > (S().noticeSeen || 0))); } catch (e) {} }
+  const rewardChips = m => [m.jade ? `${RIC('jade')}옥 ${m.jade}` : '', m.souls ? `${RIC('soul')}혼 ${fmt(m.souls)}` : '', m.tickets ? `${RIC('tk')}소환권 ${m.tickets}` : '', m.raid ? `${TIC()}토벌패 ${m.raid}` : '', m.hstone ? `${RIC('hstone')}업화석 ${m.hstone}` : '', m.hours ? `${RIC('soul')}${m.hours}시간치 혼` : '', m.decor && Decor.D(m.decor) ? `🏮 ${Decor.D(m.decor).name}` : '', m.pet && PETS.some(p => p.id === m.pet) ? `🐾 ${PETS.find(p => p.id === m.pet).name}${(m.petN || 1) > 1 ? ` ×${m.petN}` : ''}` : ''].filter(Boolean);
   // acc: 받은 것을 모아서 '무엇을 받았는지' 창에 보여 줌 { jade, tickets, souls, hours, decor: [], pets: [] }
   function claimMail(m, acc) {
     const s = S(); s.mailGot = s.mailGot || {}; if (s.mailGot[m.id] || !mailFor(m)) return false; s.mailGot[m.id] = Date.now();
@@ -2008,13 +2010,14 @@ const UI = (() => {
     if (m.souls) { Game.gain(+m.souls); a.souls = (a.souls || 0) + (+m.souls); }
     if (m.tickets) { s.tickets = (s.tickets || 0) + (+m.tickets); a.tickets = (a.tickets || 0) + (+m.tickets); }
     if (m.raid) { Raid.addTok(+m.raid); a.raid = (a.raid || 0) + (+m.raid); }
+    if (m.hstone) { s.hellStone = (s.hellStone || 0) + (+m.hstone); (s.hsMail = s.hsMail || {})[m.id] = 1; a.hstone = (a.hstone || 0) + (+m.hstone); }
     if (m.hours) { const v = Game.incomePerSec(true) * 3600 * m.hours; Game.gain(v); a.souls = (a.souls || 0) + v; a.hours = (a.hours || 0) + (+m.hours); }
     if (m.decor && Decor.D(m.decor)) { const dc = Decor.ensure(); dc.own[m.decor] = (dc.own[m.decor] || 0) + 1; (a.decor = a.decor || []).push(Decor.D(m.decor).name); }
     if (m.pet) { Pets.grant(m.pet, m.petN || 1); (s.petMail = s.petMail || {})[m.id] = 1; const P = PETS.find(p => p.id === m.pet); if (P) (a.pets = a.pets || []).push(P.name + ((m.petN || 1) > 1 ? ` ×${m.petN}` : '')); } // 영물 (처음이면 도감 등록, 있으면 여분)
     Game.save(); return true;
   }
   // 한 줄 = 아이콘 칸 + 글 칸 (번역이 한 덩어리로 되게 글 칸 안에는 태그를 넣지 않음)
-  const gainLines = a => [a.jade ? [RIC('jade', 3), `옥 ${fmt(a.jade)}개`] : null, a.raid ? [TIC(3), `토벌패 ${fmt(a.raid)}개`] : null, a.tickets ? [RIC('tk', 3), `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? [RIC('soul', 3), a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
+  const gainLines = a => [a.jade ? [RIC('jade', 3), `옥 ${fmt(a.jade)}개`] : null, a.raid ? [TIC(3), `토벌패 ${fmt(a.raid)}개`] : null, a.hstone ? [RIC('hstone', 3), `업화석 ${fmt(a.hstone)}개`] : null, a.tickets ? [RIC('tk', 3), `소환권 ${fmt(a.tickets)}장`] : null, a.souls ? [RIC('soul', 3), a.hours ? (a.hours < 1 ? `혼 ${fmt(a.souls)} (${Math.round(a.hours * 60)}분치)` : `혼 ${fmt(a.souls)} (${+a.hours.toFixed(2)}시간치)`) : `혼 ${fmt(a.souls)}`] : null,
     ...(a.decor || []).map(n => ['🏮', esc(n)]), ...(a.pets || []).map(n => ['🐾', esc(n)])].filter(Boolean).map(([i, t]) => `<i>${i}</i><em>${t}</em>`);
   async function mailModal() {
     const admin = Board.online() && await Board.checkOwner();
