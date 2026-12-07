@@ -171,6 +171,7 @@ const SP = (() => {
   const IC_SCROLL = ['nxxxxn', 'TTTTTt', 'TtTtTt', 'TTTTTt', 'TtTTtt', 'nxxxxn'];
   // 성장 메뉴 아이콘 (10px)
   const UI_IC = {
+    sprout: ['.KK....KK.', 'K32K..K23K', 'K222KK222K', '.K221122K.', '..KK11KK..', '...K11K...', '.KKKKKKKK.', '.KBBBBBBK.', '..KccccK..', '...KKKK...'],   // 신입 차사 7일 수련
     pen: ['........KK', '.......KnK', '......KnK.', '.....KnK..', '....KnK...', '...KxK....', '..KAAK....', '.KAaK.....', 'KAAK......', 'KK........'],
     step: ['..........', '..........', '..KKKKK...', '.KTtTtTK..', 'KTtTtTtTK.', 'KtTtTtTtTK', 'KTtTtTtTtK', '.KKKKKKKK.'],
     call: ['....q.....', '...qQ.....', '...Qq.....', '..qQQq....', '.qQzzQq...', 'qQzzzzQq..', 'qQzEzEzQ..', 'qQzzzzQq..', '.qQQQQq...', '..qqqq....'],

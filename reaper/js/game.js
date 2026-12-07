@@ -543,7 +543,33 @@ const Game = (() => {
   const passPaid = () => !!passSt().paid;
   const passLv = () => Math.min(PASS.LV, Math.floor(passSt().xp / PASS.XP));
   function passDaysLeft() { const k = new Date(pNow() + 9 * 3600e3), y = k.getUTCFullYear(), m = k.getUTCMonth(), last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return last - k.getUTCDate() + 1; }   // 오늘 포함
-  function passXp(src, k = 1) { const n = (PASS.SRC[src] || 0) * k; if (!n || !S) return 0; const p = passSt(), lv0 = passLv();
+  // ===== 신입 차사 7일 수련: 계정을 만든 날(한국 시간)부터 하루에 3개씩 열림 · 14일째까지 받을 수 있음 =====
+  // 할 일 k: 행동 횟수(s.cnt · s.nbc 누적) 또는 상태(rank · minion · decor) · 할 일마다 옥 · 하루치 3개를 다 받으면 소환권, 7일째는 소품까지
+  const NB_DAYS = [
+    [['tap', 30, '혼령을 직접 터치해서 거두기'], ['buy', 10, '수련 올리기'], ['wraith', 1, '원귀 퇴치하기']],
+    [['rank', 1, '말단 차사로 승진하기'], ['minion', 3, '졸개 모으기'], ['tgift', 1, '접속 선물 받기']],
+    [['pull', 10, '영물 · 부적 소환하기'], ['quest', 4, '일일 의뢰 끝내기'], ['harvest', 1, '꽃밭에서 꽃 수확하기']],
+    [['parade', 1, '백귀야행 마치기'], ['attend', 3, '출석하기'], ['buy', 100, '수련 올리기']],
+    [['rank', 2, '차사로 승진하기'], ['send', 2, '졸개 파견 보내기'], ['tower', 1, '저승탑 층 돌파하기']],
+    [['pull', 30, '영물 · 부적 소환하기'], ['wraith', 20, '원귀 퇴치하기'], ['brew', 1, '주막에서 탕약 달이기']],
+    [['decor', 1, '집무실에 소품 놓기'], ['attend', 5, '출석하기'], ['buy', 300, '수련 올리기']],
+  ];
+  const kNum = t => Math.floor((t + 9 * 3600e3) / 864e5);   // 한국 시간 날짜 번호
+  const nbDay = () => kNum(Date.now()) - kNum(S.created || Date.now()) + 1;   // 오늘이 신입 며칠째인지
+  function nbHave(k) { const c = S.cnt || {}, b = S.nbc || {};
+    if (k === 'rank') return S.reborn ? 9 : S.rank; if (k === 'minion') return minions(); if (k === 'decor') return typeof Decor !== 'undefined' ? Decor.ensure().placed.length : 0;
+    if (['tap', 'buy', 'wraith', 'harvest', 'send', 'brew'].includes(k)) return c[k] || 0; return b[k] || 0; }
+  const nbSt = () => (S.nb = S.nb || { got: {} });
+  const nbDone = () => Object.keys(nbSt().got).length >= NB_DAYS.length * 3;
+  const nbOn = () => !!S.kind && S.created > 0 && nbDay() <= BAL.nbWindow && !nbDone();
+  const nbCan = (d, i) => { const T = NB_DAYS[d] && NB_DAYS[d][i]; return !!T && nbOn() && d < nbDay() && !nbSt().got[d + '-' + i] && nbHave(T[0]) >= T[1]; };
+  const nbDayDone = d => [0, 1, 2].every(i => nbSt().got[d + '-' + i]);
+  function nbClaim(d, i) { if (!nbCan(d, i)) return null; const st = nbSt(); st.got[d + '-' + i] = 1; S.jade += BAL.nbJade; const rw = { jade: BAL.nbJade };
+    if (nbDayDone(d)) { const tk = d === NB_DAYS.length - 1 ? BAL.nbTk7 : BAL.nbTk; S.tickets = (S.tickets || 0) + tk; rw.tickets = tk; if (d === NB_DAYS.length - 1 && typeof Decor !== 'undefined' && Decor.grantId('nb_sprout')) rw.decor = 'nb_sprout'; }
+    save(); return rw; }
+  const nbAny = () => nbOn() && NB_DAYS.some((D, d) => D.some((_, i) => nbCan(d, i)));   // 받을 게 있으면 빨간 점
+  function passXp(src, k = 1) { if (S) { S.nbc = S.nbc || {}; S.nbc[src] = (S.nbc[src] || 0) + k; }   // 신입 수련용 누적 횟수 (소환 · 출석 · 의뢰 · 백귀야행 · 탑 · 접속 선물 · 원귀)
+    const n = (PASS.SRC[src] || 0) * k; if (!n || !S) return 0; const p = passSt(), lv0 = passLv();
     if (src === 'wraith') { const d = today(); if (!p.wd || p.wd.d !== d) p.wd = { d, n: 0 }; if (p.wd.n >= PASS.WRAITH_DAY) return 0; p.wd.n++; }
     p.xp = Math.min(PASS.LV * PASS.XP, p.xp + n); return passLv() > lv0 ? passLv() : 0; }
   function passTk(n) { if (n > 0) passXp('pull', n); }   // 소환 1회마다 (소환권 · 옥 · 광고 모두)
@@ -571,7 +597,7 @@ const Game = (() => {
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, roomRank, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, get PERK_RESET_JADE() { return BAL.PERK_RESET_JADE; }, perkSpent, resetPerks, get STONE_EX_JADE() { return BAL.STONE_EX_JADE; }, get STONE_EX_N() { return BAL.STONE_EX_N; }, stoneExLeft, buyStones, stoneGain, lateOf,
     PASS, PASS_REW, PASS_T, passSum, passSt, passPaid, passLv, passDaysLeft, passXp, passTk, passCan, passGrant, passLocal, passSeason,
-    lvpCheck, lvpActive, lvpLeft, LV_PACK, monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { PASS, PASS_T, MONTH: SHOP_IAP.find(p => p.id === 'monthly'), towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, MUG_MAX, mugOpen, towerNext, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
+    lvpCheck, lvpActive, lvpLeft, LV_PACK, monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { PASS, PASS_T, MONTH: SHOP_IAP.find(p => p.id === 'monthly'), towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, MUG_MAX, mugOpen, towerNext, NB_DAYS, nbDay, nbHave, nbOn, nbCan, nbClaim, nbDayDone, nbAny, nbSt, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
   };
 })();
 

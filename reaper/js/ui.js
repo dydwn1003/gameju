@@ -87,7 +87,7 @@ const UI = (() => {
       pop.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => g.classList.remove('open'), 0); });
       return g; };
     const tg = $('#btn-tgift');
-    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-tgift', 'btn-attend', 'btn-quest', 'btn-month', 'btn-pass'], tg.parentNode, tg);
+    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-nb', 'btn-tgift', 'btn-attend', 'btn-quest', 'btn-month', 'btn-pass'], tg.parentNode, tg);
     mk('g-ev', 'perk ev', '<button class="tgift-b mg-btn"><img class="px" alt=""><span>이벤트</span><u>▾</u><i class="dot"></i></button>', ['btn-winter', 'btn-wattend'], $('#g-perk').parentNode, $('#g-perk').nextSibling);
     mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${IC('chal', 3)}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-office'));
     document.addEventListener('click', e => { if (!e.target.closest('.mgrp')) document.querySelectorAll('.mgrp.open').forEach(x => x.classList.remove('open')); });
@@ -466,6 +466,7 @@ const UI = (() => {
     $('#btn-tgift').addEventListener('click', tgiftBox); $('#btn-month').addEventListener('click', monthBox); $('#month-ic').src = IC('mpass', 2); $('#btn-pass').addEventListener('click', () => passBox()); $('#pass-ic').src = IC('spass', 2);
     $('#btn-boost').addEventListener('click', boostAsk);
     $('#btn-attend').addEventListener('click', attendModal);
+    $('#btn-nb').addEventListener('click', () => { Sound.play('open'); nbModal(); });
     $('#btn-quest').addEventListener('click', questModal);
     $('#btn-parade').addEventListener('click', paradeAsk);
     // 눈 버튼 도트 아이콘 (눈 / 사선 친 눈)
@@ -815,6 +816,7 @@ const UI = (() => {
     $('#parade-t').textContent = parade ? '진행 중' : pdn ? (BAL.PARADE_BUY - paradeDay().buy > 0 ? `+${BAL.PARADE_BUY - paradeDay().buy}` : '내일') : pl > 0 ? fmtClock(pl) : '';
     $('#btn-parade .dot').classList.toggle('on', !parade && pl <= 0);
     $('#btn-parade').classList.toggle('active', !!parade);
+    { const b = $('#btn-nb'), on = Game.nbOn(); b.style.display = on ? '' : 'none'; b.hidden = !on; b.querySelector('.dot').classList.toggle('on', on && Game.nbAny()); }
     { const tw = Game.towerRec(); $('#tower-t').textContent = tower ? '도전 중' : ''; $('#btn-tower .dot').classList.toggle('on', !tower && !!Game.towerNext() && Game.towerRunsLeft() > 0); $('#btn-tower').classList.toggle('active', !!tower); }
     const al = Life.alerts(); dot('life', al.garden || al.expe);
     $('#btn-quest .dot').classList.toggle('on', Life.qReady());
@@ -2157,7 +2159,7 @@ const UI = (() => {
   let shopCat = 'all';
   function decoShop() {
     const s = S(), cats = [['all', '전체'], ['set', '세트'], ['floor', '바닥'], ['wall', '벽'], ['seat', '앉기'], ['chair', '의자'], ['premium', '귀한 것'], ['ex', '한정']];
-    const how = d => d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
+    const how = d => d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
     const card = d => { const n = Decor.owned(d.id), ex = Decor.isEx(d); return `<div class="ds-card ${d.premium ? 'cash' : ''} ${ex ? 'ex' : ''}"><img class="px" src="${decoThumb(d.id, 3)}"><b>${d.name}</b><small>품격 +${d.pt}${d.seat ? ' · 앉기' : ''}${d.wall ? ' · 벽' : ''}</small><p>${d.desc}</p>${n ? `<em>보유 ${n}</em>` : ''}
       ${ex ? `<button class="btn dark" disabled>${n ? '획득 완료' : '🔒 ' + how(d)}</button>` : d.cash ? (s.rank >= d.rankReq ? `<button class="btn red" data-dcash="${d.id}">${priceOf('decor:' + d.id)}</button>` : `<button class="btn dark" disabled>🔒 ${RANKS[d.rankReq].name} 이상</button>`) : d.free ? '<button class="btn dark" disabled>무료 지급</button>' : `<button class="btn jade" data-dbuy="${d.id}" ${s.jade >= d.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${d.price}</button>`}</div>`; };
     const pack = P => { const got = Decor.packBought(P.id); return `<div class="ds-pack ${got ? 'got' : ''}"><div class="ds-pi">${P.items.map(id => `<img class="px" src="${decoThumb(id, 2)}">`).join('')}</div><div class="ds-pt"><b>${P.name}</b><small>${P.items.map(id => Decor.D(id).name).join(' · ')}</small><small><s>옥 ${P.full}</s> → <b class="sale">30% 할인</b></small></div>${got ? '<button class="btn dark" disabled>구매 완료</button>' : `<button class="btn jade" data-dpack="${P.id}" ${s.jade >= P.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${P.price}</button>`}</div>`; };
@@ -2767,6 +2769,20 @@ const UI = (() => {
       const t = el.querySelector(`[data-rid="${b.dataset.reply}"]`).value.trim(); if (!t) return;
       try { await Cloud.inquiry.reply(+b.dataset.reply, t); toast('답변을 보냈어요'); closeModal(); inquiryAdmin(all); } catch (e) { toast('보내지 못했어요'); }
     });
+  }
+  // 신입 차사 7일 수련: 하루에 3개씩 열림 · 할 일마다 옥 · 하루치를 다 받으면 소환권 · 7일째는 소품까지
+  function nbModal(keep) {
+    const D = Game.NB_DAYS, day = Game.nbDay(), left = Math.max(0, BAL.nbWindow - day + 1), cur = keep != null ? keep : Math.min(D.length, day) - 1;
+    const row = (d, i) => { const [k, n, t] = D[d][i], h = Math.min(n, Game.nbHave(k)), got = Game.nbSt().got[d + '-' + i], can = Game.nbCan(d, i);
+      return `<div class="nb-r ${got ? 'got' : ''}"><div><b>${t}</b><small>${k === 'rank' ? (h >= n ? '완료' : '아직') : `${fmt(h)} / ${fmt(n)}`}</small><i style="width:${Math.round(h / n * 100)}%"></i></div>${got ? '<button class="btn dark" disabled>받음</button>' : `<button class="btn ${can ? 'red' : 'dark'}" data-nb="${d}-${i}" ${can ? '' : 'disabled'}>${RIC('jade')}${BAL.nbJade}</button>`}</div>`; };
+    const tab = d => { const open = d < day, done = Game.nbDayDone(d), any = open && [0, 1, 2].some(i => Game.nbCan(d, i)); return `<button class="nb-t ${d === cur ? 'on' : ''} ${done ? 'done' : ''} ${open ? '' : 'lock'}" data-nbd="${d}">${done ? '✓' : open ? d + 1 : '🔒'}<small>${d + 1}일</small>${any ? '<i class="dot on"></i>' : ''}</button>`; };
+    const last = cur === D.length - 1, gift = `${RIC('tk')}소환권 ${last ? BAL.nbTk7 : BAL.nbTk}${last ? ' · 소품 「새싹 화분」' : ''}`;
+    const body = cur < day ? [0, 1, 2].map(i => row(cur, i)).join('') : `<p class="nb-lock">🔒 ${cur + 1}일째에 열려요 (앞으로 ${cur + 1 - day}일)</p>`;
+    const box = modal(`<h2><img class="px nb-ic" src="${IC('sprout', 2)}" alt=""> 신입 차사 7일 수련</h2><p class="mute">하루에 3개씩 열려요 · 남은 기간 ${left}일</p><div class="nb-tabs">${D.map((_, d) => tab(d)).join('')}</div>
+      <div class="nb-list">${body}</div><p class="nb-gift">${cur + 1}일째 3개를 모두 받으면 <b>${gift}</b>${Game.nbDayDone(cur) ? ' <em>받음</em>' : ''}</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelectorAll('[data-nbd]').forEach(b => b.onclick = () => { Sound.play('tap'); nbModal(+b.dataset.nbd); });
+    box.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { const [d, i] = b.dataset.nb.split('-').map(Number), rw = Game.nbClaim(d, i); if (!rw) return; Sound.play('collect', 2);
+      toast(`${RIC('jade')}옥 +${rw.jade}${rw.tickets ? ` · ${RIC('tk')}소환권 +${rw.tickets}` : ''}`, 2200); if (rw.decor) setTimeout(() => got('소품 「새싹 화분」을 받았어요<br>집무실에 놓아 보세요', { title: '신입 7일 수련 완료!', src: decoThumb('nb_sprout', 4) }), 600); render(); nbModal(d); });
   }
   function attendModal() {
     const st = Game.attendState(), cur = st.can ? st.streak : S().attend.streak;

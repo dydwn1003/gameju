@@ -1887,3 +1887,24 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .rd-stage img { height: 180px; image-rendering: pixelated; pointer-events: none; }
 .rd-stage img.hit { animation: rdHit .14s; }
 @keyframes rdHit { 0% { transform: translateX(-4px) scale(.96); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+/* 신입 차사 7일 수련 */
+.nb-ic { width: 20px; height: 20px; vertical-align: -3px; }
+.nb-tabs { display: flex; gap: 4px; justify-content: center; margin: 8px 0; }
+.nb-t { position: relative; width: 40px; padding: 5px 0 3px; border-radius: 8px; border: 1px solid #3a3058; background: #1e1930; color: var(--text); font: 14px/1 Galmuri11, sans-serif; }
+.nb-t small { display: block; font-size: 8px; color: var(--mute); margin-top: 3px; }
+.nb-t.on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.nb-t.done { color: #7ee2a0; }
+.nb-t.lock { opacity: 0.55; }
+.nb-t .dot { position: absolute; top: -3px; right: -3px; }
+.nb-list { display: flex; flex-direction: column; gap: 6px; }
+.nb-r { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.nb-r > div { flex: 1; position: relative; min-width: 0; padding-bottom: 6px; }
+.nb-r b { display: block; font-size: 12px; }
+.nb-r small { font-size: 10px; color: var(--mute); }
+.nb-r i { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; background: #5ec46a; }
+.nb-r.got { opacity: 0.6; }
+.nb-r .btn { min-width: 64px; }
+.nb-lock { text-align: center; padding: 18px 0; color: var(--mute); }
+.nb-gift { text-align: center; font-size: 11px; margin-top: 8px; color: var(--mute); }
+.nb-gift b { color: var(--gold); }
+.nb-gift em { color: #7ee2a0; font-style: normal; }
