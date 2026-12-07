@@ -30,12 +30,12 @@ const Scene = (() => {
   let hooks = {}, cfg = { spawn: 2, maxSouls: 6, walk: 30, reap: 0.8, minions: 0, mWalk: 18, mReap: 1.4, roll: () => ({ tier: 0, sp: -1 }), speed: 1, merchant: false };
   const reaper = { x: 13 * T, y: 16 * T, st: 'idle', t: 0, ft: 0, face: 1, dir: 'down', target: null };
   // 저승탑: 층마다 다른 원귀 색 · 보스 3종 · 쫄따구(다가와 닿으면 시간 깎임) · 약점(빛나는 부적, 누르면 큰 피해)
-  const FOE_PAL = [null, { A: '#0e1a20', a: '#1e3038', i: '#d4ecec', I: '#8ab8b8', k: '#5a8a8a', e: '#2a9aa0', o: '#7ae0d8', E: '#ff3a4a' }, { A: '#2a0a10', a: '#4a1820', i: '#f4d4d0', I: '#c88a8a', k: '#9a5a5a', e: '#c8323c', o: '#ff8a5a', E: '#ffd34a' }];
+  const FOE_PAL = [null, { A: '#0e1a20', a: '#1e3038', i: '#d4ecec', I: '#8ab8b8', k: '#5a8a8a', e: '#2a9aa0', o: '#7ae0d8', E: '#ff3a4a' }, { A: '#2a0a10', a: '#4a1820', i: '#f4d4d0', I: '#c88a8a', k: '#9a5a5a', e: '#c8323c', o: '#ff8a5a', E: '#ffd34a' }, { A: '#1a0a28', a: '#30184a', i: '#ecd4f4', I: '#b08ac8', k: '#7a5a9a', e: '#9a3ac8', o: '#e08aff', E: '#ffffff' }];   // 3: 무간지옥 보랏빛
   const BOSS = { 10: { name: '물귀신 대장', pal: FOE_PAL[1], aura: '#2ad0e0', deco: 'water' }, 20: { name: '불원귀', pal: FOE_PAL[2], aura: '#ff5a2a', deco: 'fire' }, 30: { name: '원귀왕', pal: { A: '#120a1c', a: '#2a1840', i: '#e0d0f4', I: '#9a7ac8', k: '#6a4a9a', e: '#8a3aff', o: '#d08aff', E: '#ffd34a' }, aura: '#a04aff', deco: 'king' } };
   let foe = null, imps = [], impT = 0, weak = null, weakT = 2;
   const foeImg = (i, boss) => { const k = 'foe' + (foe ? foe.tier : 0) + (boss || '') + (i % 2); return foeCache[k] || (foeCache[k] = Art3.wraith(i, boss ? BOSS[boss].pal : FOE_PAL[foe ? foe.tier : 0])); }, foeCache = {};
   // ===== 저승탑 무대 (tw): 층 구간마다 무대 · 층마다 종류(일반 · 무리 · 피하기 · 보물 · 정예 · 보스) · 차사 이동 · 탄 피하기 =====
-  const TW_ZONE = [{ name: '저승 입구', tint: null, lamp: '#ff9a4a', fx: 'dust' }, { name: '삼도천', tint: 'rgba(20,80,130,0.10)', lamp: '#7ae0d8', fx: 'water' }, { name: '불지옥', tint: 'rgba(150,30,10,0.10)', lamp: '#ff6a2a', fx: 'ember' }];
+  const TW_ZONE = [{ name: '저승 입구', tint: null, lamp: '#ff9a4a', fx: 'dust' }, { name: '삼도천', tint: 'rgba(20,80,130,0.10)', lamp: '#7ae0d8', fx: 'water' }, { name: '불지옥', tint: 'rgba(150,30,10,0.10)', lamp: '#ff6a2a', fx: 'ember' }, { name: '무간지옥', tint: 'rgba(70,10,110,0.22)', lamp: '#c84aff', fx: 'ember' }];   // 3: 5환 전용 31~60층
   const TW_SPEC = {
     gob: { kind: 'm', hat: 'horns', pal: { S: '#c8302a', s: '#7a1810', t: '#5a1008', E: '#ffe040', A: '#15121a', a: '#2e2834', R: '#e8a030', r: '#a86a18', L: '#ffc860', l: '#ffe08a', B: '#2a1a10', c: '#1a1008', o: '#4a3018', U: '#e8a030', u: '#ffc860', Y: '#f0e0c0', W: '#e8dcc0' } },
     king: { kind: 'm', hat: 'myeon', pal: { S: '#c8c0d8', s: '#8a7aa0', E: '#ff2e4a', A: '#0a0810', a: '#1e1828', R: '#1a1024', r: '#0c0814', L: '#4a2a6a', l: '#7a4aa0', B: '#8a1a26', c: '#4e1018', o: '#ffd34a', U: '#2a1840', u: '#6a3a9a', H: '#0a0810', h: '#2a2034', j: '#000000', J: '#1a1424', Y: '#ffd34a', O: '#a07010' } },
@@ -44,7 +44,7 @@ const Scene = (() => {
   function twTint(c, col, a) { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const x = o.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, o.width, o.height); return o; }
   function twScale(c, z) { if (z === 1) return c; const o = document.createElement('canvas'); o.width = Math.round(c.width * z); o.height = Math.round(c.height * z); const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, o.width, o.height); return o; }
   function twImg(f, i, dir) {   // 적 그림 (종류 · 색 · 크기 · 보는 방향별로 한 번만 만들어 둠)
-    dir = dir || 'down'; const k = f.kind + (f.id || '') + (f.pal || 0) + f.z + (i % 2) + dir;
+    dir = dir || 'down'; const k = f.kind + (f.id || '') + (f.pal || 0) + f.z + (i % 2) + dir + (f.tint || '');
     if (twCache[k]) return twCache[k];
     let c;
     if (f.kind === 'wraith') c = Art3.wraith(i, FOE_PAL[f.pal || 0], dir);
@@ -52,6 +52,7 @@ const Scene = (() => {
     else if (f.kind === 'pet') c = twTint(petArt3(f.id, i), '#3a0a30', 0.38);   // 타락한 영물 (검붉게)
     else if (f.kind === 'art') c = TOWER_ART.art(f.id, i, dir);   // 탑 전용 도트 (towerart.js)
     else c = Tiny.person(TW_SPEC[f.kind], dir, 'walk', i);
+    if (f.tint) c = twTint(c, f.tint, 0.32);   // 무간지옥: 보랏빛으로 물든 적
     return (twCache[k] = twScale(c, f.z));
   }
   let tw = null;
@@ -183,8 +184,9 @@ const Scene = (() => {
   function twPattern(f, dt, rage) {
     if (f.spiral > 0) { f.spiral -= dt; f.sa = (f.sa || 0) + dt * 5.5; f.st2 = (f.st2 || 0) - dt; if (f.st2 <= 0) { f.st2 = 0.07; for (let k = 0; k < 2; k++) { const a = f.sa + k * Math.PI; tw.shots.push({ x: f.x, y: f.sy - f.h * 0.5, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46, t: 0, col: '#ff6ad0' }); } } return; }
     f.pc -= dt; if (f.pc > 0) return;
-    if (tw.raid) { twRaidPat(f); return; }
+    if (tw.raid || (tw.mug && f.boss)) { twRaidPat(f); return; }   // 토벌 대장 · 무간지옥 보스: 체력 단계마다 빨라지고 겹침
     const hard = tw.f >= 20, hell = tw.f >= 30, L = TW_PAT[f.pat], p = L[f.pi++ % L.length]; f.pc = hell ? (rage ? 0.85 : 1.35) : hard ? (rage ? 1.1 : 1.8) : (rage ? 1.6 : 2.5);   // 30층 저승왕: 가장 빠르게   // 20층부터: 더 자주 · 더 많이
+    if (tw.mug) f.pc *= 0.85;   // 무간지옥: 더 자주
     twPatDo(f, p, rage, hard, hell);
   }
   // 토벌 대장: 체력 66% · 33% 아래로 갈수록 단계가 올라 더 빠르고, 마지막 단계는 패턴 두 개가 겹쳐 나옴
@@ -476,7 +478,7 @@ const Scene = (() => {
   function twBlocked(x, y) {
     if (!arena || !tw) return false;
     if (arenaZone === 1) { const w = twWater(); return y >= w.y0 && y <= w.y1 && (x < w.bx0 || x > w.bx1); }
-    if (arenaZone === 2) return x >= 2 && x <= 40 && y >= H - 24;
+    if (arenaZone >= 2) return x >= 2 && x <= 40 && y >= H - 24;
     return false;
   }
   // 물 건너편으로 가야 하면 먼저 다리 쪽으로 돌아감
@@ -513,7 +515,7 @@ const Scene = (() => {
   function bakeArena(zone = 0) {
     arenaZone = zone;
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'), rect = rectOn(x2);
-    const FL = [['#2a2434', '#342c42', '#221c2c'], ['#22303a', '#2c3c48', '#18242e'], ['#2a1614', '#3a1e1a', '#1a0c0a']][zone];
+    const FL = [['#2a2434', '#342c42', '#221c2c'], ['#22303a', '#2c3c48', '#18242e'], ['#2a1614', '#3a1e1a', '#1a0c0a'], ['#1c1226', '#281a36', '#100a18']][zone];
     const im = x2.createImageData(W, H), d = im.data, st = FL.map(hex);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, gx = x % 16, gy = (y + ((x / 16 | 0) % 2) * 8) % 16, b = BAYER[y & 3][x & 3]; const col = gx === 0 || gy === 0 ? st[2] : b > 0.8 ? st[1] : st[0]; d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255; }
     x2.putImageData(im, 0, 0);
@@ -544,19 +546,20 @@ const Scene = (() => {
       rect(cx - 10, cy, 20, wy - cy, '#3a4a56'); rect(cx - 10, wy + wh + 3, 20, H - wy - wh, '#3a4a56');   // 돌길
       for (let y = cy; y < H; y += 6) rect(cx - 10, y, 20, 1, '#2a3640');
     } else {
+      const mg = zone === 3, L1 = mg ? '#c84aff' : L1, L2 = mg ? '#f0b0ff' : L2, L0 = mg ? '#3a0a5a' : L0;   // 무간지옥: 보랏빛 업화
       rect(0, 0, W, wallH, '#1a0806'); rect(0, wallH - 3, W, 3, '#5a1a10'); rect(0, wallH, W, 1, '#0a0302');
       for (let x = 12; x < W; x += 30) { for (let k = 0; k < wallH - 4; k += 3) { rect(x, k, 2, 2, '#6a6a78'); rect(x + 1, k + 1, 1, 1, '#9a9aa8'); } rect(x - 2, wallH - 6, 6, 4, '#4a4a58'); }   // 사슬
       for (let i = 0; i < 5; i++) { const x = (i * 57 + 20) % W; rect(x, 6, 6, 5, '#e8e0d0'); rect(x + 1, 8, 1, 1, '#1a0806'); rect(x + 4, 8, 1, 1, '#1a0806'); }   // 해골
       // 용암 틈 (지그재그)
-      const crack = (x, y, n) => { let px = x, py = y; for (let k = 0; k < n; k++) { const nx = px + rnd(-6, 6), ny = py + rnd(4, 8); for (let t = 0; t <= 1; t += 0.1) { const xx = px + (nx - px) * t, yy = py + (ny - py) * t; rect(xx - 1, yy, 3, 1, '#7a1a08'); rect(xx, yy, 1, 1, '#ff8a2a'); } px = nx; py = ny; } };
+      const crack = (x, y, n) => { let px = x, py = y; for (let k = 0; k < n; k++) { const nx = px + rnd(-6, 6), ny = py + rnd(4, 8); for (let t = 0; t <= 1; t += 0.1) { const xx = px + (nx - px) * t, yy = py + (ny - py) * t; rect(xx - 1, yy, 3, 1, L0); rect(xx, yy, 1, 1, '#ff8a2a'); } px = nx; py = ny; } };
       crack(30, wallH + 10, 10); crack(W - 40, wallH + 20, 9); crack(90, H * 0.6, 6); crack(W - 90, H * 0.55, 7);
-      rect(4, H - 22, 34, 18, '#7a1a08'); rect(6, H - 20, 30, 14, '#ff6a1a'); rect(10, H - 17, 18, 4, '#ffb040');   // 용암 웅덩이
-      rect(W - 38, H - 20, 34, 16, '#7a1a08'); rect(W - 36, H - 18, 30, 12, '#ff6a1a'); rect(W - 30, H - 15, 16, 3, '#ffb040');
+      rect(4, H - 22, 34, 18, L0); rect(6, H - 20, 30, 14, L1); rect(10, H - 17, 18, 4, L2);   // 용암 웅덩이
+      rect(W - 38, H - 20, 34, 16, L0); rect(W - 36, H - 18, 30, 12, L1); rect(W - 30, H - 15, 16, 3, L2);
       rect(cx - 11, cy, 22, H - cy, '#2a1614'); for (let y = cy; y < H; y += 7) rect(cx - 11, y, 22, 1, '#1a0c0a'); rect(cx - 12, cy, 1, H - cy, '#5a1a10'); rect(cx + 11, cy, 1, H - cy, '#5a1a10');
-      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; rect(cx + Math.cos(a) * 32, cy + Math.sin(a) * 14, 1, 1, '#ff6a1a'); }
+      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; rect(cx + Math.cos(a) * 32, cy + Math.sin(a) * 14, 1, 1, L1); }
     }
     arenaLamps = [];
-    [[18, H * 0.34], [W - 26, H * 0.34], [18, H * 0.78], [W - 26, H * 0.78]].forEach(([x, y]) => { if (zone === 2) { rect(x, y - 6, 8, 6, '#3a2a28'); rect(x - 1, y - 8, 10, 2, '#5a4a48'); rect(x + 1, y - 12, 6, 4, '#ff6a1a'); rect(x + 2, y - 14, 4, 2, '#ffd34a'); } else stoneLamp(x2, x, y); arenaLamps.push({ x: x + 4, y: y - 14, col: '#ff9a4a', r: 12, a: 0.28 }); });
+    [[18, H * 0.34], [W - 26, H * 0.34], [18, H * 0.78], [W - 26, H * 0.78]].forEach(([x, y]) => { if (zone >= 2) { rect(x, y - 6, 8, 6, '#3a2a28'); rect(x - 1, y - 8, 10, 2, '#5a4a48'); rect(x + 1, y - 12, 6, 4, '#ff6a1a'); rect(x + 2, y - 14, 4, 2, '#ffd34a'); } else stoneLamp(x2, x, y); arenaLamps.push({ x: x + 4, y: y - 14, col: '#ff9a4a', r: 12, a: 0.28 }); });
     return c;
   }
 

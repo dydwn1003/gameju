@@ -126,6 +126,8 @@ const Game = (() => {
     { id: 'minion', name: '졸개의 충성', desc: '윤회할 때 졸개 2명과 함께 시작', max: 3 },
     { id: 'ledger', name: '두꺼운 장부', desc: '자리 비운 동안 쌓이는 최대 시간 +30분', max: 4 },
     { id: 'fast', name: '빠른 승진길', desc: '윤회 직후 첫 두 계급 동안 수련 비용 -15%', max: 2 },
+    { id: 'abyss', name: '무간의 각오', desc: '무간지옥(31층~)에서 주는 피해 +8%', max: 5, rb: 5 },   // 5환 전용
+    { id: 'tfire', name: '업화의 손길', desc: '저승탑 · 토벌에서 터치 피해 +4%', max: 3, rb: 5 },
   ];
   const perkLv = id => (S.rbPerk && S.rbPerk[id]) || 0;
   const perkCost = id => 2 * (perkLv(id) + 1); // 1레벨 2개 · 2레벨 4개 · 3레벨 6개 …
@@ -144,18 +146,23 @@ const Game = (() => {
   function weekWraith() { const r = weekRec(); r.wraith = Math.min(WEEK_WRAITH_MAX, r.wraith + 1); }
   // ===== 저승탑: 주마다 1층부터 · 최대 30층 · 10층마다 보스 (보스를 처음 잡으면 옥 20 · 소환권 1) =====
   // 층 체력은 '내 원귀 공격력'에 맞춰 커져서 계급 차이보다 연타 실력이 중요 · 하루 3판 + 광고 1판
-  const TOWER_MAX = 30;   // 하루 판 수 · 광고 판 · 보스 보상은 BAL (서버 config/balance 로 조정)
-  function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, runs: { d, n: 0, ad: 0 } }; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
+  const TOWER_MAX = 30, MUG_MAX = 60;   // 31~60층 무간지옥: 5환 이상 · 이번 주 30층을 깬 뒤에만 (주간 순위는 30층까지만 셈)   // 하루 판 수 · 광고 판 · 보스 보상은 BAL (서버 config/balance 로 조정)
+  function towerRec() { const w = kstWeek(), d = today(); if (!S.tw || S.tw.wk !== w) S.tw = { wk: w, f: 0, t: 0, mf: 30, runs: { d, n: 0, ad: 0 } }; if (!S.tw.mf) S.tw.mf = 30; if (!S.tw.runs || S.tw.runs.d !== d) S.tw.runs = { d, n: 0, ad: 0 }; return S.tw; }
   const towerBoss = f => f % 10 === 0;
   const towerLimit = f => (towerBoss(f) ? BAL.TOWER_SEC.boss : BAL.TOWER_SEC.fight);
   const TOWER_BOSS_HP = { 10: 2.5, 20: 5, 30: 3.8 };   // 20층부터 보스는 제대로 키워야 깸
   // 층마다 체력 배율 (좋은 스킬 조합 · 1초 8번 기준): 10층은 SS★1 · 20층은 SS★2~3 · 30층은 SSS★1 부적이 있어야 간신히
   const TOWER_HARD = [5.08, 5.0, 4.5, 4.18, 4.08, 3.67, 3.4, 3.36, 3.32, 6.54, 6.84, 6.26, 5.96, 5.93, 5.62, 5.43, 4.98, 4.73, 4.87, 2.34, 3.76, 3.61, 3.3, 3.12, 3.07, 2.93, 2.91, 2.93, 2.73, 1.85];
-  const towerHp = f => BAL.towerHpMul * wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1) * (TOWER_HARD[f - 1] || 1);   // 정예 층(9)은 둘 합쳐 1.2배 (화면 쪽)   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
+  const towerHp = f => f > TOWER_MAX ? mugHp(f) : BAL.towerHpMul * wraithDps() * 7 * Math.pow(1.11, f - 1) * (towerBoss(f) ? TOWER_BOSS_HP[f] || 2.5 : 1) * (TOWER_HARD[f - 1] || 1);
+  // 무간지옥 층 체력: 30층 바탕에서 층마다 ×1.06 · 보스(40 · 50 · 60) ×2.5~3 → 60층 보스는 30층 보스의 약 5배
+  const mugHp = f => BAL.towerHpMul * BAL.mugHpMul * wraithDps() * 7 * Math.pow(1.11, 29) * 2.4 * Math.pow(1.06, f - TOWER_MAX) * (towerBoss(f) ? (f === MUG_MAX ? 3 : 2.5) : 1);
+  const mugOpen = () => (S.reborn || 0) >= 5 && towerRec().f >= TOWER_MAX;
+  const towerNext = () => { const r = towerRec(); return r.f < TOWER_MAX ? r.f + 1 : mugOpen() && r.mf < MUG_MAX ? r.mf + 1 : 0; };   // 다음 도전 층 (0: 이번 주 끝)
+  const MUG_GIFT = { 40: 'mg40_chain', 50: 'mg50_lamp', 60: 'mg60_throne' };   // 처음(평생 한 번) 깬 보스 층의 소품   // 정예 층(9)은 둘 합쳐 1.2배 (화면 쪽)   // 자동 공격 7초치에서 시작해 층마다 11%씩 · 보스는 2.5배 (탑 스킬을 키워야 30층까지 감)
   const towerTap = () => wraithDps() * BAL.towerTap;   // 탑에서 터치 한 번 = 자동 공격 0.35초치 (계급과 상관없이 같은 비율)
   const towerRunsLeft = () => { const r = towerRec().runs; return Math.max(0, BAL.towerRuns - r.n); };
   const towerAdLeft = () => { const r = towerRec().runs; return Math.max(0, BAL.towerAd - r.ad); };
-  function towerStart(ad) { const r = towerRec(); if (r.f >= TOWER_MAX) return false; if (ad) { if (towerAdLeft() <= 0) return false; r.runs.ad++; } else { if (towerRunsLeft() <= 0) return false; r.runs.n++; } save(); return true; }
+  function towerStart(ad) { const r = towerRec(); if (!towerNext()) return false; if (ad) { if (towerAdLeft() <= 0) return false; r.runs.ad++; } else { if (towerRunsLeft() <= 0) return false; r.runs.n++; } save(); return true; }
   // ===== 탑 스킬 (한 주 동안 이어짐 · 월요일에 처음부터) =====
   // 기본 스킬 3개로 시작 · 일반 층을 깰 때마다 강화 1번(3개 중 고르기) · 보스를 잡을 때마다 새 스킬 1개
   // a: 액티브(누르는 스킬) 최대 5레벨 · p: 패시브(늘 켜짐)
@@ -197,11 +204,14 @@ const Game = (() => {
   function towerPow() { if ((S.jade || 0) < BAL.towerPow) return false; S.jade -= BAL.towerPow; save(); return true; }   // 이번 층만 피해 +30%
   // 쓰러졌을 때 옥 100개로 그 층 다시 도전 (보상은 층마다 한 번뿐이라 늘어나지 않음)
   function towerRevive() { if ((S.jade || 0) < BAL.towerRevive) return false; S.jade -= BAL.towerRevive; save(); return true; }
-  function towerClear(f, sec) { const r = towerRec(); if (f !== r.f + 1 || f > TOWER_MAX) return null; r.f = f; r.t = Math.round((r.t + Math.max(0, sec)) * 10) / 10; let rw = {}; if (towerBoss(f)) { S.jade += BAL.towerJade; S.tickets = (S.tickets || 0) + BAL.towerTk; rw = { jade: BAL.towerJade, tickets: BAL.towerTk }; } save(); return rw; }
+  function towerClear(f, sec) { const r = towerRec(); if (f > TOWER_MAX) return mugClear(f); if (f !== r.f + 1 || f > TOWER_MAX) return null; r.f = f; r.t = Math.round((r.t + Math.max(0, sec)) * 10) / 10; let rw = {}; if (towerBoss(f)) { S.jade += BAL.towerJade; S.tickets = (S.tickets || 0) + BAL.towerTk; rw = { jade: BAL.towerJade, tickets: BAL.towerTk }; } save(); return rw; }
+  function mugClear(f) { const r = towerRec(); if (!mugOpen() || f !== r.mf + 1 || f > MUG_MAX) return null; r.mf = f; let rw = {};
+    if (towerBoss(f)) { S.jade += BAL.towerJade; S.tickets = (S.tickets || 0) + BAL.towerTk; rw = { jade: BAL.towerJade, tickets: BAL.towerTk }; if (f > (S.mgBest || 0) && MUG_GIFT[f] && typeof Decor !== 'undefined' && Decor.grantId(MUG_GIFT[f])) rw.decor = MUG_GIFT[f]; }
+    if (f > (S.mgBest || 0)) S.mgBest = f; save(); return rw; }   // mgBest: 평생 최고 무간 층 (60 = 칭호 「무간을 넘은 자」)
   const towerScore = () => { const r = towerRec(); return r.f > 0 ? r.f * 100000 - Math.min(99999, Math.round(r.t)) : 0; };   // 주간 순위: 층이 높을수록, 같은 층이면 빨리 오른 사람이 위
   const stoneExLeft = () => (S.reborn > 0 && S.rbEx !== kstWeek() ? 1 : 0);
   function buyStones() { if (!stoneExLeft() || S.jade < BAL.STONE_EX_JADE) return false; S.jade -= BAL.STONE_EX_JADE; S.rbStone = (S.rbStone || 0) + BAL.STONE_EX_N; S.rbEx = kstWeek(); save(); return true; }
-  function buyPerk(id) { const P = PERKS.find(x => x.id === id); if (!P || perkLv(id) >= P.max) return false; const c = perkCost(id); if ((S.rbStone || 0) < c) return false; S.rbStone -= c; S.rbPerk = S.rbPerk || {}; S.rbPerk[id] = perkLv(id) + 1; apply(); save(); return true; }
+  function buyPerk(id) { const P = PERKS.find(x => x.id === id); if (!P || perkLv(id) >= P.max || (S.reborn || 0) < (P.rb || 0)) return false; const c = perkCost(id); if ((S.rbStone || 0) < c) return false; S.rbStone -= c; S.rbPerk = S.rbPerk || {}; S.rbPerk[id] = perkLv(id) + 1; apply(); save(); return true; }
   const PEN = UPGRADES[0];
   const penMul = L => (1 + L * PEN.pa + PEN.pb * Math.sqrt(L)) * Math.pow(2, Math.floor(L / PEN.pd)); // 처음엔 강화마다 크게(+pa), 갈수록 비율이 줄어듦 · pd번마다 ×2
   const valueBase = () => (1 + champBonus() + (typeof Raid !== 'undefined' ? Raid.valBonus() : 0)) * BAL.soulMul * penMul(lv('pen')) * (1 + Life.dexBonus()) * Pets.mul('value') * (typeof Decor !== 'undefined' ? Decor.mul() : 1) * masteryMul() * RANKS[S.rank].mult * rebornMult() * (1 + 0.1 * perkLv('value')) * (S.perm2 || (S.sealUntil || 0) > Date.now() ? 2 : 1);
@@ -561,7 +571,7 @@ const Game = (() => {
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, roomRank, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, get PERK_RESET_JADE() { return BAL.PERK_RESET_JADE; }, perkSpent, resetPerks, get STONE_EX_JADE() { return BAL.STONE_EX_JADE; }, get STONE_EX_N() { return BAL.STONE_EX_N; }, stoneExLeft, buyStones, stoneGain, lateOf,
     PASS, PASS_REW, PASS_T, passSum, passSt, passPaid, passLv, passDaysLeft, passXp, passTk, passCan, passGrant, passLocal, passSeason,
-    lvpCheck, lvpActive, lvpLeft, LV_PACK, monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { PASS, PASS_T, MONTH: SHOP_IAP.find(p => p.id === 'monthly'), towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
+    lvpCheck, lvpActive, lvpLeft, LV_PACK, monthDays, monthOn, monthGrant, MONTH_RE, monthBoard, rankPackOpen, rankPackBought, BALREF: { PASS, PASS_T, MONTH: SHOP_IAP.find(p => p.id === 'monthly'), towerHard: TOWER_HARD, towerBossHp: TOWER_BOSS_HP, champBonus: CHAMP_BONUS, LATE, PERKS, MINION_CAP_JADE, TW_SK }, champBonus, CHAMP_BONUS, weekRec, weekCombo, weekWraith, kstWeek, towerRec, MUG_MAX, mugOpen, towerNext, towerBoss, towerLimit, towerHp, towerTap, towerRunsLeft, towerAdLeft, towerStart, towerClear, towerRevive, get TOWER_REVIVE() { return BAL.towerRevive; }, TW_SK, TW_A_MAX, get TOWER_POW() { return BAL.towerPow; }, get TOWER_RESPEC() { return BAL.towerRespec; }, towerSk, towerPicks, towerCanUp, towerPick, towerRespec, towerPow, towerScore, TOWER_MAX, get TOWER_RUNS() { return BAL.towerRuns; }, get TOWER_AD() { return BAL.towerAd; }, get TOWER_JADE() { return BAL.towerJade; }, get TOWER_TK() { return BAL.towerTk; }, sealCount, SEAL_MAX, collect, gain, mainBoost, minionUnits, get ELITE() { return BAL.ELITE; }, umax, minionCap, minionCapCost, buyMinionCap, MINION_CAP_JADE, addBoost, markAway, offDone: () => { S.offPend = null; save(); }, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; }, fingerprint, loadedFp: () => loadedFp, loadedTotal: () => loadedTotal, adLeft, useAd, attendState, attend, iap, jadeBuy, jadeCost, jadeLeft, jadeMaxed, iapLeft, sealLeft, offline, get OFFLINE_RATE() { return BAL.OFFLINE_RATE; },
   };
 })();
 

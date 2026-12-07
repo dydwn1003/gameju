@@ -6,6 +6,7 @@ var BAL = {
   soulMul: 0.7,        // 혼 1개의 기본 가치 (전체 혼 수확량)
   rankCostFrom: 2,     // 이 환부터 계급 수련 비용 배수(rankCost) 적용
   towerHpMul: 1,       // 저승탑 적 체력 전체 배율
+  mugHpMul: 1,         // 무간지옥(31~60층, 5환) 적 체력 배율
   towerTap: 0.35,      // 저승탑 터치 1번 = 자동 공격 몇 초치
   towerPow: 30,        // 이번 층 피해 +30% (옥)
   towerRespec: 50,     // 스킬 다시 찍기 (옥)
