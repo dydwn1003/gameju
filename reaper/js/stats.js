@@ -12,7 +12,10 @@ const Stats = (() => {
   function tick(dt) { if (S() && S().kind && !document.hidden && dt < 1) today().sec += dt; }
   // 새 접속: 앱을 켤 때, 2분 넘게 나갔다가 돌아올 때
   function session() { const s = S(); if (!s || !s.kind) return; const d = kstDay(); if (!s.stat || s.stat.d !== d) s.stat = { d, sec: 0, n: 0 }; s.stat.n++; send(true); }
+  // 테스트 실행(자동화 브라우저 · 로컬 파일 · 테스트 페이지)은 통계에 안 넣음
+  const isTest = () => { try { return !!(navigator.webdriver || location.protocol === 'file:' || window.__TEST); } catch (e) { return false; } };
   async function send(force) {
+    if (isTest()) return;
     const s = S();
     if (!s || !s.kind || typeof Cloud === 'undefined' || !Cloud.ready() || sending) return;
     const st = today(), sec = Math.floor(st.sec / 60) * 60; // 분 단위로만
@@ -32,7 +35,7 @@ const Stats = (() => {
   });
   // 입문 단계 (비트) · 바뀌었을 때만 · 서버에 track_fun 이 없으면 조용히 실패
   let funSent = -1;
-  async function fun() { const s = S(); if (!s || !s.kind || typeof Cloud === 'undefined' || !Cloud.ready()) return; if (!s.fest && !s.newbie) return; const b = s.fun || 0; if (b === funSent) return; funSent = b;
+  async function fun() { if (isTest()) return; const s = S(); if (!s || !s.kind || typeof Cloud === 'undefined' || !Cloud.ready()) return; if (!s.fest && !s.newbie) return; const b = s.fun || 0; if (b === funSent) return; funSent = b;
     if (!(await Cloud.rpc('track_fun', { p_dev: devId(), p_bits: b, p_sec: Math.floor(s.playSec || 0), p_first: kstDay(s.created || Date.now()) }))) funSent = -1; }
   return { tick, session, send, devId, fun };
 })();
