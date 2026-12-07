@@ -1981,3 +1981,8 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .fs-scene canvas { width: 100%; height: auto; image-rendering: pixelated; }
 .fs-scene .fs-say { line-height: 1.3; bottom: 6px; }
 .fs-k { display: none; }
+
+.fs-hud { display: flex; justify-content: space-between; margin: 0 10px 3px; font-size: 11px; color: var(--mute); }
+.fs-hud b { color: var(--gold); letter-spacing: 2px; font-weight: normal; }
+.fs-hud b#fs-ten { color: #ff8a9a; }
+.fs-hud b.low { animation: fsHot 0.3s steps(2) infinite; }
