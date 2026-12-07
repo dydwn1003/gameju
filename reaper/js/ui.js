@@ -595,7 +595,7 @@ const UI = (() => {
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
     Game.gain(amt);
     let jade = 0;
-    if (!S().fw) { S().fw = 1; Game.fun('wraith'); jade += BAL.fwJade; S().jade += BAL.fwJade; }   // 첫 원귀: 옥 듬뿍
+    if (!S().fw && S().fest) { S().fw = 1; Game.fun('wraith'); jade += BAL.fwJade; S().jade += BAL.fwJade; }   // 첫 원귀: 옥 듬뿍
     else if (Math.random() < BAL.WRAITH_JADE_P) { jade = BAL.WRAITH_JADE_MIN + Math.floor(Math.random() * (BAL.WRAITH_JADE_MAX - BAL.WRAITH_JADE_MIN + 1)); S().jade += jade; }
     float(p.x, p.y - 40, '+' + fmt(amt), 'big');
     got(`👻 원귀 퇴치! +${fmt(amt)} 혼${jade ? ` · 옥 +${jade}` : ''}`, { soft: true, emo: '👻', actions: Game.adLeft('wraith') > 0 ? [{ label: `광고 보고 3배 (${Game.adLeft('wraith')})`, cls: 'jade', fn: () => { if (Game.adLeft('wraith') <= 0) return; ad(() => { Game.useAd('wraith'); Game.gain(amt * 2); got(`보상 3배! +${fmt(amt * 2)}`, { ic: 'soul' }); }); } }] : [] });
@@ -3479,7 +3479,7 @@ const UI = (() => {
     const stTxt = id => { const st = Pets.stats(id); return `수확량 +${Math.round(st[0] * 100)}% · 이동 +${Math.round(st[1] * 100)}% · 수확속도 +${Math.round(st[2] * 100)}%`; };
     let h = `<div class="petmain pbox">${eq ? `<canvas id="pet-big" ${PET_AURA[eq.g] ? 'class="pa" width="40" height="40"' : 'width="12" height="11"'}></canvas><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.pets[eq.id])}</span></div><div class="ds">${eq.desc}</div><div class="ds st">${stTxt(eq.id)}</div></div>` : '<div class="info"><div class="nm">소환한 영물이 없어요</div><div class="ds">아래에서 영물을 소환해 보세요. 소환하면 수확을 도와줘요.</div></div>'}</div>
       <div class="gacha pbox"><div class="gt">영물 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(PET_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, BAL.petPity - (s.pity || 0))}회 · SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(2)}% · SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%는 언제나 그대로 · 같은 영물은 여분으로 쌓여요</div>
-        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 || (!s.fpet && !s.reborn) ? '' : 'disabled'}>${RIC('tk')}${!s.fpet && !s.reborn ? '무료 10회 · S 확정' : '소환권 10회'}<em>${s.tickets}장 보유</em></button></div>` : ''}
+        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 || (!s.fpet && !s.reborn && s.fest) ? '' : 'disabled'}>${RIC('tk')}${!s.fpet && !s.reborn && s.fest ? '무료 10회 · S 확정' : '소환권 10회'}<em>${s.tickets}장 보유</em></button></div>` : ''}
         <div class="gb3"><button class="btn" data-pull="ad" ${Pets.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Pets.adLeft()}/${BAL.PET_AD_DAY}</em></button>
         <button class="btn jade" data-pull="1" ${s.jade >= PULL_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[1]} · 1회</button>
         <button class="btn red" data-pull="10" ${s.jade >= PULL_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1마리 확정</div></div>
@@ -3496,7 +3496,7 @@ const UI = (() => {
   function petIcon(p, known) { const k = 'pi' + p.id + known; if (urls[k]) return urls[k]; let c = SP.pet(p, 0); if (!known) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2444'; g.fillRect(0, 0, d.width, d.height); c = d; } return (urls[k] = toURL(c, 4)); }
   function doPull(kind, opt) {
     if (kind === 'ad') { ad(() => { const r = Pets.adPull(); if (r) { Game.passTk(r.length || 1); gachaShow(r); } render(); }); return; }
-    const first = !S().fpet && !S().reborn; // 첫 생애 첫 소환: 10회 버튼이 무료 10회 · S 확정 (튜토리얼 소환권 1장만 씀)
+    const first = !S().fpet && !S().reborn && !!S().fest; // 첫 생애 첫 소환: 10회 버튼이 무료 10회 · S 확정 (튜토리얼 소환권 1장만 씀)
     if (kind === 'ticket' && first) { Sound.play('no'); toast('첫 소환은 옆의 <b>무료 10회</b>를 눌러 주세요!', 2400); return; }
     if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Pets.pull(1, true); gachaShow(r); render(); tutEv('pull'); return; }
     if (kind === 'ticket10' && first) { S().fpet = 1; if ((S().tickets || 0) > 0) S().tickets--; Game.passTk(1); const r = Pets.pull(10, true, 'S'); gachaShow(r); render(); tutEv('pull'); return; }
