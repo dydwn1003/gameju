@@ -2656,8 +2656,8 @@ const UI = (() => {
         <div class="rp-it wide"><img class="px" src="${IC('soul', 3)}"><b>${P.hours}시간치 혼</b><small>지금 기준 혼 ${fmt(souls)}</small></div>
         <div class="rp-it wide"><img class="px" src="${IC('luck', 3)}"><b>2배 부적 ${P.boost}분</b></div>
       </div>
-      <p class="rp-note">막 시작한 차사에게 딱 맞는 첫 선물이에요. 계정마다 한 번만 살 수 있어요.</p>${payNote()}
-      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(id)}</button></div>`);
+      <p class="rp-note">막 시작한 차사에게 딱 맞는 첫 선물이에요. 계정마다 한 번만 살 수 있어요.</p>
+      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(id)}</button></div>${payNote()}`);
     box.classList.add('rp-box');
     box.querySelector('#rp-buy').onclick = () => { closeModal(); pay(id); };
   }
@@ -3392,8 +3392,8 @@ const UI = (() => {
         ${P.hours ? `<div class="rp-it wide"><img class="px" src="${IC('soul', 3)}"><b>${P.hours}시간치 혼</b><small>지금 기준 혼 ${fmt(souls)}</small></div>` : ''}
         ${P.boost ? `<div class="rp-it wide"><img class="px" src="${IC('luck', 3)}"><b>2배 부적 ${P.boost}분</b></div>` : ''}
       </div>
-      <p class="rp-note">레벨 ${t}에 처음 오른 지금만 살 수 있어요. 창을 닫아도 남은 시간 동안 위쪽 표시를 누르면 다시 열려요. 환생하면 다시 열려요.</p>${payNote()}
-      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(P.id)}</button></div>`);
+      <p class="rp-note">레벨 ${t}에 처음 오른 지금만 살 수 있어요. 창을 닫아도 남은 시간 동안 위쪽 표시를 누르면 다시 열려요. 환생하면 다시 열려요.</p>
+      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(P.id)}</button></div>${payNote()}`);
     box.classList.add('rp-box');
     const iv = setInterval(() => { const el = box.querySelector('#lvp-left'); if (!el || !box.isConnected || !$('#modal').classList.contains('on')) return clearInterval(iv); const l = Game.lvpLeft(t); el.textContent = fmtClock(l); if (l <= 0) { clearInterval(iv); closeModal(); toast('레벨업 한정 패키지 판매가 끝났어요', 2600); } }, 1000);
     box.querySelector('#rp-buy').onclick = () => { clearInterval(iv); closeModal(); pay(P.id); };
@@ -3407,8 +3407,8 @@ const UI = (() => {
         <div class="rp-it"><img class="px" src="${ticketIc(3)}"><b>소환권 ${P.tickets}장</b></div>
         <div class="rp-it wide"><img class="px" src="${IC('soul', 3)}"><b>${P.hours}시간치 혼</b><small>지금 기준 혼 ${fmt(souls)}</small></div>
       </div>
-      <p class="rp-note">이번 환에서 한 번 살 수 있는 패키지예요. 나중에 상점에서도 살 수 있고, 환생하면 다시 열려요.</p>${payNote()}
-      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(id)}</button></div>`);
+      <p class="rp-note">이번 환에서 한 번 살 수 있는 패키지예요. 나중에 상점에서도 살 수 있고, 환생하면 다시 열려요.</p>
+      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(id)}</button></div>${payNote()}`);
     box.classList.add('rp-box');
     box.querySelector('#rp-buy').onclick = () => { closeModal(); pay(id); };
   }
@@ -3870,5 +3870,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _dex: () => fishDex(), _fest: () => festEndBox(), _nb: () => nbModal(), _tw: t => towerAsk(t) }; // _cloudSync: 저장 맞추기 시험용
 })();
