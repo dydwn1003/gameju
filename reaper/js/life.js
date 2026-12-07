@@ -151,7 +151,7 @@ const Life = (() => {
     for (const x of FORTUNES) { if (r < x.p) { F = x; break; } r -= x.p; }
     if (F.min) { f.mul = F.mul; f.until = now() + F.min * 60e3; }
     if (F.jade) S().jade += F.jade;
-    f.last = F.name; Game.apply(); Game.save(); return F;
+    f.last = F.name; qEvent('fortune'); Game.apply(); Game.save(); return F;
   }
   const fortuneMul = () => { const f = S() && S().fortune; return f && now() < f.until ? f.mul : 1; };
 
@@ -159,8 +159,8 @@ const Life = (() => {
   function offerState() { const o = S().offer; if (o.day !== dayStr()) { o.day = dayStr(); o.small = 0; o.big = 0; } return { small: BAL.OFFER_S_N - o.small, big: BAL.OFFER_B_N - o.big, smallCost: Math.max(200, Math.ceil(Game.incomePerSec(true) * 600)), bigCost: Math.max(1000, Math.ceil(Game.incomePerSec(true) * 3600)) }; }
   function offer(kind) {
     const st = offerState(), s = S();
-    if (kind === 'small') { if (st.small <= 0 || s.souls < st.smallCost) return null; s.souls -= st.smallCost; s.offer.small++; s.jade += BAL.OFFER_S_JADE; Game.save(); return { jade: BAL.OFFER_S_JADE }; }
-    if (st.big <= 0 || s.souls < st.bigCost) return null; s.souls -= st.bigCost; s.offer.big++; s.jade += BAL.OFFER_B_JADE; s.tickets = (s.tickets || 0) + BAL.OFFER_B_TK; Game.save(); return { jade: BAL.OFFER_B_JADE, ticket: BAL.OFFER_B_TK };
+    if (kind === 'small') { if (st.small <= 0 || s.souls < st.smallCost) return null; s.souls -= st.smallCost; s.offer.small++; s.jade += BAL.OFFER_S_JADE; qEvent('offer'); Game.save(); return { jade: BAL.OFFER_S_JADE }; }
+    if (st.big <= 0 || s.souls < st.bigCost) return null; s.souls -= st.bigCost; s.offer.big++; s.jade += BAL.OFFER_B_JADE; s.tickets = (s.tickets || 0) + BAL.OFFER_B_TK; qEvent('offer'); Game.save(); return { jade: BAL.OFFER_B_JADE, ticket: BAL.OFFER_B_TK };
   }
 
   // ---------- 까치 우체부: 4시간마다 선물 (최대 3통) ----------

@@ -1129,68 +1129,81 @@ const UI = (() => {
     return false;
   }
   // ---------- 삼도천 낚시 (낚시꾼 노인) ----------
+  const fishGo = () => { if (Fish.left() > 0) fishPlay(false); else if (Fish.adLeft() > 0) { closeModal(); ad(() => fishPlay(true)); } };
+  const fishAgain = () => { const l = Fish.left(), a = Fish.adLeft(); return l > 0 ? '낚싯대 던지기' : a > 0 ? `한 번 더 던지기 (${a})<em>AD</em>` : ''; };
+  function fishLvBar() { const lv = Fish.lv(), nx = Fish.lvNext(), t = Fish.st().total || 0, p0 = Fish.LV[lv - 1];
+    return `<div class="fs-lv"><div><b>Lv.${lv} ${Fish.lvName()}</b><small>${nx ? `다음 레벨까지 ${nx - t}마리` : '최고 레벨!'} · 혼 +${(lv - 1) * 5}%${Fish.bonusN() ? ` · 하루 +${Fish.bonusN()}번` : ''}</small></div><i style="width:${nx ? Math.round((t - p0) / (nx - p0) * 100) : 100}%"></i></div>`; }
   function fishModal() {
-    const f = Fish.st(), left = Fish.left(), adl = Fish.adLeft(), got = Fish.got();
-    const box = modal(`<h2>낚시꾼 · 삼도천 낚시</h2><p>"허허, 젊은 차사 양반. 낚싯대 하나 빌려 줌세."</p>
-      <div class="fs-top"><span>오늘 남은 낚시 <b>${left}</b>/${BAL.fishN}</span><span>도감 <b>${got}</b>/${Fish.LIST.length}</span></div>
-      <p class="mute" style="font-size:10px">찌가 쑥 들어가면 당기기!<br>움직이는 막대를 빛나는 칸에서 멈추면 잡혀요<br>처음 잡는 물고기는 옥 +${BAL.fishNew} · 12종을 다 모으면 소품 「혼령 어항」</p>
-      <div class="acts"><button class="btn red" id="fs-go" ${left > 0 || adl > 0 ? '' : 'disabled'}>${left > 0 ? '낚싯대 던지기' : adl > 0 ? `한 번 더 던지기 (${adl})<em>AD</em>` : '내일 또 오게'}</button><button class="btn" id="fs-dex">물고기 도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
-    box.querySelector('#fs-go').onclick = () => { if (Fish.left() > 0) fishPlay(false); else if (Fish.adLeft() > 0) { closeModal(); ad(() => fishPlay(true)); } };
-    box.querySelector('#fs-dex').onclick = fishDex;
+    const left = Fish.left(), adl = Fish.adLeft(), got = Fish.got(), nm = Fish.nextMs(), nt = Fish.night(), lv = Fish.lv();
+    const say = nt ? '"밤 물은 깊고 차지. 밤에만 올라오는 녀석들이 있다네."' : '"허허, 젊은 차사 양반. 낚싯대 하나 빌려 줌세."';
+    const box = modal(`<h2>낚시꾼 · 삼도천 낚시</h2><p>${say}</p>${fishLvBar()}
+      <div class="fs-top"><span>${nt ? '🌙 밤' : '☀️ 낮'} <small>${nt ? '밤 물고기' : '낮 물고기'}가 나와요</small></span><span>오늘 <b>${left}</b>/${Fish.dayN()}번</span><span>도감 <b>${got}</b>/${Fish.LIST.length}</span></div>
+      ${nm ? `<p class="fs-ms">도감 ${nm[0]}종 모으면 ${RIC('soul')}혼 ${nm[1]}시간치${nm[2] ? ` · ${RIC('jade')}${nm[2]}` : ''}${nm[3] ? ' · 소품 「혼령 어항」' : ''} <small>(${got}/${nm[0]})</small></p>` : '<p class="fs-ms">✦ 도감을 모두 채웠어요! 이제 월척 기록에 도전해 보게</p>'}
+      <p class="mute" style="font-size:10px">찌가 쑥 들어가면 당기기! 칸 속 흰 줄에서 멈추면 <b style="color:var(--gold)">완벽</b> 혼 ×1.3<br>클수록 혼을 더 · 처음 잡는 물고기 옥 +${BAL.fishNew} · 가끔 보물이 걸려요</p>
+      <div class="acts"><button class="btn red" id="fs-go" ${left > 0 || adl > 0 ? '' : 'disabled'}>${fishAgain() || '내일 또 오게'}</button><button class="btn" id="fs-dex">물고기 도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelector('#fs-go').onclick = fishGo;
+    box.querySelector('#fs-dex').onclick = () => fishDex();
   }
   function fishPlay(isAd) {
     const fish = Fish.cast(isAd); if (!fish) { fishModal(); return; }
     Sound.play('open');
-    const box = modal(`<h2>삼도천 낚시</h2><div class="fs-water"><div class="fs-rip"></div><div class="fs-bob" id="fs-bob"></div><div class="fs-say" id="fs-say">찌를 지켜보는 중…</div></div>
-      <div class="fs-bar" id="fs-bar" style="visibility:hidden"><div class="fs-zone" id="fs-zone"></div><div class="fs-mk" id="fs-mk"></div></div>
+    const box = modal(`<h2>삼도천 낚시</h2><div class="fs-water ${Fish.night() ? 'nt' : ''}"><div class="fs-rip"></div><div class="fs-shadow" id="fs-sh"></div><div class="fs-bob" id="fs-bob"></div><div class="fs-say" id="fs-say">찌를 지켜보는 중…</div></div>
+      <div class="fs-bar" id="fs-bar" style="visibility:hidden"><div class="fs-zone" id="fs-zone"><i></i></div><div class="fs-mk" id="fs-mk"></div></div>
       <div class="acts"><button class="btn red fs-btn" id="fs-pull">당기기!</button></div>`, true);
-    const bob = box.querySelector('#fs-bob'), say = box.querySelector('#fs-say'), btn = box.querySelector('#fs-pull'), bar = box.querySelector('#fs-bar'), zone = box.querySelector('#fs-zone'), mk = box.querySelector('#fs-mk');
-    let st = 'wait', tries = 2, t0 = 0, raf = 0, timers = [];
+    const bob = box.querySelector('#fs-bob'), say = box.querySelector('#fs-say'), btn = box.querySelector('#fs-pull'), bar = box.querySelector('#fs-bar'), zone = box.querySelector('#fs-zone'), mk = box.querySelector('#fs-mk'), sh = box.querySelector('#fs-sh');
+    const sz = { C: 0.7, B: 0.9, A: 1.1, S: 1.35, SS: 1.7, T: 0.8 }[fish.g]; sh.style.transform = `scale(${sz})`;   // 물속 그림자 크기로 대충 짐작
+    let st = 'wait', tries = 2, t0 = 0, raf = 0; const timers = [];
     const alive = () => document.body.contains(box) && box.querySelector('#fs-pull') === btn;
     const later = (fn, ms) => timers.push(setTimeout(() => alive() && fn(), ms));
-    const end = (ok) => { st = 'end'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
-      if (!ok) { Fish.lose(); Sound.play('no'); return fishDone(null, isAd); }
-      const r = Fish.land(fish.id); fishDone(r, isAd); };
-    // 1) 입질 기다리기 (가짜 입질 0~2번)
+    const end = (ok, perfect) => { st = 'end'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      if (!ok) { Fish.lose(); Sound.play('no'); return later(() => fishDone(null), 900), void 0; }
+      fishDone(Fish.land(fish.id, perfect)); };
     const wait = 1500 + Math.random() * 2500, fakes = Math.floor(Math.random() * 3);
     for (let k = 0; k < fakes; k++) later(() => { if (st !== 'wait') return; bob.classList.add('nib'); setTimeout(() => bob.classList.remove('nib'), 250); }, wait * (k + 1) / (fakes + 1.5));
-    later(() => { if (st !== 'wait') return; st = 'bite'; bob.classList.add('bite'); say.textContent = '입질이다! 지금 당겨!'; say.classList.add('hot'); Sound.play('buy');
-      later(() => { if (st === 'bite') { say.textContent = '너무 늦었어요… 미끼만 먹고 달아났어요'; end(false); } }, 1000); }, wait);
+    later(() => { if (st !== 'wait') return; st = 'bite'; bob.classList.add('bite'); sh.classList.add('on'); say.textContent = '입질이다! 지금 당겨!'; say.classList.add('hot'); Sound.play('buy');
+      later(() => { if (st === 'bite') { say.textContent = '너무 늦었어요… 미끼만 먹고 달아났어요'; say.classList.remove('hot'); end(false); } }, 1000); }, wait);
     btn.onclick = () => {
       if (st === 'wait') { say.textContent = '너무 빨리 당겼어요… 물고기가 놀라 달아났어요'; end(false); return; }
-      if (st === 'bite') { st = 'reel'; bob.classList.remove('bite'); bob.classList.add('reel'); say.classList.remove('hot');
-        say.textContent = fish.g === 'SS' || fish.g === 'S' ? '엄청난 손맛이다…! 막대를 빛나는 칸에서 멈춰!' : '걸렸다! 막대를 빛나는 칸에서 멈춰!';
-        const zw = fish.zone, zl = 0.05 + Math.random() * (0.9 - zw); zone.style.left = zl * 100 + '%'; zone.style.width = zw * 100 + '%'; zone.style.background = Fish.GCOL[fish.g]; bar.style.visibility = '';
-        btn.textContent = '멈춰!'; t0 = performance.now(); let pos = 0;
-        const tick = now => { if (st !== 'reel' || !alive()) return; const u = ((now - t0) / 1000) * fish.sp * 0.9, k = u % 2; pos = k < 1 ? k : 2 - k; mk.style.left = `calc(${pos * 100}% - 2px)`; raf = requestAnimationFrame(tick); };
-        raf = requestAnimationFrame(tick);
-        btn.onclick = () => { if (st !== 'reel') return; if (pos >= zl && pos <= zl + zw) { Sound.play('promote'); end(true); return; }
-          tries--; if (tries <= 0) { say.textContent = '줄이 끊어졌어요… 놓쳤다!'; end(false); return; }
-          Sound.play('no'); say.textContent = '아깝다! 한 번만 더!'; bar.classList.remove('shake'); void bar.offsetWidth; bar.classList.add('shake'); };
-      }
+      if (st !== 'bite') return;
+      st = 'reel'; bob.classList.remove('bite'); bob.classList.add('reel'); say.classList.remove('hot');
+      say.textContent = fish.tr ? '어라, 뭔가 묵직한데…? 막대를 멈춰!' : fish.g === 'SS' || fish.g === 'S' ? '엄청난 손맛이다…! 막대를 빛나는 칸에서 멈춰!' : '걸렸다! 막대를 빛나는 칸에서 멈춰!';
+      const zw = fish.zone, zl = 0.05 + Math.random() * (0.9 - zw); zone.style.left = zl * 100 + '%'; zone.style.width = zw * 100 + '%'; zone.style.background = Fish.GCOL[fish.g]; bar.style.visibility = '';
+      btn.textContent = '멈춰!'; t0 = performance.now(); let pos = 0;
+      const tick = now => { if (st !== 'reel' || !alive()) return; const k = (((now - t0) / 1000) * fish.sp * 0.9) % 2; pos = k < 1 ? k : 2 - k; mk.style.left = `calc(${pos * 100}% - 2px)`; raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+      btn.onclick = () => { if (st !== 'reel') return;
+        if (pos >= zl && pos <= zl + zw) { const perfect = Math.abs(pos - (zl + zw / 2)) <= zw * 0.18; Sound.play('promote'); end(true, perfect); return; }
+        tries--; if (tries <= 0) { say.textContent = '줄이 끊어졌어요… 놓쳤다!'; end(false); return; }
+        Sound.play('no'); say.textContent = '아깝다! 한 번만 더!'; bar.classList.remove('shake'); void bar.offsetWidth; bar.classList.add('shake'); };
     };
   }
-  function fishDone(r, isAd) {
-    const left = Fish.left(), adl = Fish.adLeft();
-    const again = left > 0 ? '한 번 더 던지기' : adl > 0 ? `한 번 더 던지기 (${adl})<em>AD</em>` : '';
-    const body = r ? `<div class="fs-got" style="--gc:${Fish.GCOL[r.fish.g]}"><img class="px" src="${Fish.url(r.fish.id, 5)}"><div class="fs-g">${r.fish.g}</div></div>
-        <div class="big" style="font-size:20px;color:${Fish.GCOL[r.fish.g]}">${r.fish.name}${r.first ? ' <span class="fs-new">NEW</span>' : ''}</div><p class="mute" style="font-size:11px">${r.fish.desc}</p>
-        <p><img class="px nb-ic" src="${IC('soul', 2)}"> +${fmt(r.souls)} <span class="mute">(${r.min}분치)</span>${r.jade ? ` · <img class="px nb-ic" src="${IC('jade', 2)}"> +${r.jade}` : ''}</p>
-        ${r.decor ? '<p style="color:var(--gold)">✦ 12종을 모두 모았어요! 소품 「혼령 어항」을 받았어요</p>' : ''}`
-      : `<div class="fs-got miss">💧</div><p>${left + adl > 0 ? '아깝구먼! 다시 던져 보게' : '오늘은 여기까지. 내일 또 오게'}</p>`;
-    const box = modal(`<h2>${r ? '낚았다!' : '놓쳤다…'}</h2>${body}<p class="mute" style="font-size:10px">오늘 남은 낚시 ${left}/${BAL.fishN}</p>
+  function fishDone(r) {
+    const again = fishAgain(), left = Fish.left();
+    let body;
+    if (!r) body = `<div class="fs-got miss">💧</div><p>${again ? '아깝구먼! 다시 던져 보게' : '오늘은 여기까지. 내일 또 오게'}</p>`;
+    else { const F = r.fish, tags = [r.first && '<span class="fs-tag new">NEW</span>', r.big && '<span class="fs-tag big">월척!</span>', r.perfect && '<span class="fs-tag pf">완벽</span>', r.rec && '<span class="fs-tag rec">최고 기록</span>'].filter(Boolean).join('');
+      body = `<div class="fs-got ${r.big ? 'wb' : ''}" style="--gc:${Fish.GCOL[F.g]}"><img class="px" src="${Fish.url(F.id, 5)}"><div class="fs-g">${r.tr ? '보물' : F.g}</div></div>
+        <div class="big" style="font-size:20px;color:${Fish.GCOL[F.g]}">${F.name}</div><div class="fs-tags">${r.tr ? '' : `<span class="fs-cm">${r.cm}cm</span>`}${tags}</div><p class="mute" style="font-size:11px">${F.desc}</p>
+        <p>${RIC('soul')}혼 +${fmt(r.souls)}${r.jade ? ` · ${RIC('jade')}옥 +${r.jade}` : ''}</p>
+        ${r.ms.map(m => `<p class="fs-msgot">✦ 도감 ${m.k}종 달성! ${RIC('soul')}+${fmt(m.souls)}${m.jade ? ` · ${RIC('jade')}+${m.jade}` : ''}${m.decor ? ' · 소품 「혼령 어항」' : ''}</p>`).join('')}
+        ${r.lvUp ? `<p class="fs-msgot">🎣 낚시 Lv.${r.lvUp} 「${Fish.lvName()}」! 혼 +5%${r.lvUp === 5 || r.lvUp === 10 ? ' · 하루 낚시 +1번' : ''}</p>` : ''}`; }
+    const box = modal(`<h2>${r ? (r.tr ? '보물이다!' : r.big ? '월척이다!' : '낚았다!') : '놓쳤다…'}</h2>${body}<p class="mute" style="font-size:10px">오늘 남은 낚시 ${left}/${Fish.dayN()}</p>
       <div class="acts">${again ? `<button class="btn red" id="fs-again">${again}</button>` : ''}<button class="btn" id="fs-dex">도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
-    if (r) { if (r.decor) Sound.play('promote'); }
-    const a = box.querySelector('#fs-again'); if (a) a.onclick = () => { if (Fish.left() > 0) fishPlay(false); else if (Fish.adLeft() > 0) { closeModal(); ad(() => fishPlay(true)); } };
-    box.querySelector('#fs-dex').onclick = fishDex;
+    if (r && (r.ms.length || r.lvUp || r.big)) Sound.play('promote');
+    const a = box.querySelector('#fs-again'); if (a) a.onclick = fishGo;
+    box.querySelector('#fs-dex').onclick = () => fishDex();
   }
-  function fishDex() {
-    const f = Fish.st(), n = Fish.got();
+  function fishDex(sel) {
+    const f = Fish.st(), n = Fish.got(), tm = x => x.t === 'n' ? '🌙' : x.t === 'd' ? '☀️' : '';
     const cells = Fish.LIST.map(x => { const c = f.dex[x.id] || 0;
-      return `<div class="fs-cell ${c ? '' : 'no'}" style="--gc:${Fish.GCOL[x.g]}"><b class="fs-cg">${x.g}</b><img class="px" src="${Fish.url(x.id, 3)}"><div>${c ? x.name : '???'}</div><small>${c ? `${c}마리` : ''}</small></div>`; }).join('');
-    const box = modal(`<h2>물고기 도감 ${n}/${Fish.LIST.length}</h2><div class="fs-dex">${cells}</div>
-      <p class="mute" style="font-size:10px">지금까지 ${f.total || 0}마리 · 12종 완성 보상: 소품 「혼령 어항」${n >= Fish.LIST.length ? ' (받음)' : ''}</p>
+      return `<button class="fs-cell ${c ? '' : 'no'} ${sel === x.id ? 'on' : ''}" data-fid="${x.id}" style="--gc:${Fish.GCOL[x.g]}"><b class="fs-cg">${x.g}</b><span class="fs-ct">${tm(x)}</span><img class="px" src="${Fish.url(x.id, 3)}"><div>${c ? x.name : '???'}</div><small>${c ? `${f.big[x.id] || '-'}cm` : ''}</small></button>`; }).join('');
+    const ms = Fish.MS.map(m => `<span class="fs-mc ${f.ms[m[0]] ? 'ok' : n >= m[0] ? '' : 'lock'}">${f.ms[m[0]] ? '✓' : ''}${m[0]}종</span>`).join('');
+    const X = sel && Fish.F(sel), xc = X && f.dex[X.id];
+    const info = X ? `<div class="fs-info" style="--gc:${Fish.GCOL[X.g]}"><b>${xc ? X.name : '???'}</b> <small>${X.g} · ${X.t === 'n' ? '밤(18~6시)에만' : X.t === 'd' ? '낮(6~18시)에만' : '언제나'} · ${X.cm[0]}~${X.cm[1]}cm</small><br>${xc ? `${X.desc}<br><small>잡은 수 ${xc}마리 · 최고 ${f.big[X.id] || '-'}cm</small>` : '<small>아직 못 잡았어요</small>'}</div>` : '<div class="fs-info mute">물고기를 누르면 자세히 볼 수 있어요</div>';
+    const box = modal(`<h2>물고기 도감 ${n}/${Fish.LIST.length}</h2><div class="fs-mss">${ms}</div><div class="fs-dex">${cells}</div>${info}
+      <p class="mute" style="font-size:10px">지금까지 ${f.total || 0}마리 · 🌙 밤에만 · ☀️ 낮에만 (한국 시간)</p>
       <div class="acts"><button class="btn" id="fs-back">돌아가기</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelectorAll('[data-fid]').forEach(b => b.onclick = () => { Sound.play('tap'); fishDex(b.dataset.fid); });
     box.querySelector('#fs-back').onclick = fishModal;
   }
   function fortuneModal() {
@@ -2225,7 +2238,7 @@ const UI = (() => {
   let shopCat = 'all';
   function decoShop() {
     const s = S(), cats = [['all', '전체'], ['set', '세트'], ['floor', '바닥'], ['wall', '벽'], ['seat', '앉기'], ['chair', '의자'], ['premium', '귀한 것'], ['ex', '한정']];
-    const how = d => d.fish ? '삼도천 물고기 12종 낚기' : d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
+    const how = d => d.fish ? '물고기 도감 20종 완성' : d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
     const card = d => { const n = Decor.owned(d.id), ex = Decor.isEx(d); return `<div class="ds-card ${d.premium ? 'cash' : ''} ${ex ? 'ex' : ''}"><img class="px" src="${decoThumb(d.id, 3)}"><b>${d.name}</b><small>품격 +${d.pt}${d.seat ? ' · 앉기' : ''}${d.wall ? ' · 벽' : ''}</small><p>${d.desc}</p>${n ? `<em>보유 ${n}</em>` : ''}
       ${ex ? `<button class="btn dark" disabled>${n ? '획득 완료' : '🔒 ' + how(d)}</button>` : d.cash ? (s.rank >= d.rankReq ? `<button class="btn red" data-dcash="${d.id}">${priceOf('decor:' + d.id)}</button>` : `<button class="btn dark" disabled>🔒 ${RANKS[d.rankReq].name} 이상</button>`) : d.free ? '<button class="btn dark" disabled>무료 지급</button>' : `<button class="btn jade" data-dbuy="${d.id}" ${s.jade >= d.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${d.price}</button>`}</div>`; };
     const pack = P => { const got = Decor.packBought(P.id); return `<div class="ds-pack ${got ? 'got' : ''}"><div class="ds-pi">${P.items.map(id => `<img class="px" src="${decoThumb(id, 2)}">`).join('')}</div><div class="ds-pt"><b>${P.name}</b><small>${P.items.map(id => Decor.D(id).name).join(' · ')}</small><small><s>옥 ${P.full}</s> → <b class="sale">30% 할인</b></small></div>${got ? '<button class="btn dark" disabled>구매 완료</button>' : `<button class="btn jade" data-dpack="${P.id}" ${s.jade >= P.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${P.price}</button>`}</div>`; };
@@ -2841,15 +2854,15 @@ const UI = (() => {
   function nbModal(keep) {
     const D = Game.NB_DAYS, day = Game.nbDay(), left = Math.max(0, BAL.nbWindow - day + 1), cur = keep != null ? keep : Math.min(D.length, day) - 1;
     const row = (d, i) => { const [k, n, t] = D[d][i], h = Math.min(n, Game.nbHave(k)), got = Game.nbSt().got[d + '-' + i], can = Game.nbCan(d, i);
-      return `<div class="nb-r ${got ? 'got' : ''}"><div><b>${t}</b><small>${k === 'rank' ? (h >= n ? '완료' : '아직') : `${fmt(h)} / ${fmt(n)}`}</small><i style="width:${Math.round(h / n * 100)}%"></i></div>${got ? '<button class="btn dark" disabled>받음</button>' : `<button class="btn ${can ? 'red' : 'dark'}" data-nb="${d}-${i}" ${can ? '' : 'disabled'}>${RIC('jade')}${BAL.nbJade}</button>`}</div>`; };
-    const tab = d => { const open = d < day, done = Game.nbDayDone(d), any = open && [0, 1, 2].some(i => Game.nbCan(d, i)); return `<button class="nb-t ${d === cur ? 'on' : ''} ${done ? 'done' : ''} ${open ? '' : 'lock'}" data-nbd="${d}">${done ? '✓' : open ? d + 1 : '🔒'}<small>${d + 1}일</small>${any ? '<i class="dot on"></i>' : ''}</button>`; };
+      return `<div class="nb-r ${got ? 'got' : ''}"><div><b>${t}</b><small>${k === 'rank' ? (h >= n ? '완료' : '아직') : `${fmt(h)} / ${fmt(n)}`} · <span class="nb-sv">혼 ${Game.nbMin(d)}분치</span></small><i style="width:${Math.round(h / n * 100)}%"></i></div>${got ? '<button class="btn dark" disabled>받음</button>' : `<button class="btn ${can ? 'red' : 'dark'}" data-nb="${d}-${i}" ${can ? '' : 'disabled'}>${RIC('jade')}${BAL.nbJade}</button>`}</div>`; };
+    const tab = d => { const open = d < day, done = Game.nbDayDone(d), any = open && D[d].some((_, i) => Game.nbCan(d, i)); return `<button class="nb-t ${d === cur ? 'on' : ''} ${done ? 'done' : ''} ${open ? '' : 'lock'}" data-nbd="${d}">${done ? '✓' : open ? d + 1 : '🔒'}<small>${d + 1}일</small>${any ? '<i class="dot on"></i>' : ''}</button>`; };
     const last = cur === D.length - 1, gift = `${RIC('tk')}소환권 ${last ? BAL.nbTk7 : BAL.nbTk}${last ? ' · 소품 「새싹 화분」' : ''}`;
-    const body = cur < day ? [0, 1, 2].map(i => row(cur, i)).join('') : `<p class="nb-lock">🔒 ${cur + 1}일째에 열려요 (앞으로 ${cur + 1 - day}일)</p>`;
-    const box = modal(`<h2><img class="px nb-ic" src="${IC('sprout', 2)}" alt=""> 신입 차사 7일 수련</h2><p class="mute">하루에 3개씩 열려요 · 남은 기간 ${left}일</p><div class="nb-tabs">${D.map((_, d) => tab(d)).join('')}</div>
-      <div class="nb-list">${body}</div><p class="nb-gift">${cur + 1}일째 3개를 모두 받으면 <b>${gift}</b>${Game.nbDayDone(cur) ? ' <em>받음</em>' : ''}</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    const body = cur < day ? D[cur].map((_, i) => row(cur, i)).join('') : `<p class="nb-lock">🔒 ${cur + 1}일째에 열려요 (앞으로 ${cur + 1 - day}일)</p>`;
+    const box = modal(`<h2><img class="px nb-ic" src="${IC('sprout', 2)}" alt=""> 신입 차사 7일 수련</h2><p class="mute">하루에 ${D[0].length}개씩 열려요 · 할 일마다 옥과 혼 · 남은 기간 ${left}일 · 전체 ${Object.keys(Game.nbSt().got).length}/${Game.nbTotal()}</p><div class="nb-tabs">${D.map((_, d) => tab(d)).join('')}</div>
+      <div class="nb-list">${body}</div><p class="nb-gift">${cur + 1}일째 ${D[cur].length}개를 모두 받으면 <b>${gift}</b>${Game.nbDayDone(cur) ? ' <em>받음</em>' : ''}</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-nbd]').forEach(b => b.onclick = () => { Sound.play('tap'); nbModal(+b.dataset.nbd); });
     box.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { const [d, i] = b.dataset.nb.split('-').map(Number), rw = Game.nbClaim(d, i); if (!rw) return; Sound.play('collect', 2);
-      toast(`${RIC('jade')}옥 +${rw.jade}${rw.tickets ? ` · ${RIC('tk')}소환권 +${rw.tickets}` : ''}`, 2200); if (rw.decor) setTimeout(() => got('소품 「새싹 화분」을 받았어요<br>집무실에 놓아 보세요', { title: '신입 7일 수련 완료!', src: decoThumb('nb_sprout', 4) }), 600); render(); nbModal(d); });
+      toast(`${RIC('jade')}옥 +${rw.jade} · ${RIC('soul')}혼 +${fmt(rw.souls)}${rw.tickets ? ` · ${RIC('tk')}소환권 +${rw.tickets}` : ''}`, 2200); if (rw.decor) setTimeout(() => got('소품 「새싹 화분」을 받았어요<br>집무실에 놓아 보세요', { title: '신입 7일 수련 완료!', src: decoThumb('nb_sprout', 4) }), 600); render(); nbModal(d); });
   }
   function attendModal() {
     const st = Game.attendState(), cur = st.can ? st.streak : S().attend.streak;

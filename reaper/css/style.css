@@ -1934,10 +1934,45 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .fs-got img { width: 120px; }
 .fs-g { position: absolute; top: 2px; right: 4px; font-size: 12px; color: var(--gc); font-weight: bold; }
 .fs-new { font-size: 10px; padding: 1px 4px; border-radius: 4px; background: #ff4a6a; color: #fff; vertical-align: 3px; }
-.fs-dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 8px 0; }
-.fs-cell { position: relative; padding: 6px 2px 4px; border-radius: 8px; background: #1e1930; border: 1px solid var(--gc); font-size: 10px; text-align: center; }
-.fs-cell img { width: 60px; height: 35px; }
+.fs-dex { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
+.fs-cell { position: relative; padding: 5px 1px 3px; border-radius: 8px; background: #1e1930; border: 1px solid var(--gc); font: 9px/1.25 Galmuri11, sans-serif; color: var(--text); text-align: center; }
+.fs-cell.on { box-shadow: 0 0 0 2px var(--gc); background: #2a2240; }
+.fs-cell img { width: 48px; height: 28px; display: block; margin: 0 auto 1px; }
 .fs-cell small { color: var(--mute); font-size: 9px; }
 .fs-cell.no { border-color: #3a3058; }
 .fs-cell.no img { filter: brightness(0); opacity: 0.6; }
 .fs-cg { position: absolute; top: 2px; left: 4px; font-size: 9px; color: var(--gc); }
+
+.fs-top small { color: var(--mute); font-size: 9px; }
+.fs-lv { position: relative; margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: #1e1930; border: 1px solid #3a3058; overflow: hidden; text-align: left; }
+.fs-lv > div { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.fs-lv b { color: #6fe0ff; font-size: 12px; }
+.fs-lv small { color: var(--mute); font-size: 9px; }
+.fs-lv > i { position: absolute; left: 0; bottom: 0; height: 3px; background: #6fe0ff; }
+.fs-ms { margin: 4px 0; padding: 5px 8px; border-radius: 8px; background: rgba(255, 211, 74, 0.08); border: 1px dashed rgba(255, 211, 74, 0.4); font-size: 11px; }
+.fs-ms small { color: var(--mute); }
+.fs-water.nt { background: linear-gradient(#0a0e24, #141e44 55%, #0a0e24); }
+.fs-water.nt::before { content: ''; position: absolute; right: 18px; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: #fff3c0; box-shadow: 0 0 12px #fff3c0; }
+.fs-shadow { position: absolute; left: 50%; top: 78px; width: 36px; height: 12px; margin-left: -18px; border-radius: 50%; background: rgba(5, 5, 20, 0.45); opacity: 0; transition: opacity 0.4s; }
+.fs-shadow.on { opacity: 1; animation: fsSw 0.6s ease-in-out infinite alternate; }
+@keyframes fsSw { to { margin-left: -12px; } }
+.fs-zone i { position: absolute; left: 32%; right: 32%; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.55); }
+.fs-tags { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 2px 0 4px; }
+.fs-cm { font-size: 12px; color: var(--text); }
+.fs-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; color: #fff; }
+.fs-tag.new { background: #ff4a6a; }
+.fs-tag.big { background: #e0901a; }
+.fs-tag.pf { background: #c8a020; color: #1a1020; }
+.fs-tag.rec { background: #3a8ad0; }
+.fs-msgot { margin: 3px 0; font-size: 11px; color: var(--gold); }
+.fs-got.wb { animation: fsWb 0.8s ease-in-out infinite alternate; }
+@keyframes fsWb { to { filter: drop-shadow(0 0 8px var(--gc)); } }
+.fs-ct { position: absolute; top: 1px; right: 3px; font-size: 8px; }
+.fs-mss { display: flex; gap: 4px; justify-content: center; margin: 4px 0; }
+.fs-mc { font-size: 10px; padding: 2px 6px; border-radius: 10px; border: 1px solid var(--gold); color: var(--gold); }
+.fs-mc.ok { background: var(--gold); color: #1a1020; }
+.fs-mc.lock { border-color: #3a3058; color: var(--mute); }
+.fs-info { min-height: 44px; margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: #1e1930; border: 1px solid var(--gc, #3a3058); font-size: 11px; text-align: left; }
+.fs-info b { color: var(--gc); }
+.fs-info small { color: var(--mute); font-size: 9px; }
+.nb-sv { color: #9fd6ff; }
