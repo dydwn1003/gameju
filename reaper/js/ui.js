@@ -560,6 +560,13 @@ const UI = (() => {
   }
   // ---------- 입문 축제 (첫 생애 처음 10분 · 혼 ×5) ----------
   let festWas = -1, funAcc = 0;
+  // 차사 승진 뒤 신입 차사 패키지: 다른 창이 떠 있으면 닫힐 때까지 기다렸다가 한 번만
+  function starterTry() {
+    const s = S(); if (!s.stPend) return;
+    if (s.stOffer || s.reborn || Game.iapLeft('starter') <= 0) { s.stPend = 0; return; }
+    if ($('#modal').classList.contains('on') || tutEl || $('#promo').classList.contains('on') || document.querySelector('.tk-bg, .overlay.on, #overlay.on')) return;
+    s.stPend = 0; s.stOffer = 1; Game.save(); iapBox('starter');
+  }
   function festTick(dt) {
     const L = Game.festLeft();
     if (L > 0) {
@@ -569,6 +576,7 @@ const UI = (() => {
     if (festWas > 0 && L <= 0) { Game.fun('festEnd'); setTimeout(festEndBox, 600); }
     festWas = L;
     if (Game.d2Ready() && !$('#modal').classList.contains('on') && !tutEl && !$('#promo').classList.contains('on')) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { emo: '🎁', title: '다시 와 줘서 고마워요!' }); } }
+    if (S().stPend && Date.now() - promoAt > 1500) starterTry();
     funAcc += dt; if (funAcc > 20) { funAcc = 0; Stats.fun(); }
   }
   function festEndBox() {
@@ -3369,7 +3377,7 @@ const UI = (() => {
     previews.push({ c: o.querySelector('#pr-mg'), magic: S().rank, anchor: o.querySelector('#pr-new'), keep: 1 }, { c: o.querySelector('#pr-mg0'), magic: O === R ? S().rank : oldRank, keep: 1 }, { c: o.querySelector('#pr-mg1'), magic: S().rank, keep: 1 });
     setTimeout(() => Sound.play('kill'), 1100);
     promoAt = Date.now();
-    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else if (S().rank === 2 && !S().reborn && !S().stOffer && Game.iapLeft('starter') > 0) { S().stOffer = 1; setTimeout(() => iapBox('starter'), 500); } else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
+    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else if (S().rank === 2 && !S().reborn && !S().stOffer && Game.iapLeft('starter') > 0) { S().stPend = 1; Game.save(); setTimeout(starterTry, 500); } else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
   }
   // 승진 기념 패키지 팝업 (승진 직후 한 번 · 안 사면 상점에 남아 있음)
   // 레벨업 한정 패키지 팝업 (그 레벨에 처음 오른 뒤 30분만 · 상점 목록엔 없음)
