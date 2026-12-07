@@ -561,13 +561,11 @@ const UI = (() => {
   // ---------- 입문 축제 (첫 생애 처음 10분 · 혼 ×5) ----------
   let festWas = -1, funAcc = 0;
   function festTick(dt) {
-    const L = Game.festLeft(); let el = $('#fest');
+    const L = Game.festLeft();
     if (L > 0) {
-      if (!el) { el = document.createElement('div'); el.id = 'fest'; document.body.appendChild(el); }
-      const t = `🎉 입문 축제 · 혼 ×${BAL.festMul} · ${fmtClock(L)}`; if (el.textContent !== t) el.textContent = t;
       // 첫 원귀는 튜토리얼이 끝나면 곧바로
       if (!S().fw && S().tut === 'done' && nextWraith > 8) nextWraith = 8;
-    } else if (el) el.remove();
+    }
     if (festWas > 0 && L <= 0) { Game.fun('festEnd'); setTimeout(festEndBox, 600); }
     festWas = L;
     if (Game.d2Ready() && !$('#modal').classList.contains('on') && !tutEl && !$('#promo').classList.contains('on')) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { emo: '🎁', title: '다시 와 줘서 고마워요!' }); } }
@@ -857,6 +855,7 @@ const UI = (() => {
       if (L.length === 1) chips.push(['lvp', MIC('lvp'), '한정 패키지', fmtClock(Game.lvpLeft(L[0])), String(L[0])]);
       else if (L.length > 1) chips.push(['lvp', MIC('lvp'), `한정 패키지 ${L.length}개 ▾`, fmtClock(Math.min(...L.map(t => Game.lvpLeft(t)))), 'list']);
       lvpDDFill(); }
+    if (Game.festLeft() > 0) chips.push(['fest', '🎉', `입문 축제 혼 ×${BAL.festMul}`, fmtClock(Game.festLeft()), `처음 ${Math.round(BAL.festSec / 60)}분 동안 혼 수확 ${BAL.festMul}배`]);
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
     bs.forEach(k => chips.push(['b-' + k, MIC({ value: 'br_mangtang', spawn: 'br_lotustea', fight: 'br_honju' }[k]), `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
     if (Rooms.springLeft() > 0) chips.push(['spring', MIC('spring'), `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);

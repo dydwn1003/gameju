@@ -377,6 +377,7 @@ html, body { background: var(--n0); }
 @keyframes bfGlow { 50% { box-shadow: 0 0 8px rgba(255, 110, 90, 0.7); } }
 .buffs .bf-lvp { background: rgba(120, 80, 10, 0.9); border-color: #ffd34a; color: #fff0c8; animation: bfGlow 1.6s ease-in-out infinite; }
 .buffs .bf-lvp i img { width: 12px; height: 12px; vertical-align: -2px; }
+.buffs .bf-fest { background: rgba(150, 40, 20, 0.9); border-color: #ffd34a; color: #fff0c8; animation: bfGlow 1.6s ease-in-out infinite; }
 .buffs .bf-seal { background: rgba(30, 70, 60, 0.85); border-color: rgba(120, 230, 190, 0.5); color: #c8ffe8; }
 /* 오른쪽 둥근 버튼 */
 #side { top: 52px; right: 10px; gap: 12px; }
@@ -1987,7 +1988,5 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .fs-hud b#fs-ten { color: #ff8a9a; }
 .fs-hud b.low { animation: fsHot 0.3s steps(2) infinite; }
 /* 입문 축제 (첫 생애 처음 10분) */
-#fest { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 196px); transform: translateX(-50%); z-index: 30; pointer-events: none; white-space: nowrap; padding: 5px 14px; border-radius: 999px; background: linear-gradient(180deg, #ff7a3a, #e0284a); color: #fff; font-size: 12px; font-weight: 700; border: 1.5px solid #ffd34a; box-shadow: 0 0 14px rgba(255, 120, 60, .7), 0 3px 0 #000; animation: festP 1.2s ease-in-out infinite; }
-@keyframes festP { 50% { box-shadow: 0 0 24px rgba(255, 200, 80, .95), 0 3px 0 #000; } }
 .fest-gift { margin: 12px 0; padding: 12px; border-radius: 12px; background: rgba(255, 211, 74, .1); border: 1.5px dashed #ffd34a; text-align: center; display: flex; flex-direction: column; gap: 6px; }
 .fest-gift b { color: #ffd34a; } .fest-gift span { font-size: 15px; } .fest-gift small { color: var(--mute); font-size: 11px; }
