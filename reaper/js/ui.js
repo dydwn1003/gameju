@@ -567,20 +567,31 @@ const UI = (() => {
     if ($('#modal').classList.contains('on') || tutEl || $('#promo').classList.contains('on') || document.querySelector('.tk-bg, .overlay.on, #overlay.on')) return;
     s.stPend = 0; s.stOffer = 1; Game.save(); iapBox('starter');
   }
+  // 새 계정(이번 업데이트 뒤 만든 0환): 축제 종료 창을 볼 때까지 공지 · 집무실 안내 · 이벤트 소개는 뒤로 미룸
+  const isNewb = () => !!(S().newbie || S().fest) && !S().reborn;
+  const festEndDue = () => isNewb() && !!S().fest && !S().festSeen && Game.festLeft() <= 0;
+  const newbHold = () => isNewb() && !S().festSeen;
+  const vipPend = () => !!S().stPend || festEndDue();   // 신입 패키지 · 축제 종료 창이 기다리는 중
+  const popFree = () => !$('#modal').classList.contains('on') && !tutEl && !$('#promo').classList.contains('on') && !document.querySelector('.tk-bg') && !parade;
+  function festStartBox() {
+    if (!popFree()) { setTimeout(festStartBox, 1500); return; }
+    Sound.play('promote');
+    got(`<b>지금부터 10분 동안 혼 수확 ×${BAL.festMul}!</b><br>${RIC('soul')}시작 선물 혼 +${fmt(BAL.festSouls)}<br><small>남은 시간은 왼쪽 위에서 볼 수 있어요</small>`, { emo: '🎉', title: '입문 축제 시작!' });
+  }
   function festTick(dt) {
     const L = Game.festLeft();
     if (L > 0) {
       // 첫 원귀는 튜토리얼이 끝나면 곧바로
       if (!S().fw && S().tut === 'done' && nextWraith > 8) nextWraith = 8;
     }
-    if (festWas > 0 && L <= 0) { Game.fun('festEnd'); setTimeout(festEndBox, 600); }
     festWas = L;
-    if (Game.d2Ready() && !$('#modal').classList.contains('on') && !tutEl && !$('#promo').classList.contains('on')) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { emo: '🎁', title: '다시 와 줘서 고마워요!' }); } }
-    if (S().stPend && Date.now() - promoAt > 1500) starterTry();
+    // 차례: 신입 차사 패키지 → 축제 종료 창 → 내일 선물
+    if (S().stPend) { if (Date.now() - promoAt > 1500) starterTry(); }
+    else if (festEndDue()) { if (popFree()) { S().festSeen = 1; Game.fun('festEnd'); Game.save(); festEndBox(); } }
+    else if (Game.d2Ready() && popFree()) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { emo: '🎁', title: '다시 와 줘서 고마워요!' }); } }
     funAcc += dt; if (funAcc > 20) { funAcc = 0; Stats.fun(); }
   }
   function festEndBox() {
-    if ($('#modal').classList.contains('on') || tutEl) { setTimeout(festEndBox, 3000); return; }
     const a = Game.attendState(), nb = typeof Game.nbOn === 'function' && Game.nbOn();
     Sound.play('promote');
     const box = modal(`<h2>🎉 입문 축제 끝!</h2><p class="mute" style="text-align:center">처음 10분, 수고 많았어요. 이제부터 진짜 근무예요!</p>
@@ -595,7 +606,7 @@ const UI = (() => {
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
     Game.gain(amt);
     let jade = 0;
-    if (!S().fw && S().fest) { S().fw = 1; Game.fun('wraith'); jade += BAL.fwJade; S().jade += BAL.fwJade; }   // 첫 원귀: 옥 듬뿍
+    if (!S().fw && S().newbie) { S().fw = 1; Game.fun('wraith'); jade += BAL.fwJade; S().jade += BAL.fwJade; }   // 첫 원귀: 옥 듬뿍
     else if (Math.random() < BAL.WRAITH_JADE_P) { jade = BAL.WRAITH_JADE_MIN + Math.floor(Math.random() * (BAL.WRAITH_JADE_MAX - BAL.WRAITH_JADE_MIN + 1)); S().jade += jade; }
     float(p.x, p.y - 40, '+' + fmt(amt), 'big');
     got(`👻 원귀 퇴치! +${fmt(amt)} 혼${jade ? ` · 옥 +${jade}` : ''}`, { soft: true, emo: '👻', actions: Game.adLeft('wraith') > 0 ? [{ label: `광고 보고 3배 (${Game.adLeft('wraith')})`, cls: 'jade', fn: () => { if (Game.adLeft('wraith') <= 0) return; ad(() => { Game.useAd('wraith'); Game.gain(amt * 2); got(`보상 3배! +${fmt(amt * 2)}`, { ic: 'soul' }); }); } }] : [] });
@@ -677,7 +688,7 @@ const UI = (() => {
     b.querySelector('.dot').classList.toggle('on', EvNow().hasDot());
     if (!Scene.inOffice() && !(Scene.inArena && Scene.inArena())) { if (Scene.patCount() > e.pend) Scene.clearPat(); let k = e.pend - Scene.patCount(); while (k-- > 0) Scene.spawnPat(); } // 맵에 진짜 혼령처럼 나타남 → 저승사자가 거두거나 눌러서 거둠
     const nx = $('#wv-next'); if (nx) nx.textContent = EvNow().room() <= 0 ? (EvNow().done() ? '모두 모았어요' : '맵에 나타났어요!') : mmss(EvNow().nextIn());
-    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !$('#modal').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(winterBox, 600); }
+    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(winterBox, 600); }
   }
   function patCollected(x, y) {
     const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toast(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');
@@ -838,7 +849,7 @@ const UI = (() => {
       else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
     }
     { const t = Game.lvpCheck(); if (t) lvpQ = t; }   // 레벨업 한정 패키지: 다른 창이 없을 때 띄움 (못 띄우면 위쪽 칩으로 다시 열 수 있음)
-    if (lvpQ && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !parade && !document.querySelector('.tk-bg')) { const t = lvpQ; lvpQ = 0; lvPackBox(t); }
+    if (lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !parade && !document.querySelector('.tk-bg')) { const t = lvpQ; lvpQ = 0; lvPackBox(t); }
     if (roomGuideDue() && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
     dot('shop', Game.adLeft('jfree') > 0 || Game.adLeft('jade') > 0);
     dot('pet', Pets.adLeft() > 0 || S().jade >= PULL_COST[1] || S().tickets > 0);
@@ -1866,8 +1877,8 @@ const UI = (() => {
     const list = await loadNotices(); if (!list.length) return;
     if (S().noticeMute && Math.max(...list.map(n => n.at || 0)) <= S().noticeMute) return;   // '새 공지가 올라올 때까지 안 보기'를 눌렀고 그 뒤로 새 공지가 없음
     // 창 · 안내 · 집무실 · 꾸미기 · 아래 메뉴가 열려 있으면 기다렸다가 마을 화면으로 돌아왔을 때 띄움 (최대 3분)
-    const busy = () => (!Story.cur().end && !Story.cur().intro) || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.getElementById('tut') || Scene.inOffice() || sheetOpen() || parade;
-    let tries = 0; const go = () => { if (busy() && tries++ < 180) { setTimeout(go, 1000); return; } if (!busy()) noticeModal(true); }; go();
+    const busy = () => newbHold() || (!Story.cur().end && !Story.cur().intro) || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.getElementById('tut') || Scene.inOffice() || sheetOpen() || parade;
+    let tries = 0; const go = () => { if (newbHold()) { setTimeout(go, 3000); return; } if (busy() && tries++ < 180) { setTimeout(go, 1000); return; } if (!busy()) noticeModal(true); }; go();
   }
   // 공지 종류: 목록에 색 딱지로 보여 줌 (운영자 글쓰기에서 고름, 없으면 공지)
   const NT_CAT = { notice: '공지', update: '업데이트', event: '이벤트' };
@@ -2794,7 +2805,7 @@ const UI = (() => {
       const changed = n !== S().name;
       S().kind = kind; S().name = n; S().nickSet = true; // 처음 정한 이름이 곧 닉네임 (순위·이웃 집무실 공통)
       Game.apply(); Game.save(); closeModal(); if (changed) { Board.push(true); Board.pushOffice(); }
-      if (first) { S().created = Date.now(); S().tut = 0; Game.festStart(); setTimeout(storyIntro, 400); }
+      if (first) { S().created = Date.now(); S().tut = 0; if (!S().reborn) S().newbie = 1; setTimeout(storyIntro, 400); }
       hud();
     };
   }
@@ -3152,7 +3163,7 @@ const UI = (() => {
   let tutEl = null, TL = TUT, TK = 'tut';
   function tutStart() { TL = TUT; TK = 'tut'; S().tut = 0; Game.save(); tutShow(); }
   function officeTutCheck() {
-    const s = S(); if (!s.kind || tutEl || s.tut !== 'done' || s.otut === 'done' || s.rank < 1) return;
+    const s = S(); if (!s.kind || tutEl || s.tut !== 'done' || s.otut === 'done' || s.rank < 1 || newbHold()) return;
     if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || parade) return;
     // 처음이면 0단계부터, 앱을 껐다 켜서 중간에 끊겼으면 이어서 (집무실 밖이면 '들어가기'부터 다시)
     const was = typeof s.otut === 'number' ? s.otut : 0;
@@ -3197,6 +3208,7 @@ const UI = (() => {
   }
   function tutEnd(done) {
     S()[TK] = 'done'; if (tutEl) { tutEl.remove(); tutEl = null; }
+    if (TK === 'tut' && S().newbie && !S().fest && Game.festStart()) setTimeout(festStartBox, 900);
     if (done && TK === 'tut') { Game.fun('tut'); S().jade += BAL.TUT_JADE; toast(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, 3000); }
     if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }
     TL = TUT; TK = 'tut'; Game.save();
@@ -3321,7 +3333,7 @@ const UI = (() => {
   function reviewAsk(tries = 0) {
     const s = S(), r = s.review || (s.review = { n: 0, at: 0, done: 0 });
     if (!Native.isApp() || Native.platform() === 'ios' || r.n >= 1 || r.done) return;   // 아이폰은 직접 만든 리뷰 부탁 창을 금지(심사 지침 5.6.1)해서 안드로이드만
-    if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.getElementById('tut') || parade) { if (tries < 120) setTimeout(() => reviewAsk(tries + 1), 1000); return; }   // 다른 창이 닫힐 때까지 기다림 (최대 2분)
+    if (vipPend() || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.getElementById('tut') || parade) { if (tries < 120) setTimeout(() => reviewAsk(tries + 1), 1000); return; }   // 다른 창이 닫힐 때까지 기다림 (최대 2분)
     r.n++; r.at = Date.now(); Game.save();
     const box = modal(`<div class="rv"><canvas id="rv-cv" width="44" height="51"></canvas><div class="rv-stars">${'<i>★</i>'.repeat(5)}</div>
       <h2>저승 생활, 즐거우신가요?</h2><p>별점과 리뷰를 남겨 주시면<br>1인 개발자에게 정말 큰 힘이 돼요 🙏</p>
@@ -3479,7 +3491,7 @@ const UI = (() => {
     const stTxt = id => { const st = Pets.stats(id); return `수확량 +${Math.round(st[0] * 100)}% · 이동 +${Math.round(st[1] * 100)}% · 수확속도 +${Math.round(st[2] * 100)}%`; };
     let h = `<div class="petmain pbox">${eq ? `<canvas id="pet-big" ${PET_AURA[eq.g] ? 'class="pa" width="40" height="40"' : 'width="12" height="11"'}></canvas><div class="info"><div class="nm"><span class="gb" style="background:${PET_GRADES[eq.g].col}">${eq.g}</span> ${eq.name} <span class="stars">${'★'.repeat(s.pets[eq.id])}</span></div><div class="ds">${eq.desc}</div><div class="ds st">${stTxt(eq.id)}</div></div>` : '<div class="info"><div class="nm">소환한 영물이 없어요</div><div class="ds">아래에서 영물을 소환해 보세요. 소환하면 수확을 도와줘요.</div></div>'}</div>
       <div class="gacha pbox"><div class="gt">영물 소환</div><div class="gd">${PET_ORDER.slice(0, 5).map(g => `${g} ${+(PET_GRADES[g].rate * 100).toFixed(1)}%`).join(' · ')} · <b style="color:${PET_GRADES.SSS.col}">SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(1)}%</b> · <b class="ssss-t">SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%</b><br>SS 확정까지 ${Math.max(0, BAL.petPity - (s.pity || 0))}회 · SSS ${+(PET_GRADES.SSS.rate * 100).toFixed(2)}% · SSSS ${+(PET_GRADES.SSSS.rate * 100).toFixed(2)}%는 언제나 그대로 · 같은 영물은 여분으로 쌓여요</div>
-        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 || (!s.fpet && !s.reborn && s.fest) ? '' : 'disabled'}>${RIC('tk')}${!s.fpet && !s.reborn && s.fest ? '무료 10회 · S 확정' : '소환권 10회'}<em>${s.tickets}장 보유</em></button></div>` : ''}
+        ${s.tickets ? `<div class="gtk"><button class="btn red ticket" data-pull="ticket">${RIC('tk')}소환권 1회<em>${s.tickets}장 보유</em></button><button class="btn red ticket" data-pull="ticket10" ${s.tickets >= 10 || (!s.fpet && !s.reborn && s.newbie) ? '' : 'disabled'}>${RIC('tk')}${!s.fpet && !s.reborn && s.newbie ? '무료 10회 · S 확정' : '소환권 10회'}<em>${s.tickets}장 보유</em></button></div>` : ''}
         <div class="gb3"><button class="btn" data-pull="ad" ${Pets.adLeft() > 0 ? '' : 'disabled'}>무료 1회<em>AD ${Pets.adLeft()}/${BAL.PET_AD_DAY}</em></button>
         <button class="btn jade" data-pull="1" ${s.jade >= PULL_COST[1] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[1]} · 1회</button>
         <button class="btn red" data-pull="10" ${s.jade >= PULL_COST[10] ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${PULL_COST[10]} · 10회</button></div><div class="gd">10회 소환은 A등급 이상 1마리 확정</div></div>
@@ -3496,7 +3508,7 @@ const UI = (() => {
   function petIcon(p, known) { const k = 'pi' + p.id + known; if (urls[k]) return urls[k]; let c = SP.pet(p, 0); if (!known) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2444'; g.fillRect(0, 0, d.width, d.height); c = d; } return (urls[k] = toURL(c, 4)); }
   function doPull(kind, opt) {
     if (kind === 'ad') { ad(() => { const r = Pets.adPull(); if (r) { Game.passTk(r.length || 1); gachaShow(r); } render(); }); return; }
-    const first = !S().fpet && !S().reborn && !!S().fest; // 첫 생애 첫 소환: 10회 버튼이 무료 10회 · S 확정 (튜토리얼 소환권 1장만 씀)
+    const first = !S().fpet && !S().reborn && !!S().newbie; // 첫 생애 첫 소환: 10회 버튼이 무료 10회 · S 확정 (튜토리얼 소환권 1장만 씀)
     if (kind === 'ticket' && first) { Sound.play('no'); toast('첫 소환은 옆의 <b>무료 10회</b>를 눌러 주세요!', 2400); return; }
     if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Pets.pull(1, true); gachaShow(r); render(); tutEv('pull'); return; }
     if (kind === 'ticket10' && first) { S().fpet = 1; if ((S().tickets || 0) > 0) S().tickets--; Game.passTk(1); const r = Pets.pull(10, true, 'S'); gachaShow(r); render(); tutEv('pull'); return; }
