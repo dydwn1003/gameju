@@ -39,7 +39,7 @@ const SHOP_IAP = [
   { id: 'jade100', name: '옥 100개', price: '₩1,200', jade: 100, icon: 'jade', desc: '옥 100개를 보석함에 바로 넣어 드려요 · 영물 소환 · 부적 · 소품에 써요' },
   { id: 'jade550', name: '옥 550개', price: '₩5,900', jade: 550, icon: 'jade', tag: '+10%', desc: '옥 550개를 바로 받아요 · 같은 돈으로 옥 100개를 살 때보다 10% 더 많아요' },
   { id: 'jade1200', name: '옥 1,200개', price: '₩12,000', jade: 1200, icon: 'jade', tag: '+20%', desc: '옥 1,200개를 바로 받아요 · 같은 돈으로 옥 100개를 살 때보다 20% 더 많아요' },
-  { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, icon: 'starter', desc: '옥 200 + 졸개 2명 즉시 고용 · 막 시작한 차사에게 딱 맞는 첫 선물', tag: '1회 한정' },
+  { id: 'starter', name: '신입 차사 패키지', price: '₩1,200', once: true, jade: 200, minion: 2, hours: 2, boost: 30, icon: 'starter', desc: '옥 200 + 졸개 2명 즉시 고용 · 2시간치 혼 + 2배 부적 30분 · 막 시작한 차사에게 딱 맞는 첫 선물', tag: '1회 한정' },
   { id: 'promo', name: '승진 응원 패키지', price: '₩3,300', daily: 1, jade: 300, hours: 4, boost: 60, icon: 'promo', desc: '옥 300 + 4시간치 혼 + 2배 부적 60분', tag: '추천' },
   { id: 'monthly', name: '저승 월급 봉투', price: '₩5,900', month: 30, jade: 300, mJade: 100, icon: 'mpass', desc: '바로 옥 + 30일 동안 매일 옥을 받아요', tag: '30일' },   // jade · mJade 는 config/balance 의 MONTH 로 바꿀 수 있음 (서버도 같은 값)
   // 승진 기념 패키지: 이번 생(환)에서 그 계급에 오르면 열리고, 환마다 한 번씩 살 수 있음 (혼은 산 순간의 수확량 기준)
