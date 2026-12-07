@@ -576,7 +576,7 @@ const UI = (() => {
   function festStartBox() {
     if (!popFree()) { setTimeout(festStartBox, 1500); return; }
     Sound.play('promote');
-    got(`<b>지금부터 10분 동안 혼 수확 ×${BAL.festMul}!</b><br>${RIC('soul')}시작 선물 혼 +${fmt(BAL.festSouls)}<br><small>남은 시간은 왼쪽 위에서 볼 수 있어요</small>`, { emo: '🎉', title: '입문 축제 시작!' });
+    got(`<b>지금부터 10분 동안 혼 수확 ×${BAL.festMul}!</b><br>${RIC('soul')}시작 선물 혼 +${fmt(BAL.festSouls)}<br><small>남은 시간은 왼쪽 위에서 볼 수 있어요</small>`, { art: festArt('flame'), title: '입문 축제 시작!' });
   }
   function festTick(dt) {
     const L = Game.festLeft();
@@ -588,14 +588,14 @@ const UI = (() => {
     // 차례: 신입 차사 패키지 → 축제 종료 창 → 내일 선물
     if (S().stPend) { if (Date.now() - promoAt > 1500) starterTry(); }
     else if (festEndDue()) { if (popFree()) { S().festSeen = 1; Game.fun('festEnd'); Game.save(); festEndBox(); } }
-    else if (Game.d2Ready() && popFree()) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { emo: '🎁', title: '다시 와 줘서 고마워요!' }); } }
+    else if (Game.d2Ready() && popFree()) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { art: festArt('gift'), title: '다시 와 줘서 고마워요!' }); } }
     funAcc += dt; if (funAcc > 20) { funAcc = 0; Stats.fun(); }
   }
   function festEndBox() {
     const a = Game.attendState(), nb = typeof Game.nbOn === 'function' && Game.nbOn();
     Sound.play('promote');
-    const box = modal(`<h2>🎉 입문 축제 끝!</h2><p class="mute" style="text-align:center">처음 10분, 수고 많았어요. 이제부터 진짜 근무예요!</p>
-      <div class="fest-gift"><b>🎁 내일 다시 오면</b><span>${RIC('jade')}옥 ${BAL.d2Jade} + ${RIC('tk')}소환권 ${BAL.d2Tk}장</span><small>내일(한국 시간) 접속하면 바로 받아요${a && a.reward ? ` · 출석 보상 옥 ${a.reward}도 함께` : ''}</small></div>
+    const box = modal(`<div class="got-ic">${festArt('flame')}</div><h2>입문 축제 끝!</h2><p class="mute" style="text-align:center">처음 10분, 수고 많았어요. 이제부터 진짜 근무예요!</p>
+      <div class="fest-gift"><b>${festGiftIc()}내일 다시 오면</b><span>${RIC('jade')}옥 ${BAL.d2Jade} + ${RIC('tk')}소환권 ${BAL.d2Tk}장</span><small>내일(한국 시간) 접속하면 바로 받아요${a && a.reward ? ` · 출석 보상 옥 ${a.reward}도 함께` : ''}</small></div>
       <p class="note" style="text-align:center">자리를 비워도 저승 장부에 혼이 쌓여요. 다음 승진: <b>${Game.nextRank() ? Game.nextRank().name + ' · Lv.' + Game.nextRank().lv : '-'}</b></p>
       <div class="acts">${nb ? '<button class="btn" id="fe-nb">신입 수련 보기</button>' : ''}<button class="btn red" data-act="close">계속 근무</button></div>`);
     const b = box.querySelector('#fe-nb'); if (b) b.onclick = () => { closeModal(); nbModal(); };
@@ -874,7 +874,7 @@ const UI = (() => {
       if (L.length === 1) chips.push(['lvp', MIC('lvp'), '한정 패키지', fmtClock(Game.lvpLeft(L[0])), String(L[0])]);
       else if (L.length > 1) chips.push(['lvp', MIC('lvp'), `한정 패키지 ${L.length}개 ▾`, fmtClock(Math.min(...L.map(t => Game.lvpLeft(t)))), 'list']);
       lvpDDFill(); }
-    if (Game.festLeft() > 0) chips.push(['fest', '🎉', `입문 축제 혼 ×${BAL.festMul}`, fmtClock(Game.festLeft()), `처음 ${Math.round(BAL.festSec / 60)}분 동안 혼 수확 ${BAL.festMul}배`]);
+    if (Game.festLeft() > 0) chips.push(['fest', festChipIc(), `입문 축제 혼 ×${BAL.festMul}`, fmtClock(Game.festLeft()), `처음 ${Math.round(BAL.festSec / 60)}분 동안 혼 수확 ${BAL.festMul}배`]);
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
     bs.forEach(k => chips.push(['b-' + k, MIC({ value: 'br_mangtang', spawn: 'br_lotustea', fight: 'br_honju' }[k]), `${BUFF_NAME[k]} ${BUFF_EFF[k]}`, fmtClock(Life.buffLeft(k)), { value: '혼 가치 1.5배', spawn: '혼령이 1.4배 빨리 나타나요', fight: '원귀 퇴치 화력 3배' }[k]]));
     if (Rooms.springLeft() > 0) chips.push(['spring', MIC('spring'), `약수 +${Math.round(BAL.SPRING_PCT * 100)}%`, fmtClock(Rooms.springLeft()), `혼 수확 +${Math.round(BAL.SPRING_PCT * 100)}%`]);
@@ -2729,6 +2729,70 @@ const UI = (() => {
   // 얻은 것 · 산 것 알림 창 (확인을 누르면 닫힘). soft: 다른 창·대화가 떠 있으면 짧은 알림으로 대신
   // '승진할 수 있어요!' 그림: 저승 임명장(두루마리 · 붉은 끈 · 도장) + 다음 계급 옷차림의 나
   let cpScroll = '';
+  // ---------- 입문 축제 도트 그림 (등롱 · 혼불 · 선물 상자) ----------
+  const fsArt = {};
+  const fsPal = { y: '#ffe08a', '5': '#ffd34a', '4': '#b8860b', o: '#ff6a5e', B: '#c3313e', c: '#7e1f2a', x: '#3a2a20' };
+  // 붉은 등롱 (가운데 불빛 · 위 고리 · 아래 술)
+  const FS_LANTERN = [
+    '.....x.....',
+    '.....x.....',
+    '...45554...',
+    '..xxxxxxx..',
+    '.cBBoyoBBc.',
+    'cBBoy5yoBBc',
+    'cBoy555yoBc',
+    'cBoy555yoBc',
+    'cBoy555yoBc',
+    'cBBoy5yoBBc',
+    '.cBBoyoBBc.',
+    '..xxxxxxx..',
+    '...45554...',
+    '....BcB....',
+    '....B.c....',
+    '....c.B....'];
+  // 혼불 (파란 불꽃)
+  const FS_FLAME = [
+    '...Z.....',
+    '...zZ..Q.',
+    '..zZz..Q.',
+    '..zzZ.QQ.',
+    '.QzZZzQ..',
+    '.QzZZZzQ.',
+    'qQzZZZzQq',
+    'qQzzZzzQq',
+    'qQQzzzQQq',
+    '.qQQQQQq.',
+    '..qqqqq..'];
+  // 선물 상자 (금 리본)
+  const FS_GIFT = [
+    '..55....55..',
+    '.5445..5445.',
+    '..54455445..',
+    '...455554...',
+    'oBBBB55BBBBo',
+    'cccccc55cccc',
+    '.BBBB55BBBB.',
+    '.BoBB55BBBB.',
+    '.BBBB55BBBB.',
+    '.BBBB55BBBB.',
+    '.BBBB55BBBc.',
+    '.cccc44cccc.'];
+  // 칩용 작은 등롱 (안에 혼불)
+  const FS_MINI = [
+    '...x...',
+    '..454..',
+    '.xxxxx.',
+    'cBQzQBc',
+    'cBzZzBc',
+    'cBQzQBc',
+    '.xxxxx.',
+    '..454..',
+    '...B...'];
+  const fsURL = (k, rows, sc) => fsArt[k + sc] || (fsArt[k + sc] = toURL(outline(bake(rows, fsPal), '#0f0c18'), sc));
+  const festChipIc = () => `<img class="px ric fs-ric" src="${fsURL('mini', FS_MINI, 2)}" alt="">`;
+  const festGiftIc = () => `<img class="px ric" src="${fsURL('gift', FS_GIFT, 2)}" alt="">`;
+  // 팝업 그림: 양쪽 등롱 + 가운데 혼불(또는 선물 상자) + 반짝이
+  const festArt = (mid = 'flame') => `<div class="fs-art"><span class="fs-glow${mid === 'gift' ? ' warm' : ''}"></span><img class="px fs-lan l" src="${fsURL('lan', FS_LANTERN, 4)}"><img class="px fs-lan r" src="${fsURL('lan', FS_LANTERN, 4)}">${mid === 'gift' ? `<img class="px fs-gift" src="${fsURL('gift', FS_GIFT, 5)}">` : `<img class="px fs-flame" src="${fsURL('flame', FS_FLAME, 5)}">`}<i class="fs-sp a"></i><i class="fs-sp b"></i><i class="fs-sp c"></i><i class="fs-sp d"></i></div>`;
   function cpScrollURL() {
     if (cpScroll) return cpScroll;
     const W = 20, rows = [];
@@ -3921,5 +3985,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _dex: () => fishDex(), _fest: () => festEndBox(), _nb: () => nbModal(), _tw: t => towerAsk(t) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t) }; // _cloudSync: 저장 맞추기 시험용
 })();

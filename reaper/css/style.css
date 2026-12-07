@@ -2002,3 +2002,18 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 @keyframes cpGlow { 50% { opacity: .55; transform: scale(.92); } }
 @keyframes cpBob { 50% { transform: translateY(-3px); } }
 @keyframes cpSp { 0%, 100% { opacity: 0; transform: rotate(45deg) scale(.3); } 50% { opacity: 1; transform: rotate(45deg) scale(1); } }
+
+/* 입문 축제 도트 그림 */
+.fs-art { position: relative; width: 210px; height: 112px; margin: 2px auto 4px; }
+.fs-art .fs-glow { position: absolute; left: 50%; top: 50%; width: 150px; height: 100px; margin: -50px 0 0 -75px; border-radius: 50%; background: radial-gradient(closest-side, rgba(111, 176, 255, .38), rgba(53, 97, 201, .12) 60%, transparent); animation: cpGlow 2.2s ease-in-out infinite; }
+.fs-art .fs-glow.warm { background: radial-gradient(closest-side, rgba(255, 211, 74, .35), rgba(255, 106, 94, .12) 60%, transparent); }
+.got-ic .fs-art img.fs-lan { position: absolute; top: 0; width: 52px; height: 72px; transform-origin: 50% 0; animation: fsSway 2.8s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255, 160, 80, .55)); }
+.got-ic .fs-art img.fs-lan.l { left: 6px; } .got-ic .fs-art img.fs-lan.r { right: 6px; animation-delay: -1.4s; }
+.got-ic .fs-art img.fs-flame { position: absolute; left: 50%; bottom: 4px; width: 55px; height: 65px; margin-left: -27px; transform-origin: 50% 100%; animation: fsFlick 1.2s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(111, 176, 255, .85)); }
+.got-ic .fs-art img.fs-gift { position: absolute; left: 50%; bottom: 4px; width: 70px; height: 70px; margin-left: -35px; animation: cpBob 2.4s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(255, 211, 74, .6)); }
+.fs-art .fs-sp { position: absolute; width: 6px; height: 6px; background: #fff6c8; transform: rotate(45deg); box-shadow: 0 0 6px #ffd34a; opacity: 0; animation: cpSp 1.8s ease-in-out infinite; }
+.fs-art .fs-sp.a { left: 70px; top: 6px; } .fs-art .fs-sp.b { right: 66px; top: 18px; animation-delay: .45s; background: #c9f2ff; box-shadow: 0 0 6px #6fb0ff; } .fs-art .fs-sp.c { left: 62px; top: 60px; animation-delay: .9s; background: #c9f2ff; box-shadow: 0 0 6px #6fb0ff; } .fs-art .fs-sp.d { right: 60px; top: 70px; animation-delay: 1.35s; }
+.buffs .bf-fest i img.fs-ric { width: auto; height: 16px; margin-right: 2px; vertical-align: -4px; }
+.fest-gift b .ric { width: 18px; vertical-align: -3px; }
+@keyframes fsSway { 50% { transform: rotate(5deg); } 0%, 100% { transform: rotate(-5deg); } }
+@keyframes fsFlick { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.94, 1.06); } 60% { transform: scale(1.04, .96); } }
