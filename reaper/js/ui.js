@@ -1124,8 +1124,74 @@ const UI = (() => {
     if (id === 'judge') return Game.canTest();
     if (id === 'jumo') return Life.alerts().brew;
     if (id === 'boat') return Life.alerts().expe;
+    if (id === 'fisher') return typeof Fish !== 'undefined' && Fish.left() > 0;
     if (id === 'gob') return true;
     return false;
+  }
+  // ---------- 삼도천 낚시 (낚시꾼 노인) ----------
+  function fishModal() {
+    const f = Fish.st(), left = Fish.left(), adl = Fish.adLeft(), got = Fish.got();
+    const box = modal(`<h2>낚시꾼 · 삼도천 낚시</h2><p>"허허, 젊은 차사 양반. 낚싯대 하나 빌려 줌세."</p>
+      <div class="fs-top"><span>오늘 남은 낚시 <b>${left}</b>/${BAL.fishN}</span><span>도감 <b>${got}</b>/${Fish.LIST.length}</span></div>
+      <p class="mute" style="font-size:10px">찌가 쑥 들어가면 당기기!<br>움직이는 막대를 빛나는 칸에서 멈추면 잡혀요<br>처음 잡는 물고기는 옥 +${BAL.fishNew} · 12종을 다 모으면 소품 「혼령 어항」</p>
+      <div class="acts"><button class="btn red" id="fs-go" ${left > 0 || adl > 0 ? '' : 'disabled'}>${left > 0 ? '낚싯대 던지기' : adl > 0 ? `한 번 더 던지기 (${adl})<em>AD</em>` : '내일 또 오게'}</button><button class="btn" id="fs-dex">물고기 도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelector('#fs-go').onclick = () => { if (Fish.left() > 0) fishPlay(false); else if (Fish.adLeft() > 0) { closeModal(); ad(() => fishPlay(true)); } };
+    box.querySelector('#fs-dex').onclick = fishDex;
+  }
+  function fishPlay(isAd) {
+    const fish = Fish.cast(isAd); if (!fish) { fishModal(); return; }
+    Sound.play('open');
+    const box = modal(`<h2>삼도천 낚시</h2><div class="fs-water"><div class="fs-rip"></div><div class="fs-bob" id="fs-bob"></div><div class="fs-say" id="fs-say">찌를 지켜보는 중…</div></div>
+      <div class="fs-bar" id="fs-bar" style="visibility:hidden"><div class="fs-zone" id="fs-zone"></div><div class="fs-mk" id="fs-mk"></div></div>
+      <div class="acts"><button class="btn red fs-btn" id="fs-pull">당기기!</button></div>`, true);
+    const bob = box.querySelector('#fs-bob'), say = box.querySelector('#fs-say'), btn = box.querySelector('#fs-pull'), bar = box.querySelector('#fs-bar'), zone = box.querySelector('#fs-zone'), mk = box.querySelector('#fs-mk');
+    let st = 'wait', tries = 2, t0 = 0, raf = 0, timers = [];
+    const alive = () => document.body.contains(box) && box.querySelector('#fs-pull') === btn;
+    const later = (fn, ms) => timers.push(setTimeout(() => alive() && fn(), ms));
+    const end = (ok) => { st = 'end'; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      if (!ok) { Fish.lose(); Sound.play('no'); return fishDone(null, isAd); }
+      const r = Fish.land(fish.id); fishDone(r, isAd); };
+    // 1) 입질 기다리기 (가짜 입질 0~2번)
+    const wait = 1500 + Math.random() * 2500, fakes = Math.floor(Math.random() * 3);
+    for (let k = 0; k < fakes; k++) later(() => { if (st !== 'wait') return; bob.classList.add('nib'); setTimeout(() => bob.classList.remove('nib'), 250); }, wait * (k + 1) / (fakes + 1.5));
+    later(() => { if (st !== 'wait') return; st = 'bite'; bob.classList.add('bite'); say.textContent = '입질이다! 지금 당겨!'; say.classList.add('hot'); Sound.play('buy');
+      later(() => { if (st === 'bite') { say.textContent = '너무 늦었어요… 미끼만 먹고 달아났어요'; end(false); } }, 1000); }, wait);
+    btn.onclick = () => {
+      if (st === 'wait') { say.textContent = '너무 빨리 당겼어요… 물고기가 놀라 달아났어요'; end(false); return; }
+      if (st === 'bite') { st = 'reel'; bob.classList.remove('bite'); bob.classList.add('reel'); say.classList.remove('hot');
+        say.textContent = fish.g === 'SS' || fish.g === 'S' ? '엄청난 손맛이다…! 막대를 빛나는 칸에서 멈춰!' : '걸렸다! 막대를 빛나는 칸에서 멈춰!';
+        const zw = fish.zone, zl = 0.05 + Math.random() * (0.9 - zw); zone.style.left = zl * 100 + '%'; zone.style.width = zw * 100 + '%'; zone.style.background = Fish.GCOL[fish.g]; bar.style.visibility = '';
+        btn.textContent = '멈춰!'; t0 = performance.now(); let pos = 0;
+        const tick = now => { if (st !== 'reel' || !alive()) return; const u = ((now - t0) / 1000) * fish.sp * 0.9, k = u % 2; pos = k < 1 ? k : 2 - k; mk.style.left = `calc(${pos * 100}% - 2px)`; raf = requestAnimationFrame(tick); };
+        raf = requestAnimationFrame(tick);
+        btn.onclick = () => { if (st !== 'reel') return; if (pos >= zl && pos <= zl + zw) { Sound.play('promote'); end(true); return; }
+          tries--; if (tries <= 0) { say.textContent = '줄이 끊어졌어요… 놓쳤다!'; end(false); return; }
+          Sound.play('no'); say.textContent = '아깝다! 한 번만 더!'; bar.classList.remove('shake'); void bar.offsetWidth; bar.classList.add('shake'); };
+      }
+    };
+  }
+  function fishDone(r, isAd) {
+    const left = Fish.left(), adl = Fish.adLeft();
+    const again = left > 0 ? '한 번 더 던지기' : adl > 0 ? `한 번 더 던지기 (${adl})<em>AD</em>` : '';
+    const body = r ? `<div class="fs-got" style="--gc:${Fish.GCOL[r.fish.g]}"><img class="px" src="${Fish.url(r.fish.id, 5)}"><div class="fs-g">${r.fish.g}</div></div>
+        <div class="big" style="font-size:20px;color:${Fish.GCOL[r.fish.g]}">${r.fish.name}${r.first ? ' <span class="fs-new">NEW</span>' : ''}</div><p class="mute" style="font-size:11px">${r.fish.desc}</p>
+        <p><img class="px nb-ic" src="${IC('soul', 2)}"> +${fmt(r.souls)} <span class="mute">(${r.min}분치)</span>${r.jade ? ` · <img class="px nb-ic" src="${IC('jade', 2)}"> +${r.jade}` : ''}</p>
+        ${r.decor ? '<p style="color:var(--gold)">✦ 12종을 모두 모았어요! 소품 「혼령 어항」을 받았어요</p>' : ''}`
+      : `<div class="fs-got miss">💧</div><p>${left + adl > 0 ? '아깝구먼! 다시 던져 보게' : '오늘은 여기까지. 내일 또 오게'}</p>`;
+    const box = modal(`<h2>${r ? '낚았다!' : '놓쳤다…'}</h2>${body}<p class="mute" style="font-size:10px">오늘 남은 낚시 ${left}/${BAL.fishN}</p>
+      <div class="acts">${again ? `<button class="btn red" id="fs-again">${again}</button>` : ''}<button class="btn" id="fs-dex">도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    if (r) { if (r.decor) Sound.play('promote'); }
+    const a = box.querySelector('#fs-again'); if (a) a.onclick = () => { if (Fish.left() > 0) fishPlay(false); else if (Fish.adLeft() > 0) { closeModal(); ad(() => fishPlay(true)); } };
+    box.querySelector('#fs-dex').onclick = fishDex;
+  }
+  function fishDex() {
+    const f = Fish.st(), n = Fish.got();
+    const cells = Fish.LIST.map(x => { const c = f.dex[x.id] || 0;
+      return `<div class="fs-cell ${c ? '' : 'no'}" style="--gc:${Fish.GCOL[x.g]}"><b class="fs-cg">${x.g}</b><img class="px" src="${Fish.url(x.id, 3)}"><div>${c ? x.name : '???'}</div><small>${c ? `${c}마리` : ''}</small></div>`; }).join('');
+    const box = modal(`<h2>물고기 도감 ${n}/${Fish.LIST.length}</h2><div class="fs-dex">${cells}</div>
+      <p class="mute" style="font-size:10px">지금까지 ${f.total || 0}마리 · 12종 완성 보상: 소품 「혼령 어항」${n >= Fish.LIST.length ? ' (받음)' : ''}</p>
+      <div class="acts"><button class="btn" id="fs-back">돌아가기</button><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelector('#fs-back').onclick = fishModal;
   }
   function fortuneModal() {
     const left = Life.fortuneLeft(), f = S().fortune, on = Life.fortuneMul() > 1;
@@ -2159,7 +2225,7 @@ const UI = (() => {
   let shopCat = 'all';
   function decoShop() {
     const s = S(), cats = [['all', '전체'], ['set', '세트'], ['floor', '바닥'], ['wall', '벽'], ['seat', '앉기'], ['chair', '의자'], ['premium', '귀한 것'], ['ex', '한정']];
-    const how = d => d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
+    const how = d => d.fish ? '삼도천 물고기 12종 낚기' : d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
     const card = d => { const n = Decor.owned(d.id), ex = Decor.isEx(d); return `<div class="ds-card ${d.premium ? 'cash' : ''} ${ex ? 'ex' : ''}"><img class="px" src="${decoThumb(d.id, 3)}"><b>${d.name}</b><small>품격 +${d.pt}${d.seat ? ' · 앉기' : ''}${d.wall ? ' · 벽' : ''}</small><p>${d.desc}</p>${n ? `<em>보유 ${n}</em>` : ''}
       ${ex ? `<button class="btn dark" disabled>${n ? '획득 완료' : '🔒 ' + how(d)}</button>` : d.cash ? (s.rank >= d.rankReq ? `<button class="btn red" data-dcash="${d.id}">${priceOf('decor:' + d.id)}</button>` : `<button class="btn dark" disabled>🔒 ${RANKS[d.rankReq].name} 이상</button>`) : d.free ? '<button class="btn dark" disabled>무료 지급</button>' : `<button class="btn jade" data-dbuy="${d.id}" ${s.jade >= d.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${d.price}</button>`}</div>`; };
     const pack = P => { const got = Decor.packBought(P.id); return `<div class="ds-pack ${got ? 'got' : ''}"><div class="ds-pi">${P.items.map(id => `<img class="px" src="${decoThumb(id, 2)}">`).join('')}</div><div class="ds-pt"><b>${P.name}</b><small>${P.items.map(id => Decor.D(id).name).join(' · ')}</small><small><s>옥 ${P.full}</s> → <b class="sale">30% 할인</b></small></div>${got ? '<button class="btn dark" disabled>구매 완료</button>' : `<button class="btn jade" data-dpack="${P.id}" ${s.jade >= P.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${P.price}</button>`}</div>`; };
@@ -2245,6 +2311,7 @@ const UI = (() => {
     else if (id === 'tavern' || id === 'jumo') openLife('tavern');
     else if (id === 'elder') questModal();
     else if (id === 'boat') openLife('expe');
+    else if (id === 'fisher') fishModal();
     else if (id === 'judge') { goTab('rank'); toast(Game.canTest() ? '판관: 승진할 수 있네! 승진 탭에서 승진하게' : `판관: 레벨 ${Game.nextRank() ? Game.nextRank().lv : '-'}이 되면 다시 오게`); }
     else if (id === 'santa' || id === 'deer') santaGift(id);
     else if (id === 'ddeok') ddeokGift();
@@ -3660,5 +3727,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal() }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id) }; // _cloudSync: 저장 맞추기 시험용
 })();

@@ -20,7 +20,7 @@ const REGIONS = [
     mt: ['#140a1e', '#1e1029'], rim: '#6a4a5a', ground: ['#1c1622', '#241c2a', '#2c2232'], tuft: '#4a3a4a', path: ['#4a3c42', '#5c4a4e'], fog: '#e8c8a0' },
 ];
 
-const POI_LABEL = { mtgate: '저승 뒷산', hellgate: '팔열지옥', office: '집무실', stall: '노점', stele: '도감 비석', garden: '꽃밭', n_jumo: '주모 · 주막', n_elder: '할아버지 · 의뢰', n_gob: '도깨비 상인', n_mudang: '무당 · 운세', n_kkachi: '까치 · 우편', n_sansin: '산신령 · 공양', n_judge: '판관 · 승진', n_boat: '뱃사공 · 파견', n_santa: '산타클로스', n_ddeok: '떡국상' };
+const POI_LABEL = { mtgate: '저승 뒷산', hellgate: '팔열지옥', office: '집무실', stall: '노점', stele: '도감 비석', garden: '꽃밭', n_jumo: '주모 · 주막', n_elder: '할아버지 · 의뢰', n_gob: '도깨비 상인', n_mudang: '무당 · 운세', n_kkachi: '까치 · 우편', n_sansin: '산신령 · 공양', n_judge: '판관 · 승진', n_boat: '뱃사공 · 파견', n_santa: '산타클로스', n_ddeok: '떡국상', n_fisher: '낚시꾼 · 낚시' };
 // ===== 탑다운 맵 (스타듀밸리처럼 위에서 내려다보는 2D 타일 맵) =====
 const Scene = (() => {
   const T = 16, TW = 26, TH = 30, MW = TW * T, MH = TH * T;
@@ -446,6 +446,7 @@ const Scene = (() => {
       { id: 'sansin', x: shx + 2, y: shy + 10 }, { id: 'judge', x: gtx + 30, y: gty - 2, face: -1 }, { id: 'boat', x: gtx - 30, y: gty - 2 },
       { id: 'santa', x: stx - 22, y: sty - 44, cond: 'xmas', lx: stx }, { id: 'deer', x: stx + 10, y: sty - 44, cond: 'xmas' },
       { id: 'ddeok', x: stx, y: sty - 44, cond: 'ny' },   // 새해 이벤트 기간에만: 떡국상 (산타 자리)   // 산타와 1픽셀 간격   // 노점 바로 위에 나란히   // 겨울 이벤트 기간에만: 산타 · 순록
+      R().river ? { id: 'fisher', x: 8 * T, y: 19.6 * T } : { id: 'fisher', x: 8.6 * T, y: 26 * T, face: -1 },   // 낚시꾼: 연못가 (삼도천은 강둑)
     ];
     // 길가 등불
     for (let x = 2; x < TW - 1; x += 5) if (Math.abs(x - 12.5) > 3) lampPost(x * T + 8, 13.6 * T, region >= 7);
@@ -1384,6 +1385,7 @@ const Scene = (() => {
         let img = n.id === 'ddeok' ? ddeokImg(Math.floor(time * 2)) : n.id === 'santa' ? santaImg(Math.floor(time * 2)) : n.id === 'deer' ? sleighImg(Math.floor(time * 1.5)) : n.id === 'judge' ? SP.tinyReaper('m', 5, 'down', 'idle', Math.floor(time * 2.5)) : n.id === 'kkachi' ? SP.pet(PETS[0], Math.floor(time * 2)) : SP.npct(n.id, Math.floor(time * 2.5));
         if (!n.perch) shadow(n.x, n.y, 8);
         const im = sprite(img, n.x, n.y, (n.face || 1) < 0);
+        if (n.id === 'fisher') { const d = (n.face || 1), hx = Math.round(n.x - camX) + d * 4, hy = Math.round(n.y - camY) - 9, tx = hx + d * 12, ty = hy - 10, by = Math.round(n.y - camY) + 4 + Math.round(Math.sin(time * 2) * 1); g.fillStyle = '#6a4a2a'; for (let k = 0; k <= 12; k++) g.fillRect(hx + d * k, hy - Math.round(k * 10 / 12), 1, 1); g.fillStyle = 'rgba(230,230,240,0.55)'; g.fillRect(tx, ty, 1, by - ty); g.fillStyle = '#ff4a4a'; g.fillRect(tx - 1, by, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(tx - 1, by - 1, 3, 1); }   // 낚싯대 · 찌
         if (hooks.npcHot && hooks.npcHot(n.id)) { const ex = Math.round((n.lx != null ? n.lx : n.x) - camX), ey = Math.round(n.y - camY - im.height - 6 + Math.sin(time * 5) * 1.5); g.fillStyle = '#0f0c18'; g.fillRect(ex - 2, ey - 1, 5, 9); g.fillStyle = '#ffd34a'; g.fillRect(ex - 1, ey, 3, 4); g.fillRect(ex - 1, ey + 5, 3, 2); }
       } });
     }

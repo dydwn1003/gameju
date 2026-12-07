@@ -1908,3 +1908,36 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .nb-gift { text-align: center; font-size: 11px; margin-top: 8px; color: var(--mute); }
 .nb-gift b { color: var(--gold); }
 .nb-gift em { color: #7ee2a0; font-style: normal; }
+/* 삼도천 낚시 */
+.fs-top { display: flex; justify-content: space-around; margin: 6px 0; font-size: 12px; }
+.fs-top b { color: var(--gold); }
+.fs-water { position: relative; height: 120px; margin: 8px 0; border-radius: 10px; overflow: hidden; background: linear-gradient(#1c2a5a, #24407a 55%, #1a2a5a); border: 1px solid #3a3058; }
+.fs-rip { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 14px, rgba(140,180,255,0.12) 14px 16px); animation: fsRip 3s linear infinite; }
+@keyframes fsRip { to { background-position: 0 32px; } }
+.fs-bob { position: absolute; left: 50%; top: 46px; width: 10px; height: 16px; margin-left: -5px; background: linear-gradient(#ffffff 0 35%, #ff4a4a 35%); border: 2px solid #0f0c18; border-radius: 5px 5px 3px 3px; animation: fsBob 1.6s ease-in-out infinite; }
+.fs-bob::before { content: ''; position: absolute; left: 3px; top: -60px; width: 1px; height: 58px; background: rgba(230,230,240,0.6); }
+@keyframes fsBob { 50% { transform: translateY(3px); } }
+.fs-bob.nib { transform: translateY(6px); animation: none; }
+.fs-bob.bite { animation: fsBite 0.18s ease-in-out infinite alternate; top: 54px; }
+@keyframes fsBite { to { transform: translateY(10px) rotate(8deg); } }
+.fs-bob.reel { animation: fsBite 0.3s ease-in-out infinite alternate; }
+.fs-say { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: #c9f2ff; text-shadow: 0 1px 0 #0f0c18; }
+.fs-say.hot { color: var(--gold); font-size: 15px; animation: fsHot 0.3s steps(2) infinite; }
+@keyframes fsHot { 50% { color: #ff8a4a; } }
+.fs-bar { position: relative; height: 22px; margin: 4px 8px 10px; border-radius: 6px; background: #1e1930; border: 1px solid #3a3058; overflow: hidden; }
+.fs-zone { position: absolute; top: 0; bottom: 0; opacity: 0.85; box-shadow: 0 0 10px currentColor; }
+.fs-mk { position: absolute; top: -2px; bottom: -2px; width: 4px; background: #ffffff; box-shadow: 0 0 0 1px #0f0c18; }
+.fs-bar.shake { animation: fsShake 0.3s; }
+@keyframes fsShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.fs-btn { min-width: 160px; font-size: 16px !important; padding: 12px !important; }
+.fs-got { position: relative; width: 120px; height: 80px; margin: 6px auto; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: radial-gradient(circle, color-mix(in srgb, var(--gc) 35%, transparent), transparent 70%); font-size: 40px; }
+.fs-got img { width: 120px; }
+.fs-g { position: absolute; top: 2px; right: 4px; font-size: 12px; color: var(--gc); font-weight: bold; }
+.fs-new { font-size: 10px; padding: 1px 4px; border-radius: 4px; background: #ff4a6a; color: #fff; vertical-align: 3px; }
+.fs-dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 8px 0; }
+.fs-cell { position: relative; padding: 6px 2px 4px; border-radius: 8px; background: #1e1930; border: 1px solid var(--gc); font-size: 10px; text-align: center; }
+.fs-cell img { width: 60px; height: 35px; }
+.fs-cell small { color: var(--mute); font-size: 9px; }
+.fs-cell.no { border-color: #3a3058; }
+.fs-cell.no img { filter: brightness(0); opacity: 0.6; }
+.fs-cg { position: absolute; top: 2px; left: 4px; font-size: 9px; color: var(--gc); }

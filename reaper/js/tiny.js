@@ -88,6 +88,7 @@ const Tiny = (() => {
     jumo: { kind: 'f', hat: 'bun', pal: { R: '#e8dfd2', r: '#bcae9a', L: '#ffffff', l: '#ffffff', W: '#ffffff', U: '#8a2e30', u: '#b04446' } },
     elder: { kind: 'm', hat: 'topknot', pal: { R: '#7c7c8c', r: '#5a5a6a', L: '#9a9aaa', B: '#4a4a5a', A: '#eeeeee', a: '#c8c8d4' }, extra: [[6, 8, ['iiii', '.ii.']]] },
     gob: { kind: 'm', hat: 'horns', pal: { R: '#3a5a9a', r: '#24406e', L: '#5a7ac0', B: '#c83a3a', A: '#26381e', S: '#78c484', s: '#4e9a5a', Y: '#f0d070' } },
+    fisher: { kind: 'm', hat: 'straw', pal: { R: '#2e6a6a', r: '#1e4a4a', L: '#4a8a86', B: '#c8b48a', T: '#e0cfa0', x: '#a8946a' } },
     boat: { kind: 'm', hat: 'straw', pal: { R: '#3e5a76', r: '#283e54', L: '#5a7896', B: '#b89050', T: '#d4b46a', x: '#a8884a' } },
     mudang: { kind: 'f', hat: 'feather', pal: { R: '#2f5ad0', r: '#1e3c94', L: '#5a7ae6', U: '#c83444', u: '#e85666', H: '#2a2030', h: '#4a3a50', j: '#1a1420', J: '#3a3046' } },
     // 저승 뒷산 · 팔열지옥 사람들
