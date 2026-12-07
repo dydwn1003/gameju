@@ -1400,7 +1400,6 @@ const Scene = (() => {
         let img = n.id === 'ddeok' ? ddeokImg(Math.floor(time * 2)) : n.id === 'santa' ? santaImg(Math.floor(time * 2)) : n.id === 'deer' ? sleighImg(Math.floor(time * 1.5)) : n.id === 'judge' ? SP.tinyReaper('m', 5, 'down', 'idle', Math.floor(time * 2.5)) : n.id === 'kkachi' ? SP.pet(PETS[0], Math.floor(time * 2)) : SP.npct(n.id, Math.floor(time * 2.5));
         if (!n.perch) shadow(n.x, n.y, 8);
         const im = sprite(img, n.x, n.y, (n.face || 1) < 0);
-        if (n.id === 'fisher') { const d = (n.face || 1), hx = Math.round(n.x - camX) + d * 4, hy = Math.round(n.y - camY) - 9, tx = hx + d * 12, ty = hy - 10, by = Math.round(n.y - camY) + (R().river ? 10 : 4) + Math.round(Math.sin(time * 2) * 1); g.fillStyle = '#6a4a2a'; for (let k = 0; k <= 12; k++) g.fillRect(hx + d * k, hy - Math.round(k * 10 / 12), 1, 1); g.fillStyle = 'rgba(230,230,240,0.55)'; g.fillRect(tx, ty, 1, by - ty); g.fillStyle = '#ff4a4a'; g.fillRect(tx - 1, by, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(tx - 1, by - 1, 3, 1); }   // 낚싯대 · 찌
         if (hooks.npcHot && hooks.npcHot(n.id)) { const ex = Math.round((n.lx != null ? n.lx : n.x) - camX), ey = Math.round(n.y - camY - im.height - 6 + Math.sin(time * 5) * 1.5); g.fillStyle = '#0f0c18'; g.fillRect(ex - 2, ey - 1, 5, 9); g.fillStyle = '#ffd34a'; g.fillRect(ex - 1, ey, 3, 4); g.fillRect(ex - 1, ey + 5, 3, 2); }
       } });
     }

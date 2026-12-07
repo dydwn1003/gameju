@@ -74,6 +74,7 @@ const Fish = (() => {
     return { fish, tr, souls, jade, first, cm, big, rec, perfect: !!perfect && !tr, min: tr ? fish.tmin : g.min, ms, lvUp: lv() > lv0 ? lv() : 0 }; }
   function lose() { pend = null; }
   const got = () => LIST.filter(x => st().dex[x.id]).length;
+  const dexMul = () => (st().ms[20] ? 1 + (BAL.fishDexMul || 0) : 1);   // 20종 완성: 혼 수확량 영구 증가
   const nextMs = () => MS.find(m => !st().ms[m[0]]) || null;
   // ---------- 도트 ----------
   const cache = {};
@@ -106,5 +107,5 @@ const Fish = (() => {
       if (id === 'euneo') r(cx - 4, cy, 9, 1, '#ffffff'); }
     return (cache[id] = cv); }
   const url = (id, sc = 3) => { const k = id + sc; if (cache[k]) return cache[k]; const c = art(id), o = document.createElement('canvas'); o.width = c.width * sc; o.height = c.height * sc; const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, o.width, o.height); return (cache[k] = o.toDataURL()); };
-  return { LIST, TREASURE, G, GCOL, MS, LV, F, st, left, adLeft, dayN, bonusN, cast, land, lose, got, nextMs, lv, lvNext, lvName, night, timeOk, art, url };
+  return { LIST, TREASURE, G, GCOL, MS, LV, F, st, left, adLeft, dayN, bonusN, cast, land, lose, got, nextMs, dexMul, lv, lvNext, lvName, night, timeOk, art, url };
 })();

@@ -1138,7 +1138,7 @@ const UI = (() => {
     const say = nt ? '"밤 물은 깊고 차지. 밤에만 올라오는 녀석들이 있다네."' : '"허허, 젊은 차사 양반. 낚싯대 하나 빌려 줌세."';
     fishScene(); const box = modal(`<h2>낚시꾼 · 삼도천 낚시<i class="fs-k"></i></h2><p>${say}</p>${fishLvBar()}
       <div class="fs-top"><span>${nt ? '🌙 밤' : '☀️ 낮'} <small>${nt ? '밤 물고기' : '낮 물고기'}가 나와요</small></span><span>오늘 <b>${left}</b>/${Fish.dayN()}번</span><span>도감 <b>${got}</b>/${Fish.LIST.length}</span></div>
-      ${nm ? `<p class="fs-ms">도감 ${nm[0]}종 모으면 ${RIC('soul')}혼 ${nm[1]}시간치${nm[2] ? ` · ${RIC('jade')}${nm[2]}` : ''}${nm[3] ? ' · 소품 「혼령 어항」' : ''} <small>(${got}/${nm[0]})</small></p>` : '<p class="fs-ms">✦ 도감을 모두 채웠어요! 이제 월척 기록에 도전해 보게</p>'}
+      ${nm ? `<p class="fs-ms">도감 ${nm[0]}종 모으면 ${RIC('soul')}혼 ${nm[1]}시간치${nm[2] ? ` · ${RIC('jade')}${nm[2]}` : ''}${nm[3] ? ` · 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% · 소품 「혼령 어항」` : ''} <small>(${got}/${nm[0]})</small></p>` : `<p class="fs-ms">✦ 도감 완성! 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% 적용 중 · 이제 월척 기록에 도전해 보게</p>`}
       <p class="mute" style="font-size:10px">찌가 쑥 들어가면 당기고, 막대를 빛나는 칸에서 멈춰 끌어올리기!<br>높은 등급은 여러 번 · 모두 흰 줄에서 멈추면 <b style="color:var(--gold)">완벽</b> 혼 ×1.3<br>클수록 혼을 더 · 처음 잡는 물고기 옥 +${BAL.fishNew} · 가끔 보물이 걸려요</p>
       <div class="acts"><button class="btn red" id="fs-go" ${left > 0 || adl > 0 ? '' : 'disabled'}>${fishAgain() || '내일 또 오게'}</button><button class="btn" id="fs-dex">물고기 도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelector('#fs-go').onclick = fishGo;
@@ -1267,7 +1267,7 @@ const UI = (() => {
       body = `<div class="fs-got ${r.big ? 'wb' : ''}" style="--gc:${Fish.GCOL[F.g]}"><img class="px" src="${Fish.url(F.id, 5)}"><div class="fs-g">${r.tr ? '보물' : F.g}</div></div>
         <div class="big" style="font-size:20px;color:${Fish.GCOL[F.g]}">${F.name}</div><div class="fs-tags">${r.tr ? '' : `<span class="fs-cm">${r.cm}cm</span>`}${tags}</div><p class="mute" style="font-size:11px">${F.desc}</p>
         <p>${RIC('soul')}혼 +${fmt(r.souls)}${r.jade ? ` · ${RIC('jade')}옥 +${r.jade}` : ''}</p>
-        ${r.ms.map(m => `<p class="fs-msgot">✦ 도감 ${m.k}종 달성! ${RIC('soul')}+${fmt(m.souls)}${m.jade ? ` · ${RIC('jade')}+${m.jade}` : ''}${m.decor ? ' · 소품 「혼령 어항」' : ''}</p>`).join('')}
+        ${r.ms.map(m => `<p class="fs-msgot">✦ 도감 ${m.k}종 달성! ${RIC('soul')}+${fmt(m.souls)}${m.jade ? ` · ${RIC('jade')}+${m.jade}` : ''}${m.k === 20 ? ` · 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% (영구)` : ''}${m.decor ? ' · 소품 「혼령 어항」' : ''}</p>`).join('')}
         ${r.lvUp ? `<p class="fs-msgot">🎣 낚시 Lv.${r.lvUp} 「${Fish.lvName()}」! 혼 +5%${r.lvUp === 5 || r.lvUp === 10 ? ' · 하루 낚시 +1번' : ''}</p>` : ''}`; }
     const box = modal(`<h2>${r ? (r.tr ? '보물이다!' : r.big ? '월척이다!' : '낚았다!') : '놓쳤다…'}<i class="fs-k"></i></h2>${body}<p class="mute" style="font-size:10px">오늘 남은 낚시 ${left}/${Fish.dayN()}</p>
       <div class="acts">${again ? `<button class="btn red" id="fs-again">${again}</button>` : ''}<button class="btn" id="fs-dex">도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
@@ -1783,6 +1783,7 @@ const UI = (() => {
       ${row('소환 중인 영물', pet ? `${pet.name} ★${s.pets[pet.id]}` : '없음', pet ? `수확량 +${Math.round(pst[0] * 100)}% · 이동 +${Math.round(pst[1] * 100)}% · 수확속도 +${Math.round(pst[2] * 100)}%` : '')}
       ${row('영물 도감', `${Object.keys(s.pets || {}).length}종`, `수확량 +${+(Object.keys(s.pets || {}).length * 0.5).toFixed(1)}%`)}
       ${row('혼령 도감', pct(1 + Life.dexBonus()))}
+      ${Fish.dexMul() > 1 ? row('물고기 도감 완성', pct(Fish.dexMul())) : ''}
       ${row('집무실 품격', `${Decor.score()} (${Decor.title(Decor.score())})`, `수확량 ${pct(Decor.mul())}`)}
       ${row('지금 받는 버프', buffs.length ? buffs.join('<br>') : '없음')}
       <div class="st-sec">📊 기록</div>
