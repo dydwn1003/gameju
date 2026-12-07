@@ -558,13 +558,39 @@ const UI = (() => {
     if (tower) { if (towerTapOk()) hitW(Game.towerTap(), x, y, true); return; }   // 탑: 1초에 10번까지만 셈
     if (Scene.wraithAlive()) wTapped = true; hitW(Game.tapDmg(), x, y, true);
   }
+  // ---------- 입문 축제 (첫 생애 처음 10분 · 혼 ×5) ----------
+  let festWas = -1, funAcc = 0;
+  function festTick(dt) {
+    const L = Game.festLeft(); let el = $('#fest');
+    if (L > 0) {
+      if (!el) { el = document.createElement('div'); el.id = 'fest'; document.body.appendChild(el); }
+      const t = `🎉 입문 축제 · 혼 ×${BAL.festMul} · ${fmtClock(L)}`; if (el.textContent !== t) el.textContent = t;
+      // 첫 원귀는 튜토리얼이 끝나면 곧바로
+      if (!S().fw && S().tut === 'done' && nextWraith > 8) nextWraith = 8;
+    } else if (el) el.remove();
+    if (festWas > 0 && L <= 0) { Game.fun('festEnd'); setTimeout(festEndBox, 600); }
+    festWas = L;
+    if (Game.d2Ready() && !$('#modal').classList.contains('on') && !tutEl && !$('#promo').classList.contains('on')) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { emo: '🎁', title: '다시 와 줘서 고마워요!' }); } }
+    funAcc += dt; if (funAcc > 20) { funAcc = 0; Stats.fun(); }
+  }
+  function festEndBox() {
+    if ($('#modal').classList.contains('on') || tutEl) { setTimeout(festEndBox, 3000); return; }
+    const a = Game.attendState(), nb = typeof Game.nbOn === 'function' && Game.nbOn();
+    Sound.play('promote');
+    const box = modal(`<h2>🎉 입문 축제 끝!</h2><p class="mute" style="text-align:center">처음 10분, 수고 많았어요. 이제부터 진짜 근무예요!</p>
+      <div class="fest-gift"><b>🎁 내일 다시 오면</b><span>${RIC('jade')}옥 ${BAL.d2Jade} + ${RIC('tk')}소환권 ${BAL.d2Tk}장</span><small>내일(한국 시간) 접속하면 바로 받아요${a && a.reward ? ` · 출석 보상 옥 ${a.reward}도 함께` : ''}</small></div>
+      <p class="note" style="text-align:center">자리를 비워도 저승 장부에 혼이 쌓여요. 다음 승진: <b>${Game.nextRank() ? Game.nextRank().name + ' · Lv.' + Game.nextRank().lv : '-'}</b></p>
+      <div class="acts">${nb ? '<button class="btn" id="fe-nb">신입 수련 보기</button>' : ''}<button class="btn red" data-act="close">계속 근무</button></div>`);
+    const b = box.querySelector('#fe-nb'); if (b) b.onclick = () => { closeModal(); nbModal(); };
+  }
   function onKill(p) {
     Sound.play('kill');
     S().stats.wraith++; Life.qEvent('wraith'); Game.passXp('wraith'); if (wTapped) Game.weekWraith(); wTapped = false;
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
     Game.gain(amt);
     let jade = 0;
-    if (Math.random() < BAL.WRAITH_JADE_P) { jade = BAL.WRAITH_JADE_MIN + Math.floor(Math.random() * (BAL.WRAITH_JADE_MAX - BAL.WRAITH_JADE_MIN + 1)); S().jade += jade; }
+    if (!S().fw) { S().fw = 1; Game.fun('wraith'); jade += BAL.fwJade; S().jade += BAL.fwJade; }   // 첫 원귀: 옥 듬뿍
+    else if (Math.random() < BAL.WRAITH_JADE_P) { jade = BAL.WRAITH_JADE_MIN + Math.floor(Math.random() * (BAL.WRAITH_JADE_MAX - BAL.WRAITH_JADE_MIN + 1)); S().jade += jade; }
     float(p.x, p.y - 40, '+' + fmt(amt), 'big');
     got(`👻 원귀 퇴치! +${fmt(amt)} 혼${jade ? ` · 옥 +${jade}` : ''}`, { soft: true, emo: '👻', actions: Game.adLeft('wraith') > 0 ? [{ label: `광고 보고 3배 (${Game.adLeft('wraith')})`, cls: 'jade', fn: () => { if (Game.adLeft('wraith') <= 0) return; ad(() => { Game.useAd('wraith'); Game.gain(amt * 2); got(`보상 3배! +${fmt(amt * 2)}`, { ic: 'soul' }); }); } }] : [] });
     Game.save();
@@ -748,7 +774,7 @@ const UI = (() => {
     if (!S().kind) return;
     Winter.tick(dt); NewYear.tick(dt); snowTick(dt); winterAcc += dt; if (winterAcc > 0.5) { winterAcc = 0; winterHud(); tgiftHud(); }
     if (!document.hidden && dt < 1) S().playSec = (S().playSec || 0) + dt; // 실제로 켜 둔 시간
-    Stats.tick(dt);
+    Stats.tick(dt); festTick(dt);
     if (Scene.inRoom() || Scene.inOffice()) { /* 다른 장소에 있는 동안은 마을 원귀가 나오지도, 깎이지도 않음 */ }
     else if (Scene.wraithAlive()) {
       autoAcc += dt;
@@ -972,7 +998,7 @@ const UI = (() => {
     previews = previews.filter(p => p.keep);
     let html = '';
     if (N) {
-      const prev = s.rank ? RANKS[s.rank].lv : 1, pct = Math.max(0, Math.min(100, ((L - prev) / (N.lv - prev)) * 100)), ok = Game.canTest();
+      const prev = s.rank ? Game.rankLv(s.rank) : 1, pct = Math.max(0, Math.min(100, ((L - prev) / (N.lv - prev)) * 100)), ok = Game.canTest();
       html += `<div class="promo pbox">
         <div class="looks"><div><div class="lk-w"><canvas class="mg" id="mg-now" width="48" height="20"></canvas><canvas id="lk-now" width="44" height="51"></canvas></div><span>${RANKS[s.rank].name}</span></div><b>▶</b><div><div class="lk-w"><canvas class="mg" id="mg-next" width="48" height="20"></canvas><canvas id="lk-next" width="44" height="51"></canvas></div><span class="nx">${N.name}</span></div></div><div class="mg-note">승진하면 발밑 <b>마법진</b>이 ${s.rank ? '더 화려해져요' : '생겨요'} ✨</div>
         <div class="prog"><i style="width:${pct}%"></i></div>
@@ -990,7 +1016,7 @@ const UI = (() => {
       <p class="note" style="margin-top:-4px">승진하면 집무실이 넓어지고 부하가 늘어나요. 결재 서류도 더 두둑해져요.</p>
       <div style="text-align:center;margin-bottom:14px"><button class="btn" data-act="office">집무실 들어가기${Life.docsCount() ? ` · 결재 ${Life.docsCount()}건` : ''}</button></div>`;
     html += `<div class="sec">저승 직급표</div><div class="ladder pbox">` + RANKS.map((R, i) => `<div class="lad ${i < s.rank ? 'done' : i === s.rank ? 'now' : i === s.rank + 1 ? 'next' : ''}">
-      <canvas width="44" height="51" data-rank="${i}"></canvas><span class="nm">${R.name} <small style="color:var(--mute)">· ${REGIONS[R.region].name}</small></span><span class="lvreq">${i ? 'Lv.' + R.lv : ''}</span><span class="m">×${fmt(R.mult)}</span></div>`).join('') + '</div>';
+      <canvas width="44" height="51" data-rank="${i}"></canvas><span class="nm">${R.name} <small style="color:var(--mute)">· ${REGIONS[R.region].name}</small></span><span class="lvreq">${i ? 'Lv.' + Game.rankLv(i) : ''}</span><span class="m">×${fmt(R.mult)}</span></div>`).join('') + '</div>';
     P.innerHTML = html;
     const add = (c, r, pose) => c && previews.push({ c, kind: s.kind || 'm', rank: r, pose, dc: 1 });
     add($('#lk-now'), s.rank, 'idle'); if (N) add($('#lk-next'), s.rank + 1, 'idle');
@@ -2744,7 +2770,7 @@ const UI = (() => {
       const changed = n !== S().name;
       S().kind = kind; S().name = n; S().nickSet = true; // 처음 정한 이름이 곧 닉네임 (순위·이웃 집무실 공통)
       Game.apply(); Game.save(); closeModal(); if (changed) { Board.push(true); Board.pushOffice(); }
-      if (first) { S().created = Date.now(); S().tut = 0; setTimeout(storyIntro, 400); }
+      if (first) { S().created = Date.now(); S().tut = 0; Game.festStart(); setTimeout(storyIntro, 400); }
       hud();
     };
   }
@@ -3140,13 +3166,14 @@ const UI = (() => {
   function tutEv(ev) {
     if (!tutEl) return;
     const st = TL[S()[TK]]; if (!st || st.ev !== ev) return;
+    if (TK === 'tut') Game.fun({ tap: 'tap', buy: 'buy', pull: 'pull' }[ev] || '');
     S()[TK]++; Game.save(); Sound.play('buy');
     if (S()[TK] >= TL.length) return tutEnd(true);
     setTimeout(tutShow, ev === 'pull' ? 3600 : 350);
   }
   function tutEnd(done) {
     S()[TK] = 'done'; if (tutEl) { tutEl.remove(); tutEl = null; }
-    if (done && TK === 'tut') { S().jade += BAL.TUT_JADE; toast(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, 3000); }
+    if (done && TK === 'tut') { Game.fun('tut'); S().jade += BAL.TUT_JADE; toast(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, 3000); }
     if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }
     TL = TUT; TK = 'tut'; Game.save();
   }
@@ -3209,11 +3236,11 @@ const UI = (() => {
   // 계급 미리보기: 직급표에서 계급을 누르면 그 계급의 모습 · 마법진 · 집무실 · 혜택을 보여 줌
   function rankPreview(i) {
     const s = S(), R = RANKS[i], st = i < s.rank ? '달성' : i === s.rank ? '지금 계급' : i === s.rank + 1 ? '다음 계급' : '아직 멀었어요';
-    const box = modal(`<h2>${R.name}</h2><p class="mute">${REGIONS[R.region].name}${i ? ` · Lv.${R.lv}` : ''} · <b style="color:${i <= s.rank ? 'var(--soul)' : 'var(--gold)'}">${st}</b></p>
+    const box = modal(`<h2>${R.name}</h2><p class="mute">${REGIONS[R.region].name}${i ? ` · Lv.${Game.rankLv(i)}` : ''} · <b style="color:${i <= s.rank ? 'var(--soul)' : 'var(--gold)'}">${st}</b></p>
       <div class="looks rkpv"><div><div class="lk-w"><canvas class="mg" id="rk-mg" width="48" height="20"></canvas><canvas id="rk-ch" width="44" height="51"></canvas></div><span>모습</span></div>
         <div><canvas id="rk-of" width="150" height="104" class="rk-of"></canvas><span>${Scene.officeName(i)}</span></div></div>
       <div class="rbpv-i pbox"><div class="r"><span>수확량</span><b>×${fmt(R.mult)}</b></div>
-        ${i ? `<div class="r"><span>조건</span><b>Lv.${R.lv}</b></div>` : ''}
+        ${i ? `<div class="r"><span>조건</span><b>Lv.${Game.rankLv(i)}</b></div>` : ''}
         ${R.region !== (RANKS[i - 1] || R).region ? `<div class="r"><span>새 지역</span><b>${REGIONS[R.region].name}</b></div>` : ''}
         <div class="r"><span>마법진</span><b>${i ? '계급이 오를수록 발밑 마법진이 화려해져요' : '아직 마법진이 없어요'}</b></div></div>
       <div class="acts">${i > 0 ? '<button class="btn dark" id="rk-prev">◀ 이전</button>' : ''}${i < RANKS.length - 1 ? '<button class="btn dark" id="rk-next">다음 ▶</button>' : ''}<button class="btn" data-act="close">닫기</button></div>`);
@@ -3309,6 +3336,7 @@ const UI = (() => {
     box.querySelector('#rg-later').onclick = () => { closeModal(); Sound.play('open'); next && next(); };
   }
   function promoted(newRegion, oldRank) {
+    if (S().rank === 1) Game.fun('rank1'); if (S().rank === 2) Game.fun('rank2');
     const rp = SHOP_IAP.find(P => P.rankReq === S().rank && Game.iapLeft(P.id) > 0);   // 이 계급의 승진 기념 패키지 → '근무 시작' 뒤에 팝업
     const R = RANKS[S().rank], O = RANKS[oldRank != null ? oldRank : S().rank - 1], gifts = Decor.grantRank(S().rank);
     Sound.play('promote');
@@ -3325,7 +3353,7 @@ const UI = (() => {
     previews.push({ c: o.querySelector('#pr-mg'), magic: S().rank, anchor: o.querySelector('#pr-new'), keep: 1 }, { c: o.querySelector('#pr-mg0'), magic: O === R ? S().rank : oldRank, keep: 1 }, { c: o.querySelector('#pr-mg1'), magic: S().rank, keep: 1 });
     setTimeout(() => Sound.play('kill'), 1100);
     promoAt = Date.now();
-    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
+    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else if (S().rank === 2 && !S().reborn && !S().stOffer && Game.iapLeft('starter') > 0) { S().stOffer = 1; setTimeout(() => iapBox('starter'), 500); } else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
   }
   // 승진 기념 패키지 팝업 (승진 직후 한 번 · 안 사면 상점에 남아 있음)
   // 레벨업 한정 패키지 팝업 (그 레벨에 처음 오른 뒤 30분만 · 상점 목록엔 없음)
@@ -3444,7 +3472,7 @@ const UI = (() => {
   function petIcon(p, known) { const k = 'pi' + p.id + known; if (urls[k]) return urls[k]; let c = SP.pet(p, 0); if (!known) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2444'; g.fillRect(0, 0, d.width, d.height); c = d; } return (urls[k] = toURL(c, 4)); }
   function doPull(kind, opt) {
     if (kind === 'ad') { ad(() => { const r = Pets.adPull(); if (r) { Game.passTk(r.length || 1); gachaShow(r); } render(); }); return; }
-    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const r = Pets.pull(1, true); gachaShow(r); render(); tutEv('pull'); return; }
+    if (kind === 'ticket') { if (S().tickets <= 0) return; S().tickets--; Game.passTk(1); const first = !S().fpet && !S().reborn; if (first) S().fpet = 1; const r = Pets.pull(1, true, first ? 'S' : null); gachaShow(r); render(); tutEv('pull'); return; }
     if (kind === 'ticket10') { if ((S().tickets || 0) < 10) { Sound.play('no'); toast('소환권이 10장 필요해요'); return; } S().tickets -= 10; Game.passTk(10); const r = Pets.pull(10, true); gachaShow(r); render(); tutEv('pull'); return; } // 10회는 옥과 같이 A 이상 1마리 확정
     if (!opt || !opt.ok) { askBuy('영물 소환', `영물을 ${kind}회 소환할까요?`, PULL_COST[kind], 0, () => doPull(kind, { ok: true })); return; }
     const r = Pets.pull(+kind); if (!r) { Sound.play('no'); toast('옥이 부족해요'); return; }

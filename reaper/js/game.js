@@ -219,7 +219,7 @@ const Game = (() => {
   // 지난주 주간 순위(콤보 · 원귀 · 탑) 1위 +3% · 2위 +2% · 3위 +1% 혼 수확량 — 다음 주 마감(월요일)까지, 여러 순위면 더해짐
   const CHAMP_BONUS = { 1: 0.03, 2: 0.02, 3: 0.01 };
   const champBonus = () => { try { return typeof Board === 'undefined' ? 0 : Board.champOf(Board.myId()).reduce((a, k) => a + (CHAMP_BONUS[k.slice(-1)] || 0), 0); } catch (e) { return 0; } };
-  const value = () => valueBase() * (typeof Winter !== 'undefined' ? Winter.giftMul() * NewYear.giftMul() : 1) * (boosting() ? 2 : 1) * (Life.buffLeft('value') > 0 ? 1.5 : 1) * Life.fortuneMul() * (typeof Rooms !== 'undefined' ? Rooms.valueMul() : 1);
+  const value = () => valueBase() * (typeof Winter !== 'undefined' ? Winter.giftMul() * NewYear.giftMul() : 1) * (boosting() ? 2 : 1) * (Life.buffLeft('value') > 0 ? 1.5 : 1) * Life.fortuneMul() * (typeof Rooms !== 'undefined' ? Rooms.valueMul() : 1) * (festLeft() > 0 ? BAL.festMul : 1);
   const walk = () => (30 + le('step') * 3) * Life.mul('spawn') * Pets.mul('walk');
   const spawn = () => Math.max(0.1, 0.7 * Math.pow(0.93, le('call'))) / Life.mul('spawn') / (typeof Charms !== 'undefined' ? Charms.spawnMul() : 1);   // 부적: 혼 출현량
   const reap = () => Math.max(0.12, 0.9 * Math.pow(0.93, le('hand')) / Pets.mul('reap'));
@@ -331,7 +331,18 @@ const Game = (() => {
   }
 
   // ---------- 승진 ----------
-  const nextRank = () => RANKS[S.rank + 1];
+  // 첫 생애만 처음 두 계급 승진 레벨을 낮춤 (첫 세션 안에 승진 두 번)
+  const rankLv = i => { const R = RANKS[i]; if (!R) return 0; const e = (BAL.easyLv || [])[i]; return !S.reborn && e && e < R.lv ? e : R.lv; };
+  const nextRank = () => { const R = RANKS[S.rank + 1]; if (!R) return R; const l = rankLv(S.rank + 1); return l === R.lv ? R : Object.assign({}, R, { lv: l }); };
+  // 입문 축제: 첫 생애 처음 10분(화면 켜 둔 시간) 혼 수확 ×5 · 계정당 한 번
+  const festLeft = () => (!S.fest || S.reborn || S.fest.done) ? 0 : Math.max(0, BAL.festSec - ((S.playSec || 0) - S.fest.s));
+  function festStart() { if (S.fest || S.reborn) return false; S.fest = { s: S.playSec || 0 }; S.souls = (S.souls || 0) + BAL.festSouls; const d = new Date(Date.now() + 9 * 3600e3 + 864e5).toISOString().slice(0, 10); S.d2 = { day: d }; save(); return true; }
+  // 다음 날 선물: 시작한 다음 날(한국 시간) 이후 처음 접속할 때 한 번
+  const d2Ready = () => !!(S.d2 && !S.d2.got && kstDay() >= S.d2.day);
+  function d2Claim() { if (!d2Ready()) return null; S.d2.got = 1; S.jade += BAL.d2Jade; S.tickets = (S.tickets || 0) + BAL.d2Tk; save(); return { jade: BAL.d2Jade, tickets: BAL.d2Tk }; }
+  // 입문 단계 기록 (어디서 그만두는지 보려고 · 비트)
+  const FUN = { tap: 1, buy: 2, pull: 4, tut: 8, wraith: 16, rank1: 32, rank2: 64, festEnd: 128, d2: 256 };
+  function fun(k) { const b = FUN[k]; if (!b || ((S.fun || 0) & b)) return false; S.fun = (S.fun || 0) | b; return true; }
   // 업그레이드 레벨: 강화 경험치(구매 횟수)가 쌓여서 오름. 뒤로 갈수록 다음 레벨까지 경험치가 더 필요 (BAL.XP_POW)
   const MAX_LEVEL = 99;   // 경험치 곡선: BAL.XP_POW
   const U_ = id => UPGRADES.find(u => u.id === id);
@@ -596,6 +607,7 @@ const Game = (() => {
     return { ok: true, season: passSeason(), paid: p.paid, jade, tk, nf, np, f: p.f.concat(nf), p: p.p.concat(np) }; }
 
   return {
+    rankLv, festLeft, festStart, d2Ready, d2Claim, fun, FUN,
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
     eff, cost, maxBuy, buy, nextRank, level, ulv, uxp, xpNeed, MAX_LEVEL, canTest, testHp, promote, canReborn, roomRank, reborn, rebornMult, PERKS, perkLv, perkCost, buyPerk, get PERK_RESET_JADE() { return BAL.PERK_RESET_JADE; }, perkSpent, resetPerks, get STONE_EX_JADE() { return BAL.STONE_EX_JADE; }, get STONE_EX_N() { return BAL.STONE_EX_N; }, stoneExLeft, buyStones, stoneGain, lateOf,

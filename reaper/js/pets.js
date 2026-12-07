@@ -204,11 +204,11 @@ const Pets = (() => {
     Game.apply(); Game.save(); return res;
   }
   // n=1 · 10 (10회는 A 이상 1마리 확정), free=광고
-  function pull(n, free) {
+  function pull(n, free, force) {
     const s = S(); ensure();
     if (!free) { if (s.jade < PULL_COST[n]) return null; s.jade -= PULL_COST[n]; }
     const res = [];
-    for (let i = 0; i < n; i++) res.push(pullOne(n === 10 && i === 9 && !res.some(r => PET_ORDER.indexOf(P(r.id).g) >= 2) ? 'A' : null));
+    for (let i = 0; i < n; i++) res.push(pullOne(force && i === 0 ? force : n === 10 && i === 9 && !res.some(r => PET_ORDER.indexOf(P(r.id).g) >= 2) ? 'A' : null));
     Game.apply(); Game.save(); return res;
   }
   const today = () => kstDay();

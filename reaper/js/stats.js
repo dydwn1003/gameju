@@ -27,8 +27,12 @@ const Stats = (() => {
     try { if (await Cloud.rpc('track', row)) lastSig = sig; } finally { sending = false; }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hiddenAt = Date.now(); send(true); }
+    if (document.hidden) { hiddenAt = Date.now(); send(true); fun(); }
     else if (hiddenAt && Date.now() - hiddenAt > 120e3) session();
   });
-  return { tick, session, send, devId };
+  // 입문 단계 (비트) · 바뀌었을 때만 · 서버에 track_fun 이 없으면 조용히 실패
+  let funSent = -1;
+  async function fun() { const s = S(); if (!s || !s.kind || typeof Cloud === 'undefined' || !Cloud.ready()) return; if (!s.fest) return; const b = s.fun || 0; if (b === funSent) return; funSent = b;
+    if (!(await Cloud.rpc('track_fun', { p_dev: devId(), p_bits: b, p_sec: Math.floor(s.playSec || 0), p_first: kstDay(s.created || Date.now()) }))) funSent = -1; }
+  return { tick, session, send, devId, fun };
 })();
