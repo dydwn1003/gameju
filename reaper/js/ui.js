@@ -1176,7 +1176,7 @@ const UI = (() => {
       for (const [rx, rh] of reeds) if (rx > 40) { r(rx, 23 - rh, 1, rh + 1, nt ? '#1a2a1a' : '#2a4a2a'); }
       // 물속 그림자 (등급이 높을수록 큼)
       const [bx, by] = bob();
-      if (A.st !== 'cast' && (A.st !== 'catch' || A.t < 0.1)) { let sx, sy;
+      if (A.st !== 'cast' && A.leap < 0 && (A.st !== 'catch' || A.t < 0.1)) { let sx, sy;   // 물고기가 물 밖에 있을 땐 그림자 숨김 (한 마리만 보이게)
         if (A.st === 'wait' || A.st === 'nib') { A.rad = Math.max(10, A.rad - dt * 8); A.ang += dt * (A.st === 'nib' ? 3 : 1.2); sx = BX + Math.cos(A.ang) * A.rad; sy = BY + 8 + Math.sin(A.ang) * A.rad * 0.25; }
         else if (A.st === 'miss') { A.gone += dt; sx = A.sx + A.gone * 90; sy = A.sy + A.gone * 10; }
         else { sx = bx + Math.sin(A.t * (A.st === 'reel' ? 13 : 6)) * (A.st === 'reel' ? 6 : 2); sy = by + 6; }
