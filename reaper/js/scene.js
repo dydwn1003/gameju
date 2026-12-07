@@ -27,6 +27,7 @@ const Scene = (() => {
   let cv, g, W = 195, H = 245, S = 2, region = 0, kind = 'm', rank = 0;
   let groundC = null, tiles = [], objs = [], POIS = [], NPCS = [], PLOTS = [], lanterns = [];
   let camX = 0, camY = 0, follow = true, followAt = 0;
+  let fishing = null;   // 낚시 중: 내 저승사자가 낚시꾼 옆에 서서 낚싯대를 드리움 (움직이지 않음)
   let hooks = {}, cfg = { spawn: 2, maxSouls: 6, walk: 30, reap: 0.8, minions: 0, mWalk: 18, mReap: 1.4, roll: () => ({ tier: 0, sp: -1 }), speed: 1, merchant: false };
   const reaper = { x: 13 * T, y: 16 * T, st: 'idle', t: 0, ft: 0, face: 1, dir: 'down', target: null };
   // 저승탑: 층마다 다른 원귀 색 · 보스 3종 · 쫄따구(다가와 닿으면 시간 깎임) · 약점(빛나는 부적, 누르면 큰 피해)
@@ -780,7 +781,9 @@ const Scene = (() => {
     time += dt; const sd = dt * cfg.speed; spawnT += sd;
     const vis = Math.min(5, cfg.minions);
     if (spawnT >= (cfg.parade ? 0.09 : cfg.spawn)) { spawnT = 0; if (souls.filter(s => s.st === 'float').length < (cfg.parade ? 45 : Math.round((cfg.maxSouls + vis * 2) * 1.6))) spawnSoul(); }
-    think(reaper, sd, cfg.walk, cfg.reap, true);
+    if (fishing) { fishing.t += dt; reaper.x = fishing.x; reaper.y = fishing.y; reaper.st = 'idle'; reaper.dir = 'side'; reaper.face = fishing.face; reaper.ft += sd; reaper.manual = null; reaper.target = null;
+      if ((fishing.st === 'bite' || fishing.st === 'reel') && Math.random() < dt * (fishing.st === 'reel' ? 14 : 8)) { const b = fishBob(); parts.push({ x: b.x + rnd(-3, 3), y: b.y, vx: rnd(-14, 14), vy: -rnd(12, 30), life: 0.4, max: 0.4, col: Math.random() < 0.5 ? '#c9f2ff' : '#ffffff', g: 90 }); } }
+    else think(reaper, sd, cfg.walk, cfg.reap, true);
     while (minions.length < vis) { const [x, y] = randGround(); minions.push({ x, y, st: 'idle', t: 0, ft: 0, face: 1, dir: 'down', mini: true }); }
     while (minions.length > vis) minions.pop();
     minions.forEach(m => think(m, sd, cfg.mWalk, cfg.mReap, false));
@@ -973,6 +976,18 @@ const Scene = (() => {
     }
     return true;
   }
+  // 낚싯대 · 줄 · 찌 (낚시꾼 노인과 같은 모양 · 상태에 따라 휘고 찌가 잠김)
+  function fishBob() { const f = fishing, d = f.face, by = f.y + f.dy; let x = f.x + d * 18, y = by;
+    if (f.st === 'nib') y += Math.sin(f.t * 30) > 0 ? 1 : 0; else if (f.st === 'bite') y += 2 + Math.round(Math.sin(f.t * 22)); else if (f.st === 'reel') { x += Math.round(Math.sin(f.t * 9) * 3); y += 1; } else y += Math.round(Math.sin(f.t * 2.4)); return { x, y }; }
+  function fishRod() { const f = fishing, d = f.face, hx = Math.round(f.x - camX) + d * 4, hy = Math.round(f.y - camY) - 9, bend = f.st === 'reel' || f.st === 'bite' ? 5 : 0, b = fishBob(), bx = Math.round(b.x - camX), by = Math.round(b.y - camY);
+    let tx = hx, ty = hy; g.fillStyle = '#6a4a2a'; for (let k = 0; k <= 13; k++) { const q = k / 13; tx = hx + d * Math.round(k * (13 - bend * 0.4) / 13); ty = hy - Math.round(k * 10 / 13) + Math.round(bend * q * q * 2); g.fillRect(tx, ty, 1, 1); }
+    g.fillStyle = 'rgba(230,230,240,0.7)'; const taut = f.st === 'reel' || f.st === 'bite'; for (let k = 0; k <= 16; k++) { const q = k / 16, sag = taut ? 0 : Math.sin(q * Math.PI) * 3; g.fillRect(Math.round(tx + (bx - tx) * q), Math.round(ty + (by - ty) * q + sag), 1, 1); }
+    if (f.st === 'bite' || f.st === 'reel') { const rr = 3 + (f.t * 8) % 5; g.fillStyle = 'rgba(201,242,255,0.6)'; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.fillRect(Math.round(bx + Math.cos(a) * rr), Math.round(by + 1 + Math.sin(a) * rr * 0.4), 1, 1); } }
+    else { g.fillStyle = '#ff4a4a'; g.fillRect(bx - 1, by, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(bx - 1, by - 1, 3, 1); }
+    if (f.st === 'reel') { g.fillStyle = 'rgba(10,10,30,0.45)'; g.fillRect(bx - 4, by + 1, 8, 2); } }
+  function fishStart() { const n = NPCS.find(q => q.id === 'fisher'); if (!n) return; const rv = !!R().river, x = rv ? n.x + 20 : n.x, y = rv ? n.y : n.y + 22, face = rv ? 1 : -1;
+    if (!fishing || fishing.x !== x) { for (let k = 0; k < 14; k++) { parts.push({ x: reaper.x + rnd(-6, 6), y: reaper.y - rnd(0, 18), vx: rnd(-20, 20), vy: -rnd(10, 30), life: 0.5, max: 0.5, col: '#b9a8ff', g: 0 }); parts.push({ x: x + rnd(-6, 6), y: y - rnd(0, 18), vx: rnd(-20, 20), vy: -rnd(10, 30), life: 0.6, max: 0.6, col: '#c9f2ff', g: 0 }); } }
+    fishing = { x, y, face, dy: rv ? 10 : 4, st: 'wait', t: 0 }; reaper.x = x; reaper.y = y; reaper.manual = null; reaper.target = null; follow = true; }
   function unitImg(u) {
     const moving = u.st === 'walk' || u.st === 'wander' || u.st === 'move', pose = moving ? 'walk' : u.st === 'reap' ? 'reap' : 'idle';
     const fi = Math.floor(u.ft * (moving ? 8 : 2.5));
@@ -1385,7 +1400,7 @@ const Scene = (() => {
         let img = n.id === 'ddeok' ? ddeokImg(Math.floor(time * 2)) : n.id === 'santa' ? santaImg(Math.floor(time * 2)) : n.id === 'deer' ? sleighImg(Math.floor(time * 1.5)) : n.id === 'judge' ? SP.tinyReaper('m', 5, 'down', 'idle', Math.floor(time * 2.5)) : n.id === 'kkachi' ? SP.pet(PETS[0], Math.floor(time * 2)) : SP.npct(n.id, Math.floor(time * 2.5));
         if (!n.perch) shadow(n.x, n.y, 8);
         const im = sprite(img, n.x, n.y, (n.face || 1) < 0);
-        if (n.id === 'fisher') { const d = (n.face || 1), hx = Math.round(n.x - camX) + d * 4, hy = Math.round(n.y - camY) - 9, tx = hx + d * 12, ty = hy - 10, by = Math.round(n.y - camY) + 4 + Math.round(Math.sin(time * 2) * 1); g.fillStyle = '#6a4a2a'; for (let k = 0; k <= 12; k++) g.fillRect(hx + d * k, hy - Math.round(k * 10 / 12), 1, 1); g.fillStyle = 'rgba(230,230,240,0.55)'; g.fillRect(tx, ty, 1, by - ty); g.fillStyle = '#ff4a4a'; g.fillRect(tx - 1, by, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(tx - 1, by - 1, 3, 1); }   // 낚싯대 · 찌
+        if (n.id === 'fisher') { const d = (n.face || 1), hx = Math.round(n.x - camX) + d * 4, hy = Math.round(n.y - camY) - 9, tx = hx + d * 12, ty = hy - 10, by = Math.round(n.y - camY) + (R().river ? 10 : 4) + Math.round(Math.sin(time * 2) * 1); g.fillStyle = '#6a4a2a'; for (let k = 0; k <= 12; k++) g.fillRect(hx + d * k, hy - Math.round(k * 10 / 12), 1, 1); g.fillStyle = 'rgba(230,230,240,0.55)'; g.fillRect(tx, ty, 1, by - ty); g.fillStyle = '#ff4a4a'; g.fillRect(tx - 1, by, 3, 2); g.fillStyle = '#ffffff'; g.fillRect(tx - 1, by - 1, 3, 1); }   // 낚싯대 · 찌
         if (hooks.npcHot && hooks.npcHot(n.id)) { const ex = Math.round((n.lx != null ? n.lx : n.x) - camX), ey = Math.round(n.y - camY - im.height - 6 + Math.sin(time * 5) * 1.5); g.fillStyle = '#0f0c18'; g.fillRect(ex - 2, ey - 1, 5, 9); g.fillStyle = '#ffd34a'; g.fillRect(ex - 1, ey, 3, 4); g.fillRect(ex - 1, ey + 5, 3, 2); }
       } });
     }
@@ -1393,6 +1408,7 @@ const Scene = (() => {
       shadow(u.x, u.y, u.mini ? 7 : 10);
       if (!u.mini) { auraUnder(u); rankFxUnder(u); rbUnder(u); }
       const im = sprite(unitImg(u), u.x, u.y, u.dir === 'side' && u.face < 0);
+      if (!u.mini && fishing) fishRod();
       if (!u.mini) rbOver(u, im.height);
       if (!u.mini && rankFxOver(u, im)) aura(u);
       else if (!u.mini) { const mx = Math.round(u.x - camX) - 1, my = Math.round(u.y - camY - im.height - 3 + Math.sin(time * 4)); g.fillStyle = '#0f0c18'; g.fillRect(mx - 2, my - 1, 5, 3); g.fillRect(mx - 1, my + 2, 3, 1); g.fillStyle = '#ffd34a'; g.fillRect(mx - 1, my, 3, 1); g.fillRect(mx, my + 1, 1, 1);
@@ -1525,7 +1541,7 @@ const Scene = (() => {
     { const cl = hooks.clue ? hooks.clue() : -1; if (cl >= 0) { const p = clueSpot(cl); if (Math.abs(x - p.x) < 9 && y > p.y - 14 && y < p.y + 4) { burst(p.x, p.y - 6, '#c8ecff', 24, 40); hooks.poi && hooks.poi('clue'); return; } } }
     for (let k = objs.length - 1; k >= 0; k--) { const o = objs[k]; if (o.prop && x > o.x - 2 && x < o.x + o.img.width + 2 && y > o.y && y < o.base + 4) { const lamps = objs.filter(q => q.prop === 'lamp'); hooks.poi && hooks.poi('prop', { kind: o.prop, key: o.key, x: (o.x + o.img.width / 2 - camX) * S, y: (o.y - camY) * S, wx: o.x + o.img.width / 2, wy: o.base, lampsAll: lamps.length, lampsLit: lamps.filter(q => hooks.propReady && !hooks.propReady(q.key)).length }); if (o.prop === 'tree') { shake = Math.max(shake, 1); for (let i = 0; i < 6; i++) parts.push({ x: o.x + rnd(4, o.img.width - 4), y: o.y + rnd(4, 12), vx: rnd(-6, 6), vy: rnd(-4, 4), life: 0.8, max: 0.8, col: '#6aa84a', g: 30 }); } return; } }
     if (cfg.parade) { burst(x, y, '#c9b6ff', 4, 14); return; }
-    if (walkable(x, y)) { reaper.manual = { x, y }; follow = true; Sound.play('open'); hooks.moved && hooks.moved(); return; }
+    if (walkable(x, y) && !fishing) { reaper.manual = { x, y }; follow = true; Sound.play('open'); hooks.moved && hooks.moved(); return; }
     burst(x, y, '#c9b6ff', 5, 18);
   }
   return {
@@ -1606,6 +1622,10 @@ const Scene = (() => {
     // 재도전 창이 떠 있는 동안 멈춤 · 다시 시작하면 탄을 지우고 잠깐 결계
     twPause(on) { if (!tw) return; tw.pause = !!on; if (!on) { tw.shots = []; tw.warns = []; imps = []; tw.shield = Math.max(tw.shield, 1.5); } },
     twInfo() { if (!tw) return null; const m = twTarget(); return { freeze: tw.freeze, shield: tw.shield, chain: tw.chain || 0, eye: tw.eye || 0, hp: tw.foes.reduce((a, q) => a + q.hp, 0), max: tw.foes.reduce((a, q) => a + q.max, 0), alive: tw.foes.filter(q => !q.dead).length, main: m ? { x: scr(m.x, m.sy - m.h * 0.5).x, y: scr(m.x, m.sy - m.h * 0.5).y } : null }; },
+    fishOn() { if (!arena && !room && !office) fishStart(); },
+    fishSt(st) { if (fishing) { fishing.st = st; fishing.t = 0; if (st === 'catch' || st === 'miss') { const b = fishBob(); for (let k = 0; k < (st === 'catch' ? 22 : 10); k++) parts.push({ x: b.x + rnd(-3, 3), y: b.y, vx: rnd(-26, 26), vy: -rnd(20, 55), life: 0.6, max: 0.6, col: st === 'catch' ? (k % 3 ? '#c9f2ff' : '#ffd34a') : '#8ab8ff', g: 110 }); fishing.st = 'wait'; } } },
+    fishOff() { fishing = null; },
+    get fishing() { return !!fishing; },
     twEnd() { tw = null; imps = []; weak = null; reaper.tx = null; joy = null; },
     // 차사 스킬: sweep 낫 휘두르기(쫄따구 · 가까운 탄 없앰, 살아 있는 적 번호를 돌려줌) · shield 결계 · freeze 시간 멈춤
     twSkill(k, sec) { if (!tw) return [];
