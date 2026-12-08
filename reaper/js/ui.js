@@ -1182,14 +1182,14 @@ const UI = (() => {
   function fishModal() {
     const left = Fish.left(), adl = Fish.adLeft(), got = Fish.got(), nm = Fish.nextMs(), nt = Fish.night(), lv = Fish.lv();
     const say = nt ? '"밤 물은 깊고 차지. 밤에만 올라오는 녀석들이 있다네."' : '"허허, 젊은 차사 양반. 낚싯대 하나 빌려 줌세."';
-    fishScene(); const box = modal(`<h2>낚시꾼 · 삼도천 낚시<i class="fs-k"></i></h2>${fevBanner()}<p>${say}</p>${fishLvBar()}
+    fishScene(); const box = modal(`<h2>낚시꾼 · 삼도천 낚시<i class="fs-k"></i></h2>${fevHub()}<p>${say}</p>${fishLvBar()}
       <div class="fs-top"><span>${nt ? '🌙 밤' : '☀️ 낮'} <small>${nt ? '밤 물고기' : '낮 물고기'}가 나와요</small></span><span>오늘 <b>${left}</b>/${Fish.dayN()}번</span><span>도감 <b>${got}</b>/${Fish.LIST.length}</span></div>
       ${nm ? `<p class="fs-ms">도감 ${nm[0]}종 모으면 ${RIC('soul')}혼 ${nm[1]}시간치${nm[2] ? ` · ${RIC('jade')}${nm[2]}` : ''}${nm[3] ? ` · 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% · 소품 「혼령 어항」` : ''} <small>(${got}/${nm[0]})</small></p>` : `<p class="fs-ms">✦ 도감 완성! 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% 적용 중 · 이제 월척 기록에 도전해 보게</p>`}
       <p class="mute" style="font-size:10px">찌가 쑥 들어가면 당기고, 막대를 빛나는 칸에서 멈춰 끌어올리기!<br>높은 등급은 여러 번 · 모두 흰 줄에서 멈추면 <b style="color:var(--gold)">완벽</b> 혼 ×1.3<br>클수록 혼을 더 · 처음 잡는 물고기 옥 +${BAL.fishNew} · 가끔 보물이 걸려요</p>
       <div class="acts"><button class="btn red" id="fs-go" ${left > 0 || adl > 0 ? '' : 'disabled'}>${fishAgain() || '내일 또 오게'}</button><button class="btn" id="fs-dex">물고기 도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelector('#fs-go').onclick = fishGo;
     box.querySelector('#fs-dex').onclick = () => fishDex();
-    fevBind(box); if (FishEv.on() && FishEv.ready() && !FishEv.st()) FishEv.refresh().then(() => { const b = box.querySelector('#fev-bty'); if (b && document.body.contains(b) && FishEv.bounty()) b.innerHTML = `📜 현상수배 <small>${['A', 'S', 'SS'].filter(k => FishEv.myWin(k)).length}/3</small>`; });
+    fevBind(box); if (FishEv.on() && FishEv.ready() && !FishEv.st()) FishEv.refresh().then(() => { const b = box.querySelector('#fev-bty'); if (b && document.body.contains(b) && FishEv.bounty()) b.innerHTML = `📜 현상수배<em>${['A', 'S', 'SS'].filter(k => FishEv.myWin(k)).length}/3</em>`; });
   }
   // 낚시 창이 열려 있는 동안만 마을의 내 저승사자가 낚시 자세 (창이 닫히면 다시 움직임)
   let fishWatch = 0;
@@ -1342,21 +1342,22 @@ const UI = (() => {
   const fevIc = (k, sc = 2) => `<img class="px ric" src="${IC(k, sc)}" alt="">`;
   const fevSz = (kind, cm) => (kind === 'im' ? `${(cm / 100).toFixed(1)}m` : `${cm}cm`);
   const FEV_WHY = { time: '전설 출몰 시간이 아니에요 (매일 22:00~22:30)', empty: '미끼가 없어요', cap: `오늘은 최대 ${FishEv.RATE.cap}번까지 던질 수 있어요`, off: '지금은 전설 출몰을 쉬고 있어요', net: '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요', ban: '이용이 제한된 계정이에요', bait: '미끼를 골라 주세요' };
-  // 낚시꾼 창 위쪽: 전설 출몰 안내 (켜져 있을 때만)
-  function fevBanner() {
+  // 낚시 경쟁 메뉴 한 줄 (낚시꾼 창 · 출몰 창 위쪽에 똑같이): 전설 출몰 · 현상수배 · 오늘의 낚시왕
+  const fevClk = () => (FishEv.live() ? fmtClock(FishEv.secLeft()) : fmtTime(FishEv.secToStart()));
+  function fevHub(inEv) {
     if (!FishEv.on()) return '';
-    const lv = FishEv.live(), b = FishEv.bounty();
-    return `<div class="fev-bn ${lv ? 'live' : ''}" id="fev-open"><span class="fev-bi">🐉</span><div><b>전설 출몰${lv ? ' 진행 중!' : ''}</b><small>${lv ? `남은 시간 <i id="fev-bclk">${fmtClock(FishEv.secLeft())}</i> · 이무기가 나타났어요` : `매일 22:00~22:30 · <i id="fev-bclk">${fmtTime(FishEv.secToStart())}</i> 뒤 시작`}</small></div><em>›</em></div>
-      <div class="fev-bn2"><button class="btn" id="fev-bty">📜 현상수배${b ? ` <small>${['A', 'S', 'SS'].filter(k => FishEv.myWin(k)).length}/3</small>` : ''}</button><button class="btn" id="fev-rk">🏆 오늘의 낚시왕</button></div>`;
+    const lv = FishEv.live(), b = FishEv.bounty(), n = b ? ['A', 'S', 'SS'].filter(k => FishEv.myWin(k)).length : 0;
+    return `<div class="acts fev-hub">${inEv ? '' : `<button class="btn ${lv ? 'red' : 'dark'}" id="fev-open">🐉 전설 출몰<em id="fev-bclk">${fevClk()}</em></button>`}<button class="btn dark" id="fev-bty">📜 현상수배<em id="fev-btyn">${n}/3</em></button><button class="btn dark" id="fev-rk">🏆 오늘의 낚시왕</button></div>`;
   }
   function fevBind(box) {
     const o = box.querySelector('#fev-open'); if (o) o.onclick = () => { Sound.play('open'); evModal(); };
     const b = box.querySelector('#fev-bty'); if (b) b.onclick = () => { Sound.play('open'); bountyModal(); };
     const r = box.querySelector('#fev-rk'); if (r) r.onclick = () => { Sound.play('open'); rankModal('fk'); };
-    const c = box.querySelector('#fev-bclk'); if (c) { const iv = setInterval(() => { if (!document.body.contains(c)) return clearInterval(iv); c.textContent = FishEv.live() ? fmtClock(FishEv.secLeft()) : fmtTime(FishEv.secToStart()); }, 1000); }
+    const c = box.querySelector('#fev-bclk'); if (c) { const iv = setInterval(() => { if (!document.body.contains(c)) return clearInterval(iv); c.textContent = fevClk(); }, 1000); }
   }
-  // 전설 출몰 창
+  // 전설 출몰 창 (처음 한 번만 띄우고, 서버 값이 오면 같은 창 안에서 내용만 바꿈)
   let evBusy = false;
+  const fevNews = n => `🐉 <b translate="no">${esc(n.nick)}</b>님이 이무기 <b>${(n.cm / 100).toFixed(1)}m</b>를 낚았어요!`;
   function evModal(loaded) {
     if (!FishEv.on()) { toast('지금은 전설 출몰을 쉬고 있어요'); return; }
     const lv = FishEv.live(), st = FishEv.st(), rd = FishEv.ready();
@@ -1364,30 +1365,25 @@ const UI = (() => {
       const box = modal(`<h2>🐉 전설 출몰<i class="fs-k"></i></h2><p>매일 밤 <b>22:00~22:30</b> 삼도천에 전설의 이무기가 나타나요.</p><p class="mute">전설 출몰 · 오늘의 낚시왕 · 현상수배는 로그인한 차사만 참여할 수 있어요.</p><div class="acts">${loginBtn()}<button class="btn dark" data-act="close">닫기</button></div>`);
       setTimeout(bindLogin, 0); return box;
     }
-    if (!loaded) FishEv.refresh(true).then(() => { if (document.querySelector('#modal.on .fev-k')) evModal(true); });
-    const h = st ? st.h : '…', y = st ? st.y : '…', used = st ? st.used : 0, cap = FishEv.RATE.cap, full = used >= cap;
-    const best = st && st.best, k = FishEv.kingMe(), feed = FishEv.feed();
-    const castBtn = (b, n, cls, nm) => `<button class="btn ${cls} fev-cast" data-bait="${b}" ${lv && st && n > 0 && !full ? '' : 'disabled'}>${fevIc(b === 'h' ? 'hbait' : 'ybait')}${nm}<em>${n}</em></button>`;
-    const box = modal(`<h2>🐉 전설 출몰<i class="fs-k fev-k"></i></h2>
-      <div class="fev-clock ${lv ? 'live' : ''}">${lv ? `<span>남은 시간</span><b id="fev-clk">${fmtClock(FishEv.secLeft())}</b>` : `<span>다음 출몰까지</span><b id="fev-clk">${fmtTime(FishEv.secToStart())}</b><small>매일 22:00~22:30 (한국 시간)</small>`}</div>
-      <p class="fev-say">${lv ? '"물빛이 붉어졌어… 이무기가 올라왔다네!"' : '"밤 10시가 되면 삼도천이 붉게 끓어오르지. 그때 오게."'}</p>
-      <div class="fev-baits"><div class="fev-b h">${fevIc('hbait', 3)}<div><b>혼불 미끼 <i>${h}</i></b><small>무료 · 매일 ${FishEv.RATE.free}개</small></div></div>
-        <div class="fev-b y">${fevIc('ybait', 3)}<div><b>용왕 미끼 <i>${y}</i></b><small>이무기 3배 · 기한 없음</small></div></div></div>
-      <div class="fev-used">오늘 던진 수 <b>${used}</b>/${cap}${k ? ' · <span class="fev-king">👑 낚시왕 버프 S·SS ×1.5</span>' : ''}</div>
-      <div class="acts fev-acts">${castBtn('h', st ? st.h : 0, '', '혼불로 던지기')}${castBtn('y', st ? st.y : 0, 'red', '용왕으로 던지기')}</div>
-      <div class="fev-row"><button class="btn" id="fev-ad" ${st && st.adLeft > 0 ? '' : 'disabled'}>혼불 +1<em>AD ${st ? st.adLeft : 0}/${FishEv.RATE.ad}</em></button><button class="btn jade" id="fev-shop">용왕 미끼 사기</button><button class="btn dark" id="fev-rate">확률 보기</button></div>
-      <div class="fev-best">${best ? `오늘 내 최고 <b style="color:${Fish.GCOL[best.g] || '#fff'}">${esc(FishEv.recText(best))}</b>` : '오늘 아직 기록이 없어요'}</div>
-      <div class="fev-feed" id="fev-feed">${feed.length ? feed.slice(0, 3).map(n => `<span>🐉 <b translate="no">${esc(n.nick)}</b>님이 이무기 <b>${(n.cm / 100).toFixed(1)}m</b>를 낚았어요!</span>`).join('') : `<span class="mute">${lv ? '아직 이무기를 낚은 차사가 없어요… 첫 주인공이 되어 보세요!' : '오늘 밤 이무기의 주인은 누구일까요?'}</span>`}</div>
-      <div class="acts"><button class="btn" id="fev-rk2">🏆 순위</button><button class="btn" id="fev-bty2">📜 현상수배</button><button class="btn dark" data-act="close">닫기</button></div>`);
-    fishScene();
-    const clk = box.querySelector('#fev-clk'); const iv = setInterval(() => { if (!document.body.contains(clk)) return clearInterval(iv); if (FishEv.live() !== lv) { clearInterval(iv); evModal(); return; } clk.textContent = lv ? fmtClock(FishEv.secLeft()) : fmtTime(FishEv.secToStart()); }, 1000);
+    if (!loaded) FishEv.refresh(true).then(() => { if (document.querySelector('#modal.on .fev-k')) evModal('swap'); });
+    const used = st ? st.used : 0, cap = FishEv.RATE.cap, full = used >= cap, best = st && st.best, k = FishEv.kingMe(), feed = FishEv.feed();
+    const castBtn = (b, n, cls, nm) => `<button class="btn ${cls} fev-cast" data-bait="${b}" ${lv && st && n > 0 && !full ? '' : 'disabled'}>${fevIc(b === 'h' ? 'hbait' : 'ybait')}${nm}<em>${st ? n : '…'}</em></button>`;
+    const html = `<h2>🐉 전설 출몰<i class="fs-k fev-k"></i></h2>${fevHub(true)}
+      <p>${lv ? '"물빛이 붉어졌어… 이무기가 올라왔다네!"' : '"밤 10시가 되면 삼도천이 붉게 끓어오르지. 그때 오게."'}</p>
+      <div class="fs-top"><span>${lv ? '남은 시간' : '다음 출몰까지'} <b id="fev-clk">${fevClk()}</b></span><span>오늘 <b>${used}</b>/${cap}번</span></div>
+      ${k ? `<p class="fs-ms">👑 낚시왕 버프 · S·SS 확률 ×${FishEv.RATE.kingMul}</p>` : ''}
+      <p class="fs-ms">${best ? `오늘 내 최고 <b style="color:${Fish.GCOL[best.g] || '#fff'}">${esc(FishEv.recText(best))}</b>` : lv && feed.length ? fevNews(feed[0]) : '오늘 아직 기록이 없어요'}</p>
+      <div class="acts">${castBtn('h', st ? st.h : 0, '', '혼불로 던지기')}${castBtn('y', st ? st.y : 0, 'red', '용왕으로 던지기')}</div>
+      <p class="mute" style="font-size:10px">혼불 미끼: 매일 무료 ${FishEv.RATE.free}개 · 광고로 하루 ${FishEv.RATE.ad}개<br>용왕 미끼: 이무기 확률 3배 · 기한 없음</p>
+      <div class="acts"><button class="btn" id="fev-ad" ${st && st.adLeft > 0 ? '' : 'disabled'}>혼불 +1<em>AD ${st ? st.adLeft : 0}/${FishEv.RATE.ad}</em></button><button class="btn jade" id="fev-shop">용왕 미끼 사기</button></div>
+      <div class="acts"><button class="btn dark" id="fev-rate">확률 보기</button><button class="btn dark" data-act="close">닫기</button></div>`;
+    fishScene(); const box = loaded ? modalSwap(html) : modal(html);
+    const clk = box.querySelector('#fev-clk'); const iv = setInterval(() => { if (!document.body.contains(clk)) return clearInterval(iv); if (FishEv.live() !== lv) { clearInterval(iv); evModal('swap'); return; } clk.textContent = fevClk(); }, 1000);
+    fevBind(box);
     box.querySelectorAll('.fev-cast').forEach(b => b.onclick = () => evCast(b.dataset.bait));
     box.querySelector('#fev-ad').onclick = () => ad(async () => { const r = await FishEv.adBait(); if (r && r.ok) { Sound.play('buy'); toast(`${fevIc('hbait')} 혼불 미끼 +1`); } else toast('오늘 광고 미끼는 모두 받았어요'); evModal(true); });
     box.querySelector('#fev-shop').onclick = () => { Sound.play('open'); baitShop(); };
     box.querySelector('#fev-rate').onclick = () => { Sound.play('open'); fevRates(); };
-    box.querySelector('#fev-rk2').onclick = () => { Sound.play('open'); rankModal('fk'); };
-    box.querySelector('#fev-bty2').onclick = () => { Sound.play('open'); bountyModal(); };
-    if (lv) FishEv.pollFeed().then(f => { const el = box.querySelector('#fev-feed'); if (el && f.length) el.innerHTML = f.slice(0, 3).map(n => `<span>🐉 <b translate="no">${esc(n.nick)}</b>님이 이무기 <b>${(n.cm / 100).toFixed(1)}m</b>를 낚았어요!</span>`).join(''); });
     return box;
   }
   async function evCast(bait) {
@@ -1418,10 +1414,11 @@ const UI = (() => {
     const b = box.querySelector('#fev-again-y'); if (b) b.onclick = () => evCast('y');
     box.querySelector('#fev-back').onclick = () => evModal(true);
   }
-  // 확률표
+  // 확률표 (보상표와 같은 표 모양)
   function fevRates() {
-    const R = FishEv.RATE, row = (nm, a, b) => `<tr><th>${nm}</th><td>${a}%</td><td>${b}%</td></tr>`, rest = 100 - R.tr, pct = (b, g) => +(((100 - R[b].im) / 100) * rest * R[b][g] / 100).toFixed(2);
-    const box = modal(`<h2>전설 출몰 확률</h2><table class="fev-rt"><thead><tr><th></th><th>${fevIc('hbait')}혼불</th><th>${fevIc('ybait')}용왕</th></tr></thead><tbody>
+    const R = FishEv.RATE, rest = 100 - R.tr, pct = (b, g) => +(((100 - R[b].im) / 100) * rest * R[b][g] / 100).toFixed(2);
+    const row = (nm, a, b) => `<tr><th>${nm}</th><td>${a}%</td><td>${b}%</td></tr>`;
+    const box = modal(`<h2>전설 출몰 확률</h2><table class="rk-rwt fev-rt"><tbody><tr><th></th><td>${fevIc('hbait')}혼불</td><td>${fevIc('ybait')}용왕</td></tr>
       ${row('<b style="color:#ff5a3a">이무기</b>', R.h.im, R.y.im)}${['SS', 'S', 'A', 'B', 'C'].map(g => row(`<b style="color:${Fish.GCOL[g]}">${g}</b>`, pct('h', g), pct('y', g))).join('')}${row('보물', +((100 - R.h.im) / 100 * R.tr).toFixed(2), +((100 - R.y.im) / 100 * R.tr).toFixed(2))}</tbody></table>
       <p class="mute" style="font-size:10px">한 번 던질 때마다 따로 정해져요 (천장 · 확정 없음)<br>이무기 크기 8~20m · 용왕 미끼는 크기도 조금 더 크게 (평균 +11%)<br>출몰은 밤이라 밤 · 언제나 나오는 물고기만 나와요<br>오늘의 낚시왕은 24시간 동안 S · SS 확률 ×${R.kingMul} (이무기 확률은 그대로)</p>
       <div class="acts"><button class="btn" id="fev-back">돌아가기</button></div>`);
@@ -1437,21 +1434,19 @@ const UI = (() => {
     box.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => { closeModal(); buyConfirm(b.dataset.bp); });
     box.querySelector('#fev-back').onclick = () => evModal(true);
   }
-  // 현상수배
+  // 현상수배 (상점 목록과 같은 줄 모양 · 처음 한 번만 띄우고 내용만 바꿈)
   function bountyModal(loaded) {
     if (!FishEv.on()) return;
     if (!FishEv.ready()) { evModal(); return; }
-    if (!loaded) FishEv.refresh(true).then(() => { if (document.querySelector('#modal.on .fev-bty-k')) bountyModal(true); });
+    if (!loaded) FishEv.refresh(true).then(() => { if (document.querySelector('#modal.on .fev-bty-k')) bountyModal('swap'); });
     const b = FishEv.bounty(), pass = FishEv.passOn();
-    const card = k => { const id = b && b[k], F = id && Fish.F(id); if (!F) return '';
+    const row = k => { const id = b && b[k], F = id && Fish.F(id); if (!F) return '';
       const win = (b.win && b.win[k]) || [], mine = win.some(w => w.me), left = Math.max(0, 10 - win.length), tm = F.t === 'n' ? '🌙 밤에만' : F.t === 'd' ? '☀️ 낮에만' : '언제나';
-      return `<div class="fev-bc ${mine ? 'done' : left ? '' : 'closed'}" style="--gc:${Fish.GCOL[F.g]}"><div class="fev-bh"><span class="fev-bg">${F.g}</span><img class="px" src="${Fish.url(F.id, 3)}"><div><b>${F.name}</b><small>${Fish.bigMin(F.id)}cm 이상 (상위 10%) · ${tm}</small></div></div>
-        <div class="fev-br"><span>${RIC('jade')}${pass ? `<s>200</s> <b>300</b>` : '200'} ${RIC('tk')}5</span><span class="fev-seat">${mine ? '✔ 달성' : left ? `남은 자리 <b>${left}</b>/10` : '마감'}</span></div>
-        ${win.length ? `<div class="fev-wn">${win.map((w, i) => `<span class="${w.me ? 'me' : ''}">${i + 1}. <i translate="no">${esc(w.nick)}</i></span>`).join('')}</div>` : ''}</div>`; };
-    const box = modal(`<h2>📜 이번 주 현상수배<i class="fs-k fev-bty-k"></i></h2><p class="mute" style="font-size:11px">매주 월요일 0시 새 수배서 · 남은 시간 <b>${fmtDays(FishEv.weekLeft())}</b><br>하루 낚시 · 전설 출몰 모두 인정 · 수배서마다 먼저 낚은 10명에게 현상금 (우편)</p>
-      ${b ? `<div class="fev-bl">${['A', 'S', 'SS'].map(card).join('')}</div>` : '<div class="rkload">수배서를 불러오는 중…</div>'}
-      ${pass ? '<p class="mute" style="font-size:10px">👑 낚시왕 월정액: 현상금 옥 1.5배</p>' : '<p class="mute" style="font-size:10px">낚시왕 월정액이 있으면 현상금 옥이 1.5배 (300)</p>'}
-      <div class="acts"><button class="btn" id="fev-go">낚시하러 가기</button><button class="btn dark" data-act="close">닫기</button></div>`);
+      return `<div class="bp-row fev-bp"><img class="px" src="${Fish.url(F.id, 3)}"><div><b><span style="color:${Fish.GCOL[F.g]}">${F.g}</span> ${F.name}</b><small>${Fish.bigMin(F.id)}cm 이상 (상위 10%) · ${tm}</small><small>${RIC('jade')}${pass ? 300 : 200} · ${RIC('tk')}5${win.length ? ` · ${win.slice(0, 3).map(w => `<i translate="no" class="${w.me ? 'me' : ''}">${esc(w.nick)}</i>`).join(', ')}${win.length > 3 ? ` 외 ${win.length - 3}명` : ''}` : ''}</small></div><em class="${mine ? 'ok' : left ? '' : 'off'}">${mine ? '✔ 달성' : left ? `${left}/10` : '마감'}</em></div>`; };
+    const html = `<h2>📜 이번 주 현상수배<i class="fs-k fev-bty-k"></i></h2><p class="mute" style="font-size:11px">수배서마다 먼저 낚은 10명에게 현상금 (우편) · 하루 낚시 · 전설 출몰 모두 인정<br>매주 월요일 0시 새 수배서 · 남은 시간 <b>${fmtDays(FishEv.weekLeft())}</b>${pass ? ' · 👑 월정액 옥 1.5배' : ''}</p>
+      ${b ? `<div class="bp-list">${['A', 'S', 'SS'].map(row).join('')}</div>` : '<div class="rkload">수배서를 불러오는 중…</div>'}
+      <div class="acts"><button class="btn" id="fev-go">낚시하러 가기</button><button class="btn dark" data-act="close">닫기</button></div>`;
+    const box = loaded ? modalSwap(html) : modal(html);
     box.querySelector('#fev-go').onclick = () => { closeModal(); fishModal(); };
   }
   // 순위 보상표
@@ -1467,7 +1462,7 @@ const UI = (() => {
     if (fevLive === false && lv) { Sound.play('promote'); toast('🐉 전설 출몰이 시작됐어요! 22:30까지 이무기를 낚아 보세요', 6000, [{ label: '참여하기', cls: '', fn: () => evModal() }]); }
     fevLive = lv;
   }
-  FishEv.setNews(n => { if (!document.querySelector('#modal.on .fev-k')) toast(`🐉 <b translate="no">${esc(n.nick)}</b>님이 이무기 <b>${(n.cm / 100).toFixed(1)}m</b>를 낚았어요!`, 4200, [{ label: '보러 가기', cls: '', fn: () => evModal() }]); else { const el = $('#fev-feed'); if (el) el.innerHTML = FishEv.feed().slice(0, 3).map(x => `<span>🐉 <b translate="no">${esc(x.nick)}</b>님이 이무기 <b>${(x.cm / 100).toFixed(1)}m</b>를 낚았어요!</span>`).join(''); } });
+  FishEv.setNews(n => { if (!document.querySelector('#modal.on .fev-k')) toast(fevNews(n), 4200, [{ label: '보러 가기', cls: '', fn: () => evModal() }]); });
   FishEv.setPass(n => { Sound.play('buy'); toast(`${fevIc('fpass')} 낚시왕 월정액: 오늘의 용왕 미끼 ${n}개를 받았어요 (남은 기간 ${FishEv.passDays()}일)`, 3600); });
   // 원귀 · 백귀야행 · 저승탑에서 가끔 혼불 미끼
   const fevDrop = src => { if (!FishEv.on()) return; FishEv.drop(src).then(r => { if (r) toast(`${fevIc('hbait')} 혼불 미끼를 주웠어요! (전설 출몰 22시)`, 2600); }); };
@@ -2282,16 +2277,16 @@ const UI = (() => {
   // 다음 주간 순위 초기화까지 (한국 시간 월요일 0시)
   const weekLeft = () => { const W = 7 * 864e5, now = Date.now() + 9 * 3600e3 + 3 * 864e5; return W - (now % W); };
   const weekLeftTxt = () => { const t = Math.floor(weekLeft() / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600); return d ? `${d}일 ${h}시간` : fmtTime(t); };
-  async function rankModal(by) {
+  async function rankModal(by, swap) {
     const RK_TABS = rkTabs(); by = RK_TABS.some(t => t[0] === by) ? by : 'lv';
-    const wk = by === 'wc' || by === 'ww' || by === 'wt', fk = by === 'fk';
+    const wk = by === 'wc' || by === 'ww' || by === 'wt', fk = by === 'fk', online = fk ? FishEv.ready() : Board.online();
     if (Board.online() && !S().nickSet) { nickModal(() => rankModal(by)); return; }
     const s = S(), mine = mineProf();
-    const box = modal(`<h2>🏆 저승 명예의 전당</h2><div class="subtabs rk-tabs rk-tabs4 ${RK_TABS.length > 5 ? 'rk-tabs6' : ''}">${RK_TABS.map(([k, n]) => `<button data-rkby="${k}" class="${by === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="mute">${rkDesc(by)}</p>${wk ? `<div class="rk-week"><span>매주 월요일 0시 순위 초기화</span> · <b>${weekLeftTxt()}</b> <span>남음</span> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${weekRewardTable(by)}</div></div>` : ''}${fk ? `<div class="rk-week"><span>${FishEv.rankDay() === FishEv.day() ? '오늘 밤' : '어제 밤'} 전설 출몰</span> · <b>매일 22:31 정산</b> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${fkRewardTable()}</div></div>` : ''}<div class="rklist" id="rk-list"><div class="rkload">순위를 불러오는 중…</div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
-    box.querySelectorAll('[data-rkby]').forEach(b => b.onclick = () => { if (b.dataset.rkby === by) return; Sound.play('open'); closeModal(); rankModal(b.dataset.rkby); });
+    const box = (swap ? modalSwap : modal)(`<h2>🏆 저승 명예의 전당</h2><div class="subtabs rk-tabs rk-tabs4 ${RK_TABS.length > 5 ? 'rk-tabs6' : ''}">${RK_TABS.map(([k, n]) => `<button data-rkby="${k}" class="${by === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="mute">${rkDesc(by)}</p>${wk ? `<div class="rk-week"><span>매주 월요일 0시 순위 초기화</span> · <b>${weekLeftTxt()}</b> <span>남음</span> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${weekRewardTable(by)}</div></div>` : ''}${fk ? `<div class="rk-week"><span>${FishEv.rankDay() === FishEv.day() ? '오늘 밤' : '어제 밤'} 전설 출몰</span> · <b>매일 22:31 정산</b> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${fkRewardTable()}</div></div>` : ''}<div class="rklist" id="rk-list"><div class="rkload">순위를 불러오는 중…</div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelectorAll('[data-rkby]').forEach(b => b.onclick = () => { if (b.dataset.rkby === by) return; Sound.play('open'); rankModal(b.dataset.rkby, true); });
     { const rb = box.querySelector('#rk-rw'); if (rb) rb.onclick = () => { const x = box.querySelector('#rk-rw-box'); x.hidden = !x.hidden; Sound.play('open'); }; }
     const L = box.querySelector('#rk-list');
-    if (!Board.online()) { setTimeout(() => { bindLogin(); L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', () => { Sound.play('open'); profileModal(mineProf(), 0); })); }, 0); L.innerHTML = rankRow(mine, 0, by) + `<p class="note">로그인하면 다른 차사들과 순위를 겨룰 수 있어요. 지금은 내 기록만 보여요.</p>${Cloud.ready() ? `<div class="acts">${loginBtn()}</div>` : ''}`; return; }
+    if (!online) { setTimeout(() => { bindLogin(); L.querySelectorAll('[data-prof]').forEach(el => el.addEventListener('click', () => { Sound.play('open'); profileModal(mineProf(), 0); })); }, 0); L.innerHTML = rankRow(mine, 0, by) + `<p class="note">로그인하면 다른 차사들과 순위를 겨룰 수 있어요. 지금은 내 기록만 보여요.</p>${Cloud.ready() ? `<div class="acts">${loginBtn()}</div>` : ''}`; return; }
     try {
       const r = fk ? await FishEv.top() : wk ? await Board.weekTop(by) : await Board.top(by); if (!document.body.contains(L)) return;
       if (fk) { const b = FishEv.rankDay() === FishEv.day() && FishEv.st() && FishEv.st().best; Object.assign(mine, b ? { fk: b.kind, ff: b.fish, fg: b.g, fcm: b.cm } : {}); }
@@ -2862,6 +2857,12 @@ const UI = (() => {
       const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act);
     };
     return m.firstChild;
+  }
+  // 이미 열린 창의 내용만 바꾸기: 새 창을 띄우지 않아 '두 번 뜨는' 연출이 없어요
+  function modalSwap(html) {
+    const m = $('#modal'), b = m.classList.contains('on') && m.firstChild;
+    if (!b || !b.classList || !b.classList.contains('mbox')) return modal(html);
+    const sc = b.scrollTop; b.innerHTML = `<button class="m-x" aria-label="닫기">✕</button>${html}`; b.scrollTop = sc; return b;
   }
   function closeModal() { if (tutEl) { tutEl.classList.remove('under'); setTimeout(() => tutEl && tutPlace(), 50); } $('#modal').classList.remove('on'); $('#modal').innerHTML = ''; previews = previews.filter(p => document.body.contains(p.c)); }
   // 구매 확인 (업그레이드 버튼은 자주 눌러서 제외)
