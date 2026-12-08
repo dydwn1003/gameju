@@ -87,7 +87,7 @@ const UI = (() => {
       pop.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => g.classList.remove('open'), 0); });
       return g; };
     const tg = $('#btn-tgift');
-    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-nb', 'btn-tgift', 'btn-attend', 'btn-quest', 'btn-month', 'btn-pass'], tg.parentNode, tg);
+    mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-nb', 'btn-tgift', 'btn-attend', 'btn-quest', 'btn-month', 'btn-fpass', 'btn-pass'], tg.parentNode, tg);
     mk('g-ev', 'perk ev', '<button class="tgift-b mg-btn"><img class="px" alt=""><span>이벤트</span><u>▾</u><i class="dot"></i></button>', ['btn-winter', 'btn-wattend'], $('#g-perk').parentNode, $('#g-perk').nextSibling);
     mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${IC('chal', 3)}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-office'));
     document.addEventListener('click', e => { if (!e.target.closest('.mgrp')) document.querySelectorAll('.mgrp.open').forEach(x => x.classList.remove('open')); });
@@ -166,7 +166,7 @@ const UI = (() => {
         clearTimeout(monthRetry); monthRetry = setTimeout(() => monthClaim(true), 60e3); return;
       }
       const j = Game.monthGrant(r); monthHud();
-      if (j) { Sound.play('buy'); hud(); render(); if (Cloud.signedIn()) Cloud.pushSave(S(), true); toast(`💰 저승 월급 봉투: 오늘의 옥 ${j}개를 받았어요 (남은 기간 ${Game.monthDays()}일)`, 3200); }
+      if (j) { Sound.play('buy'); hud(); render(); if (Cloud.signedIn()) Cloud.pushSave(S(), true); const open = !!$('#modal.on .mp-grid'); gotQ(`<span>저승 월급 봉투 · 오늘의 옥</span><br><span class="pg-list"><span class="pg-row">${RIC('jade', 2)}<b>옥 +${fmt(j)}</b></span></span><small class="mute">남은 기간 ${Game.monthDays()}일</small>`, { ic: 'mpass', title: '오늘의 월급!', then: open ? () => monthBox() : null }, open); }
       else if (r.claimed) say('오늘 옥은 이미 받았어요. 내일 다시 들어와 주세요');
       else if (!(r.until > 0)) say('결제 확인이 아직 안 됐어요. 잠시 뒤 다시 눌러 주세요 (계속 안 되면 설정의 1:1 문의로 알려 주세요)');
       else say('월급 봉투 기간이 끝났어요');
@@ -463,7 +463,7 @@ const UI = (() => {
     document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (sheetDrag.moved) return; if (tab === b.dataset.tab && sheetOpen()) { closeSheet(); Sound.play('open'); return; } goTab(b.dataset.tab); Sound.play('open'); tutEv('tab:' + tab); }));
     $('#sheet-h').addEventListener('click', () => { if (sheetDrag.moved) return; closeSheet(); Sound.play('open'); });
     sheetSwipe(); document.addEventListener('dragstart', e => e.preventDefault()); // 아이콘 이미지가 끌려가며 터치가 취소되지 않게
-    $('#btn-tgift').addEventListener('click', tgiftBox); $('#btn-month').addEventListener('click', monthBox); $('#month-ic').src = IC('mpass', 2); $('#btn-pass').addEventListener('click', () => passBox()); $('#pass-ic').src = IC('spass', 2);
+    $('#btn-tgift').addEventListener('click', tgiftBox); $('#btn-month').addEventListener('click', monthBox); $('#month-ic').src = IC('mpass', 2); $('#btn-fpass').addEventListener('click', () => fpassBox()); $('#fpass-ic').src = IC('fpass', 2); $('#btn-pass').addEventListener('click', () => passBox()); $('#pass-ic').src = IC('spass', 2);
     $('#btn-boost').addEventListener('click', boostAsk);
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-nb').addEventListener('click', () => { Sound.play('open'); nbModal(); });
@@ -1309,7 +1309,7 @@ const UI = (() => {
   }
   function fishDone(r) {
     if (r && r.ev) return evDone(r);
-    if (r && FishEv.on()) FishEv.bountyCheck(r).then(x => { if (!x) return; if (x.ok) { Sound.play('promote'); toast(`📜 현상수배 ${x.slot}급 달성! ${x.n}번째 · 현상금 옥 ${x.jade} · 소환권 5장은 우편으로`, 5000, [{ label: '수배서 보기', cls: '', fn: () => bountyModal() }]); } else if (x.full) toast('📜 수배 물고기지만 이번 주 자리가 다 찼어요', 3200); });
+    if (r && FishEv.on()) FishEv.bountyCheck(r).then(x => { if (!x) return; if (x.ok) { Sound.play('promote'); gotQ(`📜 현상수배 ${x.slot}급 달성! ${x.n}번째 · 현상금 옥 ${x.jade} · 소환권 5장은 우편으로`, { title: '현상수배 달성!', emo: '📜', actions: [{ label: '수배서 보기', cls: 'dark', fn: () => bountyModal() }] }); } else if (x.full) toast('📜 수배 물고기지만 이번 주 자리가 다 찼어요', 3200); });
     const again = fishAgain(), left = Fish.left();
     let body;
     if (!r) body = `<div class="fs-got miss">💧</div><p>${again ? '아깝구먼! 다시 던져 보게' : '오늘은 여기까지. 내일 또 오게'}</p>`;
@@ -1381,7 +1381,7 @@ const UI = (() => {
     const clk = box.querySelector('#fev-clk'); const iv = setInterval(() => { if (!document.body.contains(clk)) return clearInterval(iv); if (FishEv.live() !== lv) { clearInterval(iv); evModal('swap'); return; } clk.textContent = fevClk(); }, 1000);
     fevBind(box);
     box.querySelectorAll('.fev-cast').forEach(b => b.onclick = () => evCast(b.dataset.bait));
-    box.querySelector('#fev-ad').onclick = () => ad(async () => { const r = await FishEv.adBait(); if (r && r.ok) { Sound.play('buy'); toast(`${fevIc('hbait')} 혼불 미끼 +1`); } else toast('오늘 광고 미끼는 모두 받았어요'); evModal(true); });
+    box.querySelector('#fev-ad').onclick = () => ad(async () => { const r = await FishEv.adBait(); if (r && r.ok) { Sound.play('buy'); got(`<span class="pg-list"><span class="pg-row">${fevIc('hbait')}<b>혼불 미끼 +1</b></span></span><small class="mute">남은 혼불 미끼 ${r.h != null ? r.h : (FishEv.st() || {}).h || 0}개</small>`, { ic: 'hbait', then: () => evModal(true) }); return; } toast(r ? '오늘 광고 미끼는 모두 받았어요' : FEV_WHY.net); evModal(true); });
     box.querySelector('#fev-shop').onclick = () => { Sound.play('open'); baitShop(); };
     box.querySelector('#fev-rate').onclick = () => { Sound.play('open'); fevRates(); };
     return box;
@@ -1429,10 +1429,42 @@ const UI = (() => {
     const L = SHOP_IAP.filter(P => P.fev), on = FishEv.passOn();
     const row = P => `<div class="bp-row"><img class="px" src="${IC(P.icon, 3)}"><div><b>${P.name}</b><small>${P.desc}${P.fpass && on ? ` · <span style="color:var(--jade)">${FishEv.passDays()}일 남음</span>` : ''}</small></div>${P.tag ? `<em>${P.tag}</em>` : ''}<button class="btn red" data-bp="${P.id}" ${Game.iapLeft(P.id) > 0 ? '' : 'disabled'}>${Game.iapLeft(P.id) > 0 ? priceOf(P.id) : '이용 중'}</button></div>`;
     const box = modal(`<h2>${fevIc('ybait', 3)} 금빛 미끼</h2><p class="mute" style="font-size:11px">전설 출몰(매일 22:00~22:30)에서 쓰는 미끼예요 · 계정에 저장되고 기한이 없어요<br>이무기 확률 ${FishEv.RATE.h.im}% → ${FishEv.RATE.y.im}% · S ${FishEv.RATE.h.S}% → ${FishEv.RATE.y.S}% · SS ${FishEv.RATE.h.SS}% → ${FishEv.RATE.y.SS}%</p>
-      <div class="bp-list">${L.map(row).join('')}</div>${on ? '' : '<p class="mute" style="font-size:10px">낚시왕 월정액: 접속한 날마다 금빛 미끼 5개가 자동으로 들어와요 (접속하지 않은 날은 쌓이지 않아요)</p>'}
+      <div class="bp-list">${L.map(row).join('')}</div>${on ? '' : '<p class="mute" style="font-size:10px">낚시왕 월정액: 왼쪽 위 혜택 메뉴에서 매일 금빛 미끼 5개를 받아요 (받지 않은 날은 쌓이지 않아요)</p>'}
       <div class="acts"><button class="btn" id="fev-back">돌아가기</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => { closeModal(); buyConfirm(b.dataset.bp); });
     box.querySelector('#fev-back').onclick = () => evModal(true);
+  }
+  // 낚시왕 월정액 (월급 봉투와 같은 모양): 바로 금빛 미끼 10 · 30일 동안 혜택 메뉴에서 매일 5개 직접 받기
+  function fpassBox(loaded) {
+    const P = SHOP_IAP.find(p => p.id === 'fpass'), s = S();
+    if (!s.fpSeen) { s.fpSeen = 1; Game.save(); fpassHud(); }
+    if (!FishEv.ready()) {
+      const box = modal(`<h2><img class="px mp-hic" src="${IC('fpass', 3)}" alt="">${P.name}</h2><p>${P.desc}</p><p class="mute">낚시왕 월정액은 로그인한 차사만 받을 수 있어요.</p><div class="acts">${loginBtn()}<button class="btn dark" data-act="close">닫기</button></div>`);
+      setTimeout(bindLogin, 0); return box;
+    }
+    if (!loaded) FishEv.refresh(true).then(() => { if (document.querySelector('#modal.on .fp-k')) fpassBox('swap'); });
+    const on = FishEv.passOn(), gotT = FishEv.passGot(), can = Game.iapLeft('fpass') > 0;
+    const days = on ? FishEv.passBoard() : Array.from({ length: 30 }, (_, i) => ({ n: i + 1 }));
+    const cell = d => { const st = !on ? 'lock' : d.got ? 'got' : d.today ? 'now' : d.past ? 'miss' : 'lock';
+      return `<div class="mp-d ${st}"><small>${d.n}일</small><img class="px" src="${IC('ybait', 2)}"><b>${P.dBait}</b>${st === 'got' ? '<i>✔</i>' : st === 'miss' ? '<i>✕</i>' : ''}</div>`; };
+    const gotN = on ? days.filter(d => d.got).length : 0;
+    const html = `<h2><img class="px mp-hic" src="${IC('fpass', 3)}" alt="">${P.name}<i class="fp-k"></i></h2>
+      <div class="mp-top"><div class="mp-d big ${on ? 'got' : 'lock'}"><small>바로</small><img class="px" src="${IC('ybait', 3)}"><b>${P.bait}</b>${on ? '<i>✔</i>' : ''}</div>
+        <div class="mp-sum"><span>30일 동안 매일 금빛 미끼 ${P.dBait}</span><b>총 금빛 미끼 ${P.bait + P.dBait * P.fpass}개</b><small>현상수배 현상금 옥 1.5배</small>${on ? `<small>남은 기간 ${FishEv.passDays()}일 · 받은 날 ${gotN}/30</small>` : '<small>받은 날만 쌓여요</small>'}</div></div>
+      <div class="mp-grid">${days.map(cell).join('')}</div>
+      ${on ? `<p class="mp-st">${gotT ? '오늘 미끼 받음 ✔' : '오늘 미끼 받기 전'}</p>` : `<p class="mute">여기서 매일 금빛 미끼 ${P.dBait}개를 받아요. 받지 않은 날의 미끼는 쌓이지 않아요.</p>`}
+      ${on && can ? `<p class="mute">남은 기간이 ${Game.MONTH_RE}일 이하라 다시 살 수 있어요. 다시 사면 30일이 이어서 붙어요.</p>` : ''}
+      <div class="acts">${on && !gotT ? '<button class="btn jade" id="fp-claim">오늘 미끼 받기</button>' : ''}${can ? `<button class="btn red" id="fp-buy">${priceOf('fpass')}</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`;
+    const box = loaded ? modalSwap(html) : modal(html);
+    const c = box.querySelector('#fp-claim'); if (c) c.onclick = async () => { c.disabled = true; c.textContent = '받는 중…'; await fpassClaim(); };
+    const b = box.querySelector('#fp-buy'); if (b) b.onclick = () => { closeModal(); buyConfirm('fpass'); };
+    return box;
+  }
+  async function fpassClaim() {
+    const P = SHOP_IAP.find(p => p.id === 'fpass'), r = await FishEv.passClaim(); fpassHud();
+    if (r && r.ok) { Sound.play('buy'); const st = FishEv.st(); got(`<span>낚시왕 월정액 · 오늘의 미끼</span><br><span class="pg-list"><span class="pg-row">${fevIc('ybait')}<b>금빛 미끼 +${r.bait || P.dBait}개</b></span></span><small class="mute">가진 금빛 미끼 ${r.y != null ? r.y : st ? st.y : 0}개 · 남은 기간 ${FishEv.passDays()}일</small>`, { ic: 'fpass', title: '오늘의 미끼!', then: () => fpassBox(true) }); return; }
+    toast(!r ? FEV_WHY.net : r.claimed ? '오늘 미끼는 이미 받았어요. 내일 다시 받아 주세요' : r.ban ? FEV_WHY.ban : !(r.until > 0) ? '결제 확인이 아직 안 됐어요. 잠시 뒤 다시 눌러 주세요' : '낚시왕 월정액 기간이 끝났어요', 3000);
+    if ($('#modal.on .fp-k')) fpassBox(true);
   }
   // 현상수배 (상점 목록과 같은 줄 모양 · 처음 한 번만 띄우고 내용만 바꿈)
   function bountyModal(loaded) {
@@ -1463,9 +1495,8 @@ const UI = (() => {
     fevLive = lv;
   }
   FishEv.setNews(n => { if (!document.querySelector('#modal.on .fev-k')) toast(fevNews(n), 4200, [{ label: '보러 가기', cls: '', fn: () => evModal() }]); });
-  FishEv.setPass(n => { Sound.play('buy'); toast(`${fevIc('fpass')} 낚시왕 월정액: 오늘의 금빛 미끼 ${n}개를 받았어요 (남은 기간 ${FishEv.passDays()}일)`, 3600); });
   // 원귀 · 백귀야행 · 저승탑에서 가끔 혼불 미끼
-  const fevDrop = src => { if (!FishEv.on()) return; FishEv.drop(src).then(r => { if (r) toast(`${fevIc('hbait')} 혼불 미끼를 주웠어요! (전설 출몰 22시)`, 2600); }); };
+  const fevDrop = src => { if (!FishEv.on()) return; FishEv.drop(src).then(r => { if (r) { Sound.play('buy'); gotQ(`<span class="pg-list"><span class="pg-row">${fevIc('hbait')}<b>혼불 미끼 +1</b></span></span><small class="mute">매일 밤 22:00~22:30 전설 출몰에서 써요</small>`, { ic: 'hbait', title: '혼불 미끼를 주웠어요!' }); } }); };
   function fortuneModal() {
     const left = Life.fortuneLeft(), f = S().fortune, on = Life.fortuneMul() > 1;
     const box = modal(`<h2>무당 · 오늘의 운세</h2><p>"어디 보자… 오늘 자네 운수를 봐 주지."</p>
@@ -1505,8 +1536,12 @@ const UI = (() => {
     const b = $('#btn-month'); if (!b) return; const on = Game.monthOn(), need = on && S().monthGot !== kstDay();
     b.classList.toggle('act', on); $('#month-t').textContent = on ? `${Game.monthDays()}일` : ''; b.querySelector('.dot').classList.toggle('on', need || (!on && !S().monthSeen));
   }
+  function fpassHud() {
+    const b = $('#btn-fpass'); if (!b) return; const show = FishEv.on() && !!S().kind; b.style.display = show ? '' : 'none'; if (!show) return;
+    const on = FishEv.passOn(); b.classList.toggle('act', on); $('#fpass-t').textContent = on ? `${FishEv.passDays()}일` : ''; b.querySelector('.dot').classList.toggle('on', FishEv.passCan() || (!on && !S().fpSeen));
+  }
   function tgiftHud() {
-    monthHud(); passHud();
+    monthHud(); passHud(); fpassHud();
     const b = $('#btn-tgift'); if (!b) return;
     const can = tgCan(); b.classList.toggle('on', can); b.querySelector('.dot').classList.toggle('on', can);
     const h = tgSlot(), k = tgK(), left = 3600 - k.getUTCMinutes() * 60 - k.getUTCSeconds();
@@ -1805,7 +1840,7 @@ const UI = (() => {
           return `<div class="rm-it"><img class="px" src="${it.decor ? decoThumb(it.id, 2) : it.id === 'tk' ? ticketIc(2) : IC(it.id, 2)}"><span>${it.name}${it.id === 'soul' ? `<small class="rm-amt"><img class="px" src="${IC('soul', 2)}">지금 받으면 +${fmt(Rooms.soulEx())}</small>` : ''}${it.day ? `<small>하루 ${it.day}번</small>` : it.decor ? '<small>집무실 소품</small>' : ''}</span><button class="btn ${why || st < it.cost ? 'dark' : 'red'}" data-ex="${it.id}" ${why || st < it.cost ? 'disabled' : ''}>${why || `<span>업화석 ${it.cost}개</span>`}</button></div>`; }).join('')}</div>
         <p class="mute rm-note">매일 한국 시간 0시에 다시 바꿀 수 있어요</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
       box.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { const it = Rooms.SHOP().find(x => x.id === b.dataset.ex); if (!it) return;
-        confirmBox(`<h2>지옥 상인</h2><p><b>${it.name}</b>을(를) 업화석 <b>${it.cost}개</b>로 바꿀까요?</p><p class="mute">${RIC('hstone')}업화석 ${Rooms.stone()}개 → ${Rooms.stone() - it.cost}개</p>`, () => { if (Rooms.exchange(it.id)) { Sound.play('buy'); toast(`<span>교환했어요</span> · <span>${it.name}</span>`, 2200); } hellShop(); }, '바꾸기'); }); };
+        confirmBox(`<h2>지옥 상인</h2><p><b>${it.name}</b>을(를) 업화석 <b>${it.cost}개</b>로 바꿀까요?</p><p class="mute">${RIC('hstone')}업화석 ${Rooms.stone()}개 → ${Rooms.stone() - it.cost}개</p>`, () => { if (Rooms.exchange(it.id)) { Sound.play('buy'); got(it.name, { title: '교환 완료!', src: it.decor ? decoThumb(it.id, 4) : it.id === 'tk' ? ticketIc(4) : IC(it.id, 4), then: hellShop }); return; } hellShop(); }, '바꾸기'); }); };
     draw();
   }
   // 작은 도트 캔버스 (CSS 로 키워서 보여 줌)
@@ -2772,7 +2807,7 @@ const UI = (() => {
   function grantPaid(gid, key) {
     const s = S(); if (key) { s.txDone = s.txDone || []; if (s.txDone.includes(key)) return; s.txDone.push(key); if (s.txDone.length > 300) s.txDone = s.txDone.slice(-300); }
     if (gid.startsWith('decor:')) { const d = Decor.D(gid.slice(6)); if (d && Decor.buyCash(d.id, true)) { Sound.play('promote'); got(`${d.name} 구입! 책상 뒤에 놓아 보세요`, { emo: '🏮' }); decoBar(); } }
-    else { const P = SHOP_IAP.find(p => p.id === gid), s0 = { souls: s.souls, jade: s.jade, tk: s.tickets || 0 }; if (P && Game.iap(gid, true)) { Sound.play('promote'); got(paidList(P, s0), { title: `${P.name} 지급 완료!`, ...(P.icon && /^(rp\d|lvp|spass|mpass|minion|luck|scroll|ledger|ybait|fpass)$/.test(P.icon) ? { ic: P.icon } : { emo: '🎁' }) }); if (P.month) setTimeout(() => monthClaim(true), 4000); if (P.pass) setTimeout(() => passBox(), 600); if (P.fev) FishEv.paid().then(() => { if ($('#modal.on .fev-k')) evModal(true); }); } }
+    else { const P = SHOP_IAP.find(p => p.id === gid), s0 = { souls: s.souls, jade: s.jade, tk: s.tickets || 0 }; if (P && Game.iap(gid, true)) { Sound.play('promote'); got(paidList(P, s0), { title: `${P.name} 지급 완료!`, ...(P.icon && /^(rp\d|lvp|spass|mpass|minion|luck|scroll|ledger|ybait|fpass)$/.test(P.icon) ? { ic: P.icon } : { emo: '🎁' }), then: P.pass ? () => passBox() : P.fpass ? () => fpassBox() : null }); if (P.month) setTimeout(() => monthClaim(true), 4000); if (P.fev) FishEv.paid().then(() => { fpassHud(); if ($('#modal.on .fev-k')) evModal(true); else if ($('#modal.on .fp-k')) fpassBox(true); }); } }
     Game.save(); if (S().kind) Cloud.pushSave(S(), true); render();
   }
   // 결제로 받은 것: 산 순간 실제로 늘어난 양 (혼은 그때 수확량 기준이라 직접 보여 줌)
@@ -2976,6 +3011,16 @@ const UI = (() => {
     const box = modal(`<div class="got"><div class="got-ic">${opt.art ? opt.art : opt.ic ? `<img class="px" src="${IC(opt.ic, 5)}">` : (opt.src ? `<img class="px" src="${opt.src}">` : (opt.emo || '🎁'))}</div><h2>${opt.title || '획득!'}</h2><p class="got-t">${html}</p></div><div class="acts">${(opt.actions || []).map((a, i) => `<button class="btn ${a.cls || 'jade'}" data-ga="${i}">${a.label}</button>`).join('')}<button class="btn red" id="got-ok">확인</button></div>`);
     (opt.actions || []).forEach((a, i) => { box.querySelector(`[data-ga="${i}"]`).onclick = () => { closeModal(); a.fn(); }; });
     box.querySelector('#got-ok').onclick = () => { closeModal(); if (opt.then) opt.then(); };
+  }
+  // 보상 팝업 줄 세우기: 다른 창 · 연출 · 안내 · 백귀야행 · 저승탑이 끝난 뒤에 띄움 (now 면 바로)
+  const popBusy = () => $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || !!document.querySelector('.tk-bg') || !!document.getElementById('tut') || !!parade || !!tower;
+  const gotList = [];
+  let gotT = 0;
+  function gotQ(html, opt = {}, now) {
+    if (now) return got(html, opt);
+    gotList.push([html, opt]); if (gotT) return;
+    const tick = () => { gotT = 0; if (!gotList.length) return; if (popBusy()) { gotT = setTimeout(tick, 1200); return; } const [h, o] = gotList.shift(); got(h, o); if (gotList.length) gotT = setTimeout(tick, 1200); };
+    gotT = setTimeout(tick, 300);
   }
   function toast(html, ms = 2200, actions) {
     const box = $('#toasts'); while (box.children.length > 3) box.firstChild.remove();
@@ -3569,7 +3614,7 @@ const UI = (() => {
       <div class="row pbox rb-ex"><div class="info"><div class="nm">특성 초기화</div><div class="ds">${spent ? `찍은 특성을 모두 되돌리고 윤회석 ${spent}개를 돌려받아요` : '아직 찍은 특성이 없어요'}</div></div><button class="btn dark" id="rb-reset" ${spent && s.jade >= Game.PERK_RESET_JADE ? '' : 'disabled'}><img class="px" src="${IC('jade', 2)}"> ${Game.PERK_RESET_JADE}</button></div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-perk]').forEach(b => b.onclick = () => { if (Game.buyPerk(b.dataset.perk)) { Sound.play('promote'); toast('특성을 올렸어요', 1600); render(); perkModal(); } });
-    box.querySelector('#rb-ex').onclick = () => confirmBox(`<h2>윤회석 교환</h2><p>옥 ${Game.STONE_EX_JADE}개로 윤회석 ${Game.STONE_EX_N}개를 받을까요?<br><span class="mute">매주 월요일에 1번 교환할 수 있어요.</span></p>`, () => { if (Game.buyStones()) { Sound.play('buy'); toast(`윤회석 +${Game.STONE_EX_N}`, 1800); hud(); render(); } else toast('옥이 부족해요'); perkModal(); });
+    box.querySelector('#rb-ex').onclick = () => confirmBox(`<h2>윤회석 교환</h2><p>옥 ${Game.STONE_EX_JADE}개로 윤회석 ${Game.STONE_EX_N}개를 받을까요?<br><span class="mute">매주 월요일에 1번 교환할 수 있어요.</span></p>`, () => { if (Game.buyStones()) { Sound.play('buy'); hud(); render(); got(`윤회석 +${Game.STONE_EX_N}`, { title: '교환 완료!', emo: '💠', then: perkModal }); return; } toast('옥이 부족해요'); perkModal(); });
     box.querySelector('#rb-reset').onclick = () => confirmBox(`<h2>특성 초기화</h2><p>옥 ${Game.PERK_RESET_JADE}개로 찍은 특성을 모두 되돌리고<br>윤회석 ${spent}개를 돌려받을까요?</p>`, () => { const n = Game.resetPerks(); if (n) { Sound.play('open'); toast(`윤회석 ${n}개를 돌려받았어요`, 2000); hud(); render(); } else toast('옥이 부족해요'); perkModal(); });
   }
   // ---------- 리뷰 · 별점 부탁 (앱에서만) ----------
@@ -4134,5 +4179,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src) }; // _cloudSync: 저장 맞추기 시험용
 })();

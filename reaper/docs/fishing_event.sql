@@ -223,6 +223,7 @@ begin
     'king', case when k.user_id is null then null else jsonb_build_object('id', k.user_id, 'nick', k.nick, 'until', floor(extract(epoch from k.until) * 1000), 'me', k.user_id = v_uid) end,
     'pass', case when u is null then 0 else floor(extract(epoch from u) * 1000) end,
     'passGot', exists (select 1 from fish_pass_claims c where c.user_id = v_uid and c.day = d),
+    'passLog', coalesce((select jsonb_agg(c.day order by c.day) from fish_pass_claims c where c.user_id = v_uid and c.day > d - 70), '[]'::jsonb),
     'b', fish_bounty_info(v_uid));
 end $$;
 revoke all on function public.fish_ev_state(text) from public;
@@ -301,12 +302,13 @@ end $$;
 revoke all on function public.fish_ev_drop(text, text) from public;
 grant execute on function public.fish_ev_drop(text, text) to authenticated;
 
--- 낚시왕 월정액: 오늘의 금빛 미끼 5개 받기 (하루 한 번 · 기간 안에서만)
+-- 낚시왕 월정액: 오늘의 금빛 미끼 5개 받기 (게임 혜택 메뉴에서 직접 누름 · 한국 날짜로 하루 한 번 · 기간 안에서만 · 안 받은 날은 쌓이지 않음)
 create or replace function public.fish_pass_claim(p_dev text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); d date := fish_kday(); u timestamptz; n int;
 begin
   if v_uid is null then return jsonb_build_object('ok', false); end if;
+  if exists (select 1 from bans x where x.user_id = v_uid) then return jsonb_build_object('ok', false, 'ban', true); end if;
   u := fish_pass_until(v_uid, p_dev);
   if u is null or d >= (u at time zone 'Asia/Seoul')::date then return jsonb_build_object('ok', false, 'until', case when u is null then 0 else floor(extract(epoch from u) * 1000) end); end if;
   insert into fish_pass_claims (day, user_id) values (d, v_uid) on conflict do nothing;

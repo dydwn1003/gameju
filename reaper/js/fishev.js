@@ -24,23 +24,38 @@ const FishEv = (() => {
   let st = null, stAt = 0, feed = [], feedAt = 0, onNews = null, lastNews = 0, loading = null;
   function fev() { const s = S(); if (!s.fev) s.fev = {}; return s.fev; }
   // 서버 상태를 저장에도 조금 남김 (오프라인에서도 낚시왕 버프 · 월정액 표시)
-  function keep(r) { const f = fev(); f.king = r.king || null; f.pass = +r.pass || 0; if (r.b) f.b = r.b; f.at = Date.now(); }
+  function keep(r) { const f = fev(); f.king = r.king || null; f.pass = +r.pass || 0; if (r.b) f.b = r.b; if (Array.isArray(r.passLog)) f.pLog = r.passLog.slice(-90); if (r.passGot) f.pGot = r.day || day(); f.at = Date.now(); }
   async function refresh(force) {
     if (!ready()) return st;
     if (!force && st && Date.now() - stAt < 20e3) return st;
     if (loading) return loading;
-    loading = (async () => { const r = await call('fish_ev_state', { p_dev: dev() }); if (r && r.ok) { st = r; stAt = Date.now(); keep(r); Game.save(); await passClaim(); } return st; })();
+    loading = (async () => { const r = await call('fish_ev_state', { p_dev: dev() }); if (r && r.ok) { st = r; stAt = Date.now(); keep(r); Game.save(); } return st; })();
     try { return await loading; } finally { loading = null; }
   }
   const stNow = () => st;
-  // 낚시왕 월정액: 오늘의 금빛 미끼 5개 (서버가 하루 한 번)
-  let passBusy = false, onPass = null;
+  // 낚시왕 월정액: 혜택 메뉴에서 하루 한 번 직접 받기 (금빛 미끼 5개) · 하루 한 번 · 기간은 서버가 결제 기록으로 확인
+  let passBusy = false;
   async function passClaim() {
-    if (passBusy || !st || !(st.pass > Date.now()) || st.passGot) return 0; passBusy = true;
-    try { const r = await call('fish_pass_claim', { p_dev: dev() }); if (r && r.ok) { st.passGot = true; st.y = r.y; if (onPass) onPass(r.bait || 5); return r.bait || 5; } if (r && r.claimed) st.passGot = true; return 0; } finally { passBusy = false; }
+    if (passBusy) return null; passBusy = true;
+    try {
+      const r = await call('fish_pass_claim', { p_dev: dev() }); if (!r) return null;
+      const f = fev(); if (r.until > 0) f.pass = +r.until;
+      if (r.ok || r.claimed) { f.pGot = day(); f.pLog = (f.pLog || []).filter(d => d !== day()).concat(day()).slice(-90); if (st) st.passGot = true; }
+      if (r.ok && st && r.y != null) st.y = r.y;
+      Game.save(); return r;
+    } finally { passBusy = false; }
   }
   const passOn = () => (fev().pass || 0) > Date.now();
   const passDays = () => Math.ceil(Math.max(0, (fev().pass || 0) - Date.now()) / 864e5);
+  const passGot = () => fev().pGot === day();
+  const passCan = () => on() && passOn() && !passGot();
+  // 30일 판 (월급 봉투와 같은 방식): 지금 30일 구간의 날짜와 받은 날
+  function passBoard() {
+    const DAY = 864e5, until = fev().pass || 0, left = until - Date.now(); if (left <= 0) return null;
+    const start = until - Math.ceil(left / DAY / 30) * 30 * DAY, log = new Set(fev().pLog || []), td = day(), out = [];
+    for (let i = 0; i < 30; i++) { const t = start + i * DAY + 60e3, k = day(t); out.push({ n: i + 1, k, got: log.has(k), today: k === td, past: k < td }); }
+    return out;
+  }
   // 오늘의 낚시왕 버프: 하루 낚시 · 출몰 모두 S · SS 확률 ×1.5 (이무기 확률 · 크기는 그대로)
   const kingMe = () => { const k = fev().king; return !!(k && k.me && k.until > Date.now()); };
   const kingLeft = () => (kingMe() ? (fev().king.until - Date.now()) / 1000 : 0);
@@ -89,6 +104,6 @@ const FishEv = (() => {
   const recText = x => (!x ? '' : x.kind === 'im' || x.fk === 'im' ? `이무기 ${((x.cm != null ? x.cm : x.fcm) / 100).toFixed(1)}m` : (x.kind || x.fk) === 't' ? '보물' : `${(Fish.F(x.fish || x.ff) || {}).name || ''} ${x.cm != null ? x.cm : x.fcm}cm`);
   // 결제 직후: 서버가 결제 기록을 받은 뒤 미끼를 다시 셈
   async function paid() { stAt = 0; for (let i = 0; i < 3; i++) { const y0 = st ? st.y : -1; await refresh(true); if (st && st.y !== y0) return st; await new Promise(r => setTimeout(r, 1500)); } return st; }
-  return { on, live, ready, secLeft, secToStart, rankDay, day, week, weekLeft, RATE, refresh, st: stNow, cast, adBait, drop, top, pollFeed, feed: () => feed, setNews: f => (onNews = f), setPass: f => (onPass = f), passClaim, passOn, passDays,
+  return { on, live, ready, secLeft, secToStart, rankDay, day, week, weekLeft, RATE, refresh, st: stNow, cast, adBait, drop, top, pollFeed, feed: () => feed, setNews: f => (onNews = f), passClaim, passOn, passDays, passGot, passCan, passBoard,
     kingMe, kingLeft, kingMul, kingId, bounty, slotOf, myWin, bountyCheck, recText, paid, myId, fev };
 })();
