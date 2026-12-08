@@ -33,7 +33,7 @@ const FishEv = (() => {
     try { return await loading; } finally { loading = null; }
   }
   const stNow = () => st;
-  // 낚시왕 월정액: 오늘의 용왕 미끼 5개 (서버가 하루 한 번)
+  // 낚시왕 월정액: 오늘의 금빛 미끼 5개 (서버가 하루 한 번)
   let passBusy = false, onPass = null;
   async function passClaim() {
     if (passBusy || !st || !(st.pass > Date.now()) || st.passGot) return 0; passBusy = true;

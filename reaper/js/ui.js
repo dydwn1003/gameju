@@ -1338,7 +1338,7 @@ const UI = (() => {
     box.querySelectorAll('[data-fid]').forEach(b => b.onclick = () => { Sound.play('tap'); fishDex(b.dataset.fid); });
     box.querySelector('#fs-back').onclick = fishModal;
   }
-  // ---------- 낚시 경쟁: 전설 출몰 (매일 22:00~22:30) · 오늘의 낚시왕 · 현상수배 · 용왕 미끼 ----------
+  // ---------- 낚시 경쟁: 전설 출몰 (매일 22:00~22:30) · 오늘의 낚시왕 · 현상수배 · 금빛 미끼 ----------
   const fevIc = (k, sc = 2) => `<img class="px ric" src="${IC(k, sc)}" alt="">`;
   const fevSz = (kind, cm) => (kind === 'im' ? `${(cm / 100).toFixed(1)}m` : `${cm}cm`);
   const FEV_WHY = { time: '전설 출몰 시간이 아니에요 (매일 22:00~22:30)', empty: '미끼가 없어요', cap: `오늘은 최대 ${FishEv.RATE.cap}번까지 던질 수 있어요`, off: '지금은 전설 출몰을 쉬고 있어요', net: '서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요', ban: '이용이 제한된 계정이에요', bait: '미끼를 골라 주세요' };
@@ -1373,9 +1373,9 @@ const UI = (() => {
       <div class="fs-top"><span>${lv ? '남은 시간' : '다음 출몰까지'} <b id="fev-clk">${fevClk()}</b></span><span>오늘 <b>${used}</b>/${cap}번</span></div>
       ${k ? `<p class="fs-ms">👑 낚시왕 버프 · S·SS 확률 ×${FishEv.RATE.kingMul}</p>` : ''}
       <p class="fs-ms">${best ? `오늘 내 최고 <b style="color:${Fish.GCOL[best.g] || '#fff'}">${esc(FishEv.recText(best))}</b>` : lv && feed.length ? fevNews(feed[0]) : '오늘 아직 기록이 없어요'}</p>
-      <div class="acts">${castBtn('h', st ? st.h : 0, '', '혼불로 던지기')}${castBtn('y', st ? st.y : 0, 'red', '용왕으로 던지기')}</div>
-      <p class="mute" style="font-size:10px">혼불 미끼: 매일 무료 ${FishEv.RATE.free}개 · 광고로 하루 ${FishEv.RATE.ad}개<br>용왕 미끼: 이무기 확률 3배 · 기한 없음</p>
-      <div class="acts"><button class="btn" id="fev-ad" ${st && st.adLeft > 0 ? '' : 'disabled'}>혼불 +1<em>AD ${st ? st.adLeft : 0}/${FishEv.RATE.ad}</em></button><button class="btn jade" id="fev-shop">용왕 미끼 사기</button></div>
+      <div class="acts">${castBtn('h', st ? st.h : 0, '', '혼불 미끼로 던지기')}${castBtn('y', st ? st.y : 0, 'red', '금빛 미끼로 던지기')}</div>
+      <p class="mute" style="font-size:10px">혼불 미끼: 매일 무료 ${FishEv.RATE.free}개 · 광고로 하루 ${FishEv.RATE.ad}개<br>금빛 미끼: 이무기 확률 3배 · 기한 없음</p>
+      <div class="acts"><button class="btn" id="fev-ad" ${st && st.adLeft > 0 ? '' : 'disabled'}>혼불 +1<em>AD ${st ? st.adLeft : 0}/${FishEv.RATE.ad}</em></button><button class="btn jade" id="fev-shop">금빛 미끼 사기</button></div>
       <div class="acts"><button class="btn dark" id="fev-rate">확률 보기</button><button class="btn dark" data-act="close">닫기</button></div>`;
     fishScene(); const box = loaded ? modalSwap(html) : modal(html);
     const clk = box.querySelector('#fev-clk'); const iv = setInterval(() => { if (!document.body.contains(clk)) return clearInterval(iv); if (FishEv.live() !== lv) { clearInterval(iv); evModal('swap'); return; } clk.textContent = fevClk(); }, 1000);
@@ -1406,8 +1406,8 @@ const UI = (() => {
       <div class="big" style="font-size:20px;color:${Fish.GCOL[F.g]}">${F.name}</div><div class="fs-tags">${r.tr ? '' : `<span class="fs-cm">${fevSz(r.legend ? 'im' : 'f', r.cm)}</span>`}${tags}</div><p class="mute" style="font-size:11px">${F.desc}</p>
       <p>${RIC('soul')}혼 +${fmt(r.souls)}${r.jade ? ` · ${RIC('jade')}옥 +${r.jade}` : ''}</p>${btMsg}
       ${r.ms.map(m => `<p class="fs-msgot">✦ 도감 ${m.k}종 달성! ${RIC('soul')}+${fmt(m.souls)}${m.jade ? ` · ${RIC('jade')}+${m.jade}` : ''}</p>`).join('')}
-      <p class="mute" style="font-size:10px">남은 미끼 혼불 ${st ? st.h : 0} · 용왕 ${st ? st.y : 0} · 오늘 ${st ? st.used : 0}/${FishEv.RATE.cap}번</p>
-      <div class="acts fev-acts">${lv && st && st.used < FishEv.RATE.cap ? `${st.h > 0 ? `<button class="btn" id="fev-again-h">${fevIc('hbait')}혼불로 또<em>${st.h}</em></button>` : ''}${st.y > 0 ? `<button class="btn red" id="fev-again-y">${fevIc('ybait')}용왕으로 또<em>${st.y}</em></button>` : ''}` : ''}</div>
+      <p class="mute" style="font-size:10px">남은 미끼 혼불 ${st ? st.h : 0} · 금빛 ${st ? st.y : 0} · 오늘 ${st ? st.used : 0}/${FishEv.RATE.cap}번</p>
+      <div class="acts fev-acts">${lv && st && st.used < FishEv.RATE.cap ? `${st.h > 0 ? `<button class="btn" id="fev-again-h">${fevIc('hbait')}<span>한 번 더 던지기</span><em>혼불 미끼 ${st.h}개 남음</em></button>` : ''}${st.y > 0 ? `<button class="btn red" id="fev-again-y">${fevIc('ybait')}<span>한 번 더 던지기</span><em>금빛 미끼 ${st.y}개 남음</em></button>` : ''}` : ''}</div>
       <div class="acts"><button class="btn" id="fev-back">출몰 화면</button><button class="btn dark" data-act="close">닫기</button></div>`);
     if (r.legend || r.big || r.ms.length || (bt && bt.ok)) Sound.play('promote');
     const a = box.querySelector('#fev-again-h'); if (a) a.onclick = () => evCast('h');
@@ -1418,18 +1418,18 @@ const UI = (() => {
   function fevRates() {
     const R = FishEv.RATE, rest = 100 - R.tr, pct = (b, g) => +(((100 - R[b].im) / 100) * rest * R[b][g] / 100).toFixed(2);
     const row = (nm, a, b) => `<tr><th>${nm}</th><td>${a}%</td><td>${b}%</td></tr>`;
-    const box = modal(`<h2>전설 출몰 확률</h2><table class="rk-rwt fev-rt"><tbody><tr><th></th><td>${fevIc('hbait')}혼불</td><td>${fevIc('ybait')}용왕</td></tr>
+    const box = modal(`<h2>전설 출몰 확률</h2><table class="rk-rwt fev-rt"><tbody><tr><th></th><td>${fevIc('hbait')}혼불</td><td>${fevIc('ybait')}금빛</td></tr>
       ${row('<b style="color:#ff5a3a">이무기</b>', R.h.im, R.y.im)}${['SS', 'S', 'A', 'B', 'C'].map(g => row(`<b style="color:${Fish.GCOL[g]}">${g}</b>`, pct('h', g), pct('y', g))).join('')}${row('보물', +((100 - R.h.im) / 100 * R.tr).toFixed(2), +((100 - R.y.im) / 100 * R.tr).toFixed(2))}</tbody></table>
-      <p class="mute" style="font-size:10px">한 번 던질 때마다 따로 정해져요 (천장 · 확정 없음)<br>이무기 크기 8~20m · 용왕 미끼는 크기도 조금 더 크게 (평균 +11%)<br>출몰은 밤이라 밤 · 언제나 나오는 물고기만 나와요<br>오늘의 낚시왕은 24시간 동안 S · SS 확률 ×${R.kingMul} (이무기 확률은 그대로)</p>
+      <p class="mute" style="font-size:10px">한 번 던질 때마다 따로 정해져요 (천장 · 확정 없음)<br>이무기 크기 8~20m · 금빛 미끼는 크기도 조금 더 크게 (평균 +11%)<br>출몰은 밤이라 밤 · 언제나 나오는 물고기만 나와요<br>오늘의 낚시왕은 24시간 동안 S · SS 확률 ×${R.kingMul} (이무기 확률은 그대로)</p>
       <div class="acts"><button class="btn" id="fev-back">돌아가기</button></div>`);
     box.querySelector('#fev-back').onclick = () => evModal(true);
   }
-  // 용왕 미끼 상점
+  // 금빛 미끼 상점
   function baitShop() {
     const L = SHOP_IAP.filter(P => P.fev), on = FishEv.passOn();
     const row = P => `<div class="bp-row"><img class="px" src="${IC(P.icon, 3)}"><div><b>${P.name}</b><small>${P.desc}${P.fpass && on ? ` · <span style="color:var(--jade)">${FishEv.passDays()}일 남음</span>` : ''}</small></div>${P.tag ? `<em>${P.tag}</em>` : ''}<button class="btn red" data-bp="${P.id}" ${Game.iapLeft(P.id) > 0 ? '' : 'disabled'}>${Game.iapLeft(P.id) > 0 ? priceOf(P.id) : '이용 중'}</button></div>`;
-    const box = modal(`<h2>${fevIc('ybait', 3)} 용왕 미끼</h2><p class="mute" style="font-size:11px">전설 출몰(매일 22:00~22:30)에서 쓰는 미끼예요 · 계정에 저장되고 기한이 없어요<br>이무기 확률 ${FishEv.RATE.h.im}% → ${FishEv.RATE.y.im}% · S ${FishEv.RATE.h.S}% → ${FishEv.RATE.y.S}% · SS ${FishEv.RATE.h.SS}% → ${FishEv.RATE.y.SS}%</p>
-      <div class="bp-list">${L.map(row).join('')}</div>${on ? '' : '<p class="mute" style="font-size:10px">낚시왕 월정액: 접속한 날마다 용왕 미끼 5개가 자동으로 들어와요 (접속하지 않은 날은 쌓이지 않아요)</p>'}
+    const box = modal(`<h2>${fevIc('ybait', 3)} 금빛 미끼</h2><p class="mute" style="font-size:11px">전설 출몰(매일 22:00~22:30)에서 쓰는 미끼예요 · 계정에 저장되고 기한이 없어요<br>이무기 확률 ${FishEv.RATE.h.im}% → ${FishEv.RATE.y.im}% · S ${FishEv.RATE.h.S}% → ${FishEv.RATE.y.S}% · SS ${FishEv.RATE.h.SS}% → ${FishEv.RATE.y.SS}%</p>
+      <div class="bp-list">${L.map(row).join('')}</div>${on ? '' : '<p class="mute" style="font-size:10px">낚시왕 월정액: 접속한 날마다 금빛 미끼 5개가 자동으로 들어와요 (접속하지 않은 날은 쌓이지 않아요)</p>'}
       <div class="acts"><button class="btn" id="fev-back">돌아가기</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-bp]').forEach(b => b.onclick = () => { closeModal(); buyConfirm(b.dataset.bp); });
     box.querySelector('#fev-back').onclick = () => evModal(true);
@@ -1463,7 +1463,7 @@ const UI = (() => {
     fevLive = lv;
   }
   FishEv.setNews(n => { if (!document.querySelector('#modal.on .fev-k')) toast(fevNews(n), 4200, [{ label: '보러 가기', cls: '', fn: () => evModal() }]); });
-  FishEv.setPass(n => { Sound.play('buy'); toast(`${fevIc('fpass')} 낚시왕 월정액: 오늘의 용왕 미끼 ${n}개를 받았어요 (남은 기간 ${FishEv.passDays()}일)`, 3600); });
+  FishEv.setPass(n => { Sound.play('buy'); toast(`${fevIc('fpass')} 낚시왕 월정액: 오늘의 금빛 미끼 ${n}개를 받았어요 (남은 기간 ${FishEv.passDays()}일)`, 3600); });
   // 원귀 · 백귀야행 · 저승탑에서 가끔 혼불 미끼
   const fevDrop = src => { if (!FishEv.on()) return; FishEv.drop(src).then(r => { if (r) toast(`${fevIc('hbait')} 혼불 미끼를 주웠어요! (전설 출몰 22시)`, 2600); }); };
   function fortuneModal() {
@@ -2788,8 +2788,8 @@ const UI = (() => {
     if (P.month) rows.push(row(RIC('mpass', 2), `월급 봉투 ${P.month}일 (매일 옥 ${P.mJade})`));
     if (P.noAds) rows.push(row(RIC('noads', 2), '광고 제거'));
     if (P.pass) rows.push(row(RIC('spass', 2), '이번 달 시즌 패스 유료 보상 열림'));
-    if (P.bait) rows.push(row(RIC('ybait', 2), `용왕 미끼 +${P.bait}개`));
-    if (P.fpass) rows.push(row(RIC('fpass', 2), `낚시왕 월정액 ${P.fpass}일 (매일 용왕 미끼 ${P.dBait} · 현상금 옥 1.5배)`));
+    if (P.bait) rows.push(row(RIC('ybait', 2), `금빛 미끼 +${P.bait}개`));
+    if (P.fpass) rows.push(row(RIC('fpass', 2), `낚시왕 월정액 ${P.fpass}일 (매일 금빛 미끼 ${P.dBait} · 현상금 옥 1.5배)`));
     return `<span class="pg-list">${rows.join('')}</span>`;
   }
   async function pay(gid) {

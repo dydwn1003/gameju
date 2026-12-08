@@ -186,7 +186,7 @@ const SP = (() => {
   };
   // 저승 월급 봉투: 옥이 삐죽 나온 봉투 + 붉은 봉인
   UI_IC.mpass = ['....KKKK....', '...K1223K...', '...K1122K...', '.KKKKKKKKKK.', 'KTTTTTTTTTTK', 'KtTTTTTTTTtK', 'KTtTTTTTTtTK', 'KTTtTBBTtTTK', 'KTTTtBotTTTK', 'KTTTTBBTTTTK', 'KttttttttttK', '.KKKKKKKKKK.'];
-  // 낚시 경쟁: 혼불 미끼(푸른 불꽃 + 낚싯바늘) · 용왕 미끼(금빛 여의주 + 바늘) · 낚시왕 월정액(왕관 + 물고기)
+  // 낚시 경쟁: 혼불 미끼(푸른 불꽃 + 낚싯바늘) · 금빛 미끼(금빛 여의주 + 바늘) · 낚시왕 월정액(왕관 + 물고기)
   UI_IC.hbait = ['.....KK.....', '....KzQK....', '...KzZQK....', '...KQzQqK...', '..KQzZzQK...', '..KqQzQqK...', '...KqQqK....', '....KKK.....', '.....Kj.....', '..K..Kj.....', '..KjjjK.....', '...KKK......'];
   UI_IC.ybait = ['....KKKK....', '...K5yy5K...', '..K5yZy55K..', '..K5yy555K..', '..K55554bK..', '...K5544K...', '....KKKK....', '.....Kj.....', '.....Kj.....', '..K..Kj.....', '..KjjjK.....', '...KKK......'];
   UI_IC.fpass = ['.K..K..K..K.', '.K5K5KK5K5K.', '.K55555555K.', '..KKKKKKKK..', '............', '..KKKKK..K..', '.KQQQQQKKQK.', 'KQzEQQQQQQK.', 'KQQQQQQQQK..', '.KqqqqqKKqK.', '..KKKKK..K..', '............'];

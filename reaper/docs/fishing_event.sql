@@ -1,15 +1,15 @@
--- ===== 낚시 경쟁 업데이트: 전설 출몰 · 오늘의 낚시왕 · 현상수배 · 용왕 미끼 (앱 1.1.2 이후) =====
+-- ===== 낚시 경쟁 업데이트: 전설 출몰 · 오늘의 낚시왕 · 현상수배 · 금빛 미끼 (앱 1.1.2 이후) =====
 -- Supabase SQL Editor 에 통째로 붙여 넣고 Run (여러 번 돌려도 안전).
 -- 먼저 실행돼 있어야 하는 것: monthly_pass.sql(iap_receipts · iap_refunds), push.sql(push_cfg · 우편 알림), anticheat_relax.sql
 --
 -- 하는 일
 --  1) 전설 출몰: 매일 한국 시간 22:00~22:30. 미끼 1개 = 1번 던지기 (하루 낚시 5번과 따로) · 한 번 출몰에 최대 50번
 --     · 혼불 미끼(무료): 하루 5개 · 광고 +1 (하루 3번) · 원귀/백귀야행/저승탑에서 가끔 +1 (하루 3개까지) · 남은 혼불은 15개까지 이월
---     · 용왕 미끼(유료): 결제 기록(iap_receipts)으로 서버가 셈 · 남은 것은 기한 없이 이월
+--     · 금빛 미끼(유료): 결제 기록(iap_receipts)으로 서버가 셈 · 남은 것은 기한 없이 이월
 --     · 무엇이 잡힐지(이무기 · 등급 · 크기)는 서버가 정함 (fish_ev_cast)
 --  2) 오늘의 낚시왕: 그날 출몰 중 가장 큰 한 마리로 순위 (이무기 > 다른 물고기) · 22:31 자동 정산 → 우편 · 1위에게 24시간 버프와 칭호
 --  3) 현상수배: 매주 월요일 0시 자동으로 A · S · SS 한 종씩 (지난주와 겹치지 않음) · 그 물고기 상위 10% 크기 · 수배서마다 선착순 10명
---  4) 낚시왕 월정액: 바로 용왕 미끼 10개 + 30일 동안 매일 5개(접속해서 받기) + 현상금 옥 1.5배
+--  4) 낚시왕 월정액: 바로 금빛 미끼 10개 + 30일 동안 매일 5개(접속해서 받기) + 현상금 옥 1.5배
 --  5) 모든 보상(옥 · 소환권 · 혼)은 우편으로 → 저장 검사(check_save)가 새로 받은 우편 옥 · 소환권을 허용량에 더함 (anticheat_relax.sql 그대로 호환)
 --
 -- 운영자 쓰는 법 (한 줄씩)
@@ -43,7 +43,7 @@ create table if not exists public.fish_catch (
   id      bigserial primary key,
   day     date not null,                     -- 한국 날짜
   user_id uuid not null references auth.users (id) on delete cascade,
-  bait    text not null,                     -- h 혼불 · y 용왕
+  bait    text not null,                     -- h 혼불 · y 금빛
   kind    text not null,                     -- im 이무기 · f 물고기 · t 보물
   fish    text not null,
   g       text not null,
@@ -102,7 +102,7 @@ begin
   end loop;
   return u;
 end $$;
--- 남은 용왕 미끼 = 산 것 + 월정액(바로 10 · 매일 받은 5) − 쓴 것
+-- 남은 금빛 미끼 = 산 것 + 월정액(바로 10 · 매일 받은 5) − 쓴 것
 create or replace function public.fish_y_left(p_uid uuid, p_dev text) returns int
 language sql stable security definer set search_path = public as $$
   select greatest(0,
@@ -250,8 +250,8 @@ begin
     yl := fish_y_left(v_uid, p_dev); if yl <= 0 then return jsonb_build_object('ok', false, 'why', 'empty'); end if;
   end if;
   k := fish_king_now(); if k.user_id = v_uid then km := 1.5; end if;   -- 오늘의 낚시왕: S · SS 확률 1.5배 (이무기 확률 · 크기는 그대로)
-  q := case when p_bait = 'y' then power(random(), 0.8) else random() end;   -- 용왕 미끼: 크기가 조금 크게 (평균 50% → 56%, 상위 10% 확률 10% → 12.3%)
-  if random() < (case when p_bait = 'y' then 0.045 else 0.015 end) then        -- 이무기: 혼불 1.5% · 용왕 4.5%
+  q := case when p_bait = 'y' then power(random(), 0.8) else random() end;   -- 금빛 미끼: 크기가 조금 크게 (평균 50% → 56%, 상위 10% 확률 10% → 12.3%)
+  if random() < (case when p_bait = 'y' then 0.045 else 0.015 end) then        -- 이무기: 혼불 1.5% · 금빛 4.5%
     v_kind := 'im'; v_fish := 'imugi_big'; gr := 'L'; v_cm := round(800 + 1200 * q); v_sc := 100000 + v_cm;
   elsif random() < 0.07 then                                                   -- 보물 7%
     v_kind := 't'; v_fish := case when random() < 0.6 then 'pouch' else 'box' end; gr := 'T'; v_cm := 0; v_sc := 0; q := 0;
@@ -301,7 +301,7 @@ end $$;
 revoke all on function public.fish_ev_drop(text, text) from public;
 grant execute on function public.fish_ev_drop(text, text) to authenticated;
 
--- 낚시왕 월정액: 오늘의 용왕 미끼 5개 받기 (하루 한 번 · 기간 안에서만)
+-- 낚시왕 월정액: 오늘의 금빛 미끼 5개 받기 (하루 한 번 · 기간 안에서만)
 create or replace function public.fish_pass_claim(p_dev text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare v_uid uuid := auth.uid(); d date := fish_kday(); u timestamptz; n int;
@@ -404,7 +404,7 @@ create view public.fish_rank_today with (security_invoker = true) as
   select row_number() over (order by b.score desc, b.at) 순위, fish_nick(b.user_id) 닉네임,
          case when b.kind = 'im' then '이무기 ' || to_char(b.cm / 100.0, 'FM990.0') || 'm' else b.fish || ' ' || b.cm || 'cm' end 기록,
          (select count(*) from fish_catch c where c.user_id = b.user_id and c.day = fish_kday()) 던진수,
-         (select count(*) from fish_catch c where c.user_id = b.user_id and c.day = fish_kday() and c.bait = 'y') 용왕미끼
+         (select count(*) from fish_catch c where c.user_id = b.user_id and c.day = fish_kday() and c.bait = 'y') 금빛미끼
     from (select distinct on (c.user_id) c.user_id, c.kind, c.fish, c.cm, c.score, c.at from fish_catch c where c.day = fish_kday() order by c.user_id, c.score desc, c.at) b;
 revoke all on public.fish_rank_today from anon, authenticated;
 

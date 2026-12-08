@@ -53,11 +53,11 @@ const SHOP_IAP = [
   { id: 'lvp3', name: '레벨업 황금 패키지', price: '₩7,900', lvPack: 3, jade: 800, tickets: 30, hours: 4, boost: 60, icon: 'lvp', desc: '옥 800 + 소환권 30장 + 4시간치 혼 + 2배 부적 60분', tag: '30분 한정' },
   { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '매월 새 시즌 · 유료 보상을 모두 열어요', tag: '이번 달' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'seal', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
-  // 낚시 경쟁(전설 출몰): 용왕 미끼는 서버가 결제 기록으로 세어 줌 (게임 저장에 넣지 않음 → 복원 · 재설치해도 두 번 지급 안 됨) · BAL.fishEvOn 일 때만 보임
-  { id: 'fbait10', name: '용왕 미끼 한 줌', price: '₩1,200', fev: true, bait: 10, icon: 'ybait', desc: '용왕 미끼 10개 · 전설 출몰에서 이무기 확률 3배 · 좋은 물고기가 더 잘 잡혀요' },
-  { id: 'fbait33', name: '용왕 미끼 꾸러미', price: '₩3,300', fev: true, bait: 33, icon: 'ybait', tag: '+20%', desc: '용왕 미끼 33개 · 같은 돈으로 한 줌을 살 때보다 20% 더 많아요' },
-  { id: 'fbait75', name: '용왕 미끼 상자', price: '₩6,900', fev: true, bait: 75, icon: 'ybait', tag: '+30%', desc: '용왕 미끼 75개 · 같은 돈으로 한 줌을 살 때보다 30% 더 많아요' },
-  { id: 'fpass', name: '낚시왕 월정액', price: '₩4,900', fev: true, fpass: 30, bait: 10, dBait: 5, icon: 'fpass', tag: '30일', desc: '바로 용왕 미끼 10개 + 30일 동안 매일 5개 · 현상금 옥 1.5배' },
+  // 낚시 경쟁(전설 출몰): 금빛 미끼는 서버가 결제 기록으로 세어 줌 (게임 저장에 넣지 않음 → 복원 · 재설치해도 두 번 지급 안 됨) · BAL.fishEvOn 일 때만 보임
+  { id: 'fbait10', name: '금빛 미끼 한 줌', price: '₩1,200', fev: true, bait: 10, icon: 'ybait', desc: '금빛 미끼 10개 · 전설 출몰에서 이무기 확률 3배 · 좋은 물고기가 더 잘 잡혀요' },
+  { id: 'fbait33', name: '금빛 미끼 꾸러미', price: '₩3,300', fev: true, bait: 33, icon: 'ybait', tag: '+20%', desc: '금빛 미끼 33개 · 같은 돈으로 한 줌을 살 때보다 20% 더 많아요' },
+  { id: 'fbait75', name: '금빛 미끼 상자', price: '₩6,900', fev: true, bait: 75, icon: 'ybait', tag: '+30%', desc: '금빛 미끼 75개 · 같은 돈으로 한 줌을 살 때보다 30% 더 많아요' },
+  { id: 'fpass', name: '낚시왕 월정액', price: '₩4,900', fev: true, fpass: 30, bait: 10, dBait: 5, icon: 'fpass', tag: '30일', desc: '바로 금빛 미끼 10개 + 30일 동안 매일 5개 · 현상금 옥 1.5배' },
   { id: 'noads', name: '광고 제거', price: '₩6,900', once: true, noAds: true, icon: 'noads', desc: '광고 없이 광고 보상을 바로 받아요 · 2배 부적 · 무료 옥 · 시간 단축 모두' },
 ];
 // 저승 시즌 패스: 한 달(한국 시간 달력 기준) 한 시즌 · 30단계 · 단계마다 점수 800 (열심히 하면 약 10일)
