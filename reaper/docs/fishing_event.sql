@@ -1,4 +1,4 @@
--- ===== 낚시 경쟁 업데이트: 전설 출몰 · 오늘의 낚시왕 · 현상수배 · 금빛 미끼 (앱 1.1.2 이후) =====
+-- ===== 낚시 경쟁 업데이트: 전설 출몰 · 오늘의 낚시왕 · 현상수배 · 금빛 미끼 (앱 1.1.1 이후) =====
 -- Supabase SQL Editor 에 통째로 붙여 넣고 Run (여러 번 돌려도 안전).
 -- 먼저 실행돼 있어야 하는 것: monthly_pass.sql(iap_receipts · iap_refunds), push.sql(push_cfg · 우편 알림), anticheat_relax.sql
 --
