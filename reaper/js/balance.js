@@ -10,6 +10,7 @@ var BAL = {
   fishAd: 2,          // 낚시: 광고 보고 더 던지기 (하루)
   fishNew: 5,         // 낚시: 처음 잡은 물고기 옥
   fishTr: 0.07,
+  fishEvOn: 0,        // 낚시 경쟁(전설 출몰 22시 · 오늘의 낚시왕 · 현상수배 · 용왕 미끼): 1 켬 · 0 끔 — 서버 docs/fishing_event.sql 을 먼저 실행한 뒤 select set_balance('{"fishEvOn": 1}')
   fishDexMul: 0.1,    // 낚시: 물고기 20종을 모두 모으면 혼 수확량 +10% (영구)       // 낚시: 물고기 대신 보물(혼 주머니 · 옥 상자)이 걸릴 확률
   mugHpMul: 1,         // 무간지옥(31~60층, 5환) 적 체력 배율
   nbJade: 15,         // 신입 수련: 할 일 하나마다 옥

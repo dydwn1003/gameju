@@ -32,15 +32,17 @@ const Fish = (() => {
     { id: 'pouch', name: '떠내려온 혼 주머니', g: 'T', tmin: 30, tjade: 0, sh: 'pouch', c: ['#8a5a32', '#c8945a', '#5a3a1e', '#9fd6ff'], desc: '누가 흘렸을까요? 혼이 가득 들어 있어요' },
     { id: 'box', name: '낡은 옥 상자', g: 'T', tmin: 10, tjade: 3, sh: 'box', c: ['#6a4a2a', '#a07a4a', '#3a2414', '#5ec46a'], desc: '물이끼 낀 상자 안에 옥이 반짝여요' },
   ];
-  const G = { C: { p: 50, min: 5, jade: 0, zone: 0.4, sp: 0.9 }, B: { p: 28, min: 10, jade: 0, zone: 0.32, sp: 1.1 }, A: { p: 14, min: 20, jade: 2, zone: 0.25, sp: 1.3 }, S: { p: 6.5, min: 40, jade: 5, zone: 0.19, sp: 1.55 }, SS: { p: 1.5, min: 90, jade: 15, zone: 0.14, sp: 1.8 }, T: { p: 0, min: 0, jade: 0, zone: 0.36, sp: 1 } };
-  const GCOL = { C: '#a9b6cc', B: '#7ee2a0', A: '#6fb0ff', S: '#b46bff', SS: '#ffd34a', T: '#e0b040' };
+  // 전설 출몰(22시)에서만: 다 자란 이무기 (도감에는 안 들어감 · 크기는 m)
+  const BIG = { id: 'imugi_big', name: '이무기', g: 'L', cm: [800, 2000], c: ['#1f6a4a', '#a8f0c0', '#0f3a2a', '#ff3a3a'], sh: 'dragon', desc: '천 년 수련을 마치고 용이 되기 직전의 거대한 이무기' };
+  const G = { C: { p: 50, min: 5, jade: 0, zone: 0.4, sp: 0.9 }, B: { p: 28, min: 10, jade: 0, zone: 0.32, sp: 1.1 }, A: { p: 14, min: 20, jade: 2, zone: 0.25, sp: 1.3 }, S: { p: 6.5, min: 40, jade: 5, zone: 0.19, sp: 1.55 }, SS: { p: 1.5, min: 90, jade: 15, zone: 0.14, sp: 1.8 }, T: { p: 0, min: 0, jade: 0, zone: 0.36, sp: 1 }, L: { p: 0, min: 300, jade: 30, zone: 0.12, sp: 2.0 } };
+  const GCOL = { C: '#a9b6cc', B: '#7ee2a0', A: '#6fb0ff', S: '#b46bff', SS: '#ffd34a', T: '#e0b040', L: '#ff5a3a' };
   // 낚시 레벨: 잡은 수(보물 포함) · 레벨마다 혼 +5% · 칸 +1% · 5레벨부터 하루 +1번 · 10레벨 +2번
   const LV = [0, 10, 30, 60, 100, 160, 240, 340, 460, 600];
   const LVN = ['초보 낚시꾼', '동네 낚시꾼', '연못 단골', '삼도천 단골', '물가의 고수', '낚시 명인', '강태공', '이름난 강태공', '삼도천의 전설', '저승 제일 강태공'];
   // 도감 보상: [종 수, 혼 몇 시간, 옥, 소품]
   const MS = [[5, 1, 0], [10, 2, 10], [15, 3, 20], [20, 5, 30, 'fish_tank']];
   const S = () => Game.S;
-  const F = id => LIST.find(f => f.id === id) || TREASURE.find(f => f.id === id);
+  const F = id => LIST.find(f => f.id === id) || TREASURE.find(f => f.id === id) || (id === BIG.id ? BIG : null);
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const today = () => kst().toISOString().slice(0, 10);
   const night = () => { const h = kst().getUTCHours(); return h >= 18 || h < 6; };
@@ -56,22 +58,30 @@ const Fish = (() => {
   let pend = null;   // 지금 걸린 것 (던질 때 정해짐 · 한 번만 받음)
   function roll() {
     if (Math.random() < BAL.fishTr) return TREASURE[Math.random() < 0.6 ? 0 : 1];
-    const pool = LIST.filter(timeOk), w = f => G[f.g].p / pool.filter(x => x.g === f.g).length;
+    const km = typeof FishEv !== 'undefined' ? FishEv.kingMul() : 1;   // 오늘의 낚시왕: S · SS 확률 ×1.5
+    const pool = LIST.filter(timeOk), w = f => G[f.g].p * (f.g === 'S' || f.g === 'SS' ? km : 1) / pool.filter(x => x.g === f.g).length;
     let r = Math.random() * pool.reduce((a, f) => a + w(f), 0); for (const f of pool) { r -= w(f); if (r <= 0) return f; } return pool[0]; }
   function cast(ad) { const f = st(); if (ad) { if (adLeft() <= 0) return null; f.ad++; } else { if (left() <= 0) return null; f.n++; } const fish = roll(); pend = { id: fish.id };
     Game.save(); const g = G[fish.g]; return Object.assign({}, fish, { zone: Math.min(0.5, g.zone + 0.01 * (lv() - 1)), sp: g.sp, tr: fish.g === 'T' }); }
-  function land(id, perfect) { if (!pend || pend.id !== id) return null; pend = null; const f = st(), fish = F(id), g = G[fish.g], tr = fish.g === 'T', lv0 = lv(), inc = Game.incomePerSec(true);
-    let souls, jade, first = false, cm = 0, big = false, rec = false;
+  // 전설 출몰: 서버가 정한 결과(ev: { fish, g, cm, q, kind })로 던지기 · 하루 횟수는 안 씀
+  function castEv(ev) { const fish = F(ev.fish); if (!fish) return null; pend = { id: fish.id, ev }; const g = G[fish.g];
+    return Object.assign({}, fish, { zone: Math.min(0.5, g.zone + 0.01 * (lv() - 1)), sp: g.sp, tr: fish.g === 'T', ev: true }); }
+  function land(id, perfect) { if (!pend || pend.id !== id) return null; const ev = pend.ev || null; pend = null; const f = st(), fish = F(id), g = G[fish.g], tr = fish.g === 'T', lv0 = lv(), inc = Game.incomePerSec(true), legend = fish.g === 'L';
+    let souls, jade, first = false, cm = 0, big = false, rec = false, q = 0;
     const lvMul = 1 + 0.05 * (lv0 - 1);
     if (tr) { souls = inc * 60 * fish.tmin * lvMul; jade = fish.tjade; }
-    else { const q = Math.random(); cm = Math.round(fish.cm[0] + (fish.cm[1] - fish.cm[0]) * q); big = q >= 0.9; first = !f.dex[id];
+    else if (legend) { q = Math.max(0, Math.min(1, +ev.q || 0)); cm = Math.round(+ev.cm || fish.cm[0]); big = q >= 0.9;
+      souls = inc * 60 * g.min * (0.8 + 0.6 * q) * (perfect ? 1.3 : 1) * lvMul; jade = g.jade; f.legend = (f.legend || 0) + 1; f.legendBig = Math.max(f.legendBig || 0, cm); }
+    else { q = ev ? Math.max(0, Math.min(1, +ev.q || 0)) : Math.random(); cm = ev ? Math.round(+ev.cm || 0) : Math.round(fish.cm[0] + (fish.cm[1] - fish.cm[0]) * q); big = q >= 0.9; first = !f.dex[id];
       rec = !first && cm > (f.big[id] || 0); f.big[id] = Math.max(f.big[id] || 0, cm); f.dex[id] = (f.dex[id] || 0) + 1;
       souls = inc * 60 * g.min * (0.8 + 0.6 * q) * (perfect ? 1.3 : 1) * lvMul; jade = g.jade + (first ? BAL.fishNew : 0); }
     f.total = (f.total || 0) + 1; Game.gain(souls); if (jade) S().jade += jade;
     const ms = []; const n = got();
     for (const [k, h, j, dc] of MS) if (n >= k && !f.ms[k]) { f.ms[k] = 1; const sv = inc * 3600 * h; Game.gain(sv); if (j) S().jade += j; const dg = dc && typeof Decor !== 'undefined' && Decor.grantId(dc) ? dc : null; ms.push({ k, souls: sv, jade: j, decor: dg }); }
     Life.qEvent('fish'); Game.save();
-    return { fish, tr, souls, jade, first, cm, big, rec, perfect: !!perfect && !tr, min: tr ? fish.tmin : g.min, ms, lvUp: lv() > lv0 ? lv() : 0 }; }
+    return { fish, tr, souls, jade, first, cm, big, rec, q, ev, legend, perfect: !!perfect && !tr, min: tr ? fish.tmin : g.min, ms, lvUp: lv() > lv0 ? lv() : 0 }; }
+  // 현상수배 크기 기준: 그 물고기 상위 10% (월척과 같음) — 서버 fish_bounty_min 과 같은 식
+  const bigMin = id => { const x = F(id); return x ? Math.round(x.cm[0] + (x.cm[1] - x.cm[0]) * 0.9) : 0; };
   function lose() { pend = null; }
   const got = () => LIST.filter(x => st().dex[x.id]).length;
   const dexMul = () => (st().ms[20] ? 1 + (BAL.fishDexMul || 0) : 1);   // 20종 완성: 혼 수확량 영구 증가
@@ -107,5 +117,5 @@ const Fish = (() => {
       if (id === 'euneo') r(cx - 4, cy, 9, 1, '#ffffff'); }
     return (cache[id] = cv); }
   const url = (id, sc = 3) => { const k = id + sc; if (cache[k]) return cache[k]; const c = art(id), o = document.createElement('canvas'); o.width = c.width * sc; o.height = c.height * sc; const x = o.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, o.width, o.height); return (cache[k] = o.toDataURL()); };
-  return { LIST, TREASURE, G, GCOL, MS, LV, F, st, left, adLeft, dayN, bonusN, cast, land, lose, got, nextMs, dexMul, lv, lvNext, lvName, night, timeOk, art, url };
+  return { LIST, TREASURE, BIG, castEv, bigMin, G, GCOL, MS, LV, F, st, left, adLeft, dayN, bonusN, cast, land, lose, got, nextMs, dexMul, lv, lvNext, lvName, night, timeOk, art, url };
 })();

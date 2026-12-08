@@ -2017,3 +2017,39 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .fest-gift b .ric { width: 18px; vertical-align: -3px; }
 @keyframes fsSway { 50% { transform: rotate(5deg); } 0%, 100% { transform: rotate(-5deg); } }
 @keyframes fsFlick { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.94, 1.06); } 60% { transform: scale(1.04, .96); } }
+/* ===== 낚시 경쟁: 전설 출몰 · 오늘의 낚시왕 · 현상수배 ===== */
+.rk-tabs6 { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.rk-tabs6 button { font-size: 10px; padding: 5px 0; }
+.fev-bn { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; padding: 6px 10px; border-radius: 10px; text-align: left; cursor: pointer; background: linear-gradient(90deg, rgba(120, 20, 30, 0.55), rgba(40, 14, 40, 0.6)); border: 1px solid rgba(255, 90, 58, 0.5); }
+.fev-bn.live { animation: fevPulse 1.4s ease-in-out infinite; border-color: #ff8a5a; }
+.fev-bn .fev-bi { font-size: 20px; } .fev-bn div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fev-bn b { font-size: 12px; color: #ffb08a; } .fev-bn small { font-size: 10px; color: #e8d0d8; } .fev-bn small i { font-style: normal; color: var(--gold); } .fev-bn em { font-style: normal; color: #ffb08a; font-size: 16px; }
+@keyframes fevPulse { 50% { box-shadow: 0 0 12px rgba(255, 90, 58, 0.6); } }
+.fev-bn2 { display: flex; gap: 6px; margin: 4px 0; } .fev-bn2 .btn { flex: 1; padding: 6px 4px; font-size: 11px; } .fev-bn2 small { color: var(--gold); font-size: 10px; }
+.fev-clock { display: flex; flex-direction: column; align-items: center; margin: 2px 0 4px; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.fev-clock span { font-size: 10px; color: var(--mute); } .fev-clock b { font-size: 22px; color: #ffb08a; letter-spacing: 1px; } .fev-clock small { font-size: 9px; color: var(--mute); }
+.fev-clock.live b { color: #ff6a4a; text-shadow: 0 0 6px rgba(255, 80, 40, 0.6); }
+.fev-say { font-size: 11px; margin: 4px 0; }
+.fev-baits { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 4px; }
+.fev-b { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 10px; text-align: left; background: rgba(111, 176, 255, 0.1); border: 1px solid rgba(111, 176, 255, 0.35); min-width: 0; }
+.fev-b.y { background: rgba(255, 211, 74, 0.1); border-color: rgba(255, 211, 74, 0.45); }
+.fev-b img.ric { height: 30px; width: auto; } .fev-b div { display: flex; flex-direction: column; min-width: 0; } .fev-b b { font-size: 11px; } .fev-b b i { font-style: normal; color: var(--gold); font-size: 14px; } .fev-b small { font-size: 8.5px; color: var(--mute); line-height: 1.3; }
+.fev-used { font-size: 11px; color: var(--mute); } .fev-used b { color: var(--gold); } .fev-king { color: var(--gold); }
+.fev-acts .btn { display: inline-flex; align-items: center; gap: 3px; } .fev-acts .btn img.ric { height: 16px; }
+.fev-row { display: flex; gap: 5px; justify-content: center; margin: 4px 0; flex-wrap: wrap; } .fev-row .btn { padding: 6px 8px; font-size: 10.5px; }
+.fev-best { margin: 6px 0 2px; font-size: 11px; }
+.fev-feed { margin: 4px 0; padding: 5px 8px; border-radius: 8px; background: rgba(255, 90, 58, 0.08); border: 1px dashed rgba(255, 90, 58, 0.4); font-size: 10.5px; display: flex; flex-direction: column; gap: 2px; }
+.fev-feed b { color: #ffb08a; }
+.fev-rt { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; } .fev-rt th, .fev-rt td { padding: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: center; } .fev-rt thead th { font-size: 11px; color: var(--mute); } .fev-rt img.ric { height: 14px; vertical-align: middle; }
+.fs-tag.lg { background: linear-gradient(90deg, #ff5a3a, #ffb03a); }
+.fs-got.fev-lg { box-shadow: 0 0 18px rgba(255, 90, 58, 0.7); }
+.fev-bl { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.fev-bc { padding: 7px 9px; border-radius: 10px; text-align: left; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--gc); }
+.fev-bc.done { background: rgba(79, 214, 143, 0.1); border-color: var(--jade); } .fev-bc.closed { opacity: 0.6; }
+.fev-bh { display: flex; align-items: center; gap: 7px; } .fev-bh img { height: 26px; } .fev-bh div { flex: 1; min-width: 0; display: flex; flex-direction: column; } .fev-bh b { font-size: 12px; } .fev-bh small { font-size: 9.5px; color: var(--mute); }
+.fev-bg { font-size: 10px; font-weight: bold; color: #1a1020; background: var(--gc); padding: 1px 5px; border-radius: 5px; }
+.fev-br { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 11px; } .fev-br s { color: var(--mute); } .fev-br b { color: var(--gold); }
+.fev-seat { color: #ffb08a; } .fev-bc.done .fev-seat { color: var(--jade); }
+.fev-wn { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; font-size: 9.5px; color: #c8c0e0; } .fev-wn .me { color: var(--jade); }
+.bf-fev { border-color: #ff6a4a !important; animation: fevPulse 1.4s ease-in-out infinite; cursor: pointer; }
+.fev-wn i { font-style: normal; }

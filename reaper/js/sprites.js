@@ -186,6 +186,10 @@ const SP = (() => {
   };
   // 저승 월급 봉투: 옥이 삐죽 나온 봉투 + 붉은 봉인
   UI_IC.mpass = ['....KKKK....', '...K1223K...', '...K1122K...', '.KKKKKKKKKK.', 'KTTTTTTTTTTK', 'KtTTTTTTTTtK', 'KTtTTTTTTtTK', 'KTTtTBBTtTTK', 'KTTTtBotTTTK', 'KTTTTBBTTTTK', 'KttttttttttK', '.KKKKKKKKKK.'];
+  // 낚시 경쟁: 혼불 미끼(푸른 불꽃 + 낚싯바늘) · 용왕 미끼(금빛 여의주 + 바늘) · 낚시왕 월정액(왕관 + 물고기)
+  UI_IC.hbait = ['.....KK.....', '....KzQK....', '...KzZQK....', '...KQzQqK...', '..KQzZzQK...', '..KqQzQqK...', '...KqQqK....', '....KKK.....', '.....Kj.....', '..K..Kj.....', '..KjjjK.....', '...KKK......'];
+  UI_IC.ybait = ['....KKKK....', '...K5yy5K...', '..K5yZy55K..', '..K5yy555K..', '..K55554bK..', '...K5544K...', '....KKKK....', '.....Kj.....', '.....Kj.....', '..K..Kj.....', '..KjjjK.....', '...KKK......'];
+  UI_IC.fpass = ['.K..K..K..K.', '.K5K5KK5K5K.', '.K55555555K.', '..KKKKKKKK..', '............', '..KKKKK..K..', '.KQQQQQKKQK.', 'KQzEQQQQQQK.', 'KQQQQQQQQK..', '.KqqqqqKKqK.', '..KKKKK..K..', '............'];
   // 메뉴 묶음 아이콘: 도전(쌍칼) · 선물 상자(접속 선물 · 혜택)
   UI_IC.chal = ['.KK..........KK.', 'KijK........KjiK', '.KijK......KjiK.', '..KijK....KjiK..', '...KijK..KjiK...', '....KijKKjiK....', '.....KijKiK.....', '......KijK......', '..K..KjKijK..K..', '.K4KKjiKKijKK4K.', '..K5jiK..Kij5K..', '...KyK....KyK...', '..KxK5K..K5KxK..', '.KnK.K4KK4K.KnK.', 'KBK...K..K...KBK', '.K............K.'];   // 쌍칼 X
   UI_IC.gift = ['..KK....KK..', '.KBBK..KBBK.', '..KBBKKBBK..', 'KKKKKKKKKKKK', 'KBBBB55BBBBK', 'KccccyyccccK', '.KBBB55BBBK.', '.KBBB55BBBK.', '.KBBB55BBBK.', '.KcccyycccK.', '.KKKKKKKKKK.'];

@@ -99,6 +99,23 @@ Deno.serve(async (req) => {
     let q = admin.from('push_tokens').select('token, platform');
     if (m.to === 'user' && Array.isArray(m.uids)) q = q.in('user_id', m.uids);
     const { data } = await q.limit(20000); toks = data || [];
+  } else if (p.notice === 'fishev' && byHook) {   // 전설 출몰 시작 알림 (DB 예약 작업만): 언어별 문구
+    const N: Record<string, [string, string]> = {
+      ko: ['🐉 전설 출몰 시작!', '삼도천에 이무기가 나타났어요. 22:30까지 혼불 미끼로 낚아 보세요'],
+      en: ['🐉 Legend Hour!', 'An Imugi stirs in the river. Fish with your Spirit Bait until 22:30'],
+      ja: ['🐉 伝説出現！', '三途の川にイムギが現れました。22:30まで魂火の餌で釣りましょう'],
+      zh: ['🐉 传说出没！', '三途河出现了螭龙。22:30前用魂火鱼饵来钓吧'],
+    };
+    const { data } = await admin.from('push_tokens').select('token, platform, lang').limit(20000);
+    const all = (data || []) as (Tok & { lang?: string })[];
+    let ok = 0, fail = 0; const gone: string[] = []; lastErr = '';
+    for (let i = 0; i < all.length; i += 20) {
+      const part = all.slice(i, i + 20);
+      const rs = await Promise.all(part.map((t) => { const l = String(t.lang || 'ko').slice(0, 2); const n = N[l] || N.ko; return sendOne(t, { title: n[0], body: n[1], kind: 'fishev' }); }));
+      rs.forEach((r, j) => { if (r === 'ok') ok++; else if (r === 'gone') gone.push(part[j].token); else fail++; });
+    }
+    if (gone.length) await admin.from('push_tokens').delete().in('token', gone);
+    return json({ sent: ok, failed: fail, removed: gone.length, total: all.length, error: fail ? lastErr : undefined });
   } else if (p.test) {   // 운영자 시험: 내 폰(들)에만
     msg = { title: String(p.title || '🔔 푸시 테스트'), body: String(p.body || '원격 푸시가 잘 도착했어요!'), kind: 'test' };
     const q = p.token ? admin.from('push_tokens').select('token, platform').eq('token', String(p.token)) : admin.from('push_tokens').select('token, platform').eq('user_id', uid);
