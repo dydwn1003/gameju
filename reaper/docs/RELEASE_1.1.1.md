@@ -6,7 +6,8 @@
 
 - [ ] **Supabase → Database → Extensions**: `pg_cron`, `pg_net` 켜져 있는지 확인 (낚시왕 22:31 자동 정산 · 21:59 출몰 알림)
 - [ ] **SQL Editor**: `docs/release_1.1.1.sql` 전체 붙여 넣고 Run (여러 번 돌려도 안전). 마지막 결과가 `완료 · 자동 정산(22:31) · 출몰 알림(21:59) 예약됨` 이면 OK
-  - 들어 있는 것: 입문 단계 기록(funnel) · 링크 클릭 기록(link_click) · 돌아와요 우편 24시간(comeback_mail) · 낚시 경쟁(fishing_event)
+  - 들어 있는 것: 입문 단계 기록(funnel) · 링크 클릭 기록(link_click) · 낚시 경쟁(fishing_event)
+  - 돌아와요 우편 24시간(comeback_mail): 이미 적용됨 (통합 SQL에서 뺌)
   - 낚시 경쟁은 이 SQL로는 **꺼진 채**예요
 - [ ] **Edge Functions → send-push** 다시 배포: `reaper/server/supabase/functions/send-push/index.ts` 내용으로 교체 → Deploy (전설 출몰 알림 4개 언어). `verify-purchase` 는 바뀐 것 없음
 - [ ] **결제 확인 켜짐 확인** (금빛 미끼는 서버 결제 기록으로만 세요 — 꺼져 있으면 사도 미끼가 안 들어와요):
