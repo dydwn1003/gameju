@@ -548,7 +548,7 @@ const Scene = (() => {
       rect(cx - 10, cy, 20, wy - cy, '#3a4a56'); rect(cx - 10, wy + wh + 3, 20, H - wy - wh, '#3a4a56');   // 돌길
       for (let y = cy; y < H; y += 6) rect(cx - 10, y, 20, 1, '#2a3640');
     } else {
-      const mg = zone === 3, L1 = mg ? '#c84aff' : L1, L2 = mg ? '#f0b0ff' : L2, L0 = mg ? '#3a0a5a' : L0;   // 무간지옥: 보랏빛 업화
+      const mg = zone === 3, L1 = mg ? '#c84aff' : '#ff6a1a', L2 = mg ? '#f0b0ff' : '#ffb040', L0 = mg ? '#3a0a5a' : '#7a1a08';   // 무간지옥: 보랏빛 업화
       rect(0, 0, W, wallH, '#1a0806'); rect(0, wallH - 3, W, 3, '#5a1a10'); rect(0, wallH, W, 1, '#0a0302');
       for (let x = 12; x < W; x += 30) { for (let k = 0; k < wallH - 4; k += 3) { rect(x, k, 2, 2, '#6a6a78'); rect(x + 1, k + 1, 1, 1, '#9a9aa8'); } rect(x - 2, wallH - 6, 6, 4, '#4a4a58'); }   // 사슬
       for (let i = 0; i < 5; i++) { const x = (i * 57 + 20) % W; rect(x, 6, 6, 5, '#e8e0d0'); rect(x + 1, 8, 1, 1, '#1a0806'); rect(x + 4, 8, 1, 1, '#1a0806'); }   // 해골
