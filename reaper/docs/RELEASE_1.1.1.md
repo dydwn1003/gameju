@@ -1,5 +1,40 @@
 # 1.1.1 출시 할 일 (서버 SQL · 함수 · 인앱 상품)
 
+## 현재 상태 (12/09)
+
+- `release_1.1.1.sql` 실행 완료
+- 낚시 켜짐(`fishEvOn`) 여부는 아래 ③으로 확인 필요
+- 전설 출몰 알림 꺼 둠 (`push_cfg` 의 `fish_push = 'off'`) · send-push 아직 재배포 안 함
+- 빌드: 안드로이드 238 · iOS 209 (낚시왕 월정액 8,900원)
+- 순위 칸 정렬 수정(ui.js `.rk-visit-sp`)은 238/209 이후 커밋 → 다음 빌드에 포함
+
+## 출시 후 할 일
+
+1. **send-push 재배포**: Supabase → Edge Functions → send-push 에 `reaper/server/supabase/functions/send-push/index.ts` 붙여 넣고 Deploy (또는 `supabase functions deploy send-push`)
+2. **출몰 알림 다시 켜기**
+   ```sql
+   insert into push_cfg (k, v) values ('fish_push', 'on') on conflict (k) do update set v = 'on';
+   ```
+3. **낚시 켜져 있는지 확인** (1 이 아니면 아래 두 번째 줄 실행)
+   ```sql
+   select data->'fishEvOn' from docs where path = 'config/balance';
+   ```
+   ```sql
+   select set_balance('{"fishEvOn": 1}');
+   ```
+4. **예약 확인**
+   ```sql
+   select jobname, schedule, active from cron.job where jobname like 'fish%';
+   ```
+5. **첫날 22:31 뒤 정산 확인**
+   ```sql
+   select * from fish_settled order by day desc limit 3;
+   ```
+6. 카페 공지 · SNS 게시 (개발일지 24)
+7. 매출 확인은 `dashboard.sql`
+
+---
+
 1.1.0 이후 바뀐 것 중 서버 · 스토어에서 손으로 해야 하는 것만 모았어요. 위에서부터 순서대로.
 
 ## ① 배포(심사 제출) 전
