@@ -2276,7 +2276,7 @@ const UI = (() => {
   function rankRow(r, place, by) {
     const wk = by === 'wc' || by === 'ww' || by === 'wt' || by === 'fk', t = wk ? (place >= 1 && place <= 3 ? place : 0) : Board.tierOf(place);
     const sub = [r.rb ? `<span class="rk-t ${rbCls(r.rb)}">${rbTitle(r.rb)}</span>` : '', fkTag(r), mugTag(r), champTags(r), `<span class="rk-rn">${RANKS[Math.min(8, r.rank || 0)].name}</span>`].filter(Boolean).join('');
-    return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b><span class="rk-nm ${rbCls(r.rb)}"${r.name === '나' ? '' : ' translate="no"'}>${esc(r.name)}</span>${r.me && r.name !== '나' ? '<em>나</em>' : ''}</b><div class="rk-sub">${sub}</div></div><span class="rklv">${rkVal(r, by)}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : ''}</div>`;
+    return `<div class="rkrow ${r.me ? 'me' : ''} ${t ? 'tier' + t : ''}" data-prof="${place || 0}"><span class="rkn">${place === 1 ? '👑' : place || '-'}</span><img class="px" src="${rankIcon(r.kind, r.rank, r.me ? evDeco() : r.dc)}"><div class="rki"><b><span class="rk-nm ${rbCls(r.rb)}"${r.name === '나' ? '' : ' translate="no"'}>${esc(r.name)}</span>${r.me && r.name !== '나' ? '<em>나</em>' : ''}</b><div class="rk-sub">${sub}</div></div><span class="rklv">${rkVal(r, by)}</span>${r.id && !r.me ? `<button class="btn rk-visit" data-visit="${esc(r.id)}">🏘️</button>` : '<span class="rk-visit-sp"></span>'}</div>`;
   }
 
   // 실제 접속 시간 표기

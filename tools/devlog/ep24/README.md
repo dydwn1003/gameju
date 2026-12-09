@@ -15,6 +15,6 @@ ep24/
 순서: `python3 narr/synth4.py` → `python3 gen_sfx.py && python3 gen_bgm.py` → `python3 build.py` → `node render.js` → `python3 mix.py`
 
 녹화: `rec.js` + `rec_lib.js` (game.html 옆에서 실행, 실시간 녹화 → `rec/<이름>/`).
-장면 시퀀스 이름: intro, fish, rank, bounty, newbie, tower. 녹화 프레임을 30fps 810×1440 jpg 로 바꿔 `media/seq/` 에 넣는다:
+장면 시퀀스 이름: intro, fish, rank, bounty, newbie, tower, star(6환 ★ — `rec_rank_star.js` 로 rank·star 다시 녹화). 녹화 프레임을 30fps 810×1440 jpg 로 바꿔 `media/seq/` 에 넣는다:
 `ffmpeg -framerate <녹화fps> -i rec/<이름>/%05d.png -vf fps=30,scale=810:1440 -q:v 3 media/seq/<이름>/%03d.jpg`
 (파일 번호는 0부터, meta.json 에 장면별 프레임 수)
