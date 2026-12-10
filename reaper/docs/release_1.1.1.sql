@@ -160,12 +160,16 @@ begin
   end loop;
   return u;
 end $$;
+create table if not exists public.fish_y_gift (user_id uuid primary key references auth.users (id) on delete cascade, n int not null default 0, updated_at timestamptz not null default now());   -- 운영 선물 금빛 미끼
+alter table public.fish_y_gift enable row level security;
+revoke all on public.fish_y_gift from anon, authenticated;
 -- 남은 금빛 미끼 = 산 것 + 월정액(바로 10 · 매일 받은 5) − 쓴 것
 create or replace function public.fish_y_left(p_uid uuid, p_dev text) returns int
 language sql stable security definer set search_path = public as $$
   select greatest(0,
       coalesce((select sum(case product when 'fish_bait_10' then 10 when 'fish_bait_33' then 33 when 'fish_bait_75' then 75 when 'fish_king_pass' then 10 else 0 end) from fish_receipts(p_uid, p_dev)), 0)
     + 5 * (select count(*) from fish_pass_claims c where c.user_id = p_uid)
+    + coalesce((select g.n from fish_y_gift g where g.user_id = p_uid), 0)
     - (select count(*) from fish_catch k where k.user_id = p_uid and k.bait = 'y'))::int
 $$;
 -- 오늘 혼불 하루치(5개) 주기: 이월은 15개까지 (이미 15개 넘게 있으면 그대로)
