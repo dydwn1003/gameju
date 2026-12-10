@@ -827,7 +827,7 @@ const UI = (() => {
     badge.textContent = R.name; badge.classList.remove('reborn'); badge.dataset.r = '';
     { const w = $('#me-wkt'); if (w) { const ks = Board.champOf(Board.myId()), c = ks.length ? champText(ks) : null, txt = c ? c.t + (c.more > 0 ? ` +${c.more}` : '') : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (c && c.g ? ' g' : ''); w.hidden = !c; } }
     { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
-    $('#region').textContent = (Scene.mapName && Scene.mapName()) || REGIONS[R.region].name;   // 환 맵(BAL.mapsOn)이 있으면 그 이름
+    $('#region').textContent = regionName(R.region);
     const b = Game.boosting();
     const bo = $('#boost-on'); if (bo) bo.classList.toggle('on', b);
     $('#btn-boost').classList.toggle('active', b);
@@ -1023,7 +1023,7 @@ const UI = (() => {
         <div class="looks"><div><div class="lk-w"><canvas class="mg" id="mg-now" width="48" height="20"></canvas><canvas id="lk-now" width="44" height="51"></canvas></div><span>${RANKS[s.rank].name}</span></div><b>▶</b><div><div class="lk-w"><canvas class="mg" id="mg-next" width="48" height="20"></canvas><canvas id="lk-next" width="44" height="51"></canvas></div><span class="nx">${N.name}</span></div></div><div class="mg-note">승진하면 발밑 <b>마법진</b>이 ${s.rank ? '더 화려해져요' : '생겨요'} ✨</div>
         <div class="prog"><i style="width:${pct}%"></i></div>
         <div class="d">레벨 <b style="color:var(--soul)">${L}</b> / ${N.lv} <span style="color:var(--mute)">(업그레이드를 강화하면 경험치가 쌓여 업그레이드 레벨이 오르고, 그만큼 차사 레벨 +1 · 최대 99)</span><br>
-        승진하면 옷차림이 바뀌고 수확량 <b style="color:var(--gold)">×${(N.mult / RANKS[s.rank].mult).toFixed(1)}</b>${RANKS[s.rank].region !== N.region ? ` · 새 지역 <b style="color:var(--gold)">${REGIONS[N.region].name}</b>` : ''}</div>
+        승진하면 옷차림이 바뀌고 수확량 <b style="color:var(--gold)">×${(N.mult / RANKS[s.rank].mult).toFixed(1)}</b>${RANKS[s.rank].region !== N.region ? ` · 새 지역 <b style="color:var(--gold)">${regionName(N.region)}</b>` : ''}</div>
         <button class="btn red" data-act="test" ${ok ? '' : 'disabled'}>${ok ? '승진하기' : `레벨 ${N.lv}에 승진할 수 있어요`}</button></div>`;
     } else {
       html += `<div class="promo pbox"><div class="looks"><div><div class="lk-w"><canvas class="mg" id="mg-now" width="48" height="20"></canvas><canvas id="lk-now" width="44" height="51"></canvas></div><span>염라대왕</span></div></div><div class="t">염라대왕에 올랐다!</div>
@@ -1036,7 +1036,7 @@ const UI = (() => {
       <p class="note" style="margin-top:-4px">승진하면 집무실이 넓어지고 부하가 늘어나요. 결재 서류도 더 두둑해져요.</p>
       <div style="text-align:center;margin-bottom:14px"><button class="btn" data-act="office">집무실 들어가기${Life.docsCount() ? ` · 결재 ${Life.docsCount()}건` : ''}</button></div>`;
     html += `<div class="sec">저승 직급표</div><div class="ladder pbox">` + RANKS.map((R, i) => `<div class="lad ${i < s.rank ? 'done' : i === s.rank ? 'now' : i === s.rank + 1 ? 'next' : ''}">
-      <canvas width="44" height="51" data-rank="${i}"></canvas><span class="nm">${R.name} <small style="color:var(--mute)">· ${REGIONS[R.region].name}</small></span><span class="lvreq">${i ? 'Lv.' + Game.rankLv(i) : ''}</span><span class="m">×${fmt(R.mult)}</span></div>`).join('') + '</div>';
+      <canvas width="44" height="51" data-rank="${i}"></canvas><span class="nm">${R.name} <small style="color:var(--mute)">· ${regionName(R.region)}</small></span><span class="lvreq">${i ? 'Lv.' + Game.rankLv(i) : ''}</span><span class="m">×${fmt(R.mult)}</span></div>`).join('') + '</div>';
     P.innerHTML = html;
     const add = (c, r, pose) => c && previews.push({ c, kind: s.kind || 'm', rank: r, pose, dc: 1 });
     add($('#lk-now'), s.rank, 'idle'); if (N) add($('#lk-next'), s.rank + 1, 'idle');
@@ -1976,7 +1976,7 @@ const UI = (() => {
     const pet = s.petEq && s.pets && s.pets[s.petEq] ? Pets.P(s.petEq) : null, pst = pet ? Pets.stats(pet.id) : [0, 0, 0];
     const buffs = [Game.boosting() ? `2배 부적 ×2` : '', Game.sealLeft() > 0 ? `염라의 인장 ×2 (${fmtDays(Game.sealLeft())})` : '', Life.fortuneMul() > 1 ? `운세 ${s.fortune.last} ×${Life.fortuneMul()}` : '', Winter.giftOn() ? `산타의 선물 +10% (${fmtClock(Winter.giftLeft())})` : '', NewYear.giftOn() ? `떡국 한 그릇 +10% (${fmtClock(NewYear.giftLeft())})` : '', ...['value', 'spawn', 'fight'].filter(k => Life.buffLeft(k) > 0).map(k => `${BUFF_NAME[k]} ${fmtClock(Life.buffLeft(k))}`), Rooms.springLeft() > 0 ? `약수 +${Math.round(BAL.SPRING_PCT * 100)}% ${fmtClock(Rooms.springLeft())}` : ''].filter(Boolean);
     const row = (k, v, sub) => `<div class="st-row"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
-    const box = modal(`<div class="st-head"><canvas id="st-por" class="pf-mini" width="120" height="84"></canvas><div><b class="${rbCls(s.reborn)}">${esc(s.name || '')}</b>${s.reborn ? `<small class="rk-t ${rbCls(s.reborn)}">${rbTitle(s.reborn)}</small>` : ''}${champTags({ me: true }, true)}<span class="badge">${R.name}</span><small>Lv.${Game.level()} · ${REGIONS[R.region].name}</small>${N ? `<div class="prog"><i style="width:${Math.min(100, Game.level() / N.lv * 100)}%"></i></div><small>다음 계급 <b style="color:var(--gold)">${N.name}</b>까지 Lv.${N.lv}</small>` : '<small style="color:var(--gold)">최고 계급!</small>'}</div></div>
+    const box = modal(`<div class="st-head"><canvas id="st-por" class="pf-mini" width="120" height="84"></canvas><div><b class="${rbCls(s.reborn)}">${esc(s.name || '')}</b>${s.reborn ? `<small class="rk-t ${rbCls(s.reborn)}">${rbTitle(s.reborn)}</small>` : ''}${champTags({ me: true }, true)}<span class="badge">${R.name}</span><small>Lv.${Game.level()} · ${regionName(R.region)}</small>${N ? `<div class="prog"><i style="width:${Math.min(100, Game.level() / N.lv * 100)}%"></i></div><small>다음 계급 <b style="color:var(--gold)">${N.name}</b>까지 Lv.${N.lv}</small>` : '<small style="color:var(--gold)">최고 계급!</small>'}</div></div>
       ${itemsSection()}
       <div class="st-sec">⚡ 수확</div>
       ${row('혼 1개 가치', fmt(Game.value() * Game.avgTier()), `평균 등급 ×${f1(Game.avgTier())}`)}
@@ -2725,7 +2725,7 @@ const UI = (() => {
     } else {
       const n = Object.keys(s.dex).length;
       h += `<div class="ph"><h3>혼령 도감</h3><span class="sub">${n}/${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).length}종 · 혼 수확 +${Math.round(Life.dexBonus() * 100)}%</span></div>
-        <div class="dex">${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).map(p => { const c = s.dex[p.i] || 0; return `<div class="pbox ${c ? '' : 'unk'}" data-dexi="${p.i}"><img class="px" src="${SPIC(p.i, !!c)}"><b>${c ? p.name : '???'}</b><small>${c ? `${c}마리${c >= 10 ? ' ★' : ''}` : p.ev ? (p.ev === 'n27' ? '새해 이벤트' : '겨울 이벤트') : REGIONS[p.region].name}</small></div>`; }).join('')}</div>
+        <div class="dex">${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).map(p => { const c = s.dex[p.i] || 0; return `<div class="pbox ${c ? '' : 'unk'}" data-dexi="${p.i}"><img class="px" src="${SPIC(p.i, !!c)}"><b>${c ? p.name : '???'}</b><small>${c ? `${c}마리${c >= 10 ? ' ★' : ''}` : p.ev ? (p.ev === 'n27' ? '새해 이벤트' : '겨울 이벤트') : regionName(p.region)}</small></div>`; }).join('')}</div>
         <p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주).<br>처음 거두면 혼 수확 +2%, 10마리 모으면 +1% 더. 근무지마다 나오는 혼령이 달라요.</p>`;
     }
     P.innerHTML = h;
@@ -2733,7 +2733,7 @@ const UI = (() => {
   }
   function brewGo(id) { const d = { brew: id }; const r = Life.brew(d.brew); if (r) { Sound.play('promote'); Life.qEvent('brew'); const R = RECIPES.find(x => x.id === d.brew); toast(typeof r === 'number' ? `${R.name}! +${fmt(r)} 혼 · 옥 +${R.instant.jade}` : `${R.name}${eul(R.name)} 마셨다! ${R.desc}`); } renderLife($('#panel')); }
   function dexInfo(i) {
-    const p = SPECIALS[i], c = S().dex[i] || 0, reg = p.ev ? (p.ev === 'n27' ? '새해 이벤트 (정미년 복주머니)' : '겨울 이벤트 (동짓날 팥죽)') : REGIONS[p.region].name;
+    const p = SPECIALS[i], c = S().dex[i] || 0, reg = p.ev ? (p.ev === 'n27' ? '새해 이벤트 (정미년 복주머니)' : '겨울 이벤트 (동짓날 팥죽)') : regionName(p.region);
     modal(`<div class="pinfo dexinfo"><img class="px" src="${SPIC(i, !!c, 6)}" style="height:96px"><h2>${c ? p.name : '???'}</h2>
       ${c ? `<p class="mute">${p.desc}</p><p class="lore">${p.lore}</p>` : `<p class="lore">아직 만나지 못한 혼령이에요.</p>`}
       <div class="dexmeta"><span>📍 ${reg}</span>${c ? `<span>거둔 수 ${c}마리${c >= 10 ? ' ★' : ''}</span>` : ''}</div>
@@ -3561,12 +3561,12 @@ const UI = (() => {
   // 계급 미리보기: 직급표에서 계급을 누르면 그 계급의 모습 · 마법진 · 집무실 · 혜택을 보여 줌
   function rankPreview(i) {
     const s = S(), R = RANKS[i], st = i < s.rank ? '달성' : i === s.rank ? '지금 계급' : i === s.rank + 1 ? '다음 계급' : '아직 멀었어요';
-    const box = modal(`<h2>${R.name}</h2><p class="mute">${REGIONS[R.region].name}${i ? ` · Lv.${Game.rankLv(i)}` : ''} · <b style="color:${i <= s.rank ? 'var(--soul)' : 'var(--gold)'}">${st}</b></p>
+    const box = modal(`<h2>${R.name}</h2><p class="mute">${regionName(R.region)}${i ? ` · Lv.${Game.rankLv(i)}` : ''} · <b style="color:${i <= s.rank ? 'var(--soul)' : 'var(--gold)'}">${st}</b></p>
       <div class="looks rkpv"><div><div class="lk-w"><canvas class="mg" id="rk-mg" width="48" height="20"></canvas><canvas id="rk-ch" width="44" height="51"></canvas></div><span>모습</span></div>
         <div><canvas id="rk-of" width="150" height="104" class="rk-of"></canvas><span>${Scene.officeName(i)}</span></div></div>
       <div class="rbpv-i pbox"><div class="r"><span>수확량</span><b>×${fmt(R.mult)}</b></div>
         ${i ? `<div class="r"><span>조건</span><b>Lv.${Game.rankLv(i)}</b></div>` : ''}
-        ${R.region !== (RANKS[i - 1] || R).region ? `<div class="r"><span>새 지역</span><b>${REGIONS[R.region].name}</b></div>` : ''}
+        ${R.region !== (RANKS[i - 1] || R).region ? `<div class="r"><span>새 지역</span><b>${regionName(R.region)}</b></div>` : ''}
         <div class="r"><span>마법진</span><b>${i ? '계급이 오를수록 발밑 마법진이 화려해져요' : '아직 마법진이 없어요'}</b></div></div>
       <div class="acts">${i > 0 ? '<button class="btn dark" id="rk-prev">◀ 이전</button>' : ''}${i < RANKS.length - 1 ? '<button class="btn dark" id="rk-next">다음 ▶</button>' : ''}<button class="btn" data-act="close">닫기</button></div>`);
     previews.push({ c: box.querySelector('#rk-ch'), kind: s.kind || 'm', rank: i, pose: 'idle', dc: 1 });
@@ -3669,7 +3669,7 @@ const UI = (() => {
       <div class="pr-box"><div class="pr-title">승 진</div>
         <div class="pr-char"><canvas class="pr-magic" id="pr-mg" width="48" height="24"></canvas><canvas id="pr-old" width="44" height="51"></canvas><canvas id="pr-new" width="44" height="51"></canvas><div class="pr-flash"></div></div>
         <div class="pr-rank">${R.name}</div><div class="pr-sub">${O.name} → ${R.name}</div>
-        <div class="pr-info">수확량 <b>×${fmt(R.mult)}</b>${newRegion ? `<br>새 근무지 <b>${REGIONS[R.region].name}</b>(으)로 발령!` : ''}<br><span>옷차림이 바뀌었어요</span></div>
+        <div class="pr-info">수확량 <b>×${fmt(R.mult)}</b>${newRegion ? `<br>새 근무지 <b>${regionName(R.region)}</b>(으)로 발령!` : ''}<br><span>옷차림이 바뀌었어요</span></div>
         ${gifts.length ? `<div class="pr-gift"><img class="px" src="${decoThumb(gifts[0].id, 3)}"><div><small>승진 기념 소품</small><b>${gifts[0].name}</b><span>집무실 꾸미기에서 놓을 수 있어요</span></div></div>` : ''}
         <div class="pr-mgcmp"><div><canvas id="pr-mg0" width="48" height="20"></canvas><small>${O.name}</small></div><b>▶</b><div><canvas id="pr-mg1" width="48" height="20"></canvas><small>새 마법진</small></div></div>
         <button class="btn red" id="pr-go">근무 시작</button></div>`);
