@@ -19,12 +19,20 @@ const REGIONS = [
   { id: 'palace', name: '명부전', sky: ['#06030c', '#140a24', '#26143a', '#3e2248', '#5e3a4a'], halo: '#e8c070',
     mt: ['#140a1e', '#1e1029'], rim: '#6a4a5a', ground: ['#1c1622', '#241c2a', '#2c2232'], tuft: '#4a3a4a', path: ['#4a3c42', '#5c4a4e'], fog: '#e8c8a0' },
 ];
+// 환(윤회)마다 바뀌는 필드 맵 (BAL.mapsOn 이 켜졌을 때만 · 보이는 것만 바뀜, 능력치는 그대로)
+// 키 = 이 맵이 열리는 환. 지금 환 이하에서 가장 높은 맵을 씀. 없으면 계급 지역(REGIONS) 그대로
+const RB_MAPS = {
+  2: { id: 'samdo', name: '삼도천 나루', sky: ['#020a10', '#06141e', '#0c2230', '#143444', '#1e4a5a'], halo: '#8ad0e8',
+    mt: ['#08161e', '#0e2230'], rim: '#2e6a80', ground: ['#0e1a20', '#122228', '#162a30'], tuft: '#2a5058', path: ['#323e44', '#424e54'], fog: '#a8d8f0',
+    river: ['#0c2838', '#14465a', '#4aa8c8'], tree: 'willow', lamp: '#7fd8ff', wisp: ['#7fd8ff', '#c8f0ff'], mist: '168,216,240' },
+};
 
 const POI_LABEL = { mtgate: '저승 뒷산', hellgate: '팔열지옥', office: '집무실', stall: '노점', stele: '도감 비석', garden: '꽃밭', n_jumo: '주모 · 주막', n_elder: '할아버지 · 의뢰', n_gob: '도깨비 상인', n_mudang: '무당 · 운세', n_kkachi: '까치 · 우편', n_sansin: '산신령 · 공양', n_judge: '판관 · 승진', n_boat: '뱃사공 · 파견', n_santa: '산타클로스', n_ddeok: '떡국상', n_fisher: '낚시꾼 · 낚시' };
 // ===== 탑다운 맵 (스타듀밸리처럼 위에서 내려다보는 2D 타일 맵) =====
 const Scene = (() => {
   const T = 16, TW = 26, TH = 30, MW = TW * T, MH = TH * T;
   let cv, g, W = 195, H = 245, S = 2, region = 0, kind = 'm', rank = 0;
+  let rbMap = null;   // 지금 쓰는 환 맵 (없으면 null = 계급 지역)
   let groundC = null, tiles = [], objs = [], POIS = [], NPCS = [], PLOTS = [], lanterns = [];
   let camX = 0, camY = 0, follow = true, followAt = 0;
   let fishing = null;   // 낚시 중: 내 저승사자가 낚시꾼 옆에 서서 낚싯대를 드리움 (움직이지 않음)
@@ -229,7 +237,7 @@ const Scene = (() => {
   const mix = (a, b, k) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * k));
   const lit = (a, f) => toHex(hex(a).map(v => v * f));
   const seeded = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
-  const R = () => REGIONS[region];
+  const R = () => rbMap || REGIONS[region];
   const rectOn = x2 => (x, y, w, h, col) => { x2.fillStyle = col; x2.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   const tileAt = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx < 0 || ty < 0 || tx >= TW || ty >= TH ? 9 : tiles[ty][tx]; };
   const walkable = (x, y) => { const t = tileAt(x, y); return t === 0 || t === 1 || t === 3; };
@@ -334,8 +342,9 @@ const Scene = (() => {
       else if (t === 4) set(x, y, soil[(y % 6 === 0) ? 2 : b > 0.7 ? 1 : 0]);
     }
     // 풀포기 · 꽃
-    const fl = ['#e8f0ff', '#ffd0e0', '#ffe08a', '#a8c8ff'].map(hex);
+    const fl = (P.id === 'samdo' ? ['#e8f6ff', '#a8e0ff', '#7fc8e8', '#d0f0ff'] : ['#e8f0ff', '#ffd0e0', '#ffe08a', '#a8c8ff']).map(hex);
     for (let k = 0; k < 260; k++) { const x = (rr() * MW) | 0, y = (rr() * MH) | 0; if (tileAt(x, y) !== 0) continue; if (rr() < 0.35) set(x, y, fl[(rr() * 4) | 0]); else { set(x, y, G[3]); if (y > 0) set(x, y - 1, G[3]); if (x > 0 && y > 1) set(x - 1, y - 1, G[3]); } }
+    if (P.id === 'samdo') { const pb = ['#4a5660', '#5e6c74', '#3a444c', '#7a8a90'].map(hex); for (let k = 0; k < 420; k++) { const x = (rr() * MW) | 0, y = rr() < 0.5 ? 20 * T - 1 - ((rr() * rr() * 10) | 0) : 23 * T + ((rr() * rr() * 10) | 0); if (tileAt(x, y) !== 0) continue; set(x, y, pb[(rr() * 4) | 0]); if (rr() < 0.3 && x + 1 < MW) set(x + 1, y, pb[2]); } }   // 강가 자갈
     // 물가 테두리
     for (let y = 1; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) if (tileAt(x, y) === 2 && tileAt(x, y - 1) !== 2 && tileAt(x, y - 1) !== 3) set(x, y, hex(lit(P.path[0], 0.8)));
     im.data.set(d); x2.putImageData(im, 0, 0);
@@ -388,8 +397,24 @@ const Scene = (() => {
     if (o) { o.xmas = lights; o.prop = 'tree'; }
     return o;
   }
+  // 삼도천 나루 (2환 맵) 소품: 수양버들 · 나룻배 · 푸른 혼불 석등 · 갈대
+  function willow(x2, w, h, seed) {
+    const r = rectOn(x2), rr = seeded(seed), cx = Math.floor(w / 2), L = ['#1e4a44', '#2a6458', '#3a806a', '#163a36'];
+    r(cx - 1, h - 14, 3, 14, '#3a3026'); r(cx - 1, h - 14, 1, 14, '#5a4a3a'); r(cx + 1, h - 3, 2, 3, '#3a3026'); r(cx - 3, h - 2, 2, 2, '#3a3026');
+    for (let yy = -5; yy <= 5; yy++) for (let xx = -9; xx <= 9; xx++) if ((xx * xx) / 81 + (yy * yy) / 25 <= 1) r(cx + xx, 9 + yy, 1, 1, yy < -2 ? L[2] : xx + yy > 5 ? L[3] : L[1]);
+    for (let k = -8; k <= 8; k += 2) { const len = 10 + Math.round(rr() * 12) - Math.abs(k) * 0.6, sw = k < 0 ? -1 : 1; for (let j = 0; j < len; j++) r(cx + k + (j > len * 0.6 ? sw : 0), 12 + j, 1, 1, j % 5 === 4 ? L[2] : (k + j) % 3 ? L[0] : L[1]); }
+  }
+  function ferry(x2, w, h) {
+    const r = rectOn(x2);
+    r(2, h - 6, w - 4, 1, '#5a4030'); r(1, h - 5, w - 2, 2, '#3e2c20'); r(3, h - 3, w - 6, 2, '#2a1e16'); r(0, h - 7, 3, 2, '#5a4030'); r(w - 3, h - 7, 3, 2, '#5a4030');
+    for (let i = 5; i < w - 5; i += 4) r(i, h - 5, 1, 2, '#2a1e16');
+    r(w - 7, 2, 1, h - 8, '#4a3828'); r(w - 9, 2, 3, 1, '#4a3828'); r(w - 9, 3, 1, 1, '#3a2a20'); r(w - 10, 4, 3, 4, '#1a3a48'); r(w - 9, 5, 1, 2, '#9ae8ff');
+  }
+  function blueLamp(x2, x, y) { const r = rectOn(x2); r(x, y - 2, 8, 2, '#3a464c'); r(x + 2, y - 10, 4, 8, '#4a5a60'); r(x + 3, y - 10, 1, 8, '#6a7a80'); r(x - 1, y - 12, 10, 2, '#5a6a70'); r(x + 1, y - 17, 6, 5, '#4a5a60'); r(x + 2, y - 16, 4, 3, '#7fd8ff'); r(x + 3, y - 16, 2, 1, '#e0f8ff'); r(x - 1, y - 19, 10, 2, '#5a6a70'); }
+  function reeds(x2, w, h, seed) { const r = rectOn(x2), rr = seeded(seed); for (let i = 1; i < w - 1; i += 2) { const hh = 6 + Math.round(rr() * (h - 8)), lean = rr() < 0.5 ? 0 : 1; r(i, h - hh, 1, hh - 2, i % 4 ? '#3a6a5a' : '#2a5248'); r(i + lean, h - hh - 2, 1, 3, '#8a7a5a'); r(i, h - 2, 1, 2, '#2a4a40'); } }
   function treeObj(x, y, kindT) {
     if (xmas) return xmasTree(x, y, kindT === 'round' || kindT === 'pers');
+    if (kindT === 'willow') return makeObj(22, 36, (x2, w, h) => willow(x2, w, h, Math.floor(x * 7 + y * 3)), x, y);
     if (kindT === 'bamboo') return makeObj(14, 46, (x2) => { for (let k = 0; k < 3; k++) bamboo(x2, 2 + k * 4, 46, 30 + k * 5, k === 1); }, x, y);
     if (kindT === 'dead') return makeObj(18, 26, (x2) => deadTree(x2, 8, 25), x, y);
     if (kindT === 'pers') return makeObj(20, 30, (x2) => persimmon(x2, 10, 29), x, y);
@@ -453,7 +478,7 @@ const Scene = (() => {
     for (let x = 2; x < TW - 1; x += 5) if (Math.abs(x - 12.5) > 3) lampPost(x * T + 8, 13.6 * T, region >= 7);
     // 지역 장식: 가장자리 나무 + 지역 소품
     const rr = seeded(5 + region * 11), busy = (x, y) => objs.some(o => Math.abs(o.base - y) < 22 && x > o.x - 8 && x < o.x + o.img.width + 8) || !walkable(x, y) || (x > 17 * T - 10 && x < 24 * T + 10 && y > 19 * T - 10 && y < 25 * T + 10);
-    const treeKind = { village: 'pers', bamboo: 'bamboo', field: 'dead', hell: 'dead' }[P.id] || 'round';
+    const treeKind = P.tree || { village: 'pers', bamboo: 'bamboo', field: 'dead', hell: 'dead' }[P.id] || 'round';
     for (let k = 0; k < 70; k++) {
       const edge = rr(), x = edge < 0.5 ? rr() * MW : (edge < 0.75 ? rr() * 2.2 * T : MW - rr() * 2.2 * T), y = edge < 0.5 ? (rr() < 0.6 ? 1.6 * T + rr() * 1.4 * T : MH - rr() * 1.2 * T) : rr() * MH;
       if (y < 20 || busy(x, y)) continue;
@@ -470,6 +495,11 @@ const Scene = (() => {
     if (P.id === 'palace') place(4, (x, y) => { makeObj(12, 22, (x2) => stoneLamp(x2, 2, 21), x, y); }, 'lamp');
     // (지역 소품은 아래에서 살펴보기 대상이 된다)
     if (P.id === 'river') place(2, (x, y) => makeObj(24, 10, (x2) => x2.drawImage(SP.boat(), 1, 1), x, y), 'boat');
+    if (P.id === 'samdo') {   // 삼도천 나루: 강둑 갈대 · 강 위 나룻배(푸른 등) · 푸른 혼불 석등 (살펴보기 대상 아님)
+      [[30, 19.9], [66, 19.9], [100, 19.9], [160, 19.9], [246, 19.9], [24, 23.5], [70, 23.5], [120, 23.5], [160, 23.5], [246, 23.5]].forEach(([x, ty], i) => makeObj(14, 14, (x2, w, h) => reeds(x2, w, h, 31 + i), x, ty * T));
+      [[62, 21.9], [252, 21.2]].forEach(([x, ty]) => { makeObj(30, 18, (x2, w, h) => ferry(x2, w, h), x, ty * T); lanterns.push({ x: x + 6, y: ty * T - 12, col: P.lamp, r: 8, a: 0.3 }); });
+      place(3, (x, y) => { makeObj(12, 22, (x2) => blueLamp(x2, 2, 21), x, y); lanterns.push({ x, y: y - 14, col: P.lamp, r: 9, a: 0.28 }); });
+    }
   }
 
   // ---------- 승진 시험장 (명부전) ----------
@@ -799,6 +829,7 @@ const Scene = (() => {
     souls = souls.filter(s => s.st !== 'done');
     if (cfg.parade) { if (Math.random() < dt * 2.6) { const fromL = Math.random() < 0.5; ghosts.push({ x: rnd(10, MW - 10), y: rnd(48, MH - 20), t: 0, v: (fromL ? 1 : -1) * rnd(16, 26), gold: Math.random() < 0.1 }); /* 맵 전체 아무 곳에서 나타남 (나오는 수는 같음) */ } if (Math.random() < 0.5) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(4, 10), vy: -rnd(0, 4), life: 1.2, max: 1.2, col: Math.random() < 0.5 ? '#6fb0ff' : '#ff6a8a', g: 0 }); }
     ghosts.forEach(gh => { gh.t += dt; gh.x += (gh.v || 16) * dt; }); ghosts = ghosts.filter(gh => !gh.dead && gh.x > -30 && gh.x < MW + 30 && gh.t < 30); if (!cfg.parade && ghosts.length) ghosts = [];
+    if (R().id === 'samdo' && Math.random() < 0.12) parts.push({ x: camX + rnd(0, W), y: camY + rnd(H * 0.2, H), vx: rnd(-2, 2), vy: -rnd(3, 7), life: 2.4, max: 2.4, col: R().wisp[Math.random() < 0.7 ? 0 : 1], g: 0, big: Math.random() < 0.3 ? 1 : 0 });
     if (R().id === 'hell' && Math.random() < 0.3) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-3, 3), vy: -rnd(6, 14), life: 1.6, max: 1.6, col: Math.random() < 0.5 ? '#ff7a20' : '#ffd040', g: 0 });
     parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0); if (parts.length > 350) parts.splice(0, parts.length - 350);
     talTick(dt);
@@ -922,6 +953,11 @@ const Scene = (() => {
   // ===== 윤회 이펙트 (1~5환, 6환부터는 5환 모습) =====
   // 환마다 한 가지씩만 더해지는 깔끔한 구성: 혼불(색·개수) → 4환 잔불 → 5환 은은한 빛기둥
   let rbTier = 0;
+  function curMap() {   // 환 맵: BAL.mapsOn 이 꺼져 있으면 늘 null (지금 화면 그대로)
+    if (typeof BAL === 'undefined' || !BAL.mapsOn) return null;
+    for (let k = rbTier; k >= 1; k--) if (RB_MAPS[k]) return RB_MAPS[k];
+    return null;
+  }
   const RB_N = [0, 1, 2, 3, 3, 4], RB_C = [null, '#7ac8ff', '#b88aff', '#ffd34a', '#ff6a5a', '#fff4c8'];
   // 혼불 하나: 허리 높이 타원 궤도. 뒤쪽(behind)은 캐릭터 뒤에, 앞쪽은 앞에 그림
   function rbOrbs(x, y, h, t, behind) {
@@ -1372,6 +1408,12 @@ const Scene = (() => {
     // 물 반짝임
     g.fillStyle = 'rgba(190,210,255,0.55)';
     for (let i = 0; i < 18; i++) { const x = (i * 53 + time * 6) % MW, y = (i * 97) % MH; if (tileAt(x, y) === 2 && vis(x, y)) g.fillRect(Math.round(x - camX), Math.round(y - camY), 3, 1); }
+    if (R().id === 'samdo') {   // 삼도천: 흐르는 물결 · 강 위 물안개
+      g.fillStyle = 'rgba(140,220,240,0.45)';
+      for (let i = 0; i < 26; i++) { const x = (i * 71 + time * (6 + (i % 3) * 3)) % MW, y = 20 * T + 2 + (i * 13) % 44; if (tileAt(x, y) === 2 && vis(x, y)) g.fillRect(Math.round(x - camX), Math.round(y - camY), 2 + (i % 3), 1); }
+      for (let i = 0; i < 6; i++) { const x = (i * 137 + time * (3 + i % 2)) % (MW + 120) - 60, y = 20 * T + 6 + (i % 3) * 14 + Math.sin(time * 0.5 + i) * 2; if (!vis(x, y, 60)) continue; const bx = Math.round(x - camX), by = Math.round(y - camY);
+        g.fillStyle = `rgba(${R().mist},0.08)`; for (let k = 0; k < 3; k++) { const rx = 40 - k * 11, ry = 5 - k; for (let dy = -ry; dy <= ry; dy++) { const ww = Math.round(rx * Math.sqrt(1 - (dy * dy) / ((ry + 0.5) * (ry + 0.5)))); g.fillRect(bx - ww + k * 6, by + dy, ww * 2, 1); } } }
+    }
     // 꽃밭 식물
     if (typeof Life !== 'undefined' && Game.S && Game.S.garden) PLOTS.forEach((p, i) => {
       if (!vis(p.x, p.y)) return;
@@ -1555,8 +1597,8 @@ const Scene = (() => {
     resize,
     setXmas(on) { on = !!on; if (on !== xmas) { xmas = on; if (groundC) build(); } },
     setNy(on) { ny = !!on; },
-    setRegion(i) { const n = Math.max(0, Math.min(REGIONS.length - 1, i)); if (n !== region || !groundC) { region = n; build(); } },
-    setKind(k) { kind = k; }, setRank(r) { rank = r; }, setRoomRank(r) { roomRk = r; }, setReborn(n) { rbTier = n || 0; }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞
+    setRegion(i) { const n = Math.max(0, Math.min(REGIONS.length - 1, i)), m = curMap(); if (n !== region || m !== rbMap || !groundC) { region = n; rbMap = m; build(); } },
+    setKind(k) { kind = k; }, setRank(r) { rank = r; }, setRoomRank(r) { roomRk = r; }, setReborn(n) { rbTier = n || 0; const m = curMap(); if (m !== rbMap) { rbMap = m; if (groundC) build(); } }, mapName() { return rbMap ? rbMap.name : ''; }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞
       const sv = [g, camX, camY, rbTier, time]; g = ctx; camX = 0; camY = 0; rbTier = t; time = tm;
       try { if (layer === 'under') rbUnder({ x, y }, h); else { const k = Math.min(t, 5); if (k) rbOrbs(x, y, h, k, false);
         if (k >= 4) for (let i = 0; i < (k >= 5 ? 3 : 4); i++) { const life = (tm * 0.8 + i * 0.29) % 1; g.globalAlpha = 1 - life; g.fillStyle = k >= 5 ? '#fff4c8' : (i % 2 ? '#ffb04a' : '#ff6a5a'); g.fillRect(Math.round(x + Math.sin(i * 7.3) * 6), Math.round(y - h * 0.2 - life * 16), 1, 1); } g.globalAlpha = 1; }

@@ -827,7 +827,7 @@ const UI = (() => {
     badge.textContent = R.name; badge.classList.remove('reborn'); badge.dataset.r = '';
     { const w = $('#me-wkt'); if (w) { const ks = Board.champOf(Board.myId()), c = ks.length ? champText(ks) : null, txt = c ? c.t + (c.more > 0 ? ` +${c.more}` : '') : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (c && c.g ? ' g' : ''); w.hidden = !c; } }
     { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
-    $('#region').textContent = REGIONS[R.region].name;
+    $('#region').textContent = (Scene.mapName && Scene.mapName()) || REGIONS[R.region].name;   // 환 맵(BAL.mapsOn)이 있으면 그 이름
     const b = Game.boosting();
     const bo = $('#boost-on'); if (bo) bo.classList.toggle('on', b);
     $('#btn-boost').classList.toggle('active', b);
