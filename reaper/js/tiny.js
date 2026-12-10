@@ -101,6 +101,25 @@ const Tiny = (() => {
     prisoner: { kind: 'm', hat: 'topknot', pal: { R: '#d8dce8', r: '#aab0c4', L: '#f0f2f8', B: '#8a8a9a', A: '#3a3a4a', a: '#5a5a6a', S: '#c8d0e0', s: '#a0aac0' } },
     woodgob: { kind: 'm', hat: 'horns', pal: { R: '#7a5a32', r: '#5a4024', L: '#9a7444', B: '#3a2a1a', A: '#2a1a10', S: '#c8a050', s: '#9a7a38', Y: '#f0e0c0' } },
     sansin: { kind: 'm', hat: 'topknot', pal: { R: '#e4eaf4', r: '#b8c2d2', L: '#ffffff', B: '#c8a060', A: '#ffffff', a: '#dce2ee' }, extra: [[6, 8, ['iiii', 'iiii', '.ii.']]] },
+    // 지역 대개편 (BAL.mapsOn): 지역마다 사는 사람들 (누르면 한마디)
+    yeot: { kind: 'm', hat: 'straw', pal: { R: '#c8782a', r: '#9a5418', L: '#e8a050', B: '#5a3a1a', T: '#e0cfa0', x: '#a8946a' }, extra: [[0, 12, ['KKKKKK', 'KYOYOK', 'KKKKKK']]] },
+    dkid: { kind: 'm', hat: 'horns', pal: { R: '#d8a030', r: '#a87418', L: '#f0c050', B: '#2a1a10', A: '#2a3a1a', S: '#7ac06a', s: '#4e8a44', Y: '#f0e0c0', E: '#ffe040' }, extra: [[12, 9, ['.KK.', 'KYYK', 'KOYK', '.KOK', '..KK']]] },
+    tteok: { kind: 'f', hat: 'bun', pal: { R: '#8a6aa8', r: '#6a4a88', L: '#b090d0', U: '#4a3a5a', u: '#6a5a7a', A: '#e8e8ee', a: '#c8c8d4' }, extra: [[10, 14, ['KKKKKK', 'KWPWPK', '.KKKK.']]] },
+    dosa: { kind: 'm', hat: 'topknot', pal: { R: '#e8e0c8', r: '#c0b498', L: '#fffaf0', B: '#6a8a5a', A: '#ffffff', a: '#dce2ee' }, extra: [[6, 8, ['iiii', 'iiii', '.ii.']], [13, 3, ['KOK', 'OYO', 'KOK', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.']]] },
+    herb: { kind: 'm', hat: 'straw', pal: { R: '#5a7a4a', r: '#3e5a32', L: '#7a9a62', B: '#8a6a3a', T: '#d4c08a', x: '#9a8452' }, extra: [[11, 10, ['.G.G.', 'KKKKK', 'KnTnK', 'KTnTK', 'KKKKK']]] },
+    seonnyeo: { kind: 'f', hat: 'bun', pal: { R: '#f4c8d8', r: '#d89ab0', L: '#fff0f6', U: '#9ad0f0', u: '#c8ecff', A: '#1a1424', a: '#3a3046', G: '#ff6a9a' }, extra: [[0, 11, ['z.', 'zz', '.z', '.z', 'z.', 'z.']], [14, 11, ['.z', 'zz', 'z.', 'z.', '.z', '.z']], [9, 2, ['G']]] },
+    piri: { kind: 'm', hat: 'topknot', pal: { R: '#3a6aa8', r: '#284c7a', L: '#5a8ac8', B: '#e0c040' }, extra: [[8, 9, ['KOOOOOK']]] },
+    mangja: { kind: 'm', hat: 'topknot', pal: { R: '#e8ecf4', r: '#b8c0d0', L: '#ffffff', B: '#8a8a9a', A: '#3a3a4a', a: '#5a5a6a', S: '#c8d0e0', s: '#a0aac0', E: '#5a6070' }, extra: [[12, 11, ['.y.', '.Y.', 'KWK', 'KWK', 'KKK']]] },
+    deung: { kind: 'f', hat: 'bun', pal: { R: '#2a4a6a', r: '#1a3048', L: '#4a6a8a', U: '#c83444', u: '#e85666' }, extra: [[12, 9, ['.K.', 'KYK', 'KyK', 'KYK', '.K.']]] },
+    nageune: { kind: 'm', hat: 'gat', pal: { R: '#8a8a7a', r: '#6a6a5a', L: '#aaaa98', B: '#4a4a3a', H: '#2a2a30', h: '#4a4a54' }, extra: [[13, 6, ['.K.', 'KxK', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.', '.x.']]] },
+    mangja2: { kind: 'f', hat: 'bun', pal: { R: '#c8ccd8', r: '#9aa0b0', L: '#e8eaf0', U: '#8a90a0', u: '#a8aebc', A: '#4a4a58', a: '#6a6a78', S: '#d0d4e0', s: '#a8b0c0', E: '#6a7080' } },
+    janggun: { kind: 'm', hat: 'gat', pal: { R: '#8a1a1a', r: '#5a1010', L: '#c84040', B: '#ffd34a', H: '#3a3a44', h: '#6a6a78', j: '#c8a040' }, extra: [[13, 0, ['.YY', 'YYK', '.YK', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K', '..K']]] },
+    sumun: { kind: 'm', hat: 'horns', pal: { R: '#3a2a3a', r: '#241a24', L: '#5a4a5a', B: '#c83030', S: '#6a7ac0', s: '#4a5a9a', A: '#1a1020', Y: '#f0e0c0', E: '#ffe040' }, extra: [[13, 0, ['.I.', 'III', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.', '.K.']]] },
+    okjang: { kind: 'm', hat: 'horns', pal: { R: '#3a1a14', r: '#24100c', L: '#5a2a20', B: '#ffb03a', A: '#1a0a08', S: '#d0503a', s: '#9a2a22', Y: '#f0e0c0', E: '#ffe040' }, extra: [[11, 0, ['I.I.I', 'IIIII', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..']]] },
+    bulgob: { kind: 'm', hat: 'horns', pal: { R: '#5a3a1a', r: '#3a2410', L: '#7a5226', B: '#2a1a10', A: '#3a1a08', S: '#e8803a', s: '#b05a20', Y: '#f0e0c0', E: '#ffe040' }, extra: [[11, 13, ['KKKK.', 'KxxKK', 'KxxxK', 'KKKK.']]] },
+    joein: { kind: 'm', hat: 'topknot', pal: { R: '#d8dce8', r: '#aab0c4', L: '#f0f2f8', B: '#8a8a9a', A: '#3a3a4a', a: '#5a5a6a', S: '#c8d0e0', s: '#a0aac0' }, extra: [[0, 11, ['KKKKKKKKKKKKKKKK', 'KnTTTTT..TTTTTnK', 'KKKKKKKKKKKKKKKK']]] },
+    sagwan: { kind: 'm', hat: 'samo', pal: { R: '#2a4a8a', r: '#1a3060', L: '#4a6ab0', B: '#c8a040' }, extra: [[10, 13, ['KKKKKK', 'KTTxTK', 'KTxTTK', 'KKKKKK']]] },
+    gungnyeo: { kind: 'f', hat: 'bun', pal: { R: '#3a7a5a', r: '#28583e', L: '#5a9a7a', U: '#a02a3a', u: '#c8404e' } },
   };
   function npc(name, i) {
     const S = NPC_SPEC[name];

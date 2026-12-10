@@ -2630,6 +2630,7 @@ const UI = (() => {
     else if (id === 'judge') { goTab('rank'); toast(Game.canTest() ? '판관: 승진할 수 있네! 승진 탭에서 승진하게' : `판관: 레벨 ${Game.nextRank() ? Game.nextRank().lv : '-'}이 되면 다시 오게`); }
     else if (id === 'santa' || id === 'deer') santaGift(id);
     else if (id === 'ddeok') ddeokGift();
+    else if (id === 'rnpc' && i) modal(`<div class="rm-npc"><img class="px" src="${toURL(i.img, 4)}"><div><h2>${i.name}</h2><p>${i.line}</p></div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);   // 지역 사람: 한마디만 (보상 없음)
     else if (id === 'mudang') fortuneModal();
     else if (id === 'sansin') offerModal();
     else if (id === 'kkachi') mailOpen();
