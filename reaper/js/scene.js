@@ -256,7 +256,7 @@ const MAP_W1 = [
     lm: [['farGate', 12.5, 10.8], ['lotus2', 5, 14.6], ['lotus2', 20.4, 15.6]],
     props: [['lamp', 4.0, 8.6], ['lamp', 21.0, 8.6], ['lamp', 8.4, 21.2], ['lamp', 16.6, 21.2]],
     npcs: [['pian', 15.6, 19.8, 1, '피안 사공', '「이 다리를 건너면 다시는 뒤를 돌아보지 않게 되오. 그래도 가시겠소?」'],
-      ['mangja', 10.4, 23.6, 1, '망자', '「저 금빛 문 너머엔 무엇이 있을까요… 차례를 기다리고 있지요.」'], ['mangja', 11.3, 23.8, 1, '망자', '「저 금빛 문 너머엔 무엇이 있을까요… 차례를 기다리고 있지요.」'],
+      ['mangja', 9.9, 23.6, 1, '망자', '「저 금빛 문 너머엔 무엇이 있을까요… 차례를 기다리고 있지요.」'], ['mangja', 11.5, 23.9, 1, '망자', '「저 금빛 문 너머엔 무엇이 있을까요… 차례를 기다리고 있지요.」'],
       ['geumdongja', 7.6, 9.2, 1, '금동자', '「피안은 꽃이 지지 않는 곳이래요. 차사님은 언제 건너가세요?」']],
     pr: W1_PR('rgba(170,130,30,0.12)', '#6a4a10', '#ffe08a', '#fff4d8', '#ffd34a', ['#fff0a0', '#ffc8e0']) },
 ];
@@ -875,6 +875,7 @@ function regionDexList(L) {
   const out = [{ id: L.key + ':w', kind: 'w' }], seen = {};
   (L.npcs || []).forEach((n, k) => { if (seen[n[4]] != null) return; seen[n[4]] = k; out.push({ id: L.key + ':n' + k, kind: 'n', k }); });
   if (L.lm && L.lm[0] && L.lmName) out.push({ id: L.key + ':lm', kind: 'lm' });
+  if (typeof RX_SP !== 'undefined' && RX_SP[L.key]) out.push({ id: L.key + ':sp', kind: 'sp' }, { id: L.key + ':h', kind: 'h' });   // 지역 특산물 (처음 주우면) · 숨은 장소 (찾으면)
   return out;
 }
 // 같은 이름 지역 사람의 첫 번호 (망자 셋 → 하나로 셈)
@@ -1376,7 +1377,7 @@ const Scene = (() => {
       rect(4, 22, 16, 1, 'rgba(0,0,0,0)');
     }, x, y);
   }
-  function build() { buildMap(); navBuild(); }
+  function build() { buildMap(); navBuild(); rxHideCalc(); }
   function buildMap() {
     if (lay) { buildNew(); return; }
     gdn = [17, 19];
@@ -3742,10 +3743,13 @@ const Scene = (() => {
         && !objs.some(o => o.img.height >= 8 && x > o.x - 7 && x < o.x + o.img.width + 7 && y > o.base - Math.max(10, o.img.height * 0.6) && y < o.base + 12)
         && !POIS.some(q => x > q.x - 10 && x < q.x + q.w + 10 && y > q.y - 6 && y < q.y + q.h + 16) && Math.hypot(x - sp0[0], y - sp0[1]) > 2 * T; };
       const gap = (x, y) => NPCS.reduce((m, n) => Math.min(m, Math.hypot(n.x - x, n.y - y)), 99 * T);
+      // 새 사람은 가운데로 몰리지 않게: 다른 사람과 떨어진 곳 + 길가 + 지역마다 다른 흔들림 (늘 같은 자리)
+      const nearPath = (x, y) => [[0, 0], [T, 0], [-T, 0], [0, T], [0, -T]].some(([dx, dy]) => { const t = tileAt(x + dx, y + dy); return t === 1 || t === 3; });
+      let hs = 3; for (const c of (L.key || '')) hs = (hs * 31 + c.charCodeAt(0)) % 100003; const rj = seeded(hs + 17);
       (L.npcs || []).forEach(([who, x, y, f, name, line, q], i) => {
         let px = x * T, py = y * T;
         if (x == null) { let best = null, bs = -1e9;
-          for (let ty = 5; ty < TH - 3; ty++) for (let tx = 3; tx < TW - 3; tx++) { const cx = tx * T + 8, cy = ty * T + 10; if (!free(cx, cy)) continue; const sc = Math.min(gap(cx, cy), 4.5 * T) - Math.hypot(cx - MW / 2, cy - MH * 0.55) * 0.03; if (sc > bs) { bs = sc; best = [cx, cy]; } }
+          for (let ty = 5; ty < TH - 3; ty++) for (let tx = 3; tx < TW - 3; tx++) { const cx = tx * T + 8, cy = ty * T + 10; if (!free(cx, cy)) continue; const sc = Math.min(gap(cx, cy), 6 * T) + (nearPath(cx, cy) ? 10 : 0) + rj() * 22; if (sc > bs) { bs = sc; best = [cx, cy]; } }
           if (best) [px, py] = best; else [px, py] = sp0; }
         else if (!WOK[who] && !wk(px, py)) { let best = null, bd = 1e9;
           for (let ty = 2; ty < TH - 1; ty++) for (let tx = 1; tx < TW - 1; tx++) { const cx = tx * T + 8, cy = ty * T + 8, dd = Math.hypot(cx - px, cy - py); if (dd < bd && free(cx, cy) && gap(cx, cy) >= 16) { bd = dd; best = [cx, cy]; } }
@@ -3942,7 +3946,97 @@ const Scene = (() => {
   const wrCache = {};
   // 지역 사람 머리 위 부탁 표시 (Life.nqMark · 0.4초마다 다시 셈)
   let nqT = -1, nqM = new Map();
-  function nqMk(n) { if (!mapsNow() || typeof Life === 'undefined' || !Life.nqMark) return 0; if (time - nqT > 0.4 || time < nqT) { nqT = time; nqM = new Map(); } if (!nqM.has(n)) { let v = 0; try { v = Life.nqMark(n.rn.key, n.rn.k); } catch (e) {} nqM.set(n, v); } return nqM.get(n); }
+  // ===== 지역 콘텐츠 (맵 대개편 3차 · regionx.js): 숨은 상자 · 지역 이벤트 · 특산물 =====
+  let rxH = null, rxE = null, rxP = null, rxF = [], rxTe = 60, rxTp = 30;
+  const rxOn = () => mapsNow() && !!lay && !!lay.key && typeof Rx !== 'undefined' && Rx.on();
+  const rxW = () => (typeof Game !== 'undefined' && Game.mapPos ? Game.mapPos().w : 0);
+  const rxBusy = (x, y) => NPCS.some(n => Math.hypot(n.x - x, n.y - y) < 1.6 * T) || POIS.some(q => x > q.x - 10 && x < q.x + q.w + 10 && y > q.y - 6 && y < q.y + q.h + 18);
+  // 숨은 상자 자리: 시작 자리에서 걸어서 가장 먼 구석 · 막다른 길 (건물 · 나무 그림에 가리지 않는 칸 · 지역마다 늘 같은 곳)
+  function rxHideCalc() {
+    rxH = null; rxE = null; rxP = null; rxF = []; rxTe = rnd(50, 100); rxTp = rnd(20, 45);
+    if (!mapsNow() || !lay || !lay.key || !nav) return;
+    const sp = lay.pos && lay.pos.spawn ? [lay.pos.spawn[0] * T, lay.pos.spawn[1] * T] : [13 * T, 16 * T], st = navNear(sp[0], sp[1], 30); if (!st) return;
+    const N = TW * TH, dist = new Int16Array(N).fill(-1), s0 = navIdx(st[0], st[1]); if (s0 < 0) return; dist[s0] = 0; const q = [s0];
+    for (let h = 0; h < q.length; h++) { const i = q[h], x = i % TW, y = (i / TW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= TW || ny >= TH) continue; const j = ny * TW + nx; if (nav[j] === 1 && dist[j] < 0) { dist[j] = dist[i] + 1; q.push(j); } } }
+    let hs = 7; for (const c of lay.key) hs = (hs * 31 + c.charCodeAt(0)) % 100003; const rr = seeded(hs + 1);
+    const hid = (x, y) => objs.some(o => o.img.height >= 8 && x > o.x - 7 && x < o.x + o.img.width + 7 && y > o.y - 4 && y < o.base + 10);
+    let best = null, bs = -1e9;
+    for (let i = 0; i < N; i++) { if (dist[i] < 0) continue; const tx = i % TW, ty = (i / TW) | 0; if (tx < 1 || tx > TW - 2 || ty < 3 || ty > TH - 2) continue;
+      const x = tx * T + 8, y = ty * T + 11; if (hid(x, y) || rxBusy(x, y)) continue;
+      let nb = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (ty + dy) * TW + tx + dx; if (nav[j] === 1) nb++; }
+      const sc = dist[i] + (nb <= 1 ? 8 : nb === 2 ? 3 : 0) + rr() * 4; if (sc > bs) { bs = sc; best = [x, y]; } }
+    if (best) rxH = { x: best[0], y: best[1], key: lay.key };
+  }
+  // 걸을 수 있는 빈 칸 (차사 둘레 r0~r1 칸 · 화면 안)
+  const rxFree = (x, y) => nav && navOk(x, y) && y >= 3 * T && !rxBusy(x, y) && !(rxH && Math.hypot(rxH.x - x, rxH.y - y) < 2 * T) && !(rxE && Math.hypot(rxE.x - x, rxE.y - y) < 2 * T) && !(rxP && Math.hypot(rxP.x - x, rxP.y - y) < T) && vis(x, y, -14);
+  function rxCell(r0, r1) {
+    for (let n = 0; n < 40; n++) { const a = rnd(0, 6.28), d = rnd(r0, r1) * T, x = reaper.x + Math.cos(a) * d, y = reaper.y + Math.sin(a) * d, p = navNear(x, y, 2); if (!p) continue;
+      if (!rxFree(p[0], p[1])) continue; return [p[0], p[1] + 3]; }
+    const c = []; for (let i = 0; i < TW * TH; i++) if (nav[i] === 1) { const x = (i % TW) * T + 8, y = ((i / TW) | 0) * T + 8; if (rxFree(x, y) && Math.hypot(x - reaper.x, y - reaper.y) > 1.2 * T) c.push([x, y + 3]); }   // 차사 둘레가 막혔으면 화면 안 아무 빈 칸
+    return c.length ? c[(Math.random() * c.length) | 0] : null;
+  }
+  function rxEvSpawn(force) { const p = rxCell(2.5, 5.5); if (!p) return false; rxE = { x: p[0], y: p[1], t: 0, life: force ? 600 : 45, w: rxW() }; burst(p[0], p[1] - 6, '#ffe08a', 10, 24); return true; }
+  function rxSpSpawn(force) { const p = rxCell(1.5, 6); if (!p) return false; rxP = { x: p[0], y: p[1], t: 0, life: force ? 600 : 90, key: lay.key }; return true; }
+  function rxOpen() { const h = rxH; if (!h || (typeof Rx !== 'undefined' && Rx.hideHas(h.key))) return; burst(h.x, h.y - 6, '#ffe08a', 24, 40); burst(h.x, h.y - 6, '#ffffff', 10, 30); h.go = 0; hooks.poi && hooks.poi('rxhide', { key: h.key }); }
+  function rxTick(dt) {
+    if (!rxOn()) { rxE = null; rxP = null; return; }
+    if (rxH && rxH.go && Math.hypot(reaper.x - rxH.x, reaper.y - rxH.y) < 14) rxOpen();
+    rxF.forEach(f => { f.t += dt; }); rxF = rxF.filter(f => f.t < 1.6);
+    if (cfg.parade || fishing) return;
+    if (rxE) { rxE.t += dt; if (rxE.t > rxE.life || !Rx.evLeft()) { rxE = null; rxTe = rnd(150, 300); } }
+    else if (Rx.evLeft() && (rxTe -= dt) <= 0) { if (!rxEvSpawn()) rxTe = 8; }
+    if (rxP) { rxP.t += dt; if (rxP.t > rxP.life || rxP.key !== lay.key) { rxP = null; rxTp = rnd(60, 120); } }
+    else if (Rx.spCan(lay.key) && (rxTp -= dt) <= 0) { if (!rxSpSpawn()) rxTp = 8; }
+  }
+  // 머리 위 ! 말풍선 (지역 사람 부탁 표시와 같은 모양)
+  function rxBang(bx, by, col) { g.fillStyle = '#0f0c18'; g.fillRect(bx - 4, by - 1, 9, 10); g.fillRect(bx - 1, by + 9, 3, 1); g.fillRect(bx, by + 10, 1, 1); g.fillStyle = col; g.fillRect(bx - 3, by, 7, 8); g.fillStyle = '#ffffff'; g.fillRect(bx - 3, by, 7, 1); g.fillStyle = '#0f0c18'; g.fillRect(bx, by + 1, 1, 4); g.fillRect(bx, by + 6, 1, 1); }
+  const rxPx = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  function rxGhost(x, y, a, lamp) { g.globalAlpha = a; rxPx(x - 3, y - 8, 6, 7, '#0f0c18'); rxPx(x - 2, y - 9, 4, 1, '#0f0c18'); rxPx(x - 2, y - 8, 4, 6, '#eef0ff'); rxPx(x - 1, y - 6, 1, 1, '#0f0c18'); rxPx(x + 1, y - 6, 1, 1, '#0f0c18'); rxPx(x - 3, y - 1, 1, 1, '#0f0c18'); rxPx(x + 2, y - 1, 1, 1, '#0f0c18'); if (lamp) { rxPx(x + 3, y - 6, 3, 4, '#0f0c18'); rxPx(x + 4, y - 5, 1, 2, '#ffd34a'); } g.globalAlpha = 1; }
+  function rxEvDraw(e) {
+    const x = Math.round(e.x - camX), y = Math.round(e.y - camY), t = time, fade = Math.min(1, e.t * 2, (e.life - e.t) / 2), id = (RX_EV[e.w] || RX_EV[0]).id; g.globalAlpha = fade;
+    if (id === 'ssireum') { glow(x, y - 5, 16, '#ffd060', 0.2);
+      for (let k = 0; k < 24; k++) { const a = k / 24 * 6.28; rxPx(x + Math.cos(a) * 13, y + Math.sin(a) * 5, 1, 1, k % 2 ? '#e8d090' : '#a08a50'); }
+      const p = Math.round(Math.sin(t * 5) * 1.5);
+      [[-1, '#d84a3a'], [1, '#4a6ad8']].forEach(([s, c]) => { const bx = x + s * (3 - p * s * 0.5) - 2; rxPx(bx - 1, y - 9, 6, 9, '#0f0c18'); rxPx(bx, y - 8, 4, 7, c); rxPx(bx + 1, y - 10, 1, 2, '#ffe0a0'); rxPx(bx + 2, y - 10, 1, 1, '#ffe0a0'); rxPx(bx + (s < 0 ? 2 : 0), y - 6, 2, 1, '#ffffff'); }); }
+    else if (id === 'procession') { glow(x, y - 6, 16, '#c8d8ff', 0.18); for (let k = 0; k < 3; k++) { const ox = ((t * 5 + k * 10) % 30) - 15; rxGhost(x + ox, y + Math.sin(t * 3 + k) * 1 - k % 2, fade * 0.85, 1); } }
+    else if (id === 'foxfire') { for (let k = 0; k < 4; k++) { const a = t * 1.6 + k * 1.57, fx = x + Math.cos(a) * 9, fy = y - 7 + Math.sin(a) * 4 + Math.sin(t * 4 + k) * 1.5; glow(fx, fy, 7, '#7af0ff', 0.35); rxPx(fx - 1, fy - 1, 3, 3, '#0f0c18'); rxPx(fx, fy - 2, 1, 3, '#c8ffff'); rxPx(fx - 1, fy, 3, 1, '#4ad8f0'); } }
+    else if (id === 'trial') { glow(x, y - 6, 14, '#ffb070', 0.18); rxPx(x - 7, y - 7, 12, 6, '#0f0c18'); rxPx(x - 6, y - 6, 10, 2, '#a06a3a'); rxPx(x - 6, y - 4, 1, 3, '#6a4020'); rxPx(x + 3, y - 4, 1, 3, '#6a4020');
+      rxPx(x + 7, y - 16, 1, 16, '#0f0c18'); rxPx(x + 8, y - 16, 4, 6, '#0f0c18'); rxPx(x + 8, y - 15, 3, 4, '#e04848'); rxGhost(x - 1, y + 6, fade * 0.85, 0);
+      const sy = y - 14 + Math.sin(t * 3) * 1.5; rxPx(x - 4, sy, 6, 4, '#0f0c18'); rxPx(x - 3, sy + 1, 4, 2, '#efe2bf'); }
+    else if (id === 'pillar') { glow(x, y - 10, 18, '#ff6a20', 0.3 + Math.sin(t * 8) * 0.06); for (let k = 0; k < 7; k++) { const w = 6 - (k >> 1), fy = y - 2 - k * 3, ox = Math.round(Math.sin(t * 9 + k) * 1); rxPx(x - w / 2 + ox - 1, fy - 3, w + 2, 4, '#0f0c18'); rxPx(x - w / 2 + ox, fy - 2, w, 3, k < 2 ? '#ffe060' : k < 5 ? '#ff9a30' : '#e04018'); }
+      if (Math.random() < 0.3) parts.push({ x: e.x + rnd(-3, 3), y: e.y - rnd(6, 20), vx: rnd(-4, 4), vy: -rnd(10, 22), life: 0.7, max: 0.7, col: Math.random() < 0.5 ? '#ffd34a' : '#ff7a20', g: 0 }); }
+    else { glow(x, y - 8, 16, '#8ad8ff', 0.22); rxPx(x - 8, y - 3, 16, 4, '#0f0c18'); rxPx(x - 7, y - 3, 14, 2, '#3a5a9a'); rxPx(x - 5, y - 4, 10, 1, '#3a5a9a'); rxPx(x - 4, y - 3, 3, 1, '#8ab0e8');
+      const hgt = 10 + Math.round(Math.sin(t * 4) * 3); rxPx(x - 1, y - 4 - hgt, 3, hgt, '#bfe8ff'); for (let k = 0; k < 6; k++) { const a = -1.57 + (k - 2.5) * 0.45, l = (t * 1.2 + k * 0.17) % 1; rxPx(x + Math.cos(a) * l * 10, y - 4 - hgt + Math.sin(a) * l * 6 + l * l * 14, 1, 1, '#e8f8ff'); } }
+    g.globalAlpha = 1; if (fade > 0.5 && !e.art) rxBang(x, y - 30 + (Math.sin(t * 3) > 0 ? 0 : 1), '#ffe08a');
+  }
+  function rxDraw(list) {
+    if (!rxOn()) return;
+    const h = rxH; if (h && h.key === lay.key && vis(h.x, h.y)) list.push({ y: h.y, f: () => { const open = Rx.hideHas(h.key), im = Rx.chestImg(open), x = Math.round(h.x - camX), y = Math.round(h.y - camY);
+      if (!open) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 7, y - 1, 14, 2); g.drawImage(im, x - 6, y - 8); g.fillStyle = 'rgba(70,50,30,0.85)'; g.fillRect(x - 7, y - 2, 14, 2); g.fillRect(x - 5, y - 3, 3, 1); g.fillRect(x + 2, y - 3, 4, 1);   // 흙에 반쯤 묻힘
+        const k = (time * 0.7 + h.x) % 3; if (k < 0.5) { const sx = x - 4 + Math.round(k * 16), sy = y - 9 + Math.round(k * 4); g.fillStyle = '#fff6c8'; g.fillRect(sx, sy, 1, 1); if (k > 0.15 && k < 0.35) { g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } } }
+      else { g.globalAlpha = 0.85; g.drawImage(im, x - 6, y - 9); g.globalAlpha = 1; } } });
+    if (rxE && vis(rxE.x, rxE.y)) { const e = rxE; list.push({ y: e.y, f: () => rxEvDraw(e) }); }
+    if (rxP && vis(rxP.x, rxP.y)) { const p = rxP; list.push({ y: p.y, f: () => { const im = Rx.spImg(p.key), x = Math.round(p.x - camX), y = Math.round(p.y - camY), b = Math.round(Math.sin(time * 3 + p.x) * 1.5), a = Math.min(1, p.t * 2, (p.life - p.t) / 3);
+      g.globalAlpha = a; glow(x, y - 5, 9, RX_SP[p.key] ? RX_SP[p.key][2] : '#ffffff', 0.35 + Math.sin(time * 5) * 0.1); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - 3, y - 1, 6, 2); g.drawImage(im, x - 5, y - 11 + b);
+      if (Math.sin(time * 4 + p.x) > 0.8) { g.fillStyle = '#ffffff'; g.fillRect(x + 4, y - 12 + b, 1, 1); } g.globalAlpha = 1; } }); }
+  }
+  function rxFloat() {
+    if (!rxF.length) return; g.font = '8px Galmuri11, sans-serif'; g.textAlign = 'center';
+    rxF.forEach(f => { const x = Math.round(f.x - camX), y = Math.round(f.y - camY - f.t * 14); g.globalAlpha = Math.min(1, (1.6 - f.t) * 2); g.fillStyle = '#0f0c18'; g.fillText(f.txt, x + 1, y + 1); g.fillStyle = f.col || '#ffe08a'; g.fillText(f.txt, x, y); });
+    g.globalAlpha = 1; g.textAlign = 'left';
+  }
+  // 누르기: 처리했으면 true
+  function rxTap(x, y) {
+    if (!rxOn() || cfg.parade) return false;
+    if (rxE && Math.abs(x - rxE.x) < 16 && y > rxE.y - 22 && y < rxE.y + 6) { hooks.poi && hooks.poi('rxev', { w: rxE.w }); return true; }
+    if (rxP && Math.abs(x - rxP.x) < 9 && y > rxP.y - 14 && y < rxP.y + 5) { const p = rxP, r = Rx.spPick(p.key); rxP = null; rxTp = rnd(60, 120); burst(p.x, p.y - 6, RX_SP[p.key] ? RX_SP[p.key][2] : '#ffffff', 14, 30);
+      if (r) { const nm = typeof I18N !== 'undefined' && I18N.on ? I18N.t(r.name) : r.name; rxF.push({ x: p.x, y: p.y - 14, t: 0, txt: nm + ' +1' }); Sound.play('collect', 2); hooks.rxPick && hooks.rxPick(p.key, r); } return true; }
+    const h = rxH; if (h && h.key === lay.key && !Rx.hideHas(h.key) && Math.abs(x - h.x) < 10 && y > h.y - 13 && y < h.y + 5) {
+      if (Math.hypot(reaper.x - h.x, reaper.y - h.y) < 2.5 * T) rxOpen(); else { const p = navNear(h.x, h.y, 2); if (p) { reaper.manual = { x: p[0], y: p[1] }; follow = true; h.go = 1; Sound.play('open'); hooks.moved && hooks.moved(); } }
+      return true; }
+    return false;
+  }
+  function nqMk(n) { if (!mapsNow() || typeof Life === 'undefined' || !Life.nqMark) return 0; if (time - nqT > 0.4 || time < nqT) { nqT = time; nqM = new Map(); } if (!nqM.has(n)) { let v = 0; try { v = Life.nqMark(n.rn.key, n.rn.k); if (!v && typeof Rx !== 'undefined') v = Rx.chMark(n.rn.key, n.rn.k); } catch (e) {} nqM.set(n, v); } return nqM.get(n); }
   // 원귀 다듬기 (BAL.mapsOn 지역 원귀만 · 크기 그대로): 왼쪽 위 테두리 빛 · 오른쪽 아래 그늘 · 눈빛이 둘레에 번짐
   function wrPolish(c, pal) {
     const w = c.width, h = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data, src = new Uint8ClampedArray(d);
@@ -4495,6 +4589,7 @@ const Scene = (() => {
     if (R().id === 'hell' && Math.random() < 0.3) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-3, 3), vy: -rnd(6, 14), life: 1.6, max: 1.6, col: Math.random() < 0.5 ? '#ff7a20' : '#ffd040', g: 0 });
     parts.forEach(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; }); parts = parts.filter(p => p.life > 0); if (parts.length > 350) parts.splice(0, parts.length - 350);
     talTick(dt);
+    if (!arena) rxTick(dt);
     if (petData) { if (!pet) pet = { x: reaper.x, y: reaper.y, t: 0, face: 1 }; pet.t += dt; const tx = reaper.x - reaper.face * 12, ty = reaper.y + 2; pet.x += (tx - pet.x) * Math.min(1, dt * 4); pet.y += (ty - pet.y) * Math.min(1, dt * 4); pet.face = tx > pet.x + 0.5 ? 1 : tx < pet.x - 0.5 ? -1 : reaper.face; pet.fly = petData.kind === 'bird' || petData.kind === 'dragon'; } else pet = null;
     if (wraith) { wraith.t += dt; wraith.flash = Math.max(0, wraith.flash - dt); { const nx = wraith.x + Math.sin(wraith.t * 0.7) * dt * 6; if (!nav || navOk(nx, wraith.y + 10)) wraith.x = nx; } if (wraith.dead) { wraith.fade -= dt; if (wraith.fade <= 0) wraith = null; } else if (wraith.t > wraith.life) { wraith.dead = true; wraith.fade = 0.6; hooks.wraithGone && hooks.wraithGone(); } }
     shake = Math.max(0, shake - dt * 20);
@@ -5148,6 +5243,7 @@ const Scene = (() => {
       if (!wraith.dead) { const bw = 16, bx = Math.round(wx - bw / 2), by = Math.round(wy - img.height / 2 - 5); g.fillStyle = '#0f0c18'; g.fillRect(bx - 1, by - 1, bw + 2, 4); g.fillStyle = '#4a1020'; g.fillRect(bx, by, bw, 2); g.fillStyle = '#ff3a5a'; g.fillRect(bx, by, Math.round(bw * wraith.hp / wraith.max), 2); }
     } });
     for (const p of tal) if (vis(p.x, p.y)) list.push({ y: p.y - 0.5, f: () => talDraw(p) });   // 흩날리는 부적
+    rxDraw(list);
     list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     // 목적지 고리
     if (reaper.manual) { const mx = reaper.manual.x - camX, my = reaper.manual.y - camY, rr = 5 + Math.sin(time * 8); g.fillStyle = 'rgba(255,224,138,0.9)'; for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; g.fillRect(Math.round(mx + Math.cos(a) * rr), Math.round(my + Math.sin(a) * rr * 0.5), 1, 1); } }
@@ -5158,6 +5254,7 @@ const Scene = (() => {
     for (const f of flies) { f.x += Math.sin(time * f.sp + f.ph) * 0.12; f.y += Math.cos(time * f.sp * 1.3 + f.ph) * 0.08; if (!vis(f.x, f.y, 2)) continue; const k = Math.sin(time * 2.2 + f.ph * 3); if (k > 0.1) { g.fillStyle = k > 0.7 ? '#fffbb0' : '#c8e870'; g.fillRect(Math.round(f.x - camX), Math.round(f.y - camY), 1, 1); } }
     if (lay) ambDraw();
     for (const p of parts) { if (!vis(p.x, p.y, 2)) continue; g.globalAlpha = Math.min(1, p.life / p.max * 1.5); g.fillStyle = p.col; g.fillRect(Math.round(p.x - camX), Math.round(p.y - camY), 1, 1); }
+    rxFloat();
     g.globalAlpha = 1;
     if (lay) vignette();
     if (cfg.parade && lay && lay.pr) { g.fillStyle = lay.pr.tint; g.fillRect(0, 0, W, H); prSky(); }
@@ -5242,6 +5339,9 @@ const Scene = (() => {
     }
     if (xmas) for (const n of NPCS) { if (n.cond !== 'xmas') continue; const hw = n.id === 'deer' ? 24 : 12; if (Math.abs(x - n.x) < hw && y > n.y - 26 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 산타 · 썰매 · 순록: 그림 전체를 넉넉히 눌리게
     if (ny) for (const n of NPCS) { if (n.cond !== 'ny') continue; if (Math.abs(x - n.x) < 18 && y > n.y - 24 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 떡국상: 상 전체를 넉넉히
+    if (rxTap(x, y)) return;   // 지역 콘텐츠 (대개편): 지역 이벤트 · 특산물 · 숨은 상자
+    if (mapsNow() && lay) { const bp = POIS.find(p => p.id === 'board');   // 대개편 지역: 게시판을 누르면 옆에 선 사람보다 게시판이 먼저 (사람 몸통 가운데를 누를 때만 사람)
+      if (bp && x >= bp.x && x <= bp.x + bp.w && y >= bp.y && y <= bp.y + bp.h && !NPCS.some(n => !n.cond && Math.abs(x - n.x) < 4 && y > n.y - 16 && y < n.y + 1)) { hooks.poi && hooks.poi('board'); return; } }
     for (const n of NPCS) if (n.rn && Math.abs(x - n.x) < 8 && y > n.y - 22 && y < n.y + 4) { hooks.poi && hooks.poi('rnpc', { name: n.rn.name, line: n.rn.line, img: rnImg(n.rn.who, 0), k: n.rn.k, key: n.rn.key }); return; }   // 지역 사람: 말만 걸기
     for (const n of NPCS) { if (n.cond === 'merchant' && !cfg.merchant) continue; if (n.rn) continue; if (n.cond === 'xmas' || n.cond === 'ny') continue; if (Math.abs(x - n.x) < 7 && y > n.y - 20 && y < n.y + 3) { hooks.poi && hooks.poi(n.id === 'gob' ? 'merchant' : n.id); return; } }
     // 반짝이는(받을 수 있는) 나무 · 항아리 · 장승은 주변 혼령보다 먼저 눌림 (혼령이 많으면 소품이 안 눌리던 문제)
@@ -5278,6 +5378,7 @@ const Scene = (() => {
       let c = null;
       if (kind === 'w') c = wrPolish(wr2Img(L0.wv, 0), WR2[L0.wv].pal);
       else if (kind === 'n') { const n = L0.npcs[k]; c = n ? rnImg(n[0], 0) : null; }
+      else if (kind === 'sp' || kind === 'h') { if (typeof Rx === 'undefined') return null; const im = kind === 'sp' ? Rx.spImg(L0.key) : Rx.chestImg(true); c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); }
       else if (kind === 'lm' && L0.lm && L0.lm[0]) {
         const sv = [lay, objs, lanterns, emit]; lay = Object.assign({}, REGIONS[i], L0); objs = []; lanterns = []; emit = [];
         try { const [t, x, y, f] = L0.lm[0]; LM[t](x, y, f);
@@ -5288,6 +5389,12 @@ const Scene = (() => {
       return c ? (wrCache[ck] = c) : null;
     },
     rdexHere: () => (lay && lay.key) || null,
+    // 지역 콘텐츠 (대개편): 테스트 · 화면용
+    rxInfo: () => ({ hide: rxH && { x: rxH.x, y: rxH.y, key: rxH.key, ok: !!(nav && navOk(rxH.x, rxH.y)) }, ev: rxE && { x: rxE.x, y: rxE.y, w: rxE.w }, sp: rxP && { x: rxP.x, y: rxP.y, key: rxP.key }, cam: { x: camX, y: camY, s: S } }),
+    rxEvArt(w) { const c = document.createElement('canvas'); c.width = 44; c.height = 40; const sv = [g, camX, camY, parts]; g = c.getContext('2d'); camX = 0; camY = 0; parts = [];
+      try { rxEvDraw({ x: 22, y: 36, t: 1, life: 99, w, art: 1 }); } finally { [g, camX, camY, parts] = sv; } return c; },
+    rxForce(k) { if (!rxOn()) return false; return k === 'ev' ? !!Rx.evLeft() && rxEvSpawn(true) : k === 'sp' ? Rx.spCan(lay.key) && rxSpSpawn(true) : false; },   // 기다리는 시간만 건너뜀 (하루 한도는 그대로)
+    rxEvDone() { if (rxE) { burst(rxE.x, rxE.y - 8, '#ffe08a', 26, 42); burst(rxE.x, rxE.y - 8, '#ffffff', 10, 30); rxE = null; rxTe = rnd(150, 300); } },
     wrName: v => WR2_NAME[v] || '',
     setRegion(i) { const n = Math.max(0, Math.min(REGIONS.length - 1, i)), L = layFor(n); if (n !== region || L !== lay || !groundC) { region = n; lay = L; build(); } },
     setKind(k) { kind = k; }, setRank(r) { rank = r; }, setRoomRank(r) { roomRk = r; }, setReborn(n) { rbTier = n || 0; const L = layFor(region); if (L !== lay) { lay = L; if (groundC) build(); } }, setMapRb(n) { mapRb = n == null ? null : n | 0; const L = layFor(region); if (L !== lay) { lay = L; if (groundC) build(); } }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞

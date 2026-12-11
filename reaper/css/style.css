@@ -366,9 +366,16 @@ html, body { background: var(--n0); }
 .region { margin-left: 8px; font-size: 11px; background: rgba(10, 8, 26, 0.5); padding: 3px 8px; border-radius: 999px; }
 #hud .rankline { padding-right: 60px; }   /* 오른쪽 버튼 줄(2배 부적 등) 밑으로 지역 이름이 들어가지 않게 */
 #region { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }   /* 긴 지역 이름(영어 등)은 두 줄까지 */
-#region.go { cursor: pointer; }   /* 지나온 지역 다시 가기 (mapsOn) */
-#region.go::after { content: ' ▾'; opacity: 0.7; }
+/* 지나온 지역 다시 가기 (mapsOn): 지역 이름표를 어두운 게임 버튼 모양으로 + 오른쪽 도트 화살표 (누르면 밑에 목록이 펼쳐짐) */
+#region.go { position: relative; cursor: pointer; padding: 3px 19px 4px 9px; border-radius: 12px; border: 2px solid #15112a; background: linear-gradient(180deg, #4c4474, #2e2852); color: #ece8ff; box-shadow: 0 3px 0 #15112a, inset 0 2px 0 rgba(255, 255, 255, 0.15); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+#region.go::after { content: ''; position: absolute; right: 6px; top: 50%; width: 7px; height: 4px; margin-top: -2px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe08a' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E") no-repeat center / 7px 4px; image-rendering: pixelated; }
+#region.go:active, #region.go.open { transform: translateY(2px); box-shadow: 0 1px 0 #15112a, inset 0 2px 0 rgba(255, 255, 255, 0.1); }
+#region.go.open::after { transform: scaleY(-1); }
+#rgdrop { position: fixed; z-index: 48; text-align: left; padding: 10px 10px 2px; overflow-y: auto; }   /* 지나온 지역 목록 (이름표 바로 밑 · 기존 창 모양) */
+#rgdrop > .ph:first-child { margin-top: 0 !important; }
 html[lang=en] #region { font-size: 10px; margin-left: 4px; padding: 2px 4px; letter-spacing: -0.2px; line-height: 1.15; -webkit-line-clamp: 3; border-radius: 8px; }   /* 영어는 계급 이름이 길어 자리가 좁음 → 조금 작게 */
+html[lang=en] #region.go { padding: 2px 15px 3px 5px; border-radius: 9px; }
+html[lang=en] #region.go::after { right: 4px; }
 .rate { font-size: 11px; display: inline-block; background: rgba(10, 8, 26, 0.5); padding: 3px 9px; border-radius: 999px; margin-top: 7px; }
 #story-bar { border-radius: 12px; background: linear-gradient(90deg, rgba(40, 30, 80, 0.92), rgba(30, 24, 60, 0.75)); border: 1.5px solid rgba(255, 210, 110, 0.35); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); padding: 6px 10px; }
 #story-bar.done { background: linear-gradient(90deg, var(--g1), var(--g2)); border-color: var(--g3); }
