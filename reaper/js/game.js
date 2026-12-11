@@ -361,7 +361,7 @@ const Game = (() => {
   const testHp = () => nextRank() ? nextRank().hp * rebornMult() : 0;
   function promote() {
     const N = nextRank(); if (!N || !canTest()) return false;
-    S.rank++; S.lastBuy = Date.now();
+    S.rank++; S.lastBuy = Date.now(); S.mapAt = null;   // 승진하면 새 근무지로 돌아옴
     apply(); save();
     return true;
   }
@@ -371,7 +371,7 @@ const Game = (() => {
   function reborn() {
     if (!canReborn()) return false;
     S.rbStone = (S.rbStone || 0) + stoneGain(); // 윤회석은 윤회하기 전 환 기준으로 받음
-    S.reborn++; S.rank = 0; S.souls = 0; S.upg = {};
+    S.reborn++; S.rank = 0; S.souls = 0; S.upg = {}; S.mapAt = null;
     const keep = 2 * perkLv('minion') + (S.jMinion || 0);   // 윤회 특성 졸개 + 옥으로 산 특급 졸개는 윤회해도 남음
     if (keep) S.upg.minion = Math.min(minionCap(), keep);
     S.rbAt = Date.now();
@@ -381,6 +381,32 @@ const Game = (() => {
     apply(); save(); return true;
   }
 
+  // ---------- 지나온 지역 다시 가기 · 지역마다 혼 수확 상한 (BAL.mapsOn) ----------
+  // 지난 환의 세계는 맨 끝 지역(염라대왕)까지 전부, 지금 환 세계는 지금 계급까지 지나온 지역만. 전투력 · 수입 계산은 내 것 그대로,
+  // 다만 혼 거두기(본인 · 졸개 · 터치)는 그 지역 계급 · 환의 수확량까지만 (높은 사람이 낮은 지역에 가면 그 지역 최대치).
+  const mapsOnNow = () => !!BAL.mapsOn && typeof WORLDS !== 'undefined' && typeof worldOf === 'function';
+  const mapCur = () => ({ w: typeof worldOf === 'function' ? worldOf(S.reborn) : 0, i: RANKS[S.rank].region });
+  function mapCan(w, i) {
+    if (!mapsOnNow() || w !== (w | 0) || i !== (i | 0) || w < 0 || w >= WORLDS.length || i < 0 || i >= REGIONS.length) return false;
+    const rb = S.reborn || 0, c = mapCur();
+    if (w < c.w) return true;
+    if (w === c.w) return rb > w || i <= c.i;   // 6환 이상이 5환 세계(마지막 세계)를 다시 보면 전부 지나온 곳
+    return false;
+  }
+  function mapPos() {
+    const c = mapCur(), m = S.mapAt;
+    if (mapsOnNow() && m && mapCan(m.w, m.i) && !(m.w === c.w && m.i === c.i)) return { w: m.w, i: m.i, visit: true };
+    return { w: c.w, i: c.i, visit: false };
+  }
+  function mapGo(w, i) { if (!mapCan(w, i)) return false; const c = mapCur(); S.mapAt = w === c.w && i === c.i ? null : { w, i }; apply(); save(); return true; }
+  const mapRankMult = i => RANKS.reduce((a, r) => r.region === i ? Math.max(a, r.mult) : a, 0) || RANKS[0].mult;   // 그 지역 맨 위 계급 배수
+  function mapCapAt(w, i) {   // 그 지역에서 혼 거두기 배율 (1 = 내 수확량 그대로)
+    const c = mapCur(); if (!BAL.mapCap || (w === c.w && i === c.i)) return 1;
+    const ww = w === WORLDS.length - 1 ? Math.max(w, S.reborn || 0) : w;   // 마지막 세계는 6환 이상도 같은 세계
+    const lim = mapRankMult(i) * (1 + ww * BAL.rbMulStep), mine = RANKS[S.rank].mult * rebornMult();
+    return Math.min(1, lim / mine);
+  }
+  function mapCap() { const p = mapPos(); return p.visit ? mapCapAt(p.w, p.i) : 1; }
   // ---------- 획득 ----------
   function gain(n) { if (n > 0 && n < 1) n = 1; S.souls += n; S.total += n; } // 0.몇 보상은 최소 1
   function roll() { const sp = Life.rollSpecial(RANKS[S.rank].region, le('luck')); return sp >= 0 ? { tier: 2, sp } : { tier: rollTier(), sp: -1 }; }
@@ -388,6 +414,7 @@ const Game = (() => {
     let v = value() * TIER_MULT[tier];
     if (who === 'minion') v *= minionPick(); else v *= mainBoost(); // 저승사자 본인 (터치 포함)
     if (who === 'tap') { v = tapValue() * TIER_MULT[tier]; S.stats.tap++; }
+    v *= mapCap();   // 지나온 지역에 가 있으면 그 지역 계급 · 환의 수확량까지만
     v = Math.max(1, v); // 처음에도 혼 1개는 최소 1 (가치가 1보다 작을 때 '+0' 으로 보이지 않게)
     gain(v); return v;
   }
@@ -396,7 +423,7 @@ const Game = (() => {
 
   function apply() {
     Scene.config({ spawn: spawn(), walk: walk(), reap: reap(), minions: minions(), mWalk: mWalk(), mReap: mReap(), roll, maxSouls: 18 + Math.min(18, Math.floor(le('call') / 2)), reapR: Math.min(26, 14 + le('hand') * 0.4), reapMax: 3 + Math.floor(le('hand') / 6), speed: boosting() ? 1.3 : 1 });
-    Scene.setRegion(RANKS[S.rank].region);
+    { const mp = mapPos(); Scene.setMapRb && Scene.setMapRb(mp.visit ? mp.w : null); Scene.setRegion(mp.i); }
     if (S.kind) Scene.setKind(S.kind);
     Scene.setRank(S.rank); Scene.setRoomRank && Scene.setRoomRank(roomRank()); Scene.setReborn && Scene.setReborn(S.reborn || 0);
     Scene.setPet(S.petEq && S.pets && S.pets[S.petEq] ? Object.assign({}, Pets.P(S.petEq), { star: S.pets[S.petEq] }) : null);
@@ -612,6 +639,7 @@ const Game = (() => {
     return { ok: true, season: passSeason(), paid: p.paid, jade, tk, nf, np, f: p.f.concat(nf), p: p.p.concat(np) }; }
 
   return {
+    mapCan, mapPos, mapGo, mapCap, mapCapAt, mapCur,
     rankLv, festLeft, festStart, d2Ready, d2Claim, fun, FUN,
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,

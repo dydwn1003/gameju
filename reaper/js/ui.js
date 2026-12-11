@@ -453,7 +453,7 @@ const UI = (() => {
   function initGame() {
     Remote.boot();   // 서버 밸런스(config/balance): 기기에 기억해 둔 값 먼저
     Game.load();
-    Scene.init($('#cv'), { roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, roomThings: (k, n) => Rooms.things(k, n), roomTap: (k, t, p) => roomTap(k, t, p), patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, decorLift: () => { closePendPop(); invDim(true); }, propReady: k => Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, roomThings: (k, n) => Rooms.things(k, n), roomTap: (k, t, p) => roomTap(k, t, p), patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, decorLift: () => { closePendPop(); invDim(true); }, propReady: k => !Game.mapPos().visit && Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -467,6 +467,7 @@ const UI = (() => {
     $('#btn-boost').addEventListener('click', boostAsk);
     $('#btn-attend').addEventListener('click', attendModal);
     $('#btn-nb').addEventListener('click', () => { Sound.play('open'); nbModal(); });
+    $('#region').addEventListener('click', () => { if (!BAL.mapsOn || visiting || parade || document.body.classList.contains('parading') || document.body.classList.contains('ui-off')) return; Sound.play('open'); mapModal(); });   // 지나온 지역 다시 가기
     $('#btn-quest').addEventListener('click', questModal);
     $('#btn-parade').addEventListener('click', paradeAsk);
     // 눈 버튼 도트 아이콘 (눈 / 사선 친 눈)
@@ -603,7 +604,7 @@ const UI = (() => {
   function onKill(p) {
     Sound.play('kill');
     S().stats.wraith++; Life.qEvent('wraith'); { const rn = typeof regionNow === 'function' ? regionNow() : null; if (rn && rn.L.wv != null) rdexGot(rn.key + ':w', Scene.wrName(rn.L.wv)); } Game.passXp('wraith'); if (wTapped) { Game.weekWraith(); fevDrop('w'); } wTapped = false;
-    const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
+    const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10) * Game.mapCap(); // 원귀 퇴치 보상 (지나온 지역에선 그 지역 상한)
     Game.gain(amt);
     let jade = 0;
     if (!S().fw && S().newbie) { S().fw = 1; Game.fun('wraith'); jade += BAL.fwJade; S().jade += BAL.fwJade; }   // 첫 원귀: 옥 듬뿍
@@ -827,7 +828,7 @@ const UI = (() => {
     badge.textContent = R.name; badge.classList.remove('reborn'); badge.dataset.r = '';
     { const w = $('#me-wkt'); if (w) { const ks = Board.champOf(Board.myId()), c = ks.length ? champText(ks) : null, txt = c ? c.t + (c.more > 0 ? ` +${c.more}` : '') : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (c && c.g ? ' g' : ''); w.hidden = !c; } }
     { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
-    { const e = $('#region'), txt = regionName(R.region), k = txt + '|' + R.name + '|' + (S().reborn || 0); if (e.dataset.k !== k) { e.dataset.k = k; e.textContent = txt; e.style.fontSize = ''; }
+    { const e = $('#region'), txt = (typeof mapNameNow === 'function' && mapNameNow()) || regionName(R.region), k = txt + '|' + R.name + '|' + (S().reborn || 0); if (e.dataset.k !== k) { e.dataset.k = k; e.textContent = txt; e.style.fontSize = ''; } e.classList.toggle('go', !!BAL.mapsOn);
       setTimeout(() => { if (e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) { const f = parseFloat(getComputedStyle(e).fontSize); if (f > 8) e.style.fontSize = f - 0.5 + 'px'; } }); }   // 긴 지역 이름(영어)은 넘치면 글자를 조금씩 줄임 (번역·글꼴이 적용된 뒤에 재서 맞춤)
     const b = Game.boosting();
     const bo = $('#boost-on'); if (bo) bo.classList.toggle('on', b);
@@ -2588,6 +2589,7 @@ const UI = (() => {
   }
   // 지도 소품 살펴보기
   function useProp(o) {
+    if (Game.mapPos().visit) { toast('지나온 지역의 물건은 구경만 할 수 있어요'); return; }
     if (!Life.propReady(o.key)) { toast(`${Life.PROP[o.kind].name}: ${fmtTime(Life.propLeft(o.key))} 뒤에 다시 살펴볼 수 있어요`); return; }
     const r = Life.useProp(o.kind, o.key, o.lampsLit, o.lampsAll); if (!r) return;
     Sound.play(r.ticket || r.buff ? 'promote' : 'collect', 2);
@@ -2692,6 +2694,20 @@ const UI = (() => {
         return `<div class="qrow pbox" data-rdx="${w}_${i}"><div class="info"><b>${L.name}</b> <span class="mute">${a}/${b}</span><div class="bar"><i style="width:${Math.min(100, (a / b) * 100)}%"></i></div></div>
           <button class="btn jade" data-rdc="${w}_${i}" ${full && !done ? '' : 'disabled'}>${done ? '받음' : `<img class="px" src="${IC('jade', 2)}">${BAL.rdexJade}`}</button></div>`; }).join(''); }).join('')
       + `<p class="note">지역 사람에게 말을 걸고, 원귀를 퇴치하고, 큰 랜드마크를 누르면 지역 도감에 올라요. 한 지역을 다 모으면 옥 ${BAL.rdexJade}과 혼 ${hrsLabel(BAL.rdexHrs)}치를 한 번 받아요.</p>`;
+  }
+  // 지나온 지역 다시 가기: HUD 지역 이름을 누르면 열려요 (지난 환 세계는 전부, 지금 세계는 지금 계급까지)
+  function mapCapTxt(c) { const p = c * 100; return p >= 99.5 ? '100' : p >= 10 ? String(Math.round(p)) : p >= 1 ? p.toFixed(1) : p >= 0.01 ? p.toFixed(2) : '0.01'; }
+  function mapModal() {
+    if (!BAL.mapsOn || typeof WORLDS === 'undefined') return;
+    const c = Game.mapCur(), at = Game.mapPos(), rows = [];
+    for (let w = c.w; w >= 0; w--) {
+      const regs = REGIONS.map((_, i) => i).filter(i => Game.mapCan(w, i)); if (!regs.length) continue;
+      rows.push(`<div class="ph" style="margin-top:12px"><h3>${WORLD_NAME[w] || ''}</h3><span class="sub">${w}환</span></div>`);
+      regs.forEach(i => { const L = WORLDS[w][i], name = L ? L.name : REGIONS[i].name, here = at.w === w && at.i === i, home = c.w === w && c.i === i, cap = Game.mapCapAt(w, i);
+        rows.push(`<div class="qrow pbox"><div class="info"><b>${name}</b>${home ? ' <span class="mute">내 자리</span>' : ''}<div class="mute" style="font-size:10px;margin-top:3px">${cap < 1 ? `혼 거두기 ${mapCapTxt(cap)}%` : '혼 거두기 그대로'}</div></div><button class="btn ${home ? 'jade' : 'red'}" data-mgo="${w}_${i}" ${here ? 'disabled' : ''}>${here ? '지금 여기' : home ? '돌아가기' : '이동'}</button></div>`); });
+    }
+    const box = modal(`<div class="ph"><h3>지나온 지역</h3></div>${rows.join('')}<p class="note">지나온 지역에 다시 가서 지역 도감과 지역 의뢰를 할 수 있어요. 낮은 지역에서는 혼을 그 지역 계급 · 환만큼만 거둬요. 오프라인 수입은 그대로예요.</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    box.querySelectorAll('[data-mgo]').forEach(b => b.onclick = () => { const [w, i] = b.dataset.mgo.split('_').map(Number); if (!Game.mapGo(w, i)) return; Sound.play('open'); closeModal(); render(); });
   }
   function rdexClaimGo(w, i, again) { const r = Life.rdexClaim(w, i); if (r) { Sound.play('promote'); got(`${WORLDS[w][i].name} 도감 완성! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); }
   function rdexRegion(w, i) {
@@ -3558,7 +3574,7 @@ const UI = (() => {
   function tutEnd(done) {
     S()[TK] = 'done'; if (tutEl) { tutEl.remove(); tutEl = null; }
     if (TK === 'tut' && S().newbie && !S().fest && Game.festStart()) setTimeout(festStartBox, 900);
-    if (done && TK === 'tut') { Game.fun('tut'); S().jade += BAL.TUT_JADE; toast(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, 3000); }
+    if (done && TK === 'tut') { Game.fun('tut'); S().jade += BAL.TUT_JADE; gotQ(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, { ic: 'jade' }); }
     if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }
     TL = TUT; TK = 'tut'; Game.save();
   }

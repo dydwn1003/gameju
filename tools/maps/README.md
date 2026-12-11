@@ -47,3 +47,9 @@
 - 도감 항목 = 원귀(`wv`) + 지역 사람(이름이 같은 사람은 하나) + 랜드마크. 처음 만나면 등록(원귀는 물리칠 때, 사람은 말 걸 때, 랜드마크는 누를 때). 지역마다 다 모으면 한 번만 `BAL.rdexJade` 옥 + `BAL.rdexHrs` 시간치 혼 (`Game.S.rdex.c[key]`)
 - 세계 이름은 `WORLD_NAME[환]` 에 넣는다. 문구 번역은 `i18n_rq.py` 처럼 표를 만들어 넣는다
 - 저장: `Game.S.rq`(오늘 의뢰: 날짜 · 지역 · 진행 · 받음) · `Game.S.rdex`(`s` 등록 · `c` 완성 보상 받음)
+
+## 막힌 곳 피해 걷기 · 지나온 지역 다시 가기 (BAL.mapsOn)
+- 길찾기: `scene.js` 의 `navBuild` (땅 타일 + 건물 · 나무 밑동으로 걷는 칸 표, 시작 자리에서 이어진 칸만, 갇힌 지역 사람 · 시설 앞은 가장 가까운 길까지 틔움) · `navPath` (A* + 꺾이는 점만) · `navStep`. 대개편이 꺼져 있으면 `nav = null` 로 예전 직선 이동 그대로.
+- 지나온 지역: HUD 지역 이름을 누르면 창 (`ui.js` 의 `mapModal`). 저장은 `S.mapAt = {w, i}` (승진 · 환생하면 비움). `Game.mapCan / mapPos / mapGo / mapCap / mapCapAt`.
+- 혼 수확 상한 (`BAL.mapCap`): 그 지역 계급 배수 × (1 + 그 세계 환 × rbMulStep) ÷ 내 배수, 1 이하. 혼 거두기 · 원귀 퇴치에만 곱함 (오프라인 · 시간 보상은 그대로). 방문 중 지도 소품은 구경만.
+- 점검: `node tools/maps/nav.js <시험 페이지>` (54개 지역) · `node tools/maps/travel.js <시험 페이지> [스크린샷 폴더]` (0 · 3 · 5환, 4개 언어, 대개편 끔) · `node tools/maps/step1_shots.js`.

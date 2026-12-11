@@ -366,6 +366,8 @@ html, body { background: var(--n0); }
 .region { margin-left: 8px; font-size: 11px; background: rgba(10, 8, 26, 0.5); padding: 3px 8px; border-radius: 999px; }
 #hud .rankline { padding-right: 60px; }   /* 오른쪽 버튼 줄(2배 부적 등) 밑으로 지역 이름이 들어가지 않게 */
 #region { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }   /* 긴 지역 이름(영어 등)은 두 줄까지 */
+#region.go { cursor: pointer; }   /* 지나온 지역 다시 가기 (mapsOn) */
+#region.go::after { content: ' ▾'; opacity: 0.7; }
 html[lang=en] #region { font-size: 10px; margin-left: 4px; padding: 2px 4px; letter-spacing: -0.2px; line-height: 1.15; -webkit-line-clamp: 3; border-radius: 8px; }   /* 영어는 계급 이름이 길어 자리가 좁음 → 조금 작게 */
 .rate { font-size: 11px; display: inline-block; background: rgba(10, 8, 26, 0.5); padding: 3px 9px; border-radius: 999px; margin-top: 7px; }
 #story-bar { border-radius: 12px; background: linear-gradient(90deg, rgba(40, 30, 80, 0.92), rgba(30, 24, 60, 0.75)); border: 1.5px solid rgba(255, 210, 110, 0.35); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); padding: 6px 10px; }
