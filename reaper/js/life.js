@@ -516,7 +516,14 @@ const Life = (() => {
   }
   function catchSpecial(i) { const s = S(), first = !s.dex[i]; s.dex[i] = (s.dex[i] || 0) + 1; Game.save(); return first; }
   // 등록 1종당 혼 수확 +2%, 10마리 모으면 +1% 더
-  const dexBonus = () => Object.values(S().dex || {}).reduce((a, n) => a + (n > 0 ? 0.02 : 0) + (n >= 10 ? 0.01 : 0), 0);
+  const dexBonus = () => Object.values(S().dex || {}).reduce((a, n) => a + (n > 0 ? 0.02 : 0) + (n >= 10 ? 0.01 : 0), 0) + rsdBonus();
+  // 지역 혼령 (BAL.mapsOn): 지역마다 그 지역에만 떠다니는 혼 · 그 지역에서 처음 거두면 등록 (S.rsd · 특별 혼령 S.dex 와 따로) · 1종마다 혼 수확 +BAL.rsdB
+  const rsdOk = key => typeof WORLDS !== 'undefined' && WORLDS.some(W => W.some(L => L && L.key === key && L.soul));
+  function rsdMark(key) { if (!BAL.mapsOn || !key || !rsdOk(key)) return false; const s = S(); s.rsd = s.rsd || {}; const first = !s.rsd[key]; s.rsd[key] = (s.rsd[key] || 0) + 1; if (first) Game.save(); return first; }
+  const rsdCount = key => (S().rsd && S().rsd[key]) || 0;
+  const rsdHas = key => rsdCount(key) > 0;
+  const rsdN = () => Object.keys(S().rsd || {}).filter(k => S().rsd[k] > 0).length;
+  const rsdBonus = () => (BAL.mapsOn ? rsdN() * (BAL.rsdB || 0) : 0);
 
   // ---------- 효과 ----------
   function mul(kind) {
@@ -535,5 +542,5 @@ const Life = (() => {
       brew: RECIPES.some(canBrew),
     };
   }
-  return { BALREF: { DOC_SEC, JUDGE_SEC, SLOT_JADE, PROP }, slotCost, buySlot, SLOT_JADE, PROP, propReady, propLeft, useProp, timerLeft, skipCost, skipUnits, skipJade, docsJadeLeft, get DOCS_JADE_DAY() { return BAL.DOCS_JADE_DAY; }, skipAd, SKIP_AD, judgeLeft, judgeCase, judge, get JUDGE_MAX() { return BAL.JUDGE_MAX; }, docsCount, claimDocs, docsNext, fortuneLeft, drawFortune, fortuneMul, offerState, offer, mailCount, openMail, mailNext, qEvent, qClaim, qBonus, qReady, rqNow, rqDef, rqClaim, rqReady, rdexMark, rdexHas, rdexCount, rdexFull, rdexDone, rdexClaim, rdexReady, nqState, nqAccept, nqTalk, nqLook, nqClaim, nqList, nqReady, nqToday, nqMark, merchantTick, merchantHere, offerPrice, merchantBuy, ensure, plotState, plant, harvest, seedSoulCost, buySeed, unlockPlot, canBrew, brew, buffLeft, slots, send, expeTodayLeft, get EXPE_DAY() { return BAL.EXPE_DAY; }, expeLeft, claim, rollSpecial, catchSpecial, dexBonus, mul, alerts };
+  return { BALREF: { DOC_SEC, JUDGE_SEC, SLOT_JADE, PROP }, slotCost, buySlot, SLOT_JADE, PROP, propReady, propLeft, useProp, timerLeft, skipCost, skipUnits, skipJade, docsJadeLeft, get DOCS_JADE_DAY() { return BAL.DOCS_JADE_DAY; }, skipAd, SKIP_AD, judgeLeft, judgeCase, judge, get JUDGE_MAX() { return BAL.JUDGE_MAX; }, docsCount, claimDocs, docsNext, fortuneLeft, drawFortune, fortuneMul, offerState, offer, mailCount, openMail, mailNext, qEvent, qClaim, qBonus, qReady, rqNow, rqDef, rqClaim, rqReady, rdexMark, rdexHas, rdexCount, rdexFull, rdexDone, rdexClaim, rdexReady, nqState, nqAccept, nqTalk, nqLook, nqClaim, nqList, nqReady, nqToday, nqMark, merchantTick, merchantHere, offerPrice, merchantBuy, ensure, plotState, plant, harvest, seedSoulCost, buySeed, unlockPlot, canBrew, brew, buffLeft, slots, send, expeTodayLeft, get EXPE_DAY() { return BAL.EXPE_DAY; }, expeLeft, claim, rollSpecial, catchSpecial, dexBonus, rsdMark, rsdCount, rsdHas, rsdN, rsdBonus, mul, alerts };
 })();

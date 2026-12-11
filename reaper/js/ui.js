@@ -531,6 +531,7 @@ const UI = (() => {
     if (who === 'tap') tutEv('tap');
     Life.qEvent('soul'); if (who === 'tap') Life.qEvent('tap');
     if (s.sp >= 0) { const first = Life.catchSpecial(s.sp); toast(first ? `📖 도감 등록! ${SPECIALS[s.sp].name}을 거뒀다 (혼 수확 +2%)` : `✨ ${SPECIALS[s.sp].name}을 거뒀다`, 3000); }
+    else if (BAL.mapsOn && !parade && !visiting) { const rn = regionNow(); if (rn && rn.L.soul && Life.rsdMark(rn.key)) { Sound.play('collect', 2); toast(`혼령 도감 등록! ${rn.L.sname} (혼 수확 +${+(BAL.rsdB * 100).toFixed(1)}%)`, 2600); } }   // 지역 혼령: 그 지역에서 처음 거두면
     let shown = v;
     if (parade) { parade.gained += v; if (who === 'tap') { parade.combo++; parade.comboT = 1.6; parade.max = Math.max(parade.max, parade.combo); const bonus = v * Math.min(4, parade.combo * 0.1); Game.gain(bonus); parade.gained += bonus; shown += bonus; } }
     if (who !== 'minion' || Math.random() < 0.7) float(x, y, '+' + fmt(shown), 't' + s.tier + (who === 'tap' ? ' tap' : ''));
@@ -1096,7 +1097,7 @@ const UI = (() => {
     if (tab === 'shop' && !force) document.querySelectorAll('[data-jade]').forEach(b => { const c = Game.jadeMaxed(b.dataset.jade) ? null : Game.jadeCost(b.dataset.jade); b.disabled = c == null; b.toggleAttribute('data-short', c != null && s.jade < c); if (c != null && s.jade < c) b.dataset.short = 'jade'; });
   }
   function onPanel(e) {
-    const t = e.target.closest('button, [data-dexi], [data-rdx]'); if (!t) return;
+    const t = e.target.closest('button, [data-dexi], [data-rdx], [data-rsi], [data-rsw]'); if (!t) return;
     if (t.dataset.mult) { mult = t.dataset.mult === 'max' ? 'max' : +t.dataset.mult; render(); return; }
     if (t.dataset.mcap) { const c = Game.minionCapCost(); askBuy('졸개 정원 늘리기', '고용할 수 있는 졸개를 5명 늘릴까요?', c, 0, () => { if (Game.buyMinionCap()) { Sound.play('buy'); got(`졸개 정원이 ${Game.minionCap()}명으로 늘었어요!`, { ic: 'minion' }); } else { Sound.play('no'); toast('옥이 부족해요'); } render(); }); return; }
     if (t.dataset.buy) {
@@ -2686,7 +2687,7 @@ const UI = (() => {
     // 한 번 누르면 바로 막음 (빠르게 두 번 누르면 두 번째가 보상 팝업을 의뢰 창으로 덮던 문제)
     b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); };
   }
-  function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); if (!mtSeen().rdex) mtRdex = 1; } }
+  function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); if (!mtSeen().rdex) mtRdex = Date.now(); } }
   // 지역 사람 부탁 (npcq.js · Life.nq*): 지역 사람 창 · 게시판에 같은 의뢰 줄 모양으로
   function nqTask(st) {
     const L = st.L; if (st.t === 'give') return `${L.npcs[st.q.to][4]}에게 ${st.q.item} 전해 주기`;
@@ -2773,6 +2774,27 @@ const UI = (() => {
   }
   // 지역 도감: 세계마다 지역 줄 (누르면 그 지역 칸들) · 다 모으면 보상
   function rdexWorlds() { const s = S(); return WORLDS.map((W, w) => w).filter(w => w === 0 || (s.reborn || 0) >= w || WORLDS[w].some(L => L && Life.rdexCount(L)[0] > 0)); }
+  // 지역 혼령 (혼령 도감 · mapsOn): 세계 줄(지나온 지역 목록과 같은 접기) → 지역마다 그 지역 혼 칸
+  let rsdOpenW = null;
+  const RSIC = (L, known, sc = 4) => { const k = 'rs' + L.key + known + sc; if (urls[k]) return urls[k]; let c = SP.soulx(L.soul, 1, 0); if (!known) { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2444'; g.fillRect(0, 0, d.width, d.height); c = d; } return (urls[k] = toURL(c, sc)); };
+  function rsdWorlds() { const s = S(); return WORLDS.map((W, w) => w).filter(w => w === 0 || (s.reborn || 0) >= w || WORLDS[w].some(L => L && Life.rsdHas(L.key))); }
+  function rsdHtml() {
+    if (!BAL.mapsOn || typeof WORLDS === 'undefined' || !Life.rsdHas) return '';
+    if (!rsdOpenW) { const p = Game.mapPos ? Game.mapPos() : { w: 0 }; rsdOpenW = { [p.w]: 1 }; }
+    const ws = rsdWorlds(), regsOf = w => WORLDS[w].filter(L => L && L.soul), tot = ws.reduce((a, w) => a + regsOf(w).length, 0), n = ws.reduce((a, w) => a + regsOf(w).filter(L => Life.rsdHas(L.key)).length, 0);
+    return `<div class="ph" style="margin-top:14px"><h3>지역 혼령</h3><span class="sub">${n}/${tot}종 · 혼 수확 +${+(Life.rsdBonus() * 100).toFixed(1)}%</span></div>` + ws.map(w => { const regs = regsOf(w), open = !!rsdOpenW[w];
+      return `<div class="qrow pbox mworld${open ? ' open' : ''}" data-rsw="${w}"><div class="info"><b>${WORLD_NAME[w] || ''}</b> <span class="mute">${w}환</span></div><span class="mcnt">${regs.filter(L => Life.rsdHas(L.key)).length}/${regs.length}</span></div>`
+        + (open ? `<div class="dex" style="margin:8px 0 4px">${regs.map(L => { const c = Life.rsdCount(L.key); return `<div class="pbox ${c ? '' : 'unk'}" data-rsi="${L.key}"><img class="px" src="${RSIC(L, !!c)}"><b>${c ? L.sname : '???'}</b><small>${L.name}</small></div>`; }).join('')}</div>` : ''); }).join('')
+      + `<p class="note">지역마다 그 지역에만 떠다니는 혼이 있어요. 그 지역에서 처음 거두면 지역 혼령에 올라요 (1종마다 혼 수확 +${+(BAL.rsdB * 100).toFixed(1)}%).</p>`;
+  }
+  function rsdInfo(key) {
+    let w = 0, L = null; WORLDS.forEach((W, k) => W.forEach(x => { if (x && x.key === key) { w = k; L = x; } })); if (!L) return; const c = Life.rsdCount(key);
+    modal(`<div class="pinfo dexinfo"><img class="px" src="${RSIC(L, !!c, 6)}" style="height:96px"><h2>${c ? L.sname : '???'}</h2>
+      <p class="lore">${c ? `${L.name}에만 떠다니는 혼이에요.` : '아직 만나지 못한 혼령이에요.'}</p>
+      <div class="dexmeta"><span>📍 ${L.name}</span><span>${WORLD_NAME[w] || ''}</span>${c ? `<span>거둔 수 ${fmt(c)}개</span>` : ''}</div>
+      <p class="mute" style="font-size:11px">${c ? `도감 보너스 혼 수확 +${+(BAL.rsdB * 100).toFixed(1)}%` : `${L.name}에서 혼을 거두면 만날 수 있어요. 처음 거두면 혼 수확 +${+(BAL.rsdB * 100).toFixed(1)}%`}</p></div>
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+  }
   function rdexHtml() {
     if (!BAL.mapsOn || typeof WORLDS === 'undefined') return '';
     return rdexWorlds().map(w => { const regs = WORLDS[w].map((L, i) => ({ L, i })).filter(x => x.L);
@@ -2916,10 +2938,10 @@ const UI = (() => {
       }).join('') + `<p class="note">파견을 보내도 졸개는 계속 혼을 거둬요. 순찰지마다 하루 ${Life.EXPE_DAY}번까지 보낼 수 있어요. 승진할수록 파견 칸이 늘어나요. 옥으로 2칸 더 늘릴 수 있어요.</p>`;
     } else {
       const n = Object.keys(s.dex).length;
-      h += `<div class="ph"><h3>혼령 도감</h3><span class="sub">${n}/${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).length}종 · 혼 수확 +${Math.round(Life.dexBonus() * 100)}%</span></div>
+      h += `<div class="ph"><h3>혼령 도감</h3><span class="sub">${n}/${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).length}종 · 혼 수확 +${Math.round((Life.dexBonus() - (Life.rsdBonus ? Life.rsdBonus() : 0)) * 100)}%</span></div>
         <div class="dex">${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).map(p => { const c = s.dex[p.i] || 0; return `<div class="pbox ${c ? '' : 'unk'}" data-dexi="${p.i}"><img class="px" src="${SPIC(p.i, !!c)}"><b>${c ? p.name : '???'}</b><small>${c ? `${c}마리${c >= 10 ? ' ★' : ''}` : p.ev ? (p.ev === 'n27' ? '새해 이벤트' : '겨울 이벤트') : regionName(p.region)}</small></div>`; }).join('')}</div>
         <p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주).<br>처음 거두면 혼 수확 +2%, 10마리 모으면 +1% 더. 근무지마다 나오는 혼령이 달라요.</p>`
-        + rdexHtml();
+        + rsdHtml() + rdexHtml();
     }
     P.innerHTML = h;
     lifeTick();
@@ -2939,6 +2961,8 @@ const UI = (() => {
     if (d.unlock) { askBuy('밭 늘리기', '새 밭을 일굴까요?', PLOT_COST[S().plots], 0, () => { if (Life.unlockPlot()) { Sound.play('buy'); got('새 밭을 일궜어요!', { emo: '🌱' }); } else { Sound.play('no'); toast('옥이 부족해요'); } renderLife($('#panel')); }); return true; }
     if (d.harvest) { const f0 = Life.plotState(+d.harvest).f, n = Life.harvest(+d.harvest); if (n) { Sound.play('collect', 2); Life.qEvent('harvest'); got(`${f0 ? f0.name : '꽃'} ${n}송이 수확!`, f0 ? { src: FIC(f0.id, 3, 5), title: `${f0.name} 수확!` } : { emo: '🌸' }); } renderLife($('#panel')); return true; }
     if (d.dexi != null) { dexInfo(+d.dexi); return true; }
+    if (d.rsi) { Sound.play('open'); rsdInfo(d.rsi); return true; }
+    if (d.rsw != null) { const w = +d.rsw; rsdOpenW = rsdOpenW || {}; rsdOpenW[w] = rsdOpenW[w] ? 0 : 1; Sound.play('tap'); renderLife($('#panel')); return true; }
     if (d.rdc) { const [w, i] = d.rdc.split('_').map(Number); rdexClaimGo(w, i, () => renderLife($('#panel'))); return true; }
     if (d.rdx) { const [w, i] = d.rdx.split('_').map(Number); Sound.play('open'); rdexRegion(w, i); return true; }
     if (d.seed) { const f = FLOWERS.find(x => x.id === d.seed), j = f.soul ? 0 : f.jade, so = f.soul ? Life.seedSoulCost(f) : 0;
@@ -3700,26 +3724,37 @@ const UI = (() => {
   // ---------- 지역 안내 (맵 대개편 · 첫 만남 · BAL.mapsOn): 그 상황이 처음 생길 때 한 번씩, 튜토리얼과 같은 안내 상자 ----------
   // 기록: S().mtip = { 안내키: 1 } · 보상 없음 · 튜토리얼 · 입문 축제가 끝난 뒤 · 다른 창 · 보상 팝업 · 안내 · 백귀야행 · UI 숨김 · 집무실 · 남의 집무실 · 아래 메뉴가 없을 때만
   // 이미 진행한 1.1.1 사용자도 해당 상황(지나온 지역이 생김 · ! 사람이 보임 · 이벤트 · 특산물 · 숨은 상자)이 화면에 생기면 그때 한 번
+  // 안내가 몰려 뜨던 원인: 조건이 '그 상황'이 아니라 '늘 참'(지나온 지역 2곳 이상 · 화면 어딘가 ! 사람)이라 접속 · 튜토리얼 · 입문 축제 직후 15초 간격으로 줄줄이 떴음
+  // → 상황 조건(가까이 · 방금 생김) + 접속 뒤 기다림 + 다른 창이 닫히고 조용한 시간 + 안내 사이 간격 + 접속당 · 하루 개수 한도 (아래 MT_*)
+  const MT_BOOT = 60000, MT_CALM = 8000, MT_GAP = 90000, MT_SESS = 4, MT_DAY = 6, MT_OLD = 300000, MT_RDEX = 120000;
   const MTIP = [
     { k: 'ev', text: '<b>지역 이벤트</b>가 생겼어요! 눌러서 함께하면 혼과 옥을 받아요. 잠시 뒤 사라지니 서둘러요.', at: () => Scene.tipSpot && Scene.tipSpot('ev') },
-    { k: 'sp', text: '반짝이는 건 이 지역 <b>특산물</b>이에요. 눌러서 주워 두면 지역 첫 사람의 <b>이어지는 부탁</b>에 쓸 수 있어요.', at: () => Scene.tipSpot && Scene.tipSpot('sp') },
+    { k: 'sp', text: '반짝이는 건 이 지역 <b>특산물</b>이에요. 눌러서 주워 두면 지역 첫 사람의 <b>이어지는 부탁</b>에 쓸 수 있어요.', at: () => (Scene.tipSpot && Scene.tipSpot('sp')) || (mtSpN() > mtSp0 && Scene.tipSpot && Scene.tipSpot('me')) },   // 처음 보였을 때 · 안내 전에 먼저 주웠으면 주운 뒤
+    { k: 'rdex', text: '<b>지역 도감</b>에 처음 올랐어요! 아래 <b>생활</b> 탭의 도감에서 지역마다 모은 것을 볼 수 있고, 다 모으면 보상도 받아요.', at: () => (mtRdex && Date.now() - mtRdex < MT_RDEX && document.querySelector('#tabs [data-tab="life"]') ? '#tabs [data-tab="life"]' : null) },
     { k: 'npc', text: '머리 위에 <b>!</b>가 뜬 사람은 부탁이 있어요. <b>?</b>가 뜨면 다 한 부탁을 알리러 가면 돼요. 눌러서 말을 걸어 보세요.', at: () => Scene.tipSpot && Scene.tipSpot('npc') },
-    { k: 'rdex', text: '<b>지역 도감</b>에 처음 올랐어요! 아래 <b>생활</b> 탭의 도감에서 지역마다 모은 것을 볼 수 있고, 다 모으면 보상도 받아요.', at: () => (mtRdex && document.querySelector('#tabs [data-tab="life"]') ? '#tabs [data-tab="life"]' : null) },
-    { k: 'region', text: '지역 이름표를 누르면 <b>지나온 지역</b>으로 다시 갈 수 있어요. 남은 지역 도감과 부탁도 마저 해 보세요!', at: () => { const c = Game.mapCur && Game.mapCur(); if (!c) return null; let n = 0; for (let w = c.w; w >= 0 && n < 2; w--) REGIONS.forEach((_, i) => { if (Game.mapCan(w, i)) n++; }); return n >= 2 ? '#region' : null; } },
     { k: 'hide', text: '구석에 무언가 반쯤 묻혀 있어요! 지역마다 <b>숨은 장소</b>가 하나씩 있어요. 눌러서 열어 보세요.', at: () => Scene.tipSpot && Scene.tipSpot('hide') },
+    // 지역 이름표: 이번 접속에 두 번째 지역이 막 열렸을 때(승진 연출이 닫히고 조용해진 뒤) · 원래 2곳 이상이던 사용자는 접속하고 5분 뒤
+    { k: 'region', text: '지역 이름표를 누르면 <b>지나온 지역</b>으로 다시 갈 수 있어요. 남은 지역 도감과 부탁도 마저 해 보세요!', at: () => { const n = mtRegN(); if (n < 2 || !$('#region') || !$('#region').offsetParent) return null; return mtReg0 >= 2 && Date.now() - mtBoot < MT_OLD ? null : '#region'; } },
   ];
-  let mtEl = null, mtCur = null, mtAt = 0, mtRdex = 0, mtShownAt = 0;
+  let mtEl = null, mtCur = null, mtAt = 0, mtRdex = 0, mtShownAt = 0, mtBoot = Date.now(), mtCalm = Date.now(), mtSess = 0, mtReg0 = -1, mtSp0 = -1, mtNoCap = 0;
   const mtSeen = () => S().mtip || (S().mtip = {});
-  const mtFree = () => BAL.mapsOn && typeof WORLDS !== 'undefined' && S().kind && S().tut === 'done' && !newbHold() && !tutEl && !mtEl && popFree() && !gotList.length && !visiting
-    && !sheetOpen() && !$('#rgdrop') && !document.body.classList.contains('ui-off') && !document.body.classList.contains('parading') && !document.body.classList.contains('in-office-t')
-    && !(Scene.inOffice && Scene.inOffice()) && !(Scene.inRoom && Scene.inRoom()) && Date.now() - promoAt > 3000 && Date.now() - mtAt > 15000;
+  const mtDay = () => { const s = S(), d = new Date().toDateString(); if (!s.mtipD || s.mtipD.d !== d) s.mtipD = { d, n: 0 }; return s.mtipD; };
+  const mtRegN = () => { const c = Game.mapCur && Game.mapCur(); if (!c) return 0; let n = 0; for (let w = c.w; w >= 0 && n < 2; w--) REGIONS.forEach((_, i) => { if (Game.mapCan(w, i)) n++; }); return n; };
+  const mtSpN = () => { const r = S().rx; return r && r.spd ? Object.keys(r.spd).length : 0; };
+  // 다른 일이 벌어지는 중(튜토리얼 · 입문 축제 · 이야기 · 창 · 보상 팝업 · 승진 · 백귀야행 · 집무실 · 남의 집무실 · UI 숨김 …)이면 조용한 시간을 처음부터 다시 셈
+  const mtBusy = () => !S().kind || S().tut !== 'done' || newbHold() || tutEl || !popFree() || gotList.length || visiting || sheetOpen() || $('#rgdrop') || document.body.classList.contains('ui-off') || document.body.classList.contains('parading') || document.body.classList.contains('in-office-t')
+    || (Scene.inOffice && Scene.inOffice()) || (Scene.inRoom && Scene.inRoom()) || Date.now() - promoAt < 3000;
+  const mtFree = () => BAL.mapsOn && typeof WORLDS !== 'undefined' && !mtEl && !mtBusy() && Date.now() - mtBoot > MT_BOOT && Date.now() - mtCalm > MT_CALM && Date.now() - mtAt > MT_GAP && (mtNoCap || (mtSess < MT_SESS && mtDay().n < MT_DAY));
   function mtCheck() {
-    if (mtEl) { if (!mtCur || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.querySelector('.tk-bg') || tutEl || parade || sheetOpen() || document.body.classList.contains('ui-off') || document.body.classList.contains('parading')) { const back = mtCur && Date.now() - mtShownAt < 3000, rd = mtRdex; if (back) { delete mtSeen()[mtCur.k]; Game.save(); } mtOff(); if (back) mtRdex = rd; } return; }   // 뜨자마자 다른 창에 가려지면 다음에 다시
+    if (mtEl) { if (!mtCur || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.querySelector('.tk-bg') || tutEl || parade || sheetOpen() || document.body.classList.contains('ui-off') || document.body.classList.contains('parading')) { const back = mtCur && Date.now() - mtShownAt < 3000, rd = mtRdex; if (back) { delete mtSeen()[mtCur.k]; mtSess = Math.max(0, mtSess - 1); mtDay().n = Math.max(0, mtDay().n - 1); Game.save(); } mtOff(); if (back) { mtRdex = rd; mtAt = 0; } } return; }   // 뜨자마자 다른 창에 가려지면 다음에 다시 (한도에서도 뺌)
+    if (!BAL.mapsOn || typeof WORLDS === 'undefined' || !S().kind) return;
+    if (mtReg0 < 0 && S().tut === 'done') { mtReg0 = mtRegN(); mtSp0 = mtSpN(); }   // 이번 접속 처음 상태 (이 뒤로 새로 생긴 것만 '방금 생김')
+    if (mtBusy()) { mtCalm = Date.now(); return; }
     if (!mtFree()) return; const seen = mtSeen();
     for (const T of MTIP) { if (seen[T.k]) continue; let t = null; try { t = T.at(); } catch (e) {} if (t) return mtShow(T); }
   }
   function mtShow(T) {
-    mtSeen()[T.k] = 1; Game.save(); mtCur = T; mtShownAt = Date.now();
+    mtSeen()[T.k] = 1; mtSess++; mtDay().n++; Game.save(); mtCur = T; mtShownAt = Date.now();
     mtEl = document.createElement('div'); mtEl.id = 'tut';
     mtEl.innerHTML = `<div class="tut-spot"></div><div class="tut-hand">👆</div><div class="tut-box"><span class="tut-n">지역 안내</span><p>${I18N.on ? I18N.t(T.text.replace(/<[^>]+>/g, '')) : T.text}</p><div class="tut-acts"><button class="btn red" id="mt-ok">알겠어요</button></div></div>`;
     document.body.appendChild(mtEl); Sound.play('open');
@@ -3740,7 +3775,7 @@ const UI = (() => {
     const below = r.top < innerHeight * 0.5;
     bx.style.cssText = below ? `top:${Math.min(innerHeight - 150, r.top + r.height + 40)}px` : `top:${Math.max(10, r.top - 150)}px`;
   }
-  const mtReset = () => { mtOff(); S().mtip = {}; mtRdex = 0; mtAt = 0; Game.save(); };
+  const mtReset = (o) => { mtOff(); S().mtip = {}; delete S().mtipD; mtRdex = 0; mtAt = 0; mtSess = 0; mtReg0 = mtSp0 = -1; mtNoCap = o && o.nocap ? 1 : 0; mtBoot = mtCalm = Date.now() - (o && o.fast ? 1e9 : 0); Game.save(); };   // 시험: fast 면 접속 뒤 기다림 건너뜀 · nocap 이면 개수 한도 없이 (안내 6개를 한 번에 점검할 때)
   // ---------- 승진 연출 ----------
   function overlay(html) { const o = $('#promo'); o.innerHTML = html; o.className = 'on'; return o; }
   function closeOverlay() { const o = $('#promo'); o.className = ''; o.innerHTML = ''; previews = previews.filter(p => document.body.contains(p.c)); }
@@ -4418,5 +4453,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: () => mtReset(), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null }) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: o => mtReset(o), _promoted: (nr, old) => promoted(nr, old), _tutEnd: () => tutEnd(true), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null, sess: mtSess, day: mtDay().n, boot: mtBoot, calm: mtCalm, at: mtAt, reg0: mtReg0 }), _mtGap: () => { mtAt = 0; mtCalm = Math.min(mtCalm, Date.now() - MT_CALM - 1); mtBoot = Math.min(mtBoot, Date.now() - MT_BOOT - 1); } }; // _cloudSync: 저장 맞추기 시험용
 })();

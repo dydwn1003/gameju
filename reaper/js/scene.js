@@ -5411,11 +5411,13 @@ const Scene = (() => {
     // 지역 안내(첫 만남)가 가리킬 자리: 지금 화면 안에 보이는 것만 (#stage 기준 px) · 없으면 null
     tipSpot(k) {
       if (!rxOn() || cfg.parade || fishing) return null;
-      const ok = (x, y) => x - camX > 16 && x - camX < W - 16 && y - camY > 44 && y - camY < H - 24, sc = (x, y) => ({ x: (x - camX) * S, y: (y - camY) * S });
-      if (k === 'ev') return rxE && rxE.t > 0.8 && rxE.life - rxE.t > 6 && ok(rxE.x, rxE.y) ? sc(rxE.x, rxE.y - 18) : null;
-      if (k === 'sp') return rxP && rxP.t > 0.8 && rxP.life - rxP.t > 6 && ok(rxP.x, rxP.y) ? sc(rxP.x, rxP.y - 6) : null;
-      if (k === 'hide') return rxH && rxH.key === lay.key && !Rx.hideHas(rxH.key) && ok(rxH.x, rxH.y) ? sc(rxH.x, rxH.y - 4) : null;
-      if (k === 'npc') { for (const n of NPCS) if (n.rn && ok(n.x, n.y) && nqMk(n)) return sc(n.x, n.y - 12); return null; }
+      // 화면 안 + 저승사자 가까이(타일 몇 칸)에 있을 때만 · 멀리 구석에 보이는 것으로는 안내하지 않음
+      const ok = (x, y) => x - camX > 16 && x - camX < W - 16 && y - camY > 44 && y - camY < H - 24, sc = (x, y) => ({ x: (x - camX) * S, y: (y - camY) * S }), nr = (x, y, n) => Math.hypot(x - reaper.x, y - reaper.y) < n * T;
+      if (k === 'ev') return rxE && rxE.t > 0.8 && rxE.life - rxE.t > 6 && ok(rxE.x, rxE.y) && nr(rxE.x, rxE.y, 6) ? sc(rxE.x, rxE.y - 18) : null;
+      if (k === 'sp') return rxP && rxP.t > 0.8 && rxP.life - rxP.t > 6 && ok(rxP.x, rxP.y) && nr(rxP.x, rxP.y, 5) ? sc(rxP.x, rxP.y - 6) : null;
+      if (k === 'hide') return rxH && rxH.key === lay.key && !Rx.hideHas(rxH.key) && ok(rxH.x, rxH.y) && nr(rxH.x, rxH.y, 5) ? sc(rxH.x, rxH.y - 4) : null;
+      if (k === 'npc') { for (const n of NPCS) { if (!n.rn || !ok(n.x, n.y) || !nr(n.x, n.y, 5)) continue; const m = nqMk(n); if (m === 1 || m === 2) return sc(n.x, n.y - 12); } return null; }   // 머리 위 ! (새 부탁)만 · ? (다 한 부탁)는 안내 안 함
+      if (k === 'me') return sc(reaper.x, reaper.y - 10);
       return null;
     },
     rxForce(k) { if (!rxOn()) return false; return k === 'ev' ? !!Rx.evLeft() && rxEvSpawn(true) : k === 'sp' ? Rx.spCan(lay.key) && rxSpSpawn(true) : false; },   // 기다리는 시간만 건너뜀 (하루 한도는 그대로)

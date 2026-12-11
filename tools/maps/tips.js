@@ -12,12 +12,12 @@ const box = p => p.evaluate(() => { const b = document.querySelector('#tut .tut-
   const over = [...b.querySelectorAll('p, button, .tut-n')].some(e => e.scrollWidth > e.clientWidth + 1) || r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1;
   return { t, ko: /[가-힣]/.test(t + b.querySelector('button').textContent + b.querySelector('.tut-n').textContent), over, btn: b.querySelector('button').textContent }; });
 const panel = (p, r) => p.evaluate(r => { const b = document.querySelector(`#tp [data-r="${r}"]`); if (b && b.onclick) b.onclick(); else if (b) b.click(); }, r);
-async function waitTip(p, ms) { for (let t = 0; t < ms; t += 300) { const m = await mt(p); if (m.on) return m.on; await p.waitForTimeout(300); } return null; }
+async function waitTip(p, ms) { await p.evaluate(() => UI._mtGap()); for (let t = 0; t < ms; t += 300) { const m = await mt(p); if (m.on) return m.on; await p.waitForTimeout(300); } return null; }
 (async () => {
   const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, lang: lang === 'ko' ? '' : lang, keep: 1 });
   await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; const S = Game.S; S.reborn = 1; S.rank = RANKS.length - 1; S.tut = 'done'; S.festSeen = 1; S.rdex = { s: {}, c: {} }; Game.apply(); Game.mapGo(1, 3); Game.save(); });
   await p.waitForTimeout(1500); await closeAll(p);
-  await p.evaluate(() => UI._mtReset());
+  await p.evaluate(() => UI._mtReset({ fast: 1, nocap: 1 }));   // 접속 뒤 기다림 · 개수 한도는 tips_sim.js 에서 따로 점검
   const got = {}, order = [];
   const accept = async (k, tag) => { got[k] = (got[k] || 0) + 1; order.push(k); const bx = await box(p);
     ok(bx && !bx.over, `${tag} 안내 상자 넘침 없음 (${k})`); if (lang !== 'ko') ok(bx && !bx.ko, `${tag} 번역 빠짐 없음 (${k}) ${bx ? bx.t.slice(0, 40) : ''}`);
@@ -36,9 +36,10 @@ async function waitTip(p, ms) { for (let t = 0; t < ms; t += 300) { const m = aw
     await closeAll(p);   // 그사이 뜬 보상 팝업 (안내는 그 뒤 차례)
     await p.evaluate(() => { if (!Scene.tipSpot('ev')) Scene.rxForce('ev'); });
     const s = await p.evaluate(() => UI._mt().seen);
-    if (s.ev && s.sp && !s.npc) await p.evaluate(() => { const t = Scene._t(), n = t.NPCS.find(n => n.rn && n.face != null); if (n) { t.reaper.x = n.x + 24; t.reaper.y = n.y + 4; t.reaper.manual = null; } });   // ! 사람이 화면에 오게
+    if (s.ev && s.sp && !s.npc) await p.evaluate(() => { const t = Scene._t(), n = t.NPCS.find(n => n.rn && [1, 2].includes(Life.nqMark(n.rn.key, n.rn.k) || Rx.chMark(n.rn.key, n.rn.k))); if (n) { t.reaper.x = n.x + 24; t.reaper.y = n.y + 4; t.reaper.manual = null; } });   // ! 사람이 화면에 오게
     if (s.ev && !s.sp) await p.evaluate(() => Scene.rxForce('sp'));
-    if (s.ev && s.sp && s.npc && s.rdex && s.region && !s.hide) { await panel(p, 'mp_rxh'); await p.waitForTimeout(1200); }
+    await p.evaluate(s => { const i = Scene.rxInfo(), t = Scene._t(), o = !s.ev ? i.ev : !s.sp ? i.sp : null; if (o) { t.reaper.x = o.x + 20; t.reaper.y = o.y + 6; t.reaper.manual = null; } }, s);
+    if (s.ev && s.sp && s.npc && s.rdex && s.region && !s.hide) { await panel(p, 'mp_rxh'); await p.waitForTimeout(1200); await p.evaluate(() => { const i = Scene.rxInfo(), t = Scene._t(); if (i.hide) { t.reaper.x = i.hide.x + 24; t.reaper.y = i.hide.y + 6; t.reaper.manual = null; } }); await p.waitForTimeout(800); }
     const k = await waitTip(p, 20000);
     if (!k) { console.log('  (이번엔 안내 없음)', JSON.stringify(s)); if (!s.npc) { await p.evaluate(() => { Game.mapGo(1, 4); }); await p.waitForTimeout(1500); } continue; }
     await accept(k, `[${round}]`);
@@ -53,7 +54,7 @@ async function waitTip(p, ms) { for (let t = 0; t < ms; t += 300) { const m = aw
   await p.reload(); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S, null, { timeout: 30000 }); await p.waitForTimeout(1500); await closeAll(p);
   { const sn = (await mt(p)).seen; ok(Object.keys(sn).length === 6, '새로 켜도 본 기록 유지' + (Object.keys(sn).length === 6 ? '' : ' ' + JSON.stringify({ after: sn, before: ls }))); }
   // 5) 백귀야행 중엔 안 뜸
-  await p.evaluate(() => UI._mtReset()); await panel(p, 'mp_pa'); await p.waitForTimeout(1500);
+  await p.evaluate(() => UI._mtReset({ fast: 1, nocap: 1 })); await panel(p, 'mp_pa'); await p.waitForTimeout(1500);
   const par = await p.evaluate(() => document.body.classList.contains('parading'));
   if (par) { await p.evaluate(() => Scene.rxForce('ev')); ok(!(await waitTip(p, 4000)), '백귀야행 중엔 안내가 안 뜸'); }
   else console.log('  (백귀야행이 시작되지 않아 건너뜀)');
