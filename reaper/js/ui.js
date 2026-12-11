@@ -691,7 +691,7 @@ const UI = (() => {
     b.querySelector('.dot').classList.toggle('on', EvNow().hasDot());
     if (!Scene.inOffice() && !(Scene.inArena && Scene.inArena())) { if (Scene.patCount() > e.pend) Scene.clearPat(); let k = e.pend - Scene.patCount(); while (k-- > 0) Scene.spawnPat(); } // 맵에 진짜 혼령처럼 나타남 → 저승사자가 거두거나 눌러서 거둠
     const nx = $('#wv-next'); if (nx) nx.textContent = EvNow().room() <= 0 ? (EvNow().done() ? '모두 모았어요' : '맵에 나타났어요!') : mmss(EvNow().nextIn());
-    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(winterBox, 600); }
+    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
   }
   function patCollected(x, y) {
     const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toast(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');

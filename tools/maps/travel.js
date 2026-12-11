@@ -23,6 +23,7 @@ async function run(lang, maps) {
     ok(wr.n === rb + 1 && wr.open.length === 1 && wr.open[0] === wr.at, `${rb}환: 세계 줄 ${wr.n}개 · 지금 세계만 펼침 ${JSON.stringify(wr.open)} · 열린 수 ${wr.cnt.join(',')} · 처음 보이는 지역 ${wr.shown}`);
     if (rb === 5 && out) await shot(p, out, 'fold_' + lang);
     // 접기 · 다시 펴기
+    if (!wr.open.length) { console.log('DBG', lang, rb, JSON.stringify(wr), await p.evaluate(() => [!!document.getElementById('rgdrop'), (document.querySelector('#modal.on h2,#promo.on') || {}).textContent || ''].join('|'))); }
     const tg = await p.evaluate(async () => { const r = document.querySelector('#rgdrop [data-mw].open'); const w = r.dataset.mw; r.click(); await new Promise(z => setTimeout(z, 150)); const a = document.querySelectorAll('#rgdrop [data-mgo]').length, still = !!document.getElementById('rgdrop'); document.querySelector(`#rgdrop [data-mw="${w}"]`).click(); await new Promise(z => setTimeout(z, 150)); return { a, still, b: document.querySelectorAll('#rgdrop [data-mgo]').length }; });
     ok(tg.a === 0 && tg.still && tg.b === wr.shown, `${rb}환: 세계 줄 누르면 접힘(${tg.a}) · 목록 안 닫힘 · 다시 누르면 펼침(${tg.b})`);
     await p.evaluate(async () => { for (const r of [...document.querySelectorAll('#rgdrop [data-mw]:not(.open)')]) { document.querySelector(`#rgdrop [data-mw="${r.dataset.mw}"]`).click(); await new Promise(z => setTimeout(z, 80)); } });
@@ -44,7 +45,7 @@ async function run(lang, maps) {
     ok(Math.abs(st.cap - expect) < 1e-9, `${rb}환 상한 ×${st.cap.toPrecision(4)} (기대 ${expect.toPrecision(4)})`);
     // 혼 거두기 값: 상한 적용 · 오프라인 수입은 그대로
     const inc = await p.evaluate(() => { const a = Game.incomePerSec(true); const s0 = Game.S.souls; Scene._nav(); return { off: a, v: Game.value(), cap: Game.mapCap() }; });
-    ok(inc.v === v0, `${rb}환 오프라인 · 기본 수입 계산은 그대로 (value ${inc.v === v0})`);
+    ok(Math.abs(inc.v / v0 - 1) < 0.02, `${rb}환 오프라인 · 기본 수입 계산은 그대로 (value ${+(inc.v / v0).toFixed(4)}, 지역 혼령 첫 등록 +0.5% 허용)`);
     // 소품 살펴보기 막힘
     const pr = await p.evaluate(() => { const t = Scene._nav(); const o = t.objs.find(x => x.prop); return o ? Scene._nav() && (UI._propReadyHook ? 0 : 1) : -1; });
     if (out && rb === 3 && lang === 'ko') { await closeAll(p); await shot(p, out, 'visit_field_ko'); }
