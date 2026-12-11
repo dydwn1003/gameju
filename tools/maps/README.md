@@ -53,3 +53,9 @@
 - 지나온 지역: HUD 지역 이름을 누르면 창 (`ui.js` 의 `mapModal`). 저장은 `S.mapAt = {w, i}` (승진 · 환생하면 비움). `Game.mapCan / mapPos / mapGo / mapCap / mapCapAt`.
 - 혼 수확 상한 (`BAL.mapCap`): 그 지역 계급 배수 × (1 + 그 세계 환 × rbMulStep) ÷ 내 배수, 1 이하. 혼 거두기 · 원귀 퇴치에만 곱함 (오프라인 · 시간 보상은 그대로). 방문 중 지도 소품은 구경만.
 - 점검: `node tools/maps/nav.js <시험 페이지>` (54개 지역) · `node tools/maps/travel.js <시험 페이지> [스크린샷 폴더]` (0 · 3 · 5환, 4개 언어, 대개편 끔) · `node tools/maps/step1_shots.js`.
+
+## 지역 사람 부탁 (2단계)
+- 글 · 번역: `python3 tools/maps/nq_data.py` — 새 지역 사람 53명(이름 · 한마디 · 부탁 · 고맙다는 말 · 물건)과 부탁 화면 글을 `reaper/js/npcq.js` 의 `@@NQ_DATA` 구역과 `i18n_data.js` 에 넣음 (부탁 줄 글은 지역 혼 · 원귀 이름까지 통째로 번역). 글을 고칠 땐 이 파일을 고친 뒤 다시 돌리기.
+- 점검: `node tools/maps/nq.js <hooks 붙은 시험 페이지> [스크린샷 폴더]` — 받기 → 전하기/살펴보기/혼 → 보상 팝업, 다시 받기 막힘(다시 말 걸기 · 지역 오가기 · 새로 켜기 · 환생), 하루 3번 한도, 53명 합계, 받을 사람이 걸어서 닿는지, 4개 언어 넘침 · 번역 빠짐.
+- 그림: `node tools/maps/step2_shots.js <새 페이지> <예전 페이지> <폴더>` — 지역 혼 · 원귀 다듬기 전후, 새 사람 53명, 부탁 표시가 뜬 실제 화면.
+- hooks 붙이기: `python3 tools/testpage/build.py new.html` 뒤 `hooks.js` 를 scene.js 의 `    config(c) {` 앞에 넣은 페이지 (Scene._t · _rn · _wr · _wrP).

@@ -2670,19 +2670,57 @@ const UI = (() => {
     b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); };
   }
   function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); } }
+  // 지역 사람 부탁 (npcq.js · Life.nq*): 지역 사람 창 · 게시판에 같은 의뢰 줄 모양으로
+  function nqTask(st) {
+    const L = st.L; if (st.t === 'give') return `${L.npcs[st.q.to][4]}에게 ${st.q.item} 전해 주기`;
+    if (st.t === 'look') return `${L.lmName} 살펴보기`;
+    if (st.t === 'wraith') return `${Scene.wrName(L.wv)} ${st.n}마리 퇴치하기`;
+    return st.t === 'tap' ? `${L.sname} 직접 눌러 ${st.n}개 거두기` : `${L.sname} ${st.n}개 거두기`;
+  }
+  function nqRow(st, who) {
+    const rw = st.mode === 'story' ? `<img class="px" src="${IC('jade', 2)}">${BAL.nqJade}${BAL.nqTk ? `<img class="px" src="${ticketIc(2)}">${BAL.nqTk}` : ''}` : `<img class="px" src="${IC('soul', 2)}">${hrsLabel(BAL.nqDayHrs)}`;
+    const btn = st.st === 'new' ? `<button class="btn red" data-nqa="${st.key}|${st.k}">들어줄게요</button>` : st.st === 'ready' ? `<button class="btn jade" data-nqc="${st.key}|${st.k}">${rw}</button>`
+      : st.st === 'run' ? `<button class="btn jade" disabled>${rw}</button>` : `<button class="btn dark" disabled>완료</button>`;
+    return `<div class="qrow pbox"><div class="info"><b>${nqTask(st)}</b> <span class="mute">${Math.min(st.have, st.n)}/${st.n}</span><div class="bar"><i style="width:${Math.min(100, (st.have / st.n) * 100)}%"></i></div>${who ? `<div class="mute" style="font-size:10px;margin-top:3px"><span>${st.name}</span> · <span>${st.L.name}</span></div>` : ''}</div>${btn}</div>`;
+  }
+  function nqBind(box, again) {
+    box.querySelectorAll('[data-nqa]').forEach(b => b.onclick = () => { b.onclick = null; b.disabled = true; const [key, k] = b.dataset.nqa.split('|'); if (Life.nqAccept(key, +k)) { Sound.play('open'); toast('부탁을 받았어요', 2000); } again(); });
+    box.querySelectorAll('[data-nqc]').forEach(b => b.onclick = () => { b.onclick = null; b.disabled = true; const [key, k] = b.dataset.nqc.split('|'), st = Life.nqState(key, +k), r = Life.nqClaim(key, +k); if (!r) return again();
+      Sound.play(r.story ? 'promote' : 'buy');
+      if (r.story) got(`${st.q.thx}<br>${r.tk ? `부탁 완료! 옥 +${r.jade} · 소환권 +${r.tk}` : `부탁 완료! 옥 +${r.jade}`}`, { ic: 'jade', then: again });
+      else got(`「오늘도 고마워요! 내일 또 봐요.」<br>부탁 완료! 혼 +${fmt(r.souls)}`, { ic: 'soul', then: again }); });
+  }
   function rnpcModal(i) {
     const f = rFind(i.key), L = f && f.L;
     if (L && i.k != null) rdexGot(L.key + ':n' + regionNpcIdx(L, i.k), i.name);
     const q = L ? Life.rqNow() : null, d = Life.rqDef(q), giver = !!(d && q.key === L.key && L.rq[2] === i.k && !q.claimed);
-    const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(i.img, 4)}"><div><h2>${i.name}</h2><p>${giver ? d.line : i.line}</p></div></div>${giver ? `<div class="ph"><h3>지역 의뢰</h3><span class="sub">하루 1번</span></div>${rqRow()}` : ''}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    const dv = L && i.k != null ? Life.nqTalk(L.key, i.k) : null;   // 물건을 받을 사람이면 전해짐
+    if (dv) { Sound.play('collect', 2); toast(`전해 줬어요! ${dv.from}에게 알려 주세요`, 2600); }
+    const st = L && i.k != null ? Life.nqState(L.key, i.k) : null;
+    let line = giver ? d.line : i.line, nqh = '';
+    if (dv) line = `「${dv.item}, 잘 받았어요. 고마워요!」`;
+    else if (st) {
+      if (st.mode === 'story' && st.st !== 'done') line = st.q.ask;
+      else if (st.mode === 'day' && (st.st === 'new' || st.st === 'run' || st.st === 'ready')) line = '「오늘도 작은 부탁 하나 들어줄래요?」';
+      else if (st.mode === 'day' && st.st === 'full') line = '「오늘은 부탁할 게 없어요. 내일 또 와 주세요!」';
+      const [a, b] = Life.nqToday();
+      nqh = `<div class="ph"><h3>부탁</h3><span class="sub">${st.mode === 'story' ? '한 번뿐인 부탁' : `오늘 ${a}/${b}`}</span></div>` + (st.st === 'full' ? `<p class="note">오늘 하루 부탁은 다 들어줬어요. 내일 또 와요</p>` : nqRow(st));
+    }
+    const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(i.img, 4)}"><div><h2>${i.name}</h2><p>${line}</p></div></div>${giver ? `<div class="ph"><h3>지역 의뢰</h3><span class="sub">하루 1번</span></div>${rqRow()}` : ''}${nqh}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     rqBind(box, () => {});
+    nqBind(box, () => rnpcModal(i));
   }
   function rlmModal(key) {
     const f = rFind(key); if (!f || !f.L.lmName) return; const L = f.L;
     rdexGot(L.key + ':lm', L.lmName);
+    const who = Life.nqLook(key); if (who) { Sound.play('collect', 2); toast(`살펴봤어요! ${who}에게 알려 주세요`, 2600); }
     const art = Scene.rdexArt(f.w, f.i, 'lm');
     modal(`<div class="pinfo dexinfo">${art ? `<img class="px" src="${toURL(art, 2)}" style="max-height:120px;max-width:100%">` : ''}<h2>${L.lmName}</h2><p class="lore">${L.lmLore}</p><div class="dexmeta"><span>📍 ${L.name}</span></div></div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+  }
+  function nqHtml() {
+    if (!BAL.mapsOn || typeof WORLDS === 'undefined') return ''; const list = Life.nqList(), [a, b] = Life.nqToday();
+    return `<div class="ph" style="margin-top:12px"><h3>이웃의 부탁</h3><span class="sub">오늘 ${a}/${b}</span></div>${list.map(st => nqRow(st, 1)).join('')}<p class="note">머리 위에 느낌표가 뜬 지역 사람은 부탁이 있어요. 사람마다 이야기 부탁은 한 번, 그 뒤로는 하루 부탁을 하루 ${b}번까지 들어줄 수 있어요.</p>`;
   }
   // 지역 도감: 세계마다 지역 줄 (누르면 그 지역 칸들) · 다 모으면 보상
   function rdexWorlds() { const s = S(); return WORLDS.map((W, w) => w).filter(w => w === 0 || (s.reborn || 0) >= w || WORLDS[w].some(L => L && Life.rdexCount(L)[0] > 0)); }
@@ -2727,9 +2765,9 @@ const UI = (() => {
     const box = modal(`<h2>오늘의 의뢰</h2><p>게시판에 붙은 저승 의뢰예요. 매일 새로 바뀌어요.</p>
       ${q.list.map((x, i) => { const P = QUEST_POOL.find(p => p.id === x.id), ok = x.have >= x.need; return `<div class="qrow pbox"><div class="info"><b>${P.name}</b> <span class="mute">${x.have}/${x.need}</span><div class="bar"><i style="width:${Math.min(100, (x.have / x.need) * 100)}%"></i></div></div>
         <button class="btn jade" data-q="${i}" ${ok && !x.claimed ? '' : 'disabled'}>${x.claimed ? '완료' : `<img class="px" src="${IC('jade', 2)}">${P.jade}`}</button></div>`; }).join('')}
-      <div class="qrow pbox"><div class="info"><b>모든 의뢰 완료 보너스</b></div><button class="btn red" data-qb="1" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '받음' : `옥 ${BAL.QUEST_BONUS}`}</button></div>${(() => { const rq = rqRow(); if (!rq) return ''; const d = Life.rqDef(Life.rqNow()); return `<div class="ph" style="margin-top:12px"><h3>지역 의뢰</h3><span class="sub">${d.giver ? `${d.giver[4]}의 부탁` : d.L.name}</span></div>${rq}`; })()}
+      <div class="qrow pbox"><div class="info"><b>모든 의뢰 완료 보너스</b></div><button class="btn red" data-qb="1" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '받음' : `옥 ${BAL.QUEST_BONUS}`}</button></div>${(() => { const rq = rqRow(); if (!rq) return ''; const d = Life.rqDef(Life.rqNow()); return `<div class="ph" style="margin-top:12px"><h3>지역 의뢰</h3><span class="sub">${d.giver ? `${d.giver[4]}의 부탁` : d.L.name}</span></div>${rq}`; })()}${nqHtml()}
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
-    rqBind(box, questModal);
+    rqBind(box, questModal); nqBind(box, questModal);
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const j = Life.qClaim(+b.dataset.q); if (j) { Sound.play('buy'); got(`의뢰 완료! 옥 +${j}`, { ic: 'jade', then: questModal }); } else questModal(); });
     const bb = box.querySelector('[data-qb]'); if (bb) bb.onclick = () => { const j = Life.qBonus(); if (j) { Sound.play('promote'); const qd = Decor.grantQuest(); got(`오늘 의뢰를 모두 끝냈다! 옥 +${j}${qd ? ` · 🏮 의뢰 보상 소품 「${qd.name}」` : ''}`, { ic: 'jade', then: questModal }); } else questModal(); };
   }
@@ -4255,5 +4293,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: id => poi(id), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src) }; // _cloudSync: 저장 맞추기 시험용
 })();

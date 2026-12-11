@@ -314,6 +314,7 @@ const Life = (() => {
   }
   function qEvent(id, n = 1) {
     const s = S(); if (!s) return; s.cnt = s.cnt || {}; s.cnt[id] = (s.cnt[id] || 0) + n;
+    try { nqEvent(id, n); } catch (e) {}
     if (!s.quest) return; questDay();
     s.quest.list.forEach(q => { if (q.id === id && q.have < q.need) q.have = Math.min(q.need, q.have + n); });
     rqEvent(id, n);
@@ -323,7 +324,7 @@ const Life = (() => {
     const P = QUEST_POOL.find(x => x.id === q.id); q.claimed = true; s.jade += P.jade; Game.passXp('quest'); Game.save(); return P.jade;
   }
   function qBonus() { const s = S(); if (s.quest.bonus || !s.quest.list.every(q => q.claimed)) return 0; s.quest.bonus = true; s.jade += BAL.QUEST_BONUS; Game.passXp('qbonus'); Game.save(); return BAL.QUEST_BONUS; }
-  const qReady = () => { const s = S(); return !!(s && s.quest) && (s.quest.list.some(q => !q.claimed && q.have >= q.need) || (!s.quest.bonus && s.quest.list.every(q => q.claimed)) || rqReady()); };
+  const qReady = () => { const s = S(); return !!(s && s.quest) && (s.quest.list.some(q => !q.claimed && q.have >= q.need) || (!s.quest.bonus && s.quest.list.every(q => q.claimed)) || rqReady() || nqReady()); };
 
   // ---------- 지역 의뢰 (BAL.mapsOn · 하루 1번): 지금 지역의 지역 사람이 주는 부탁 ----------
   // 그날 처음 본 지역의 부탁으로 정해짐. 아직 하나도 안 했으면 승진해서 지역이 바뀌면 새 지역 부탁으로 바뀜. 받으면 그날은 끝.
@@ -359,6 +360,64 @@ const Life = (() => {
     S().jade += jade; if (souls > 0) Game.gain(souls); Game.save(); return { jade, souls };
   }
   const rdexReady = () => { if (!(typeof BAL !== 'undefined' && BAL.mapsOn) || typeof WORLDS === 'undefined') return false; const d = rdex(); return WORLDS.some(W => W.some(L => L && !d.c[L.key] && rdexFull(L))); };
+
+  // ---------- 지역 사람 부탁 (BAL.mapsOn): 지역마다 새 사람(npcq.js)의 이야기 부탁(계정당 한 번) · 그 뒤로 하루 부탁(모든 사람 합쳐 하루 BAL.nqDay 번) ----------
+  // S.nq = { s: { id: 1 받음 · 2 끝 }, p: { id: 진행 }, d: { day, k: { id: 진행 · 'c' 받음 } } } · id = 지역 key + ':' + 사람 번호 → 다시 와도 · 다시 켜도 · 환생해도 한 번
+  // 지역 의뢰(rq) · 지역 도감(rdex)과 따로 셈 (같은 행동이 셋 다 오를 수는 있어도 보상은 각자 한 번)
+  const nqOn = () => typeof BAL !== 'undefined' && !!BAL.mapsOn && typeof WORLDS !== 'undefined';
+  function nq() { const s = S(); s.nq = s.nq || {}; const n = s.nq; n.s = n.s || {}; n.p = n.p || {}; const day = kstDay(); if (!n.d || n.d.day !== day) n.d = { day, k: {} }; n.d.k = n.d.k || {}; return n; }
+  function nqFind(key) { for (const W of WORLDS) for (const L of W) if (L && L.key === key) return L; return null; }
+  const NQ_DAILY = [['soul', 100], ['tap', 10], ['wraith', 1]];
+  function nqDaily(id) { let h = 7; for (const c of kstDay() + id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [t, n] = NQ_DAILY[h % 3]; return { t, n }; }
+  // 이 사람의 지금 부탁: mode story(이야기) · day(하루) / st new(받을 수 있음) · run(하는 중) · ready(끝, 보상 받기) · done(오늘 끝) · full(오늘 하루 부탁을 다 받음)
+  function nqState(key, k) {
+    if (!nqOn() || !S()) return null; const L = nqFind(key), m = L && L.npcs && L.npcs[k], q = m && m[6]; if (!q) return null;
+    const d = nq(), id = key + ':' + k, base = { id, key, k, L, name: m[4], q };
+    if (d.s[id] !== 2) { const n = q.t === 'give' || q.t === 'look' ? 1 : q.n, have = Math.min(n, d.p[id] || 0); return Object.assign(base, { mode: 'story', t: q.t, n, have, st: !d.s[id] ? 'new' : have >= n ? 'ready' : 'run' }); }
+    const dq = nqDaily(id), v = d.d.k[id];
+    if (v === 'c') return Object.assign(base, { mode: 'day', t: dq.t, n: dq.n, have: dq.n, st: 'done' });
+    if (v == null) return Object.assign(base, { mode: 'day', t: dq.t, n: dq.n, have: 0, st: Object.keys(d.d.k).length >= (BAL.nqDay || 0) ? 'full' : 'new' });
+    return Object.assign(base, { mode: 'day', t: dq.t, n: dq.n, have: Math.min(dq.n, v), st: v >= dq.n ? 'ready' : 'run' });
+  }
+  function nqAccept(key, k) { const st = nqState(key, k); if (!st || st.st !== 'new') return false; const d = nq();
+    if (st.mode === 'story') { d.s[st.id] = 1; d.p[st.id] = 0; } else d.d.k[st.id] = 0; Game.save(); return true; }
+  // 혼 거두기 · 직접 누르기 · 원귀 퇴치: 지금 서 있는 지역 사람에게 받은 부탁만 오름
+  function nqEvent(ev, n) {
+    if (!nqOn()) return; const r = typeof regionNow === 'function' ? regionNow() : null; if (!r || !r.L.npcs) return; const d = nq();
+    r.L.npcs.forEach((m, k) => { if (!m[6]) return; const st = nqState(r.key, k); if (!st || st.st !== 'run' || st.t !== ev) return;
+      const v = Math.min(st.n, st.have + n); if (st.mode === 'story') d.p[st.id] = v; else d.d.k[st.id] = v; });
+  }
+  // 물건 전하기: 받을 사람에게 말을 걸면 전해짐 → 부탁한 사람에게 돌아가 보상
+  function nqTalk(key, k) {
+    if (!nqOn()) return null; const L = nqFind(key); if (!L || !L.npcs) return null; let got = null;
+    L.npcs.forEach((m, j) => { const q = m[6]; if (!q || q.t !== 'give' || q.to !== k) return; const st = nqState(key, j); if (st && st.mode === 'story' && st.st === 'run') { nq().p[st.id] = 1; got = { item: q.item, from: m[4] }; } });
+    if (got) Game.save(); return got;
+  }
+  // 큰 랜드마크 살펴보기
+  function nqLook(key) {
+    if (!nqOn()) return ''; const L = nqFind(key); if (!L || !L.npcs) return ''; let ch = '';
+    L.npcs.forEach((m, j) => { const q = m[6]; if (!q || q.t !== 'look') return; const st = nqState(key, j); if (st && st.mode === 'story' && st.st === 'run') { nq().p[st.id] = 1; ch = m[4]; } });
+    if (ch) Game.save(); return ch;
+  }
+  function nqClaim(key, k) {
+    const st = nqState(key, k); if (!st || st.st !== 'ready') return null; const d = nq(), s = S();
+    if (st.mode === 'story') { d.s[st.id] = 2; delete d.p[st.id]; const jade = BAL.nqJade || 0, tk = BAL.nqTk || 0; s.jade += jade; if (tk) s.tickets = (s.tickets || 0) + tk; Game.save(); return { story: true, jade, tk }; }
+    d.d.k[st.id] = 'c'; const souls = Game.incomePerSec(true) * 3600 * (BAL.nqDayHrs || 0); if (souls > 0) Game.gain(souls); Game.save(); return { story: false, souls };
+  }
+  // 받은 부탁 (게시판 · 하는 중 + 보상 받을 것)
+  function nqList() {
+    if (!nqOn() || !S()) return []; const d = nq(), out = [], ids = Object.keys(d.s).filter(id => d.s[id] === 1).concat(Object.keys(d.d.k).filter(id => d.d.k[id] !== 'c'));
+    ids.forEach(id => { const c = id.lastIndexOf(':'), st = nqState(id.slice(0, c), +id.slice(c + 1)); if (st && (st.st === 'run' || st.st === 'ready')) out.push(st); }); return out;
+  }
+  const nqReady = () => { try { return nqList().some(x => x.st === 'ready'); } catch (e) { return false; } };
+  const nqToday = () => { if (!nqOn() || !S()) return [0, 0]; return [Object.keys(nq().d.k).length, BAL.nqDay || 0]; };
+  // 머리 위 표시: 1 이야기 부탁(노란 !) · 2 하루 부탁(파란 !) · 3 보상 받기(?) · 4 물건을 받을 사람 · 0 없음
+  function nqMark(key, k) {
+    const st = nqState(key, k);
+    if (st) return st.st === 'ready' ? 3 : st.st === 'new' ? (st.mode === 'story' ? 1 : 2) : 0;
+    if (!nqOn()) return 0; const L = nqFind(key); if (!L || !L.npcs) return 0;
+    return L.npcs.some((m, j) => { const q = m[6]; if (!q || q.t !== 'give' || q.to !== k) return false; const s2 = nqState(key, j); return s2 && s2.mode === 'story' && s2.st === 'run'; }) ? 4 : 0;
+  }
 
   // ---------- 도깨비 상인 ----------
   function merchantTick() {
@@ -476,5 +535,5 @@ const Life = (() => {
       brew: RECIPES.some(canBrew),
     };
   }
-  return { BALREF: { DOC_SEC, JUDGE_SEC, SLOT_JADE, PROP }, slotCost, buySlot, SLOT_JADE, PROP, propReady, propLeft, useProp, timerLeft, skipCost, skipUnits, skipJade, docsJadeLeft, get DOCS_JADE_DAY() { return BAL.DOCS_JADE_DAY; }, skipAd, SKIP_AD, judgeLeft, judgeCase, judge, get JUDGE_MAX() { return BAL.JUDGE_MAX; }, docsCount, claimDocs, docsNext, fortuneLeft, drawFortune, fortuneMul, offerState, offer, mailCount, openMail, mailNext, qEvent, qClaim, qBonus, qReady, rqNow, rqDef, rqClaim, rqReady, rdexMark, rdexHas, rdexCount, rdexFull, rdexDone, rdexClaim, rdexReady, merchantTick, merchantHere, offerPrice, merchantBuy, ensure, plotState, plant, harvest, seedSoulCost, buySeed, unlockPlot, canBrew, brew, buffLeft, slots, send, expeTodayLeft, get EXPE_DAY() { return BAL.EXPE_DAY; }, expeLeft, claim, rollSpecial, catchSpecial, dexBonus, mul, alerts };
+  return { BALREF: { DOC_SEC, JUDGE_SEC, SLOT_JADE, PROP }, slotCost, buySlot, SLOT_JADE, PROP, propReady, propLeft, useProp, timerLeft, skipCost, skipUnits, skipJade, docsJadeLeft, get DOCS_JADE_DAY() { return BAL.DOCS_JADE_DAY; }, skipAd, SKIP_AD, judgeLeft, judgeCase, judge, get JUDGE_MAX() { return BAL.JUDGE_MAX; }, docsCount, claimDocs, docsNext, fortuneLeft, drawFortune, fortuneMul, offerState, offer, mailCount, openMail, mailNext, qEvent, qClaim, qBonus, qReady, rqNow, rqDef, rqClaim, rqReady, rdexMark, rdexHas, rdexCount, rdexFull, rdexDone, rdexClaim, rdexReady, nqState, nqAccept, nqTalk, nqLook, nqClaim, nqList, nqReady, nqToday, nqMark, merchantTick, merchantHere, offerPrice, merchantBuy, ensure, plotState, plant, harvest, seedSoulCost, buySeed, unlockPlot, canBrew, brew, buffLeft, slots, send, expeTodayLeft, get EXPE_DAY() { return BAL.EXPE_DAY; }, expeLeft, claim, rollSpecial, catchSpecial, dexBonus, mul, alerts };
 })();

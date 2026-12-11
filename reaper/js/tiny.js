@@ -293,6 +293,30 @@ const Tiny = (() => {
     magpie: [['.........', '..qqq....', '.qkZkq...', 'qQqkkkq..', '..qkzzkqq', '..qkzzzkQ', '...qkkkq.', '....q.q..', '.........'], ['.qq...qq.', '.qzq.qzq.', '..qqqqq..', '..qkZkq..', '.qqkkkqq.', '..qkzzkq.', '...qkkq..', '....q.q..', '.........'], ['.........', '..qqq....', '.qkZkq...', 'qQqkkkq..', '..qkzzkqq', '..qkzzzkQ', '...qkkkq.', '...q..q..', '.........']],
     wheel: [['...qqq...', '.qq.z.qq.', '.q.qzq.q.', 'q.qzZzq.q', 'qzzZkZzzq', 'q.qzZzq.q', '.q.qzq.q.', '.qq.z.qq.', '...qqq...'], ['...qqq...', '.qqz.zqq.', '.qzqqqzq.', 'q.qzZzq.q', 'q.zZkZz.q', 'q.qzZzq.q', '.qzqqqzq.', '.qqz.zqq.', '...qqq...'], ['...qqq...', '.qq.z.qq.', '.q.qzq.q.', 'q.qzZzq.q', 'qzzZkZzzq', 'q.qzZzq.q', '.q.qzq.q.', '.qq.z.qq.', '...qqq...']],
   };
-  function soulShape(shape, pal, i) { const R = SHAPE[shape]; if (!R) return soul(pal, i); return bake(R[i % 3], Object.assign({ Z: '#ffffff', k: '#0f0c18' }, pal)); }
-  return { reaper, npc, mini, wraith, soul, soulShape, person, SOUL_SHAPES: Object.keys(SHAPE) };
+  function soulShape(shape, pal, i) { const R = SHAPE[shape]; if (!R) return soul(pal, i); return soulPolish(bake(R[i % 3], Object.assign({ Z: '#ffffff', k: '#0f0c18' }, pal)), pal, i); }
+  // 지역 혼 다듬기 (BAL.mapsOn 의 지역 혼만): 테두리 안쪽 왼쪽 위는 밝게 · 오른쪽 아래는 그늘 · 바깥 1칸 은은한 빛 · 장면마다 자리를 바꾸는 반짝이 (sprites 캐시에 한 번만 그림)
+  const hexRGB = h => { const n = parseInt((h || '#ffffff').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  function soulPolish(c, pal, i) {
+    const w = c.width, h = c.height, PD = 1, W = w + PD * 2, H = h + PD * 2, o = document.createElement('canvas'); o.width = W; o.height = H;
+    const src = c.getContext('2d').getImageData(0, 0, w, h).data, x = o.getContext('2d'), out = x.createImageData(W, H), d = out.data;
+    const A = (sx, sy) => sx < 0 || sy < 0 || sx >= w || sy >= h ? 0 : src[(sy * w + sx) * 4 + 3];
+    const eq = (sx, sy, rgb) => { if (!A(sx, sy)) return false; const k = (sy * w + sx) * 4; return src[k] === rgb[0] && src[k + 1] === rgb[1] && src[k + 2] === rgb[2]; };
+    const Q = hexRGB(pal.Q), q = hexRGB(pal.q), Z = hexRGB(pal.z || '#ffffff'), edge = (sx, sy) => !A(sx, sy) || eq(sx, sy, q);
+    for (let oy = 0; oy < H; oy++) for (let ox = 0; ox < W; ox++) {
+      const sx = ox - PD, sy = oy - PD, j = (oy * W + ox) * 4;
+      if (A(sx, sy)) { const k = (sy * w + sx) * 4; let r = src[k], g = src[k + 1], b = src[k + 2], f = 1, lt = 0;
+        if (eq(sx, sy, Q)) { if (edge(sx - 1, sy) || edge(sx, sy - 1)) lt = 0.34; else if (edge(sx + 1, sy) || edge(sx, sy + 1)) f = 0.8; }
+        else if (eq(sx, sy, q) && (!A(sx + 1, sy) || !A(sx, sy + 1))) f = 0.72;
+        r = (r + (255 - r) * lt) * f; g = (g + (255 - g) * lt) * f; b = (b + (255 - b) * lt) * f;
+        d[j] = r; d[j + 1] = g; d[j + 2] = b; d[j + 3] = src[k + 3]; continue; }
+      const orth = A(sx - 1, sy) || A(sx + 1, sy) || A(sx, sy - 1) || A(sx, sy + 1), diag = A(sx - 1, sy - 1) || A(sx + 1, sy - 1) || A(sx - 1, sy + 1) || A(sx + 1, sy + 1);
+      if (!orth && !diag) continue; d[j] = Q[0]; d[j + 1] = Q[1]; d[j + 2] = Q[2]; d[j + 3] = orth ? 70 : 28;
+    }
+    // 반짝이: 세 장면이 돌며 자리를 바꿈 (밝은 색 작은 십자)
+    const sp = [[W - 2, 1], [1, (H / 2) | 0], [W - 2, H - 3]][i % 3], put = (px, py, a) => { if (px < 0 || py < 0 || px >= W || py >= H) return; const j = (py * W + px) * 4; if (d[j + 3] > 200) return; d[j] = Z[0]; d[j + 1] = Z[1]; d[j + 2] = Z[2]; d[j + 3] = a; };
+    put(sp[0], sp[1], 255); put(sp[0] - 1, sp[1], 110); put(sp[0] + 1, sp[1], 110); put(sp[0], sp[1] - 1, 110); put(sp[0], sp[1] + 1, 110);
+    x.putImageData(out, 0, 0); return o;
+  }
+  const addNpc = (k, spec) => { NPC_SPEC[k] = spec; };   // 지역 사람 부탁(npcq.js)의 새 사람
+  return { reaper, npc, mini, wraith, soul, soulShape, person, addNpc, SOUL_SHAPES: Object.keys(SHAPE) };
 })();

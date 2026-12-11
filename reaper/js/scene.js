@@ -3736,7 +3736,21 @@ const Scene = (() => {
     if (L.w4) buildW4(k, L, prop);
     if (L.w5) buildW5(k, L, prop);
     (L.lm || []).forEach(([t, x, y, f], j) => { const b = objs.length; LM[t](x, y, f); if (j === 0 && L.lmName) for (let k = b; k < objs.length; k++) objs[k].lmk = L.key; });   // 첫 랜드마크: 누르면 지역 도감에 오름
-    (L.npcs || []).forEach(([who, x, y, f, name, line], i) => NPCS.push({ id: 'rn' + i, rn: { who, name, line, k: i, key: L.key }, x: x * T, y: y * T, face: f || 1 }));
+    // 지역 사람 자리: 새 사람(npcq.js · 자리 없음)은 걷는 칸 중 다른 사람 · 건물에서 떨어진 곳, 물 · 바위 위에 선 사람은 가까운 땅으로 (배 · 해파리처럼 물 위가 맞는 사람은 그대로)
+    { const WOK = { nightrower: 1, jelly: 1, boat: 1, fisher: 1 }, wk = (x, y) => { const t = tileAt(x, y); return t === 0 || t === 1 || t === 3 || t === 6; }, sp0 = p.spawn ? [p.spawn[0] * T, p.spawn[1] * T] : [13 * T, 16 * T];
+      const free = (x, y) => { const t = tileAt(x, y); return (t === 0 || t === 1 || t === 6) && wk(x - 7, y) && wk(x + 7, y) && wk(x, y - 10) && wk(x, y + 6)
+        && !objs.some(o => o.img.height >= 8 && x > o.x - 7 && x < o.x + o.img.width + 7 && y > o.base - Math.max(10, o.img.height * 0.6) && y < o.base + 12)
+        && !POIS.some(q => x > q.x - 10 && x < q.x + q.w + 10 && y > q.y - 6 && y < q.y + q.h + 16) && Math.hypot(x - sp0[0], y - sp0[1]) > 2 * T; };
+      const gap = (x, y) => NPCS.reduce((m, n) => Math.min(m, Math.hypot(n.x - x, n.y - y)), 99 * T);
+      (L.npcs || []).forEach(([who, x, y, f, name, line, q], i) => {
+        let px = x * T, py = y * T;
+        if (x == null) { let best = null, bs = -1e9;
+          for (let ty = 5; ty < TH - 3; ty++) for (let tx = 3; tx < TW - 3; tx++) { const cx = tx * T + 8, cy = ty * T + 10; if (!free(cx, cy)) continue; const sc = Math.min(gap(cx, cy), 4.5 * T) - Math.hypot(cx - MW / 2, cy - MH * 0.55) * 0.03; if (sc > bs) { bs = sc; best = [cx, cy]; } }
+          if (best) [px, py] = best; else [px, py] = sp0; }
+        else if (!WOK[who] && !wk(px, py)) { let best = null, bd = 1e9;
+          for (let ty = 2; ty < TH - 1; ty++) for (let tx = 1; tx < TW - 1; tx++) { const cx = tx * T + 8, cy = ty * T + 8, dd = Math.hypot(cx - px, cy - py); if (dd < bd && free(cx, cy) && gap(cx, cy) >= 16) { bd = dd; best = [cx, cy]; } }
+          if (best) [px, py] = best; }
+        NPCS.push({ id: 'rn' + i, rn: { who, name, line, k: i, key: L.key, q }, x: px, y: py, face: f || 1 }); }); }
     // 가장자리 나무 (풀밭에만 · 건물 · NPC · 꽃밭을 피해서)
     const rr = seeded(5 + region * 11), gx0 = gdn[0] * T, gy0 = gdn[1] * T;
     const busy = (x, y) => objs.some(o => Math.abs(o.base - y) < 22 && x > o.x - 8 && x < o.x + o.img.width + 8) || tileAt(x, y) !== 0 || tileAt(x, y - 10) === 5 || (x > gx0 - 10 && x < gx0 + 7 * T + 10 && y > gy0 - 10 && y < gy0 + 6 * T + 10) || NPCS.some(n => Math.abs(n.x - x) < 14 && y > n.y - 6 && y < n.y + 30) || (L.w3 && ((y > 26.4 * T && Math.abs(x - 12.5 * T) < 3.4 * T) || (x < 3 * T && Math.abs(y - p.hell * T) < 3 * T)));   // 3환: 성문 앞 문지기 · 지옥문 둘레 비움
@@ -3926,8 +3940,38 @@ const Scene = (() => {
     return c;
   }
   const wrCache = {};
+  // 지역 사람 머리 위 부탁 표시 (Life.nqMark · 0.4초마다 다시 셈)
+  let nqT = -1, nqM = new Map();
+  function nqMk(n) { if (!mapsNow() || typeof Life === 'undefined' || !Life.nqMark) return 0; if (time - nqT > 0.4 || time < nqT) { nqT = time; nqM = new Map(); } if (!nqM.has(n)) { let v = 0; try { v = Life.nqMark(n.rn.key, n.rn.k); } catch (e) {} nqM.set(n, v); } return nqM.get(n); }
+  // 원귀 다듬기 (BAL.mapsOn 지역 원귀만 · 크기 그대로): 왼쪽 위 테두리 빛 · 오른쪽 아래 그늘 · 눈빛이 둘레에 번짐
+  function wrPolish(c, pal) {
+    const w = c.width, h = c.height, x = c.getContext('2d'), im = x.getImageData(0, 0, w, h), d = im.data, src = new Uint8ClampedArray(d);
+    const hx = v => { const n = parseInt(v.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const eyes = [pal && pal.E, pal && pal.e].filter(v => typeof v === 'string' && v[0] === '#').map(hx);
+    const at = (i, j) => (j * w + i) * 4, out = (i, j) => { const k = at(i, j); return src[k] + src[k + 1] + src[k + 2] < 70; };
+    const body = (i, j) => i >= 0 && j >= 0 && i < w && j < h && src[at(i, j) + 3] > 0 && !out(i, j);
+    const eyeAt = (i, j) => { if (!body(i, j)) return null; const k = at(i, j); return eyes.find(e => e[0] === src[k] && e[1] === src[k + 1] && e[2] === src[k + 2]) || null; };
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      if (!body(i, j) || eyeAt(i, j)) continue; const k = at(i, j);
+      const dim = src[k] + src[k + 1] + src[k + 2] < 160;   // 아주 어두운 몸(그림자 · 어둠 원귀)은 빛을 안 넣고 그늘만
+      if (!dim && (!body(i - 1, j) || !body(i, j - 1))) for (let q = 0; q < 3; q++) d[k + q] = src[k + q] + (255 - src[k + q]) * 0.2;
+      else if (!body(i + 1, j) || !body(i, j + 1)) for (let q = 0; q < 3; q++) d[k + q] = src[k + q] * 0.8;
+    }
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const e = eyeAt(i, j); if (!e) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + dx, b = j + dy; if (!body(a, b) || eyeAt(a, b)) continue; const k = at(a, b);
+        for (let q = 0; q < 3; q++) d[k + q] = d[k + q] * 0.75 + e[q] * 0.25; } }
+    x.putImageData(im, 0, 0); return c;
+  }
+  // 아랫자락 흔들림: 아래 3분의 1을 한 칸 옆으로 (장면 2 · 3)
+  function wrWave(c, dx) {
+    const w = c.width, h = c.height, o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'), cut = Math.round(h * 0.65);
+    x.drawImage(c, 0, 0, w, cut, 0, 0, w, cut); x.drawImage(c, 0, cut, w, h - cut, dx, cut, w, h - cut); return o;
+  }
   function wrImg(fr) { const L = lay && lay.wr; if (!L) return SP.wraitht(fr);
-    if (lay.wv != null) { const f = fr % 2, k = 'v' + lay.wv + f; return wrCache[k] || (wrCache[k] = wr2Img(lay.wv, f)); } const f = fr % 2, k = 'w' + lay.key + f; return wrCache[k] || (wrCache[k] = bake(WR_ROWS[L.v](f), Object.assign({ Y: '#e8d8b0', H: '#1a1420', h: '#3a3044', G: '#2a2234', o: '#ff5a1a', F: '#ff6a1a', f: '#ffb03a', y: '#fff0a0', d: '#5ac8ff', W: '#f0f2f8', m: '#b02030' }, L))); }
+    const f4 = fr % 4, f = f4 % 2, k = (lay.wv != null ? 'v' + lay.wv : 'w' + lay.key) + f4; if (wrCache[k]) return wrCache[k];
+    if (f4 >= 2) return (wrCache[k] = wrWave(wrImg(f), f4 === 2 ? 1 : -1));
+    if (lay.wv != null) return (wrCache[k] = wrPolish(wr2Img(lay.wv, f), WR2[lay.wv].pal));
+    return (wrCache[k] = wrPolish(bake(WR_ROWS[L.v](f), Object.assign({ Y: '#e8d8b0', H: '#1a1420', h: '#3a3044', G: '#2a2234', o: '#ff5a1a', F: '#ff6a1a', f: '#ffb03a', y: '#fff0a0', d: '#5ac8ff', W: '#f0f2f8', m: '#b02030' }, L)), L)); }
   function prImg(fr, gold) { const L = lay.pr, f = fr % 2, k = 'p' + lay.key + f + (gold ? 'g' : ''); return wrCache[k] || (wrCache[k] = bake((lay.prKind === 'boat' ? PR_ROWS_W1 : lay.prKind === 'fox' ? PR_ROWS_W2 : lay.prKind === 'court' ? PR_ROWS_W3 : lay.prKind === 'oxhead' ? PR_ROWS_W4 : lay.prKind === 'dragon' ? PR_ROWS_W5 : PR_ROWS)(f), gold ? { K: '#3a2408', T: '#fff0b0', R: '#c8901a', B: '#fff4c8', Y: '#ffd34a', m: '#a0401a', x: '#c8901a' } : { T: L.T, R: L.R, B: L.B, Y: lay.prKind === 'boat' ? L.lamp : lay.prKind === 'court' ? '#dce0e8' : lay.prKind === 'oxhead' ? '#f0e0b0' : lay.prKind === 'dragon' ? '#d8f0f8' : '#e8d8b0', T: lay.prKind === 'fox' ? '#f4f4f8' : lay.prKind === 'court' ? '#14101c' : lay.prKind === 'oxhead' ? '#7a4a2a' : lay.prKind === 'dragon' ? '#ff8a5a' : L.T, m: lay.prKind === 'oxhead' ? '#ff3a2a' : lay.prKind === 'dragon' ? '#ffffff' : '#c02a3a', x: lay.prKind === 'court' ? '#3a3448' : lay.prKind === 'oxhead' ? '#c8907a' : lay.prKind === 'dragon' ? '#ffd08a' : lit(L.T, 0.7) })); }
   // 백귀야행: 행렬 귀신 그리기 (맨 앞 귀신은 등롱을 든다)
   // 백귀야행 가마: 도깨비 넷이 메고 가는 붉은 가마 (기와 지붕 · 발 · 금 장식)
@@ -5060,7 +5104,11 @@ const Scene = (() => {
         let img = n.id === 'ddeok' ? ddeokImg(Math.floor(time * 2)) : n.id === 'santa' ? santaImg(Math.floor(time * 2)) : n.id === 'deer' ? sleighImg(Math.floor(time * 1.5)) : n.id === 'judge' ? SP.tinyReaper('m', 5, 'down', 'idle', Math.floor(time * 2.5)) : n.id === 'kkachi' ? SP.pet(PETS[0], Math.floor(time * 2)) : n.rn ? rnImg(n.rn.who, Math.floor(time * 2 + n.x * 0.1)) : SP.npct(n.id, Math.floor(time * 2.5));
         if (!n.perch) shadow(n.x, n.y, 8);
         const im = sprite(img, n.x, n.y, (n.face || 1) < 0);
-        if (n.rn && Math.sin(time * 0.9 + n.x * 0.37) > 0.55) { const bx = Math.round(n.x - camX), by = Math.round(n.y - camY - im.height - 8); g.fillStyle = '#0f0c18'; g.fillRect(bx - 5, by - 1, 11, 6); g.fillRect(bx - 1, by + 5, 2, 1); g.fillStyle = '#efe6d8'; g.fillRect(bx - 4, by, 9, 4); g.fillStyle = '#0f0c18'; const d = Math.floor(time * 3) % 4; for (let j = 0; j < Math.max(1, d); j++) g.fillRect(bx - 2 + j * 2, by + 2, 1, 1); }   // 말풍선 (…)
+        const nqm = n.rn ? nqMk(n) : 0;
+        if (nqm) { const bx = Math.round(n.x - camX), by = Math.round(n.y - camY - im.height - 11 + (Math.sin(time * 3 + n.x) > 0 ? 0 : 1)), bg = nqm === 2 ? '#8ad0ff' : nqm === 4 ? '#9ae8a0' : '#ffe08a';   // 부탁 표시 (! 부탁 있음 · ? 보상 받기)
+          g.fillStyle = '#0f0c18'; g.fillRect(bx - 4, by - 1, 9, 10); g.fillRect(bx - 1, by + 9, 3, 1); g.fillRect(bx, by + 10, 1, 1); g.fillStyle = bg; g.fillRect(bx - 3, by, 7, 8); g.fillStyle = '#ffffff'; g.fillRect(bx - 3, by, 7, 1); g.fillStyle = '#0f0c18';
+          if (nqm === 3) { g.fillRect(bx - 1, by + 1, 3, 1); g.fillRect(bx + 1, by + 2, 1, 1); g.fillRect(bx, by + 3, 1, 2); g.fillRect(bx, by + 6, 1, 1); } else { g.fillRect(bx, by + 1, 1, 4); g.fillRect(bx, by + 6, 1, 1); } }
+        else if (n.rn && Math.sin(time * 0.9 + n.x * 0.37) > 0.55) { const bx = Math.round(n.x - camX), by = Math.round(n.y - camY - im.height - 8); g.fillStyle = '#0f0c18'; g.fillRect(bx - 5, by - 1, 11, 6); g.fillRect(bx - 1, by + 5, 2, 1); g.fillStyle = '#efe6d8'; g.fillRect(bx - 4, by, 9, 4); g.fillStyle = '#0f0c18'; const d = Math.floor(time * 3) % 4; for (let j = 0; j < Math.max(1, d); j++) g.fillRect(bx - 2 + j * 2, by + 2, 1, 1); }   // 말풍선 (…)
         if (hooks.npcHot && hooks.npcHot(n.id)) { const ex = Math.round((n.lx != null ? n.lx : n.x) - camX), ey = Math.round(n.y - camY - im.height - 6 + Math.sin(time * 5) * 1.5); g.fillStyle = '#0f0c18'; g.fillRect(ex - 2, ey - 1, 5, 9); g.fillStyle = '#ffd34a'; g.fillRect(ex - 1, ey, 3, 4); g.fillRect(ex - 1, ey + 5, 3, 2); }
       } });
     }
@@ -5228,7 +5276,7 @@ const Scene = (() => {
     rdexArt(w, i, kind, k) {
       const L0 = WORLDS[w] && WORLDS[w][i]; if (!L0) return null; const ck = 'rx' + w + '_' + i + kind + (k || 0); if (wrCache[ck]) return wrCache[ck];
       let c = null;
-      if (kind === 'w') c = wr2Img(L0.wv, 0);
+      if (kind === 'w') c = wrPolish(wr2Img(L0.wv, 0), WR2[L0.wv].pal);
       else if (kind === 'n') { const n = L0.npcs[k]; c = n ? rnImg(n[0], 0) : null; }
       else if (kind === 'lm' && L0.lm && L0.lm[0]) {
         const sv = [lay, objs, lanterns, emit]; lay = Object.assign({}, REGIONS[i], L0); objs = []; lanterns = []; emit = [];

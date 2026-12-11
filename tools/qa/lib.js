@@ -19,7 +19,7 @@ async function open(file, o = {}) {
   page.on('request', r => { const u = r.url(); if (!/^(file|data|blob):/.test(u)) net.push(u); });
   await page.goto('file://' + path.resolve(file) + (o.hash || ''));
   await page.waitForTimeout(o.wait || 2500);
-  if (o.hidePanel !== false) await page.addStyleTag({ content: '#tp{display:none!important}' });
+  if (o.hidePanel !== false) await page.addStyleTag({ content: '#tp,#tp-tg{display:none!important}' });
   return { b, page, errs, net };
 }
 const modalOn = p => p.evaluate(() => !!document.querySelector('#modal.on, #promo.on'));
