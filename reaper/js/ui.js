@@ -3997,6 +3997,7 @@ const UI = (() => {
       <div class="rp-items">
         <div class="rp-it"><img class="px" src="${IC('jade', 3)}"><b>옥 ${fmt(P.jade)}</b></div>
         <div class="rp-it"><img class="px" src="${ticketIc(3)}"><b>소환권 ${P.tickets}장</b></div>
+        ${P.hours ? `<div class="rp-it wide"><img class="px" src="${IC('soul', 3)}"><b>${P.hours}시간치 혼</b><small>지금 기준 혼 ${fmt(Game.incomePerSec(true) * 3600 * P.hours)}</small></div>` : ''}
         ${d ? `<div class="rp-it wide"><img class="px" src="${decoThumb(d.id, 3)}"><b>${d.name}</b><small>이 패키지에서만 받는 소품 (품격 없음)</small></div>` : ''}
       </div>
       <p class="rp-note">이 세계에 처음 온 지금부터 24시간 동안만 살 수 있어요. 세계마다 한 번만 열려요. 창을 닫아도 상점 맨 위에서 다시 열 수 있어요.</p>

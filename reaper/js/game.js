@@ -52,11 +52,11 @@ const SHOP_IAP = [
   { id: 'lvp2', name: '레벨업 특별 패키지', price: '₩4,900', lvPack: 2, jade: 500, tickets: 20, hours: 3, icon: 'lvp', desc: '옥 500 + 소환권 20장 + 3시간치 혼', tag: '30분 한정' },
   { id: 'lvp3', name: '레벨업 황금 패키지', price: '₩7,900', lvPack: 3, jade: 800, tickets: 30, hours: 4, boost: 60, icon: 'lvp', desc: '옥 800 + 소환권 30장 + 4시간치 혼 + 2배 부적 60분', tag: '30분 한정' },
   // 새 세계 도착 패키지 (BAL.mapsOn): 환생으로 1~5환 세계에 처음 들어가면 24시간 동안만 열림 · 세계마다 계정당 한 번 (환생해도 다시 안 열림) · 세계 소품(품격 0) 포함
-  { id: 'wp1', name: '삼도천 도착 패키지', price: '₩3,900', wPack: 1, jade: 400, tickets: 15, decor: 'wp_boat', icon: 'wpack', desc: '옥 400 + 소환권 15장 + 삼도천 등불 배 소품', tag: '24시간 한정' },
-  { id: 'wp2', name: '황천 숲 도착 패키지', price: '₩4,900', wPack: 2, jade: 500, tickets: 20, decor: 'wp_foxlamp', icon: 'wpack', desc: '옥 500 + 소환권 20장 + 황천 숲 여우불 등롱 소품', tag: '24시간 한정' },
-  { id: 'wp3', name: '염라전 도착 패키지', price: '₩5,900', wPack: 3, jade: 600, tickets: 25, decor: 'wp_mirror', icon: 'wpack', desc: '옥 600 + 소환권 25장 + 염라전 업경대 미니 소품', tag: '24시간 한정' },
-  { id: 'wp4', name: '나락 도착 패키지', price: '₩7,900', wPack: 4, jade: 800, tickets: 30, decor: 'wp_brazier', icon: 'wpack', desc: '옥 800 + 소환권 30장 + 나락 화로 소품', tag: '24시간 한정' },
-  { id: 'wp5', name: '윤회의 바다 도착 패키지', price: '₩9,900', wPack: 5, jade: 1000, tickets: 40, decor: 'wp_shell', icon: 'wpack', desc: '옥 1,000 + 소환권 40장 + 윤회의 바다 소라 등대 소품', tag: '24시간 한정' },
+  { id: 'wp1', name: '삼도천 도착 패키지', price: '₩3,900', wPack: 1, jade: 400, tickets: 15, hours: 2, decor: 'wp_boat', icon: 'wpack', desc: '옥 400 + 소환권 15장 + 2시간치 혼 + 삼도천 등불 배 소품', tag: '24시간 한정' },
+  { id: 'wp2', name: '황천 숲 도착 패키지', price: '₩4,900', wPack: 2, jade: 500, tickets: 20, hours: 3, decor: 'wp_foxlamp', icon: 'wpack', desc: '옥 500 + 소환권 20장 + 3시간치 혼 + 황천 숲 여우불 등롱 소품', tag: '24시간 한정' },
+  { id: 'wp3', name: '염라전 도착 패키지', price: '₩5,900', wPack: 3, jade: 600, tickets: 25, hours: 4, decor: 'wp_mirror', icon: 'wpack', desc: '옥 600 + 소환권 25장 + 4시간치 혼 + 염라전 업경대 미니 소품', tag: '24시간 한정' },
+  { id: 'wp4', name: '나락 도착 패키지', price: '₩7,900', wPack: 4, jade: 800, tickets: 30, hours: 6, decor: 'wp_brazier', icon: 'wpack', desc: '옥 800 + 소환권 30장 + 6시간치 혼 + 나락 화로 소품', tag: '24시간 한정' },
+  { id: 'wp5', name: '윤회의 바다 도착 패키지', price: '₩9,900', wPack: 5, jade: 1000, tickets: 40, hours: 8, decor: 'wp_shell', icon: 'wpack', desc: '옥 1,000 + 소환권 40장 + 8시간치 혼 + 윤회의 바다 소라 등대 소품', tag: '24시간 한정' },
   { id: 'spass', name: '저승 시즌 패스', price: '₩14,900', pass: true, icon: 'spass', desc: '매월 새 시즌 · 유료 보상을 모두 열어요', tag: '이번 달' },
   { id: 'perm2', name: '염라의 인장', price: '₩9,900', seal: 7, icon: 'seal', desc: '7일 동안 모든 혼 수확 2배 (다시 사면 7일 연장)', tag: '7일' },
   // 낚시 경쟁(전설 출몰): 금빛 미끼는 서버가 결제 기록으로 세어 줌 (게임 저장에 넣지 않음 → 복원 · 재설치해도 두 번 지급 안 됨) · BAL.fishEvOn 일 때만 보임
