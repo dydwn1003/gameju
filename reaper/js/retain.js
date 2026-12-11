@@ -89,8 +89,9 @@ const Ret = (() => {
   function titleSet(w) { if (!on()) return false; const r = st(); if (w >= 0 && !r.tt[w]) return false; r.title = w; Game.save(); return true; }
   const titleNow = () => { if (!on()) return ''; const t = st().title; return t >= 0 && st().tt[t] ? RET_TITLE[t] : ''; };
 
-  // ---------- 이번 주 테마 세계 (갈 수 있는 세계 중 매주 하나) ----------
-  function wkWorld() { if (!on()) return -1; const n = Math.min(WORLDS.length, Math.max(1, (Game.S.reborn || 0) + 1)); return Game.kstWeek() % n; }
+  // ---------- 이번 주 테마 세계 (모두 같은 세계 · 매주 월요일 다음 세계로) ----------
+  function wkWorld() { if (!on()) return -1; return Game.kstWeek() % WORLDS.length; }
+  const wkOpen = () => wkWorld() >= 0 && wkWorld() <= (Game.S.reborn || 0);
   const wkMul = w => (on() && w === wkWorld() ? Math.max(1, BAL.wkMul || 1) : 1);
 
   // ---------- 우두머리 원귀 (지역마다 가끔 · 하루 BAL.nwDay 마리까지 보상) ----------
@@ -130,5 +131,5 @@ const Ret = (() => {
   }
   // 받을 것이 있는지 (버튼 빨간 점)
   const dot = () => on() && (tgReady() || achReady().length > 0);
-  return { on, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot };
+  return { on, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot };
 })();
