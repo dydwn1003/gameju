@@ -11,8 +11,8 @@ const res = []; const ok = (n, c, x) => { res.push([c ? 'OK ' : 'NG ', n, x || '
   const g = await ev(() => ({ ready: Ret.tgReady(), goals: Ret.goals() }));
   ok('목표 다 하면 상자 열림', g.ready, JSON.stringify(g.goals.map(x => x[2] + '/' + x[3])));
   const j0 = await ev(() => Game.S.jade); const r1 = await ev(() => Ret.tgClaim()); const r2 = await ev(() => Ret.tgClaim());
-  ok('상자 보상', r1 && r1.jade === 20 && r1.tk === 1, JSON.stringify(r1)); ok('상자 두 번 막힘', r2 === null);
-  ok('옥 정확히 증가', (await ev(() => Game.S.jade)) - j0 === 20);
+  const B = await ev(() => [BAL.tgJade, BAL.tgTk]); ok('상자 보상', r1 && r1.jade === B[0] && r1.tk === B[1], JSON.stringify(r1)); ok('상자 두 번 막힘', r2 === null);
+  ok('옥 정확히 증가', (await ev(() => Game.S.jade)) - j0 === B[0]);
   // --- 연속 출석 ---
   const at = await ev(() => { const a = Ret.st().at, out = []; const d0 = Date.parse(kstDay() + 'T00:00:00Z'); const D = k => new Date(d0 - k * 864e5).toISOString().slice(0, 10);
     a.n = 6; a.d = D(1); a.g = {}; out.push(JSON.stringify(Ret.atInfo())); const r = (() => { a.d = D(1); return Ret.attended(); })(); out.push(r && r.m === 7 && r.n === 7 ? 'm7' : 'no7:' + JSON.stringify(r));
