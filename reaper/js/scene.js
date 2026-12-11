@@ -572,7 +572,7 @@ const MAP_W4 = [
     style: { tavern: 'log', gate: 'sotdae', roof: ['#2a1408', '#4a2a14', '#6a3e22'], wall: '#d8c0a0', beam: '#5a3018' },
     gen(G) { G.rect(0, 0, 25, 29, 5); G.rect(3, 0, 22, 29, 0); G.disc(3.2, 3.0, 1.6, 2.6, 5); G.disc(22.6, 5.0, 1.4, 2.4, 5); G.disc(3.0, 22.0, 1.2, 2.0, 5); G.disc(22.8, 17.0, 1.2, 3.0, 5); G.disc(22.6, 26.0, 1.0, 1.6, 5);
       G.path([[6.2, -1], [6.8, 6], [5.6, 13], [6.4, 20], [5.8, 26], [6.2, 31]], 0.8, 2); G.rect(12, 3, 13, 29, 1); G.rect(14, 11, 25, 11, 1); G.rect(0, 19, 11, 19, 1, 2, 3); G.rect(10, 6, 11, 6, 1); },
-    pos: { office: [12.5, 6.6], tavern: [18.6, 15.4], stall: [9.8, 10.8], mudang: [20.4, 27.6], board: [10.0, 17.4], shrine: [9.8, 27.6], stele: [9.4, 23.4], garden: [15, 1], gate: [12.5, 28.6], mt: 11, hell: 19, fisher: [7.8, 14.0, -1], fish: [7.8, 14.0, -1, 6], spawn: [12.5, 20.6] },
+    pos: { office: [12.5, 6.6], tavern: [18.6, 15.4], stall: [9.8, 10.8], mudang: [20.4, 27.6], board: [10.0, 17.4], shrine: [8.0, 27.6], stele: [9.4, 23.4], garden: [15, 1], gate: [12.5, 28.6], mt: 11, hell: 19, fisher: [7.8, 14.0, -1], fish: [7.8, 14.0, -1, 6], spawn: [12.5, 20.6] },
     lamps: [[10.6, 21.6], [14.4, 21.6], [14.4, 15.0], [3.8, 17.0]],
     lm: [['sawwheel', 17.6, 22.6]],
     props: [],
@@ -660,7 +660,7 @@ const MAP_W5 = [
     gen(G) { G.rect(0, 0, 7, 29, 2); G.disc(8.2, 2.6, 2.4, 2.6, 2); G.disc(7.6, 25.4, 1.6, 2.4, 2); G.disc(3.2, 9.4, 2.2, 1.8, 0); G.disc(2.2, 9.0, 1.0, 0.8, 5);
       G.rect(12, 4, 13, 29, 1); G.rect(14, 11, 25, 11, 1); G.rect(8, 20, 11, 20, 1); G.rect(0, 20, 7, 20, 3);
       G.disc(24.6, 3.4, 1.8, 2.6, 5); G.disc(24.8, 21.0, 1.4, 2.4, 5); G.disc(19.4, 23.6, 1.4, 0.9, 2); },
-    pos: { office: [12.5, 6.6], tavern: [19.4, 17.8], stall: [10.0, 16.4], mudang: [21.6, 27.6], board: [16.4, 25.2], shrine: [10.2, 27.6], stele: [9.8, 23.4], garden: [16, 1], gate: [12.5, 28.6], mt: 11, hell: 20, fisher: [8.6, 13.4, -1], fish: [8.6, 13.4, -1, 6], spawn: [12.5, 15.6] },
+    pos: { office: [12.5, 6.6], tavern: [19.4, 17.8], stall: [10.0, 16.4], mudang: [21.6, 27.6], board: [16.4, 25.2], shrine: [8.0, 27.6], stele: [9.8, 23.4], garden: [16, 1], gate: [12.5, 28.6], mt: 11, hell: 20, fisher: [8.6, 13.4, -1], fish: [8.6, 13.4, -1, 6], spawn: [12.5, 15.6] },
     lamps: [[10.6, 15.0], [14.4, 15.0], [10.6, 10.6], [14.4, 10.6]],
     lm: [['conch', 3.2, 10.0]],
     props: [['jangseung', 10.4, 19.0], ['jangseung', 15.2, 21.4], ['jangseung', 20.6, 13.8]],
@@ -4374,7 +4374,17 @@ const Scene = (() => {
   // ---------- 그리기 ----------
   const flipped = new Map();
   const flipOf = c => { if (!flipped.has(c)) flipped.set(c, flipX(c)); return flipped.get(c); };
-  function glow(x, y, r, col, a) { const C = hex(col); g.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${a})`; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const d = Math.hypot(xx, yy) / r; if (d <= 1 && BAYER[(yy + 64) & 3][(xx + 64) & 3] > d * 0.95) g.fillRect(Math.round(x + xx), Math.round(y + yy), 1, 1); } }
+  // 맵 대개편 켜짐: 같은 점무늬 빛을 미리 그려 둔 그림으로 찍음 (큰 빛을 매 장면 점 수천 개로 그리던 것 → 그림 한 장). 꺼짐(0)은 예전 그대로
+  const glowCache = new Map();
+  function glowImg(r, col) {
+    const k = r + col; let c = glowCache.get(k); if (c) return c;
+    if (glowCache.size > 400) glowCache.clear();
+    const C = hex(col); c = document.createElement('canvas'); c.width = c.height = r * 2 + 1; const x2 = c.getContext('2d'); x2.fillStyle = `rgb(${C[0]},${C[1]},${C[2]})`;
+    for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const d = Math.hypot(xx, yy) / r; if (d <= 1 && BAYER[(yy + 64) & 3][(xx + 64) & 3] > d * 0.95) x2.fillRect(xx + r, yy + r, 1, 1); }
+    glowCache.set(k, c); return c;
+  }
+  function glow(x, y, r, col, a) { if (BAL.mapsOn && r >= 4 && a > 0) { r = Math.round(r); const im = glowImg(r, col), ga = g.globalAlpha; g.globalAlpha = ga * Math.min(1, a); g.drawImage(im, Math.round(x) - r, Math.round(y) - r); g.globalAlpha = ga; return; }
+    const C = hex(col); g.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${a})`; for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) { const d = Math.hypot(xx, yy) / r; if (d <= 1 && BAYER[(yy + 64) & 3][(xx + 64) & 3] > d * 0.95) g.fillRect(Math.round(x + xx), Math.round(y + yy), 1, 1); } }
   const vis = (x, y, m = 30) => x - camX > -m && x - camX < W + m && y - camY > -m && y - camY < H + m + 30;
   function shadow(x, y, w) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(x - camX - w / 2), Math.round(y - camY - 1), w, 2); }
   // ---------- 겨울 이벤트: 산타 · 순록 (도트) ----------

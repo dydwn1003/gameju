@@ -827,7 +827,8 @@ const UI = (() => {
     badge.textContent = R.name; badge.classList.remove('reborn'); badge.dataset.r = '';
     { const w = $('#me-wkt'); if (w) { const ks = Board.champOf(Board.myId()), c = ks.length ? champText(ks) : null, txt = c ? c.t + (c.more > 0 ? ` +${c.more}` : '') : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (c && c.g ? ' g' : ''); w.hidden = !c; } }
     { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
-    $('#region').textContent = regionName(R.region);
+    { const e = $('#region'), txt = regionName(R.region), k = txt + '|' + R.name + '|' + (S().reborn || 0); if (e.dataset.k !== k) { e.dataset.k = k; e.textContent = txt; e.style.fontSize = ''; }
+      setTimeout(() => { if (e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) { const f = parseFloat(getComputedStyle(e).fontSize); if (f > 8) e.style.fontSize = f - 0.5 + 'px'; } }); }   // 긴 지역 이름(영어)은 넘치면 글자를 조금씩 줄임 (번역·글꼴이 적용된 뒤에 재서 맞춤)
     const b = Game.boosting();
     const bo = $('#boost-on'); if (bo) bo.classList.toggle('on', b);
     $('#btn-boost').classList.toggle('active', b);
@@ -2663,7 +2664,8 @@ const UI = (() => {
   }
   function rqBind(box, again) {
     const b = box.querySelector('[data-rq]'); if (!b) return;
-    b.onclick = () => { const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); };
+    // 한 번 누르면 바로 막음 (빠르게 두 번 누르면 두 번째가 보상 팝업을 의뢰 창으로 덮던 문제)
+    b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); };
   }
   function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); } }
   function rnpcModal(i) {
@@ -2701,7 +2703,7 @@ const UI = (() => {
     const [a, b] = Life.rdexCount(L), done = Life.rdexDone(L.key);
     const box = modal(`<h2>${L.name}</h2><p>${a}/${b} · ${done ? '완성 보상을 받았어요' : `다 모으면 옥 ${BAL.rdexJade} · 혼 ${hrsLabel(BAL.rdexHrs)}치`}</p><div class="dex">${cells}</div>
       <div class="acts">${!done && a >= b ? `<button class="btn red" data-rdc2="1">완성 보상 받기</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
-    const c = box.querySelector('[data-rdc2]'); if (c) c.onclick = () => rdexClaimGo(w, i, () => { rdexRegion(w, i); if (sub === 'dex') renderLife($('#panel')); });
+    const c = box.querySelector('[data-rdc2]'); if (c) c.onclick = () => { c.onclick = null; c.disabled = true; rdexClaimGo(w, i, () => { rdexRegion(w, i); if (sub === 'dex') renderLife($('#panel')); }); };
   }
   function questModal() {
     Life.ensure();
