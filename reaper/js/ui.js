@@ -566,7 +566,7 @@ const UI = (() => {
   function starterTry() {
     const s = S(); if (!s.stPend) return;
     if (s.stOffer || s.reborn || Game.iapLeft('starter') <= 0) { s.stPend = 0; return; }
-    if ($('#modal').classList.contains('on') || tutEl || $('#promo').classList.contains('on') || document.querySelector('.tk-bg, .overlay.on, #overlay.on')) return;
+    if ($('#modal').classList.contains('on') || tutEl || mtEl || $('#promo').classList.contains('on') || document.querySelector('.tk-bg, .overlay.on, #overlay.on')) return;
     s.stPend = 0; s.stOffer = 1; Game.save(); iapBox('starter');
   }
   // 새 계정(이번 업데이트 뒤 만든 0환): 축제 종료 창을 볼 때까지 공지 · 집무실 안내 · 이벤트 소개는 뒤로 미룸
@@ -574,7 +574,7 @@ const UI = (() => {
   const festEndDue = () => isNewb() && !!S().fest && !S().festSeen && Game.festLeft() <= 0;
   const newbHold = () => isNewb() && !S().festSeen;
   const vipPend = () => !!S().stPend || festEndDue();   // 신입 패키지 · 축제 종료 창이 기다리는 중
-  const popFree = () => !$('#modal').classList.contains('on') && !tutEl && !$('#promo').classList.contains('on') && !document.querySelector('.tk-bg') && !parade;
+  const popFree = () => !$('#modal').classList.contains('on') && !tutEl && !mtEl && !$('#promo').classList.contains('on') && !document.querySelector('.tk-bg') && !parade;
   function festStartBox() {
     if (!popFree()) { setTimeout(festStartBox, 1500); return; }
     Sound.play('promote');
@@ -787,7 +787,7 @@ const UI = (() => {
   function tick(dt) {
     // 화면이 1분 넘게 멈췄다가 다시 돌면(앱이 뒤에 있다 돌아옴) 그 사이를 자리 비운 시간으로 봄 — 신호가 하나도 안 와도 보상
     const nowT = Date.now(); if (lastTickAt && nowT - lastTickAt > 60e3 && S().kind && !Native.adActive()) { Game.markAway(lastTickAt); setTimeout(checkOffline, 0); } lastTickAt = nowT;
-    placeLabels(); tutPlace(); roomTick(dt);
+    placeLabels(); tutPlace(); mtPlace(); roomTick(dt);
     if (Scene.inRoom()) Sound.setBgm(Scene.inRoom()); else if (Scene.inOffice()) Sound.setBgm('office'); else if (!Scene.inArena()) Sound.setBgm('village');   // 장소마다 배경음 (저승탑은 지옥 곡)
     paradeTick(dt); towerTick(dt);
     if (!S().kind) return;
@@ -830,7 +830,7 @@ const UI = (() => {
     { const w = $('#me-wkt'); if (w) { const ks = Board.champOf(Board.myId()), c = ks.length ? champText(ks) : null, txt = c ? c.t + (c.more > 0 ? ` +${c.more}` : '') : ''; if (w.textContent !== txt) w.textContent = txt; w.className = 'me-wkt' + (c && c.g ? ' g' : ''); w.hidden = !c; } }
     { const t = $('#me-rbt'); if (t) { const rb = S().reborn || 0, txt = rbTitle(rb), cls = 'me-rbt ' + rbCls(rb); if (t.textContent !== txt) t.textContent = txt; if (t.className !== cls) t.className = cls; t.hidden = !rb; } }   // 닉네임 바로 아래 윤회 칭호 (칭호 색)
     { const e = $('#region'), txt = (typeof mapNameNow === 'function' && mapNameNow()) || regionName(R.region), k = txt + '|' + R.name + '|' + (S().reborn || 0); if (e.dataset.k !== k) { e.dataset.k = k; e.textContent = txt; e.style.fontSize = ''; } e.classList.toggle('go', !!BAL.mapsOn); if ($('#rgdrop') && !mapDropOk()) mapDropClose();
-      setTimeout(() => { if (e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) { const f = parseFloat(getComputedStyle(e).fontSize); if (f > 8) e.style.fontSize = f - 0.5 + 'px'; } }); }   // 긴 지역 이름(영어)은 넘치면 글자를 조금씩 줄임 (번역·글꼴이 적용된 뒤에 재서 맞춤)
+      setTimeout(() => { if (e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) { const f = parseFloat(getComputedStyle(e).fontSize); if (f > 7.5) e.style.fontSize = f - 0.5 + 'px'; } }); }   // 긴 지역 이름(영어)은 넘치면 글자를 조금씩 줄임 (번역·글꼴이 적용된 뒤에 재서 맞춤)
     const b = Game.boosting();
     const bo = $('#boost-on'); if (bo) bo.classList.toggle('on', b);
     $('#btn-boost').classList.toggle('active', b);
@@ -852,8 +852,9 @@ const UI = (() => {
       else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
     }
     { const t = Game.lvpCheck(); if (t) lvpQ = t; }   // 레벨업 한정 패키지: 다른 창이 없을 때 띄움 (못 띄우면 위쪽 칩으로 다시 열 수 있음)
-    if (lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !parade && !document.querySelector('.tk-bg')) { const t = lvpQ; lvpQ = 0; lvPackBox(t); }
-    if (roomGuideDue() && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
+    if (lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !document.querySelector('.tk-bg')) { const t = lvpQ; lvpQ = 0; lvPackBox(t); }
+    if (roomGuideDue() && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
+    mtCheck();
     dot('shop', Game.adLeft('jfree') > 0 || Game.adLeft('jade') > 0);
     dot('pet', Pets.adLeft() > 0 || S().jade >= PULL_COST[1] || S().tickets > 0);
     storyBar();
@@ -2660,6 +2661,19 @@ const UI = (() => {
   }
   // ===== 지역 의뢰 · 지역 도감 (BAL.mapsOn) =====
   const rFind = key => { for (let w = 0; w < WORLDS.length; w++) for (let i = 0; i < WORLDS[w].length; i++) { const L = WORLDS[w][i]; if (L && L.key === key) return { w, i, L }; } return null; };
+  // 지역 사람 말투별 정해진 대사 (Rx.tone · 해요 yo · 하오 hao · 하게 hage · 반말 ban). {0}… 은 이름 · 개수 (번역 틀과 같은 모양)
+  const TONE_L = {
+    dayAsk: { yo: '「오늘도 작은 부탁 하나 들어줄래요?」', hao: '「오늘도 작은 부탁 하나 들어주시겠소?」', hage: '「오늘도 작은 부탁 하나 들어주겠나?」', ban: '「오늘도 작은 부탁 하나 들어줄래?」' },
+    dayFull: { yo: '「오늘은 부탁할 게 없어요. 내일 또 와 주세요!」', hao: '「오늘은 부탁할 게 없소. 내일 또 들러 주시오.」', hage: '「오늘은 부탁할 게 없네. 내일 또 들르게나.」', ban: '「오늘은 부탁할 게 없어. 내일 또 와!」' },
+    dayThx: { yo: '「오늘도 고마워요! 내일 또 봐요.」', hao: '「오늘도 고맙소. 내일 또 봅시다.」', hage: '「오늘도 고맙네. 내일 또 보세.」', ban: '「오늘도 고마워! 내일 또 봐.」' },
+    recv: { yo: '「{0}, 잘 받았어요. 고마워요!」', hao: '「{0}, 잘 받았소. 고맙소.」', hage: '「{0}, 잘 받았네. 고맙네.」', ban: '「{0}, 잘 받았어. 고마워!」' },
+    chAsk: { yo: '「{0}{~} {1}개만 구해 주세요. {2}에 있는 {3}에게 보내려고요.」', hao: '「{0}{~} {1}개만 구해 주시오. {2}에 있는 {3}에게 보내려 하오.」', hage: '「{0}{~} {1}개만 구해 주게. {2}에 있는 {3}에게 보내려고 하네.」', ban: '「{0}{~} {1}개만 구해 줘. {2}에 있는 {3}에게 보내려고.」' },
+    chLast: { yo: '「마지막으로 {0}{~} {1}개만 구해 주세요. 그러면 『{2}』 이야기도 끝이에요.」', hao: '「마지막으로 {0}{~} {1}개만 구해 주시오. 그러면 『{2}』 이야기도 끝이오.」', hage: '「마지막으로 {0}{~} {1}개만 구해 주게. 그러면 『{2}』 이야기도 끝이라네.」', ban: '「마지막으로 {0}{~} {1}개만 구해 줘. 그러면 『{2}』 이야기도 끝이야.」' },
+    chThx: { yo: '「잘 받았어요! {0}에게 전할게요.」', hao: '「잘 받았소! {0}에게 전하리다.」', hage: '「잘 받았네! {0}에게 전해 주지.」', ban: '「잘 받았어! {0}에게 전해 줄게.」' },
+    chFin: { yo: '「덕분에 『{0}』 이야기가 끝났어요. 정말 고마워요!」', hao: '「덕분에 『{0}』 이야기가 끝났소. 참으로 고맙소.」', hage: '「덕분에 『{0}』 이야기가 끝났네. 정말 고맙네.」', ban: '「덕분에 『{0}』 이야기가 끝났어. 정말 고마워!」' },
+  };
+  const toneOf = (key, k) => (typeof Rx !== 'undefined' && Rx.tone ? Rx.tone(key, k) : 'yo');
+  const toneL = (id, key, k, ...a) => TONE_L[id][toneOf(key, k)].replace(/\{(\d)\}\{~\}/g, (_, n) => a[n] + eul(a[n])).replace(/\{(\d)\}/g, (_, n) => a[n]);
   const rqTask = d => d.ev === 'wraith' ? `${Scene.wrName(d.L.wv)} ${d.need}마리 퇴치하기` : d.ev === 'tap' ? `${d.L.sname} 직접 눌러 ${d.need}개 거두기` : `${d.L.sname} ${d.need}개 거두기`;
   function rqRow() {
     if (!BAL.mapsOn) return ''; const q = Life.rqNow(), d = Life.rqDef(q); if (!q || !d) return '';
@@ -2672,7 +2686,7 @@ const UI = (() => {
     // 한 번 누르면 바로 막음 (빠르게 두 번 누르면 두 번째가 보상 팝업을 의뢰 창으로 덮던 문제)
     b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); };
   }
-  function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); } }
+  function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); if (!mtSeen().rdex) mtRdex = 1; } }
   // 지역 사람 부탁 (npcq.js · Life.nq*): 지역 사람 창 · 게시판에 같은 의뢰 줄 모양으로
   function nqTask(st) {
     const L = st.L; if (st.t === 'give') return `${L.npcs[st.q.to][4]}에게 ${st.q.item} 전해 주기`;
@@ -2691,7 +2705,7 @@ const UI = (() => {
     box.querySelectorAll('[data-nqc]').forEach(b => b.onclick = () => { b.onclick = null; b.disabled = true; const [key, k] = b.dataset.nqc.split('|'), st = Life.nqState(key, +k), r = Life.nqClaim(key, +k); if (!r) return again();
       Sound.play(r.story ? 'promote' : 'buy');
       if (r.story) got(`${st.q.thx}<br>${r.tk ? `부탁 완료! 옥 +${r.jade} · 소환권 +${r.tk}` : `부탁 완료! 옥 +${r.jade}`}`, { ic: 'jade', then: again });
-      else got(`「오늘도 고마워요! 내일 또 봐요.」<br>부탁 완료! 혼 +${fmt(r.souls)}`, { ic: 'soul', then: again }); });
+      else got(`${toneL('dayThx', key, +k)}<br>부탁 완료! 혼 +${fmt(r.souls)}`, { ic: 'soul', then: again }); });
   }
   function rnpcModal(i) {
     const f = rFind(i.key), L = f && f.L;
@@ -2701,11 +2715,11 @@ const UI = (() => {
     if (dv) { Sound.play('collect', 2); toast(`전해 줬어요! ${dv.from}에게 알려 주세요`, 2600); }
     const st = L && i.k != null ? Life.nqState(L.key, i.k) : null;
     let line = giver ? d.line : i.line, nqh = '';
-    if (dv) line = `「${dv.item}, 잘 받았어요. 고마워요!」`;
+    if (dv) line = toneL('recv', L.key, i.k, dv.item);
     else if (st) {
       if (st.mode === 'story' && st.st !== 'done') line = st.q.ask;
-      else if (st.mode === 'day' && (st.st === 'new' || st.st === 'run' || st.st === 'ready')) line = '「오늘도 작은 부탁 하나 들어줄래요?」';
-      else if (st.mode === 'day' && st.st === 'full') line = '「오늘은 부탁할 게 없어요. 내일 또 와 주세요!」';
+      else if (st.mode === 'day' && (st.st === 'new' || st.st === 'run' || st.st === 'ready')) line = toneL('dayAsk', L.key, i.k);
+      else if (st.mode === 'day' && st.st === 'full') line = toneL('dayFull', L.key, i.k);
       const [a, b] = Life.nqToday();
       nqh = `<div class="ph"><h3>부탁</h3><span class="sub">${st.mode === 'story' ? '한 번뿐인 부탁' : `오늘 ${a}/${b}`}</span></div>` + (st.st === 'full' ? `<p class="note">오늘 하루 부탁은 다 들어줬어요. 내일 또 와요</p>` : nqRow(st));
     }
@@ -2734,24 +2748,24 @@ const UI = (() => {
   function rxEvModal(w) {
     if (visiting || typeof Rx === 'undefined') return; const d = Rx.evDef(w), left = Rx.evLeft(), art = Scene.rxEvArt ? Scene.rxEvArt(w) : null;
     const box = modal(`<div class="rm-npc">${art ? `<img class="px" src="${toURL(art, 2)}">` : ''}<div><h2>${d.name}</h2><p>${d.line}</p></div></div><div class="ph"><h3>지역 이벤트</h3><span class="sub">오늘 ${BAL.revDay - left}/${BAL.revDay}</span></div>
-      <p class="note">지역마다 가끔 작은 사건이 생겨요. 하루 ${BAL.revDay}번까지 함께하면 혼 ${hrsLabel(BAL.revHrs)}치와 옥 ${BAL.revJade}을 받아요.</p>
+      <p class="note">지역마다 가끔 작은 사건이 생겨요. 하루 ${BAL.revDay}번까지 함께할 수 있어요. 보상: 혼 ${hrsLabel(BAL.revHrs)}치 · 옥 ${BAL.revJade}</p>
       <div class="acts"><button class="btn red" data-rxe="1" ${left ? '' : 'disabled'}>${left ? d.btn : '오늘은 다 했어요'}</button><button class="btn dark" data-act="close">닫기</button></div>`);
     const b = box.querySelector('[data-rxe]'); if (b) b.onclick = () => { b.onclick = null; b.disabled = true; const r = Rx.evClaim(); closeModal(); if (!r) return; Scene.rxEvDone(); Sound.play('promote'); got(`${d.thx}<br>${rxRw(r)}`, { ic: 'soul' }); };
   }
   const chSp = c => (RX_SP[c.key] || [''])[0];
-  const chAsk = c => c.last ? `「마지막으로 ${chSp(c)} ${c.need}개만 구해 주세요. 이걸로 ${c.title} 이야기가 끝나요.」` : `「${chSp(c)} ${c.need}개만 구해 주세요. ${c.next.name}의 ${c.next.npcs[0][4]}에게 보낼 선물이에요.」`;
+  const chAsk = c => c.last ? toneL('chLast', c.key, 0, chSp(c), c.need, c.title) : toneL('chAsk', c.key, 0, chSp(c), c.need, c.next.name, c.next.npcs[0][4]);
   function chRow(c, who) {
     const ok = c.have >= c.need, rw = `<img class="px" src="${IC('jade', 2)}">${(BAL.chStepJade || 0) + (c.last ? BAL.chJade || 0 : 0)}${c.last && BAL.chTk ? `<img class="px" src="${ticketIc(2)}">${BAL.chTk}` : ''}`;
     return `<div class="qrow pbox"><div class="info"><b>${chSp(c)} 전해 주기</b> <span class="mute">${Math.min(c.have, c.need)}/${c.need}</span><div class="bar"><i style="width:${Math.min(100, (c.have / c.need) * 100)}%"></i></div>${who ? `<div class="mute" style="font-size:10px;margin-top:3px"><span>${c.giver[4]}</span> · <span>${c.L.name}</span></div>` : ''}</div><button class="btn jade" data-chg="${c.w}" ${ok ? '' : 'disabled'}>${rw}</button></div>`;
   }
   function chBind(box, again) {
     box.querySelectorAll('[data-chg]').forEach(b => b.onclick = () => { b.onclick = null; b.disabled = true; const r = Rx.chGive(+b.dataset.chg); if (!r) return again();
-      Sound.play('promote'); const c = r.c, thx = c.last ? `「덕분에 ${c.title} 이야기가 끝났어요. 정말 고마워요!」` : `「잘 받았어요! ${c.next.npcs[0][4]}에게 전할게요.」`;
+      Sound.play('promote'); const c = r.c, thx = c.last ? toneL('chFin', c.key, 0, c.title) : toneL('chThx', c.key, 0, c.next.npcs[0][4]);
       got(`${thx}<br>이어지는 부탁 ${r.step}/${r.n}! 옥 +${r.jade}`, { ic: 'jade', then: r.fin ? () => got(`${c.title} 완주!<br>${rxRw(r.fin)}`, { ic: 'jade', then: again }) : again }); });
   }
   function chHtml() {
     if (!BAL.mapsOn || typeof Rx === 'undefined') return ''; const list = Rx.chList(); if (!list.length) return '';
-    return `<div class="ph" style="margin-top:12px"><h3>이어지는 부탁</h3></div>${list.map(c => chRow(c, 1)).join('')}<p class="note">세계마다 지역 순서대로 이어지는 부탁이에요. 지역 첫 사람에게 그 지역 특산물을 모아 가면 다음 지역으로 이어지고, 끝까지 마치면 옥 ${BAL.chJade}과 소환권 ${BAL.chTk}장을 한 번 받아요.</p>`;
+    return `<div class="ph" style="margin-top:12px"><h3>이어지는 부탁</h3></div>${list.map(c => chRow(c, 1)).join('')}<p class="note">세계마다 지역 순서대로 이어지는 부탁이에요. 지역 첫 사람에게 그 지역 특산물을 모아 가면 다음 지역으로 이어지고, 끝까지 마치면 한 번 보상을 받아요 (옥 ${BAL.chJade} · 소환권 ${BAL.chTk}장).</p>`;
   }
   function nqHtml() {
     if (!BAL.mapsOn || typeof WORLDS === 'undefined') return ''; const list = Life.nqList(), [a, b] = Life.nqToday();
@@ -2766,7 +2780,7 @@ const UI = (() => {
       return `<div class="ph" style="margin-top:14px"><h3>지역 도감 · ${WORLD_NAME[w] || ''}</h3><span class="sub">${tot}/${all}</span></div>` + regs.map(({ L, i }) => { const [a, b] = Life.rdexCount(L), done = Life.rdexDone(L.key), full = a >= b;
         return `<div class="qrow pbox" data-rdx="${w}_${i}"><div class="info"><b>${L.name}</b> <span class="mute">${a}/${b}</span><div class="bar"><i style="width:${Math.min(100, (a / b) * 100)}%"></i></div></div>
           <button class="btn jade" data-rdc="${w}_${i}" ${full && !done ? '' : 'disabled'}>${done ? '받음' : `<img class="px" src="${IC('jade', 2)}">${BAL.rdexJade}`}</button></div>`; }).join(''); }).join('')
-      + `<p class="note">지역 사람에게 말을 걸고, 원귀를 퇴치하고, 큰 랜드마크를 누르면 지역 도감에 올라요. 한 지역을 다 모으면 옥 ${BAL.rdexJade}과 혼 ${hrsLabel(BAL.rdexHrs)}치를 한 번 받아요.</p><p class="note">지역 특산물을 처음 줍거나 구석에 숨은 상자를 찾아도 지역 도감에 올라요.</p>`;
+      + `<p class="note">지역 사람에게 말을 걸고, 원귀를 퇴치하고, 큰 랜드마크를 누르면 지역 도감에 올라요. 한 지역을 다 모으면 한 번 보상을 받아요 (옥 ${BAL.rdexJade} · 혼 ${hrsLabel(BAL.rdexHrs)}치).</p><p class="note">지역 특산물을 처음 줍거나 구석에 숨은 상자를 찾아도 지역 도감에 올라요.</p>`;
   }
   // 지나온 지역 다시 가기: HUD 지역 이름을 누르면 열려요 (지난 환 세계는 전부, 지금 세계는 지금 계급까지)
   function mapCapTxt(c) { const p = c * 100; return p >= 99.5 ? '100' : p >= 10 ? String(Math.round(p)) : p >= 1 ? p.toFixed(1) : p >= 0.01 ? p.toFixed(2) : '0.01'; }
@@ -3616,7 +3630,7 @@ const UI = (() => {
   let tutEl = null, TL = TUT, TK = 'tut';
   function tutStart() { TL = TUT; TK = 'tut'; S().tut = 0; Game.save(); tutShow(); }
   function officeTutCheck() {
-    const s = S(); if (!s.kind || tutEl || s.tut !== 'done' || s.otut === 'done' || s.rank < 1 || newbHold()) return;
+    const s = S(); if (!s.kind || tutEl || mtEl || s.tut !== 'done' || s.otut === 'done' || s.rank < 1 || newbHold()) return;
     if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || parade) return;
     // 처음이면 0단계부터, 앱을 껐다 켜서 중간에 끊겼으면 이어서 (집무실 밖이면 '들어가기'부터 다시)
     const was = typeof s.otut === 'number' ? s.otut : 0;
@@ -3666,6 +3680,50 @@ const UI = (() => {
     if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }
     TL = TUT; TK = 'tut'; Game.save();
   }
+  // ---------- 지역 안내 (맵 대개편 · 첫 만남 · BAL.mapsOn): 그 상황이 처음 생길 때 한 번씩, 튜토리얼과 같은 안내 상자 ----------
+  // 기록: S().mtip = { 안내키: 1 } · 보상 없음 · 튜토리얼 · 입문 축제가 끝난 뒤 · 다른 창 · 보상 팝업 · 안내 · 백귀야행 · UI 숨김 · 집무실 · 남의 집무실 · 아래 메뉴가 없을 때만
+  // 이미 진행한 1.1.1 사용자도 해당 상황(지나온 지역이 생김 · ! 사람이 보임 · 이벤트 · 특산물 · 숨은 상자)이 화면에 생기면 그때 한 번
+  const MTIP = [
+    { k: 'ev', text: '<b>지역 이벤트</b>가 생겼어요! 눌러서 함께하면 혼과 옥을 받아요. 잠시 뒤 사라지니 서둘러요.', at: () => Scene.tipSpot && Scene.tipSpot('ev') },
+    { k: 'sp', text: '반짝이는 건 이 지역 <b>특산물</b>이에요. 눌러서 주워 두면 지역 첫 사람의 <b>이어지는 부탁</b>에 쓸 수 있어요.', at: () => Scene.tipSpot && Scene.tipSpot('sp') },
+    { k: 'npc', text: '머리 위에 <b>!</b>가 뜬 사람은 부탁이 있어요. <b>?</b>가 뜨면 다 한 부탁을 알리러 가면 돼요. 눌러서 말을 걸어 보세요.', at: () => Scene.tipSpot && Scene.tipSpot('npc') },
+    { k: 'rdex', text: '<b>지역 도감</b>에 처음 올랐어요! 아래 <b>생활</b> 탭의 도감에서 지역마다 모은 것을 볼 수 있고, 다 모으면 보상도 받아요.', at: () => (mtRdex && document.querySelector('#tabs [data-tab="life"]') ? '#tabs [data-tab="life"]' : null) },
+    { k: 'region', text: '지역 이름표를 누르면 <b>지나온 지역</b>으로 다시 갈 수 있어요. 남은 지역 도감과 부탁도 마저 해 보세요!', at: () => { const c = Game.mapCur && Game.mapCur(); if (!c) return null; let n = 0; for (let w = c.w; w >= 0 && n < 2; w--) REGIONS.forEach((_, i) => { if (Game.mapCan(w, i)) n++; }); return n >= 2 ? '#region' : null; } },
+    { k: 'hide', text: '구석에 무언가 반쯤 묻혀 있어요! 지역마다 <b>숨은 장소</b>가 하나씩 있어요. 눌러서 열어 보세요.', at: () => Scene.tipSpot && Scene.tipSpot('hide') },
+  ];
+  let mtEl = null, mtCur = null, mtAt = 0, mtRdex = 0, mtShownAt = 0;
+  const mtSeen = () => S().mtip || (S().mtip = {});
+  const mtFree = () => BAL.mapsOn && typeof WORLDS !== 'undefined' && S().kind && S().tut === 'done' && !newbHold() && !tutEl && !mtEl && popFree() && !gotList.length && !visiting
+    && !sheetOpen() && !$('#rgdrop') && !document.body.classList.contains('ui-off') && !document.body.classList.contains('parading') && !document.body.classList.contains('in-office-t')
+    && !(Scene.inOffice && Scene.inOffice()) && !(Scene.inRoom && Scene.inRoom()) && Date.now() - promoAt > 3000 && Date.now() - mtAt > 15000;
+  function mtCheck() {
+    if (mtEl) { if (!mtCur || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.querySelector('.tk-bg') || tutEl || parade || sheetOpen() || document.body.classList.contains('ui-off') || document.body.classList.contains('parading')) { const back = mtCur && Date.now() - mtShownAt < 3000, rd = mtRdex; if (back) { delete mtSeen()[mtCur.k]; Game.save(); } mtOff(); if (back) mtRdex = rd; } return; }   // 뜨자마자 다른 창에 가려지면 다음에 다시
+    if (!mtFree()) return; const seen = mtSeen();
+    for (const T of MTIP) { if (seen[T.k]) continue; let t = null; try { t = T.at(); } catch (e) {} if (t) return mtShow(T); }
+  }
+  function mtShow(T) {
+    mtSeen()[T.k] = 1; Game.save(); mtCur = T; mtShownAt = Date.now();
+    mtEl = document.createElement('div'); mtEl.id = 'tut';
+    mtEl.innerHTML = `<div class="tut-spot"></div><div class="tut-hand">👆</div><div class="tut-box"><span class="tut-n">지역 안내</span><p>${I18N.on ? I18N.t(T.text.replace(/<[^>]+>/g, '')) : T.text}</p><div class="tut-acts"><button class="btn red" id="mt-ok">알겠어요</button></div></div>`;
+    document.body.appendChild(mtEl); Sound.play('open');
+    mtEl.querySelector('#mt-ok').onclick = mtOff;
+    setTimeout(() => { if (mtEl) addEventListener('pointerdown', mtTapOut, true); }, 600);
+    mtPlace();
+  }
+  function mtTapOut(e) { if (mtEl && mtEl.querySelector('.tut-box').contains(e.target)) return; mtOff(); }   // 가리킨 곳을 바로 눌러도 됨 (안내만 닫히고 누른 건 그대로)
+  function mtOff() { removeEventListener('pointerdown', mtTapOut, true); if (mtEl) { mtEl.remove(); mtEl = null; mtAt = Date.now(); } if (mtCur && mtCur.k === 'rdex') mtRdex = 0; mtCur = null; }
+  function mtPlace() {
+    if (!mtEl || !mtCur) return; let t = null; try { t = mtCur.at(); } catch (e) {}
+    const sp = mtEl.querySelector('.tut-spot'), hd = mtEl.querySelector('.tut-hand'), bx = mtEl.querySelector('.tut-box');
+    let r = null; if (typeof t === 'string') { const e = document.querySelector(t); if (e) r = e.getBoundingClientRect(); }
+    else if (t) { const c = $('#stage').getBoundingClientRect(); r = { left: c.left + t.x - 22, top: c.top + t.y - 24, width: 44, height: 44 }; }
+    if (!r) { sp.style.display = hd.style.display = 'none'; if (!bx.style.top) bx.style.top = `${Math.round(innerHeight * 0.4)}px`; return; }   // 가리킨 것이 화면 밖으로 나가거나 사라지면 손가락만 숨기고 글은 그대로 (알겠어요로 닫음)
+    sp.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`;
+    hd.style.cssText = `left:${r.left + r.width / 2 - 10}px;top:${r.top + r.height - 4}px`;
+    const below = r.top < innerHeight * 0.5;
+    bx.style.cssText = below ? `top:${Math.min(innerHeight - 150, r.top + r.height + 40)}px` : `top:${Math.max(10, r.top - 150)}px`;
+  }
+  const mtReset = () => { mtOff(); S().mtip = {}; mtRdex = 0; mtAt = 0; Game.save(); };
   // ---------- 승진 연출 ----------
   function overlay(html) { const o = $('#promo'); o.innerHTML = html; o.className = 'on'; return o; }
   function closeOverlay() { const o = $('#promo'); o.className = ''; o.innerHTML = ''; previews = previews.filter(p => document.body.contains(p.c)); }
@@ -4343,5 +4401,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src) }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: () => mtReset(), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null }) }; // _cloudSync: 저장 맞추기 시험용
 })();

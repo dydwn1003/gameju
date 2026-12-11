@@ -18,6 +18,12 @@ const RX_SP = {
   w5beach: ['구름 조개', 'shell', '#f8e8f0', '#c0a0b0'], w5coral: ['산호 가지', 'branch', '#ff7a8a', '#c03a4a'], w5jelly: ['해파리 빛', 'bead', '#c8a8ff', '#6a50c0'], w5whale: ['물보라 구슬', 'bead', '#a8e0ff', '#4a88c0'],
   w5star: ['별모래', 'star', '#fff0a0', '#c0a040'], w5rainbow: ['무지개 실', 'thread', '#ff6a6a', '#6a8aff'], w5peach: ['천도 꽃잎', 'flower', '#ffc0d0', '#e07090'], w5galaxy: ['까치 깃털', 'feather', '#3a3a4a', '#f0f0ff'], w5gate: ['윤회 구슬', 'bead', '#ffffff', '#a0c0ff'],
 };
+// 지역 사람 말투: 정해진 대사(하루 부탁 · 물건 받기 · 이어지는 부탁)를 그 사람 말투로 고름. 없으면 해요체 · 지역키:사람 번호
+const RX_TONE = (() => { const t = {}, L = {
+  hao: 'gate:0 hell:0 w1pier:0 w1falls:0 w1mirror:0 w1shore:0 w1stones:3 w2lily:0 w2roots:0 w2cave:3 w3plaque:0 w3prison:0 w3prison:1 w3market:0 w3scale:0 w3throne:0 w4echo:3 w4feast:4 w4lotus:0 w5whale:1',
+  hage: 'market:0 market:3 pass:0 bamboo:2 gate:2 w1delta:0 w1stones:0 w1ice:0 w1mire:3 w2ginkgo:0 w4dark:3 w5star:3',
+  ban: 'field:0 hell:3 w1mire:0 w2shroom:0 w2cave:0 w2sanct:0 w3plaque:2 w3drill:0 w4blade:0 w4frost:0 w4serpent:0 w4saw:0 w4saw:2 w4forge:0 w4dark:0 w4feast:0 w5beach:0 w5whale:0 w5star:0 w5gate:0' };
+  for (const k in L) L[k].split(' ').forEach(x => { t[x] = k; }); return t; })();
 // 지역 이벤트: 세계마다 하나 (그림 종류 · 이름 · 말 · 버튼)
 const RX_EV = [
   { id: 'ssireum', name: '도깨비 씨름판', line: '「도깨비들이 씨름판을 벌였어요! 한 판 응원해 볼까요?」', btn: '응원하기', thx: '도깨비들이 신이 나서 혼불을 나눠 줬어요!' },
@@ -134,5 +140,6 @@ const Rx = (() => {
       else { p(1, 1, 11, 9, k); p(2, 2, 9, 3, w1); p(2, 2, 9, 1, '#b07a3a'); p(2, 5, 9, 1, b2); p(2, 6, 9, 3, w2); p(2, 5, 9, 1, b); p(5, 4, 3, 3, k); p(6, 5, 1, 1, '#ffe8a0'); p(3, 2, 1, 7, b2); p(9, 2, 1, 7, b2); }
     }));
   }
-  return { on, st, hideHas, hideFind, evLeft, evDef, evClaim, spHave, spCan, spPick, spLeft, chState, chList, chAt, chMark, chGive, today, spImg, chestImg, findL };
+  const tone = (key, k) => RX_TONE[key + ':' + k] || 'yo';
+  return { tone, on, st, hideHas, hideFind, evLeft, evDef, evClaim, spHave, spCan, spPick, spLeft, chState, chList, chAt, chMark, chGive, today, spImg, chestImg, findL };
 })();

@@ -44,7 +44,7 @@ const I18N = (() => {
       }
       const statics = k.split(/\{\d+\}|\{~\}/).map(x => x.trim()).filter(Boolean);
       if (!statics.some(x => H.test(x))) continue;
-      pats.push({ re: new RegExp(src + '$'), groups, val: dict[k], statics, len: statics.join('').length, startsCap: /^\{\d+\}/.test(k) });
+      pats.push({ re: new RegExp(src + '$'), groups, val: dict[k], statics, len: statics.join('').length, startsCap: /^\{\d+\}/.test(k), parts });
     }
     // 사전의 단어들 (긴 것부터) — 마지막 방법: 문장 속 단어 바꿔 끼우기
     words = Object.keys(dict).filter(k => !/[{}]/.test(k) && k.length >= 2 && H.test(k)).sort((a, b) => b.length - a.length);
@@ -55,6 +55,31 @@ const I18N = (() => {
   // 번역이 안 된 조각이라도 짧은 한 단어(닉네임 같은 것)면 그대로 둠
   const nameLike = x => !/\s/.test(x.trim()) && x.trim().length <= 8;
 
+  // 틀 맞추기 다시: 칸을 나누는 곳을 앞에서부터 모두 시험 (두 낱말 이름 '구름 산딸기 5개' · '의'가 든 지역 이름 '망자의 나루의 망자' 처럼
+  // 정규식이 처음 고른 자리가 틀렸을 때). 모든 칸이 번역돼야 인정 · 짧은 이름(닉네임)은 두 번째 시도에서만 그대로 둠
+  function split(P, s, depth) {
+    const memo = new Map(), tr = x => { if (!H.test(x)) return x; if (!memo.has(x)) { const r = core(x.trim(), depth + 1); memo.set(x, done(r) ? x.replace(x.trim(), r) : null); } return memo.get(x); };
+    const parts = P.parts, vals = {};
+    for (const loose of [false, true]) {
+      const go = (pi, pos) => {
+        if (pi === parts.length) return pos === s.length;
+        const pt = parts[pi];
+        if (pt === '{~}') { for (const j of ['을', '를', '이', '가', '']) if (s.startsWith(j, pos) && go(pi + 1, pos + j.length)) return true; return false; }
+        const m = /^\{(\d+)\}$/.exec(pt);
+        if (!m) return s.startsWith(pt, pos) && go(pi + 1, pos + pt.length);
+        const next = parts[pi + 1], lit = next && !/^\{(\d+|~)\}$/.test(next) ? next : null;
+        for (let e = pos + 1; e <= s.length; e++) {
+          if (lit && !s.startsWith(lit, e) && !(parts[pi + 1] === '{~}')) continue;
+          const cap = s.slice(pos, e); if (!cap.trim()) continue;
+          let r = tr(cap); if (r == null && loose && nameLike(cap)) r = cap; if (r == null) continue;
+          vals[m[1]] = r; if (go(pi + 1, e)) return true;
+        }
+        return false;
+      };
+      if (go(0, 0)) return vals;
+    }
+    return null;
+  }
   function core(s, depth) {
     if (!H.test(s)) return s;
     if (dict[s] != null) return dict[s];
@@ -74,7 +99,7 @@ const I18N = (() => {
         for (let cut = 1; cut < cap.length && !found; cut++) { const a = tr(cap.slice(0, cut)), b = tr(cap.slice(cut)); if (a != null && b != null) { vals[g[0]] = a; vals[g[1]] = b; found = true; } }
         if (!found) ok = false;
       });
-      if (!ok) continue;
+      if (!ok) { if (depth > 1 || P.groups.length < 2) continue; const v2 = split(P, s, depth); if (!v2) continue; Object.assign(vals, v2); }
       return P.val.replace(/\{(\d+)\}/g, (_, i) => vals[i] != null ? vals[i] : '').replace(/\{~\}/g, '');
     }
     // 2-1) 앞뒤의 기호 · 숫자 · 이모지를 떼고

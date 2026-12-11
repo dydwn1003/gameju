@@ -374,8 +374,8 @@ html, body { background: var(--n0); }
 #rgdrop { position: fixed; z-index: 48; text-align: left; padding: 10px 10px 2px; overflow-y: auto; }   /* 지나온 지역 목록 (이름표 바로 밑 · 기존 창 모양) */
 #rgdrop > .ph:first-child { margin-top: 0 !important; }
 html[lang=en] #region { font-size: 10px; margin-left: 4px; padding: 2px 4px; letter-spacing: -0.2px; line-height: 1.15; -webkit-line-clamp: 3; border-radius: 8px; }   /* 영어는 계급 이름이 길어 자리가 좁음 → 조금 작게 */
-html[lang=en] #region.go { padding: 2px 15px 3px 5px; border-radius: 9px; }
-html[lang=en] #region.go::after { right: 4px; }
+html[lang=en] #region.go { padding: 2px 12px 3px 4px; border-radius: 9px; }
+html[lang=en] #region.go::after { right: 3px; }
 .rate { font-size: 11px; display: inline-block; background: rgba(10, 8, 26, 0.5); padding: 3px 9px; border-radius: 999px; margin-top: 7px; }
 #story-bar { border-radius: 12px; background: linear-gradient(90deg, rgba(40, 30, 80, 0.92), rgba(30, 24, 60, 0.75)); border: 1.5px solid rgba(255, 210, 110, 0.35); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); padding: 6px 10px; }
 #story-bar.done { background: linear-gradient(90deg, var(--g1), var(--g2)); border-color: var(--g3); }

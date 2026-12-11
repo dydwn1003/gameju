@@ -14,7 +14,7 @@ const overflow = (p, sel = '#modal.on') => p.evaluate(sel => { const m = documen
   m.querySelectorAll('button, .qrow b, .ph h3, .ph .sub, .rm-npc h2').forEach(e => { if (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > R.right + 1) out.push(e.textContent.trim().slice(0, 30)); }); return out; }, sel);
 const jade = p => p.evaluate(() => Game.S.jade);
 (async () => {
-  const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, dpr: 2 });
+  const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, dpr: 2, keep: 1 });   // keep: 새로 켜기 점검 때 저장이 지워지지 않게
   await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; Game.S.reborn = 5; Game.S.rank = RANKS.length - 1; Game.apply(); }); await closeAll(p);
 
   // ---- 1) 숨은 장소 53곳: 자리 · 닿는지 · 가리지 않는지 ----
@@ -81,7 +81,7 @@ const jade = p => p.evaluate(() => Game.S.jade);
   ok(await p.evaluate(() => Life.rdexHas('w1delta:sp')), '특산물 처음 주우면 지역 도감 등록');
   ok(await p.evaluate(() => Rx.chMark('w1delta', 0) === 3), '다 모으면 ? 표시');
   await talk0(); const jc = await jade(p); await snap(p, 'rx_ch_2_ready'); ok(await click(p, '[data-chg]'), '전해 주기 버튼'); await p.waitForTimeout(400);
-  ok(/잘 받았어요/.test(await modalTxt(p)) && /이어지는 부탁 1\/9/.test(await modalTxt(p)), '전하면 보상 팝업 (1/9)'); await snap(p, 'rx_ch_3_got');
+  ok(/잘 받았/.test(await modalTxt(p)) && /이어지는 부탁 1\/9/.test(await modalTxt(p)), '전하면 보상 팝업 (1/9)'); await snap(p, 'rx_ch_3_got');
   ok(await jade(p) - jc === await p.evaluate(() => BAL.chStepJade), '단계 옥'); await closeAll(p);
   ok(await p.evaluate(() => Rx.chState(1).s === 1 && Rx.chState(1).key === 'w1stones' && Rx.spHave('w1delta') === 0), '다음 단계 = 노을 징검다리 · 특산물 3개 씀');
   ok(await p.evaluate(() => Rx.chGive(1) === null), '재료 없으면 다음 단계 막힘');
@@ -95,7 +95,7 @@ const jade = p => p.evaluate(() => Game.S.jade);
   ok(fin.jade === 8 * (await p.evaluate(() => BAL.chStepJade)) + (await p.evaluate(() => BAL.chJade)) && fin.tk === await p.evaluate(() => BAL.chTk), `세계 완주 보상 한 번 (옥 +${fin.jade} · 소환권 +${fin.tk})`);
   // 마지막 단계 팝업 보기 (2환 마지막 직전까지 채우고 실제 버튼으로)
   await p.evaluate(() => { const r = Rx.st(); r.ch[2] = 8; r.sp.w2sanct = 3; });
-  await goRegion(p, 2, 8); await closeAll(p); await talk0(); await click(p, '[data-chg]'); await p.waitForTimeout(400); ok(/이야기가 끝났어요/.test(await modalTxt(p)), '마지막 단계 고마움 팝업'); await snap(p, 'rx_ch_5_last');
+  await goRegion(p, 2, 8); await closeAll(p); await talk0(); await click(p, '[data-chg]'); await p.waitForTimeout(400); ok(/이야기가 끝났/.test(await modalTxt(p)), '마지막 단계 고마움 팝업'); await snap(p, 'rx_ch_5_last');
   await p.evaluate(() => document.querySelector('#modal.on .btn') && document.querySelector('#modal.on .btn').click()); await p.waitForTimeout(400); ok(/숲의 약속 완주/.test(await modalTxt(p)), '이어서 세계 완주 팝업 (순서대로)'); await snap(p, 'rx_ch_6_fin'); await closeAll(p);
 
   // ---- 5) 특산물 하루 한도 · 지역 가방 한도 ----
@@ -103,14 +103,14 @@ const jade = p => p.evaluate(() => Game.S.jade);
   ok(lim.n === lim.day && lim.cap <= 5, `특산물 하루 ${lim.n}개 · 지역마다 최대 ${lim.cap}개`);
 
   // ---- 6) 새로 켜기 · 환생해도 다시 못 받음 ----
-  await p.evaluate(() => Game.save()); await p.goto(p.url().replace(/#.*$/, '') + '?r=1'); await p.waitForTimeout(3000); await p.evaluate(() => { window.__TEST = 1; BAL.mapsOn = 1; }); await closeAll(p);
+  await p.evaluate(() => Game.save()); await p.goto(p.url().replace(/#.*$/, '') + '?r=1'); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S, null, { timeout: 30000 }); await p.waitForTimeout(1500); await p.evaluate(() => { window.__TEST = 1; BAL.mapsOn = 1; }); await closeAll(p);
   ok(await p.evaluate(() => Rx.hideFind('market') === null && Rx.chState(1).done && Rx.chGive(1) === null && Rx.chState(2).done), '새로 켜도 숨은 장소 · 완주 기록 그대로');
   ok(await p.evaluate(() => { const S = Game.S; S.reborn = 5; S.rank = RANKS.length - 1; S.souls = 1e30; try { Game.reborn(); } catch (e) {} return Rx.hideFind('market') === null && Rx.chGive(1) === null && !!Game.S.rx.h.market; }), '환생해도 기록 그대로 (다시 받기 막힘)');
 
   // ---- 7) 지역 이름표 드롭다운 · 4개 언어 ----
   for (const lang of ['ko', 'en', 'ja', 'zh']) {
     const { b: b2, page: q, errs: e2 } = await open(file, { hash: '#vet', wait: 3000, dpr: 2, lang });
-    await q.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; const S = Game.S; S.reborn = 2; S.rank = RANKS.findIndex(r => r.region === 5); S.mapAt = null; Game.apply(); }); await closeAll(q); await q.waitForTimeout(600);
+    await q.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; const S = Game.S; S.reborn = 2; S.rank = RANKS.findIndex(r => r.region === 5); S.mapAt = null; S.mtip = { ev: 1, sp: 1, npc: 1, rdex: 1, region: 1, hide: 1 }; Game.apply(); }); await closeAll(q); await q.waitForTimeout(600);
     const btn = await q.evaluate(() => { const e = document.getElementById('region'), r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { w: r.width, h: r.height, x: r.left, r: r.right, bg: cs.backgroundImage.slice(0, 20), cut: e.scrollHeight > e.clientHeight + 2, vw: innerWidth }; });
     ok(btn.bg.startsWith('linear-gradient') && btn.r <= btn.vw && !btn.cut, `${lang} 지역 이름표가 버튼 모양 · 잘림 없음`);
     if (lang === 'ko' || lang === 'en') await q.screenshot({ path: path.join(dir || '.', `rx_drop_${lang}_0.png`), clip: { x: 0, y: 0, width: 390, height: 140 } }).catch(() => {});
@@ -120,6 +120,7 @@ const jade = p => p.evaluate(() => Game.S.jade);
     ok((await overflow(q, '#rgdrop')).length === 0, `${lang} 목록 글자 넘침 없음`);
     if (dir && (lang === 'ko' || lang === 'en')) await q.screenshot({ path: path.join(dir, `rx_drop_${lang}_1.png`) });
     await q.mouse.click(12, 520); await q.waitForTimeout(200); ok(!(await q.evaluate(() => !!document.getElementById('rgdrop'))), `${lang} 바깥을 누르면 닫힘`);
+    await closeAll(q);   // 바깥을 누른 자리에 지역 사람 · 이벤트가 있으면 창이 열림
     await q.click('#region'); await q.waitForTimeout(200); await q.click('#region'); await q.waitForTimeout(200); ok(!(await q.evaluate(() => !!document.getElementById('rgdrop'))), `${lang} 이름표를 다시 누르면 닫힘`);
     // 지역 이벤트 창 · 이어지는 부탁 창 · 숨은 장소 팝업: 글자 넘침 · 번역 빠짐 (세계마다)
     const hang = () => q.evaluate(() => { const m = document.querySelector('#modal.on'); if (!m) return ['(창 없음)']; const out = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/[가-힣]/.test(n.nodeValue)) out.push(n.nodeValue.trim().slice(0, 24)); return out; });

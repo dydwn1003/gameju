@@ -38,7 +38,7 @@ NQ = {
    ('「가마솥 불은 꺼지면 안 돼. 그래서 나는 백 년째 장작만 패고 있지.」', '「釜の火は絶やせねえ。だから俺は百年薪ばかり割ってる。」', '「锅底的火不能灭。所以我劈了一百年柴。」', '"The cauldron fire must never die. I\'ve been chopping wood for a hundred years."'),
    'soul', 150, None,
    ('「장작보다 혼불이 더 오래 타더라고. 혼 좀 모아다 주겠어?」', '「薪より魂火のほうが長く燃えるんだ。魂を集めてくれるか?」', '「魂火比柴烧得久。帮我收些魂来吧?」', '"Soul fire burns longer than wood. Could you gather some souls?"'),
-   ('「불이 아주 활활 타는군! 오늘은 도끼 좀 내려놓고 쉬겠어. 고맙다!」', '「火がごうごう燃えてる! 今日は斧を置いて休むよ。ありがとな!」', '「火烧得正旺!今天能放下斧头歇会儿了。谢了!」', '"The fire\'s roaring! I can put the axe down today. Thanks!"')),
+   ('「불이 아주 활활 타는군! 오늘은 도끼 좀 내려놓고 쉬겠어. 고마워!」', '「火がごうごう燃えてる! 今日は斧を置いて休むよ。ありがとな!」', '「火烧得正旺!今天能放下斧头歇会儿了。谢了!」', '"The fire\'s roaring! I can put the axe down today. Thanks!"')),
  'palace': ('qinkboy', ('먹 가는 동자', '墨をする童子', '磨墨童子', 'Ink Boy'),
    ('「먹을 천 번 갈면 명부에 쓴 글씨가 천 년 가요. 팔이 너무 아파요…」', '「墨を千回すれば冥簿の字が千年もつんです。腕が痛い…」', '「墨磨一千下，冥簿上的字能留一千年。胳膊好酸…」', '"Grind ink a thousand times and the ledger lasts a thousand years. My arm hurts..."'),
    'give', 0, ('새로 간 먹', 'すりたての墨', '新磨的墨', 'fresh ink'),
@@ -82,8 +82,8 @@ NQ = {
  'w1mirror': ('qstarartist', ('별 그리는 화공', '星を描く絵師', '画星的画师', 'Star Painter'),
    ('「호수에 비친 별을 그리면 하늘 별보다 하나 더 그려지더군요.」', '「湖に映る星を描くと、空の星より一つ多くなるんです。」', '「画湖里的星星，总比天上多画出一颗。」', '"When I paint stars in the lake, there\'s always one more than in the sky."'),
    'give', 0, ('별자리 그림', '星座の絵', '星座图', 'star chart'),
-   ('「별지기 어르신께 이 별자리 그림을 갖다드려 주시겠소?」', '「星守りのご老人にこの星座の絵を届けてくれますか?」', '「能把这张星座图送给守星老人吗?」', '"Would you bring this star chart to the Star Keeper?"'),
-   ('「별지기 어르신이 그 하나 남는 별을 찾으셨대요! 고맙소.」', '「星守りさまが余りの一つの星を見つけたそうです! ありがとう。」', '「守星老人找到那颗多出来的星星了!谢谢。」', '"The Star Keeper found that extra star! Thank you."')),
+   ('「별지기 어르신께 이 별자리 그림을 갖다드려 주시겠어요?」', '「星守りのご老人にこの星座の絵を届けてくれますか?」', '「能把这张星座图送给守星老人吗?」', '"Would you bring this star chart to the Star Keeper?"'),
+   ('「별지기 어르신이 그 하나 남는 별을 찾으셨대요! 고마워요.」', '「星守りさまが余りの一つの星を見つけたそうです! ありがとう。」', '「守星老人找到那颗多出来的星星了!谢谢。」', '"The Star Keeper found that extra star! Thank you."')),
  'w1shore': ('qlotuskid', ('연꽃 따는 동자', '蓮摘みの童子', '采莲童子', 'Lotus Boy'),
    ('「연꽃은 진흙에서 피어도 하나도 안 더러워요. 신기하죠?」', '「蓮は泥から咲いてもちっとも汚れないの。不思議でしょ?」', '「莲花从泥里开出来，却一点不脏。神奇吧?」', '"Lotuses bloom in mud but never get dirty. Amazing, right?"'),
    'soul', 200, None,
@@ -105,7 +105,7 @@ NQ = {
    ('「거대 거미줄 구멍을 다 기웠어요. 빠진 데 없나 봐 줄래요?」', '「巨大な巣の穴を全部繕ったの。抜けがないか見てくれる?」', '「巨型蛛网的洞都补好了。帮我看看有没有漏的?」', '"I mended all the holes in the giant web. Can you check for gaps?"'),
    ('「빈틈없다고요? 오늘 밤 망자들은 단꿈만 꾸겠네요. 고마워요!」', '「隙間なし? 今夜の亡者はいい夢ばかりね。ありがとう!」', '「没有漏洞?今晚亡者们只会做美梦了。谢谢!」', '"No gaps? The dead will have sweet dreams tonight. Thanks!"')),
  'w2cave': ('qcrystal', ('수정 세공인', '水晶細工師', '水晶工匠', 'Crystal Cutter'),
-   ('「동굴 수정은 혼빛을 받아야 깎여요. 빛 없인 망치도 튕겨 나가요.」', '「洞窟の水晶は魂の光を受けないと削れない。光なしでは槌も弾かれる。」', '「洞里的水晶要照了魂光才能雕。没光锤子都会弹开。」', '"Cave crystal only yields under soul light. Without it, the hammer bounces."'),
+   ('「동굴 수정은 혼빛을 받아야 깎이오. 빛 없인 망치도 튕겨 나가오.」', '「洞窟の水晶は魂の光を受けないと削れない。光なしでは槌も弾かれる。」', '「洞里的水晶要照了魂光才能雕。没光锤子都会弹开。」', '"Cave crystal only yields under soul light. Without it, the hammer bounces."'),
    'soul', 150, None,
    ('「혼을 좀 모아다 주시오. 그 빛으로 수정을 깎겠소.」', '「魂を集めてきてくれ。その光で水晶を削る。」', '「帮我收些魂来。我要用那光雕水晶。」', '"Gather some souls for me. I\'ll cut crystal by their light."'),
    ('「보시오, 수정 속에 혼빛이 갇혔소! 이건 차사님 몫이오. 고맙소.」', '「見てくれ、水晶に魂の光が宿った! これは差使さまの分だ。ありがとう。」', '「看，魂光封进水晶里了!这是差使大人的。谢谢。」', '"Look, soul light trapped in crystal! This one\'s for you. Thanks."')),
@@ -215,9 +215,9 @@ NQ = {
    ('「등잔지기 할멈 등잔 심지가 다 탔어. 이 새 심지 좀 갖다주게.」', '「灯守りの婆さんの灯芯が燃え尽きた。この新しいのを届けてくれ。」', '「守灯婆婆的灯芯烧完了。帮我把新灯芯送去。」', '"The lamp keeper\'s wick burned out. Take her this new one."'),
    ('「할멈 등잔이 다시 환해졌다지? 이제 할멈도 좀 자겠구먼. 고맙네.」', '「婆さんの灯がまた明るくなった? これで婆さんも少し眠れるな。ありがとう。」', '「婆婆的灯又亮了?这下她能睡会儿了。谢谢。」', '"Her lamp is bright again? Now she can finally sleep. Thanks."')),
  'w4feast': ('qspoonman', ('숟가락 깎는 장인', '匙を削る職人', '削勺子的匠人', 'Spoon Carver'),
-   ('「여기 숟가락은 팔보다 길어서 혼자는 못 먹어. 서로 떠먹여 줘야 하지.」', '「ここの匙は腕より長くて一人じゃ食べられない。食べさせ合うのさ。」', '「这里的勺子比胳膊还长，自己吃不着。得互相喂。」', '"Spoons here are longer than arms. You can only eat by feeding each other."'),
+   ('「여기 숟가락은 팔보다 길어서 혼자서는 못 먹소. 서로 떠먹여 줘야 하오.」', '「ここの匙は腕より長くて一人じゃ食べられない。食べさせ合うのさ。」', '「这里的勺子比胳膊还长，自己吃不着。得互相喂。」', '"Spoons here are longer than arms. You can only eat by feeding each other."'),
    'wraith', 2, None,
-   ('「원귀들이 숟가락을 훔쳐 가요. 두 마리만 혼내 주시오.」', '「怨霊が匙を盗んでいく。二体だけ懲らしめてくれ。」', '「冤鬼老偷勺子。帮我教训两只吧。」', '"Wraiths keep stealing my spoons. Teach two of them a lesson."'),
+   ('「원귀들이 숟가락을 훔쳐 가오. 두 마리만 혼내 주시오.」', '「怨霊が匙を盗んでいく。二体だけ懲らしめてくれ。」', '「冤鬼老偷勺子。帮我教训两只吧。」', '"Wraiths keep stealing my spoons. Teach two of them a lesson."'),
    ('「숟가락이 다 돌아왔소! 오늘 잔치는 다들 배부르겠구려. 고맙소.」', '「匙が全部戻った! 今日の宴はみんな満腹だ。ありがとう。」', '「勺子都回来了!今天的宴席大家都能吃饱了。谢谢。」', '"All the spoons are back! Everyone will eat well at the feast. Thanks."')),
  'w4lotus': ('qincense', ('향 피우는 보살', '香を焚く菩薩', '焚香的菩萨', 'Incense Bodhisattva'),
    ('「향 연기는 고통을 위로 데려가요. 손으로 하나씩 피워야 마음이 닿지요.」', '「香の煙は苦しみを天へ運ぶ。一本ずつ手で焚けば心が届くのです。」', '「香烟把痛苦带上天。一根根亲手点，心意才到。」', '"Incense smoke lifts suffering away. Light each by hand and your heart reaches."'),
@@ -309,7 +309,9 @@ UI = {
 # 지역마다 혼 이름 · 원귀 이름 (scene.js 의 sname · Scene.wrName(wv)) — 부탁 줄 글을 통째로 번역해 둠 ('도깨비불 혼 100개 거두기' 처럼 띄어쓰기 있는 이름이 틀에서 잘리지 않게)
 NAMES = {"market": ["도깨비불 혼", "도깨비"], "pass": ["구름 혼", "달걀귀신"], "bamboo": ["연꽃 혼불", "처녀귀신"], "river": ["연꽃등 혼", "물귀신"], "field": ["억새 혼", "몽달귀신"], "gate": ["불티 혼", "손각시"], "hell": ["불씨 혼", "두억시니"], "palace": ["꽃잎 혼", "어둑시니"], "w1delta": ["반딧불 혼", "그슨대"], "w1stones": ["단풍 혼", "야광귀"], "w1pier": ["물방울 혼", "뱃사공 망령"], "w1lantern": ["연등 혼", "연꽃귀"], "w1falls": ["달빛 혼", "망량"], "w1ice": ["눈꽃 혼", "얼음각시"], "w1mire": ["거품 혼", "익사 장수"], "w1mirror": ["별빛 혼", "거울귀"], "w1shore": ["피안 연꽃 혼", "뱃사공 망령"], "w2lily": ["저승꽃 혼", "목두기"], "w2shroom": ["버섯 혼", "버섯귀"], "w2web": ["이슬 혼", "거미각시"], "w2cave": ["반딧불 혼", "불가살이"], "w2fox": ["여우불 혼", "구미호"], "w2temple": ["염주 혼", "장산범"], "w2roots": ["뿌리싹 혼", "이매"], "w2ginkgo": ["은행잎 혼", "나무귀신"], "w2sanct": ["정령 혼", "구미호"], "w3plaza": ["번호표 혼", "칼 쓴 죄인"], "w3archive": ["두루마리 혼", "장부귀"], "w3plaque": ["명패 혼", "업보귀"], "w3prison": ["열쇠 혼", "사슬귀"], "w3court": ["판결 도장 혼", "판관 망령"], "w3market": ["엽전 혼", "초롱귀"], "w3drill": ["깃발 혼", "그림자 사자"], "w3scale": ["깃털 혼", "저울귀"], "w3throne": ["일월 혼", "판관 망령"], "w4blade": ["칼날 혼", "야차"], "w4frost": ["서리 혼", "한빙귀"], "w4serpent": ["독방울 혼", "독사귀"], "w4saw": ["톱니 혼", "우두 망령"], "w4echo": ["메아리 혼", "나찰"], "w4forge": ["쇳덩이 혼", "마두 망령"], "w4dark": ["심지 혼", "흑암귀"], "w4feast": ["밥알 혼", "아귀"], "w4lotus": ["여의주 혼", "나찰"], "w5beach": ["조개 혼", "해귀"], "w5coral": ["진주 혼", "수문 망령"], "w5jelly": ["해파리 혼", "해파리귀"], "w5whale": ["지느러미 혼", "인어 망령"], "w5star": ["불가사리 혼", "별귀"], "w5rainbow": ["무지개 혼", "물안개귀"], "w5peach": ["천도 혼", "학귀"], "w5galaxy": ["까치 혼", "꼬마 이무기"], "w5gate": ["윤회 혼", "윤회귀"]}
 DAILY = [('soul', 100), ('tap', 10), ('wraith', 1)]   # life.js NQ_DAILY 와 같게
-REMOVE = ['{0} {1}마리 퇴치하기', '{0} 직접 눌러 {1}개 거두기']
+# 바뀐 옛 문장 (번역 사전에서 지움). 원귀 · 혼 줄 틀('{0} {1}마리 퇴치하기' 등)은 i18n.js 가 칸 나누기를 다시 시험하므로 지우지 않음
+REMOVE = ['「불이 아주 활활 타는군! 오늘은 도끼 좀 내려놓고 쉬겠어. 고맙다!」', '「별지기 어르신께 이 별자리 그림을 갖다드려 주시겠소?」', '「별지기 어르신이 그 하나 남는 별을 찾으셨대요! 고맙소.」',
+  '「동굴 수정은 혼빛을 받아야 깎여요. 빛 없인 망치도 튕겨 나가요.」', '「여기 숟가락은 팔보다 길어서 혼자는 못 먹어. 서로 떠먹여 줘야 하지.」', '「원귀들이 숟가락을 훔쳐 가요. 두 마리만 혼내 주시오.」']
 def task_ko(key, t, n):
     sn, wr = NAMES[key]
     return f'{wr} {n}마리 퇴치하기' if t == 'wraith' else f'{sn} 직접 눌러 {n}개 거두기' if t == 'tap' else f'{sn} {n}개 거두기'
@@ -319,7 +321,7 @@ def task_tr(lang, key, t, n, look):
     if s2 is None or w2 is None: return None
     if lang == 'ja': return f'{w2}を{n}体退治する' if t == 'wraith' else f'{s2}を自分で{n}個集める' if t == 'tap' else f'{s2}を{n}個集める'
     if lang == 'zh': return f'击退{w2} {n}只' if t == 'wraith' else f'亲手点击收集{s2} {n}个' if t == 'tap' else f'收集{s2} {n}个'
-    return (f'Defeat 1 {w2}' if n == 1 else f'Defeat {n} {plural(w2)}') if t == 'wraith' else f'Tap to reap {n} {plural(s2)}' if t == 'tap' else f'Reap {n} {plural(s2)}'
+    return f'Defeat {w2} ×{n}' if t == 'wraith' else f'Tap to reap {s2} ×{n}' if t == 'tap' else f'Reap {s2} ×{n}'   # 영어 복수형이 이름마다 달라서 개수는 ×n
 
 import json, re, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

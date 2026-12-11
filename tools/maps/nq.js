@@ -14,7 +14,7 @@ const snap = async (p, n) => { if (!dir) return; fs.mkdirSync(dir, { recursive: 
 const overflow = p => p.evaluate(() => { const m = document.querySelector('#modal.on'); if (!m) return []; const out = [];
   m.querySelectorAll('button, .qrow b, .ph h3, .ph .sub, .rm-npc h2').forEach(e => { if (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > m.getBoundingClientRect().right + 1) out.push(e.textContent.trim().slice(0, 30)); }); return out; });
 (async () => {
-  const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, dpr: 2 });
+  const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, dpr: 2, keep: 1 })   // keep: 새로 켜기 점검 때 저장이 지워지지 않게 (새 브라우저라 처음엔 비어 있음);
   await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; }); await closeAll(p);
   // 0환 도깨비 저잣거리: 방망이 장인(물건 전하기 → 엿장수)
   await goRegion(p, 0, 1);
@@ -27,7 +27,7 @@ const overflow = p => p.evaluate(() => { const m = document.querySelector('#moda
   ok(await p.evaluate(g => Life.nqState(g.key, g.k).st === 'run', g), '받으면 하는 중');
   ok(await p.evaluate(g => Life.nqMark(g.key, g.to) === 4, g), '받을 사람 머리 위 표시');
   await closeAll(p); await snap(p, 'nq_2_marks');
-  await talk(p, g.key, g.to); await p.waitForTimeout(300); ok(/잘 받았어요/.test(await modalTxt(p)), '받을 사람에게 전함'); await snap(p, 'nq_3_deliver'); await closeAll(p);
+  await talk(p, g.key, g.to); await p.waitForTimeout(300); ok(/잘 받았/.test(await modalTxt(p)), '받을 사람에게 전함'); await snap(p, 'nq_3_deliver'); await closeAll(p);
   ok(await p.evaluate(g => Life.nqState(g.key, g.k).st === 'ready' && Life.nqMark(g.key, g.k) === 3, g), '전한 뒤 보상 받기(?)');
   // 게시판 목록
   await p.evaluate(() => Scene._t().hooks.poi('board')); await p.waitForTimeout(400); ok(/이웃의 부탁/.test(await modalTxt(p)), '게시판에 이웃의 부탁'); await snap(p, 'nq_4_board');
@@ -40,10 +40,11 @@ const overflow = p => p.evaluate(() => { const m = document.querySelector('#moda
   ok(j1[0] - j0[0] === 20 && j1[1] - j0[1] === 1, `이야기 보상 옥 +${j1[0] - j0[0]} 소환권 +${j1[1] - j0[1]}`);
   await closeAll(p);
   // 다시 받기 시도
-  const again = async (why) => { const r = await p.evaluate(g => { const st = Life.nqState(g.key, g.k); return { mode: st.mode, claim: !!Life.nqClaim(g.key, g.k), s: Game.S.nq.s[g.key + ':' + g.k] }; }, g); ok(r.mode === 'day' && !r.claim && r.s === 2, '다시 못 받음: ' + why); };
+  const again = async (why) => { const r = await p.evaluate(g => { const st = Life.nqState(g.key, g.k); return { mode: st.mode, claim: !!Life.nqClaim(g.key, g.k), s: Game.S.nq.s[g.key + ':' + g.k] }; }, g); ok(r.mode === 'day' && !r.claim && r.s === 2, '다시 못 받음: ' + why + (r.mode === 'day' && !r.claim && r.s === 2 ? '' : ' ' + JSON.stringify(r))); };
   await talk(p, g.key, g.k); await p.waitForTimeout(200); ok(!/한 번뿐인/.test(await modalTxt(p)), '다시 말 걸면 하루 부탁'); await closeAll(p); await again('다시 말 걸기');
   await goRegion(p, 0, 3); await goRegion(p, 0, 1); await again('지역 오가기');
-  await p.evaluate(() => Game.save()); await p.reload(); await p.waitForTimeout(3000); await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; }); await closeAll(p);
+  await p.evaluate(() => Game.save()); await p.reload(); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S, null, { timeout: 30000 }); await p.waitForTimeout(1500);   // 불러오기 화면이 느릴 때가 있어 게임이 켜질 때까지 기다림
+  await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; }); await closeAll(p);
   await goRegion(p, 0, 1); await again('새로 켜기');
   const rb = await p.evaluate(() => { const S = Game.S, nq = JSON.stringify(S.nq.s); S.reborn = 0; S.rank = RANKS.length - 1; S.souls = 1e300; const done = Game.reborn ? Game.reborn() : false; if (!done) { S.reborn++; S.rank = 0; S.souls = 0; S.upg = {}; S.mapAt = null; } Game.apply(); return { done, same: JSON.stringify(S.nq.s) === nq }; });
   ok(rb.same, '환생해도 부탁 기록 그대로' + (rb.done ? '' : ' (환생 조건 대신 같은 값 바꾸기)'));

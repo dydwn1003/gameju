@@ -105,7 +105,7 @@ const MAP_X = {
       ['piri', 6.6, 12.2, 1, '피리 부는 소년', '「대숲 바람에 맞춰 불면 길 잃은 혼이 돌아온대요.」']] },
   river: { gc: ['#1e2436', '#242c40', '#2c344a', '#4a5670'], grade: 'rgba(0,14,60,0.16)', vig: '#02040e', amb: 'mist', wv: 3,
     lm: [['ship', 7, 14.8]],
-    npcs: [['mangja', 10.4, 17.9, 1, '망자', '「뱃삯은 엽전 한 닢이랍니다… 차례를 기다리고 있지요.」'], ['mangja', 11.4, 18.0, 1, '망자', '「뱃삯은 엽전 한 닢이랍니다… 차례를 기다리고 있지요.」'], ['mangja', 12.4, 17.9, 1, '망자', '「뱃삯은 엽전 한 닢이랍니다… 차례를 기다리고 있지요.」'],
+    npcs: [['mangja', 10.4, 17.9, 1, '망자', '「배는 언제 오려나… 이승에 두고 온 이름들을 하나씩 떠올리며 기다리고 있지요.」'], ['mangja', 11.4, 18.0, 1, '망자', '「앞사람 등만 보고 선 지 사흘째예요. 그래도 줄은 조금씩 줄고 있어요.」'], ['mangja', 12.4, 17.9, 1, '망자', '「건너가면 다 잊는대요. 그래서 지금 실컷 떠올려 두는 중이에요.」'],
       ['deung', 13.4, 11.4, -1, '등불 아이', '「등불을 강에 띄우면 그리운 사람한테 닿는대요.」']] },
   field: { gc: ['#2a3038', '#323842', '#3a414c', '#7a8494'], grade: 'rgba(20,30,50,0.14)', vig: '#06080e', amb: 'rain', wv: 4,
     lm: [['bighead', 20.4, 25.2]],
@@ -118,7 +118,7 @@ const MAP_X = {
       ['sumun', 15.0, 11.8, -1, '수문 귀졸', '「밤이면 문 너머에서 우는 소리가 나요. 무서워서 창을 꼭 쥐고 있어요.」']] },
   hell: { gc: ['#1c1212', '#241816', '#2c1e1a', '#4a2a20'], grade: 'rgba(70,14,0,0.10)', vig: '#100200', amb: 'ember', wv: 6,
     lm: [['hugepot', 15.9, 22.0]],
-    npcs: [['okjang', 11.0, 21.4, 1, '옥졸 대장', '「가마솥 불이 꺼지면 큰일 나오! 장작 더 넣어라!」'],
+    npcs: [['okjang', 11.0, 21.4, 1, '옥졸 대장', '「가마솥 불이 꺼지면 큰일이오! 장작 더 넣어라!」'],
       ['bulgob', 18.9, 23.4, -1, '풀무 도깨비', '「풀무질 하루에 천 번! 내 팔뚝 좀 보라고.」'],
       ['joein', 14.4, 11.6, 1, '죄인', '「억울하오! …아니, 사실 지은 죄가 조금은 있소.」']] },
   palace: { gc: ['#2a2234', '#32283e', '#3c3048', '#5a4a66'], grade: 'rgba(40,0,60,0.13)', vig: '#08020e', amb: 'motes', wv: 7,
@@ -805,20 +805,20 @@ const REGION_X = {
   w1stones: { soul: 'leaf', sname: '단풍 혼', rq: ['tap', 15, 1, '「노을빛 단풍 혼을 열다섯 개만 직접 주워 주시오. 물감으로 쓰려 하오.」'], lmName: '노을 장승', lmLore: '징검다리 양쪽을 지키는 거대한 장승이에요. 노을이 지면 눈이 붉게 빛나요.' },
   w1pier: { soul: 'drop', sname: '물방울 혼', rq: ['wraith', 2, 0, '「뱃사공 망령이 배를 훔쳐 가려 하오. 두 놈만 쫓아 주시오.」'], lmName: '황포돛배', lmLore: '노란 돛을 단 저승 배예요. 안개가 걷히면 망자를 태우고 떠나요.' },
   w1lantern: { soul: 'lantern', sname: '연등 혼', rq: ['soul', 200, 0, '「연등 혼 200개를 모아 주십시오. 탑에 불을 밝히려 합니다.」'], lmName: '오층 연등탑', lmLore: '층마다 연등이 걸린 탑이에요. 연등 하나에 소원이 하나씩 담겨 있어요.' },
-  w1falls: { soul: 'moon', sname: '달빛 혼', rq: ['tap', 20, 1, '「달빛 혼을 스무 개만 직접 떠 주시게. 달 아래서 차를 우리려 하네.」'], lmName: '달빛 폭포', lmLore: '달이 뜨면 물줄기가 은빛으로 바뀌는 폭포예요.' },
-  w1ice: { soul: 'snow', sname: '눈꽃 혼', rq: ['wraith', 2, 0, '「얼음각시가 낚시 구멍을 다 얼려 버렸네. 두 번만 쫓아 주게.」'], lmName: '얼음 속 해골', lmLore: '얼음 여울 밑에 잠든 거대한 뼈예요. 누구의 것인지 아무도 몰라요.' },
+  w1falls: { soul: 'moon', sname: '달빛 혼', rq: ['tap', 20, 1, '「달빛 혼을 스무 개만 직접 떠 주시오. 달 아래서 차를 우리려 하오.」'], lmName: '달빛 폭포', lmLore: '달이 뜨면 물줄기가 은빛으로 바뀌는 폭포예요.' },
+  w1ice: { soul: 'snow', sname: '눈꽃 혼', rq: ['wraith', 2, 0, '「얼음각시가 낚시 구멍을 다 얼려 버렸네. 두 마리만 쫓아 주게.」'], lmName: '얼음 속 해골', lmLore: '얼음 여울 밑에 잠든 거대한 뼈예요. 누구의 것인지 아무도 몰라요.' },
   w1mire: { soul: 'bubble', sname: '거품 혼', rq: ['soul', 250, 0, '「늪 거품 혼 250개를 모아 와. 손들이 잠잠해질 거야.」'], lmName: '가라앉은 배', lmLore: '핏빛 늪에 반쯤 잠긴 옛 배예요. 밤마다 선실에서 노 젓는 소리가 들려요.' },
-  w1mirror: { soul: 'star', sname: '별빛 혼', rq: ['tap', 20, 0, '「별빛 혼 스무 개를 직접 건져 주게. 떨어진 별자리를 다시 걸어야 하네.」'], lmName: '별 거울', lmLore: '별들이 주위를 도는 둥근 거울이에요. 비친 별을 세면 남은 수명을 안대요.' },
-  w1shore: { soul: 'lotus', sname: '피안 연꽃 혼', rq: ['wraith', 2, 0, '「뱃사공 망령이 피안교를 막고 있소. 두 번만 물리쳐 주시오.」'], lmName: '피안의 금문', lmLore: '강 건너 피안으로 이어지는 금빛 문이에요. 꽃이 지지 않는 곳이래요.' },
+  w1mirror: { soul: 'star', sname: '별빛 혼', rq: ['tap', 20, 0, '「별빛 혼을 스무 개만 직접 건져 주시오. 떨어진 별자리를 다시 걸어야 하오.」'], lmName: '별 거울', lmLore: '별들이 주위를 도는 둥근 거울이에요. 비친 별을 세면 남은 수명을 안대요.' },
+  w1shore: { soul: 'lotus', sname: '피안 연꽃 혼', rq: ['wraith', 2, 0, '「뱃사공 망령이 피안교를 막고 있소. 두 마리만 물리쳐 주시오.」'], lmName: '피안의 금문', lmLore: '강 건너 피안으로 이어지는 금빛 문이에요. 꽃이 지지 않는 곳이래요.' },
   w2lily: { soul: 'lily', sname: '저승꽃 혼', rq: ['soul', 200, 0, '「저승꽃 혼 200개만 모아 주구려. 길 잃은 넋들 길잡이로 쓸라우.」'], lmName: '저승꽃 고목 굴', lmLore: '밑동이 뚫린 천 년 고목이에요. 굴 안의 불빛을 따라가면 숲 깊은 곳으로 이어진대요.' },
   w2shroom: { soul: 'shroom', sname: '버섯 혼', rq: ['tap', 20, 1, '「버섯 혼 스무 개만 직접 따 줘! 숨바꼭질하던 친구들이 다 숨어 버렸어!」'], lmName: '거대 빛버섯', lmLore: '늪 섬 위에 솟은 집채만 한 버섯이에요. 밤마다 갓에서 포자가 별처럼 떠올라요.' },
-  w2web: { soul: 'dew', sname: '이슬 혼', rq: ['wraith', 2, 1, '「거, 거미각시가 또 온다! 두 번만 쫓아 주시오. 그사이 줄을 끊고 도망가겠소!」'], lmName: '거대 거미줄', lmLore: '두 고목 사이를 가로지른 거미줄이에요. 이슬 한 방울마다 걸린 꿈이 하나씩 비친대요.' },
+  w2web: { soul: 'dew', sname: '이슬 혼', rq: ['wraith', 2, 1, '「거, 거미각시가 또 온다! 두 마리만 쫓아 주시오. 그사이 줄을 끊고 도망가겠소!」'], lmName: '거대 거미줄', lmLore: '두 고목 사이를 가로지른 거미줄이에요. 이슬 한 방울마다 걸린 꿈이 하나씩 비친대요.' },
   w2cave: { soul: 'glowworm', sname: '반딧불 혼', rq: ['soul', 250, 0, '「반딧불 혼 250개를 모아 오게. 수정에 빛을 먹여야 동굴이 안 무너진다네.」'], lmName: '반딧불 수정', lmLore: '반딧불을 먹고 자라는 동굴 수정이에요. 귀를 대면 작은 날갯짓 소리가 들려요.' },
-  w2fox: { soul: 'foxfire', sname: '여우불 혼', rq: ['wraith', 2, 0, '「여우님 흉내를 내는 못된 것이 있어요. 두 번만 혼내 주세요.」'], lmName: '구미호 사당', lmLore: '아홉 꼬리 흰 여우를 모신 사당이에요. 여우비가 내리는 날엔 석상의 꼬리가 하나씩 늘어난대요.' },
+  w2fox: { soul: 'foxfire', sname: '여우불 혼', rq: ['wraith', 2, 0, '「여우님 흉내를 내는 못된 것들이 있어요. 두 마리만 혼내 주세요.」'], lmName: '구미호 사당', lmLore: '아홉 꼬리 흰 여우를 모신 사당이에요. 여우비가 내리는 날엔 석상의 꼬리가 하나씩 늘어난대요.' },
   w2temple: { soul: 'bead', sname: '염주 혼', rq: ['tap', 20, 1, '「염주 알이 흩어졌어요! 염주 혼 스무 개만 직접 주워 주세요!」'], lmName: '이끼 석불', lmLore: '무너진 절 마당에 홀로 남은 석불이에요. 비가 오면 이끼 사이로 미소가 더 짙어진대요.' },
   w2roots: { soul: 'sprout', sname: '뿌리싹 혼', rq: ['soul', 300, 0, '「뿌리싹 혼 300개만 모아 주시오. 세계수 심장이 약해지고 있소.」'], lmName: '세계수 뿌리 심장', lmLore: '골짜기를 가로지른 거대한 뿌리 매듭이에요. 가운데서 뛰는 푸른 빛은 숲 전체의 심장 소리래요.' },
   w2ginkgo: { soul: 'ginkgo', sname: '은행잎 혼', rq: ['tap', 20, 2, '「은행잎 혼 스무 장만 직접 주워 줘요! 그럼 천 장이 넘어요!」'], lmName: '천 년 은행나무', lmLore: '금줄을 두른 천 년 묵은 은행나무예요. 잎이 다 지는 날, 이승에 편지가 닿는대요.' },
-  w2sanct: { soul: 'sprite', sname: '정령 혼', rq: ['wraith', 2, 1, '「어흥. 구미호가 성역을 넘보고 있다. 두 번만 쫓아내 다오.」'], lmName: '고목 정령', lmLore: '황천 숲에서 가장 오래된 신목이에요. 천 년에 한 번 눈을 뜨고 숲을 둘러본대요.' },
+  w2sanct: { soul: 'sprite', sname: '정령 혼', rq: ['wraith', 2, 1, '「어흥. 구미호가 성역을 넘보고 있다. 두 마리만 쫓아내 다오.」'], lmName: '고목 정령', lmLore: '황천 숲에서 가장 오래된 신목이에요. 천 년에 한 번 눈을 뜨고 숲을 둘러본대요.' },
 };
 // 3환 세계 '염라전' 지역 혼 · 지역 의뢰 · 지역 도감
 Object.assign(REGION_X, {
@@ -4009,13 +4009,28 @@ const Scene = (() => {
       const hgt = 10 + Math.round(Math.sin(t * 4) * 3); rxPx(x - 1, y - 4 - hgt, 3, hgt, '#bfe8ff'); for (let k = 0; k < 6; k++) { const a = -1.57 + (k - 2.5) * 0.45, l = (t * 1.2 + k * 0.17) % 1; rxPx(x + Math.cos(a) * l * 10, y - 4 - hgt + Math.sin(a) * l * 6 + l * l * 14, 1, 1, '#e8f8ff'); } }
     g.globalAlpha = 1; if (fade > 0.5 && !e.art) rxBang(x, y - 30 + (Math.sin(t * 3) > 0 ? 0 : 1), '#ffe08a');
   }
+  // 지역 이벤트를 사람보다 크게 (1.5배): 1배 그림을 작은 캔버스에 그린 뒤 키워서 붙임 · 바닥에 숨 쉬는 빛 고리 · 머리 위 ! (누르는 자리도 같이 넓힘 → rxTap)
+  const RXZ = 1.5; let rxEvC = null;
+  function rxEvBig(e) {
+    const CW = 64, CH = 64, FY = 56, x = Math.round(e.x - camX), y = Math.round(e.y - camY), fade = Math.min(1, e.t * 2, (e.life - e.t) / 2);
+    if (!rxEvC) { rxEvC = document.createElement('canvas'); rxEvC.width = CW; rxEvC.height = CH; }
+    const c = rxEvC.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CW, CH); c.imageSmoothingEnabled = false;
+    const pulse = 0.5 + Math.sin(time * 4) * 0.5; g.globalAlpha = fade * (0.35 + pulse * 0.25);
+    for (let k = 0; k < 28; k++) { const a = k / 28 * 6.28 + time * 0.8; rxPx(x + Math.cos(a) * (17 + pulse * 2), y + 1 + Math.sin(a) * (5 + pulse * 0.6), 1, 1, k % 2 ? '#fff6c8' : '#ffd060'); }
+    g.globalAlpha = 1;
+    const sv = [g, camX, camY]; g = c; camX = e.x - CW / 2; camY = e.y - FY;
+    try { rxEvDraw(Object.assign({}, e, { art: 1 })); } finally { [g, camX, camY] = sv; }
+    g.drawImage(rxEvC, Math.round(x - CW / 2 * RXZ), Math.round(y - FY * RXZ), Math.round(CW * RXZ), Math.round(CH * RXZ));
+    if (Math.random() < 0.12 * fade) parts.push({ x: e.x + rnd(-14, 14), y: e.y - rnd(2, 10), vx: rnd(-2, 2), vy: -rnd(8, 16), life: 0.9, max: 0.9, col: Math.random() < 0.5 ? '#fff6c8' : '#ffd060', g: 0 });
+    if (fade > 0.5) rxBang(x, y - 44 + (Math.sin(time * 3) > 0 ? 0 : 1), '#ffe08a');
+  }
   function rxDraw(list) {
     if (!rxOn()) return;
     const h = rxH; if (h && h.key === lay.key && vis(h.x, h.y)) list.push({ y: h.y, f: () => { const open = Rx.hideHas(h.key), im = Rx.chestImg(open), x = Math.round(h.x - camX), y = Math.round(h.y - camY);
       if (!open) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x - 7, y - 1, 14, 2); g.drawImage(im, x - 6, y - 8); g.fillStyle = 'rgba(70,50,30,0.85)'; g.fillRect(x - 7, y - 2, 14, 2); g.fillRect(x - 5, y - 3, 3, 1); g.fillRect(x + 2, y - 3, 4, 1);   // 흙에 반쯤 묻힘
         const k = (time * 0.7 + h.x) % 3; if (k < 0.5) { const sx = x - 4 + Math.round(k * 16), sy = y - 9 + Math.round(k * 4); g.fillStyle = '#fff6c8'; g.fillRect(sx, sy, 1, 1); if (k > 0.15 && k < 0.35) { g.fillRect(sx - 1, sy, 3, 1); g.fillRect(sx, sy - 1, 1, 3); } } }
       else { g.globalAlpha = 0.85; g.drawImage(im, x - 6, y - 9); g.globalAlpha = 1; } } });
-    if (rxE && vis(rxE.x, rxE.y)) { const e = rxE; list.push({ y: e.y, f: () => rxEvDraw(e) }); }
+    if (rxE && vis(rxE.x, rxE.y)) { const e = rxE; list.push({ y: e.y, f: () => rxEvBig(e) }); }
     if (rxP && vis(rxP.x, rxP.y)) { const p = rxP; list.push({ y: p.y, f: () => { const im = Rx.spImg(p.key), x = Math.round(p.x - camX), y = Math.round(p.y - camY), b = Math.round(Math.sin(time * 3 + p.x) * 1.5), a = Math.min(1, p.t * 2, (p.life - p.t) / 3);
       g.globalAlpha = a; glow(x, y - 5, 9, RX_SP[p.key] ? RX_SP[p.key][2] : '#ffffff', 0.35 + Math.sin(time * 5) * 0.1); g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x - 3, y - 1, 6, 2); g.drawImage(im, x - 5, y - 11 + b);
       if (Math.sin(time * 4 + p.x) > 0.8) { g.fillStyle = '#ffffff'; g.fillRect(x + 4, y - 12 + b, 1, 1); } g.globalAlpha = 1; } }); }
@@ -4028,7 +4043,7 @@ const Scene = (() => {
   // 누르기: 처리했으면 true
   function rxTap(x, y) {
     if (!rxOn() || cfg.parade) return false;
-    if (rxE && Math.abs(x - rxE.x) < 16 && y > rxE.y - 22 && y < rxE.y + 6) { hooks.poi && hooks.poi('rxev', { w: rxE.w }); return true; }
+    if (rxE && Math.abs(x - rxE.x) < 16 * RXZ && y > rxE.y - 34 * RXZ && y < rxE.y + 8) { hooks.poi && hooks.poi('rxev', { w: rxE.w }); return true; }
     if (rxP && Math.abs(x - rxP.x) < 9 && y > rxP.y - 14 && y < rxP.y + 5) { const p = rxP, r = Rx.spPick(p.key); rxP = null; rxTp = rnd(60, 120); burst(p.x, p.y - 6, RX_SP[p.key] ? RX_SP[p.key][2] : '#ffffff', 14, 30);
       if (r) { const nm = typeof I18N !== 'undefined' && I18N.on ? I18N.t(r.name) : r.name; rxF.push({ x: p.x, y: p.y - 14, t: 0, txt: nm + ' +1' }); Sound.play('collect', 2); hooks.rxPick && hooks.rxPick(p.key, r); } return true; }
     const h = rxH; if (h && h.key === lay.key && !Rx.hideHas(h.key) && Math.abs(x - h.x) < 10 && y > h.y - 13 && y < h.y + 5) {
@@ -5393,6 +5408,16 @@ const Scene = (() => {
     rxInfo: () => ({ hide: rxH && { x: rxH.x, y: rxH.y, key: rxH.key, ok: !!(nav && navOk(rxH.x, rxH.y)) }, ev: rxE && { x: rxE.x, y: rxE.y, w: rxE.w }, sp: rxP && { x: rxP.x, y: rxP.y, key: rxP.key }, cam: { x: camX, y: camY, s: S } }),
     rxEvArt(w) { const c = document.createElement('canvas'); c.width = 44; c.height = 40; const sv = [g, camX, camY, parts]; g = c.getContext('2d'); camX = 0; camY = 0; parts = [];
       try { rxEvDraw({ x: 22, y: 36, t: 1, life: 99, w, art: 1 }); } finally { [g, camX, camY, parts] = sv; } return c; },
+    // 지역 안내(첫 만남)가 가리킬 자리: 지금 화면 안에 보이는 것만 (#stage 기준 px) · 없으면 null
+    tipSpot(k) {
+      if (!rxOn() || cfg.parade || fishing) return null;
+      const ok = (x, y) => x - camX > 16 && x - camX < W - 16 && y - camY > 44 && y - camY < H - 24, sc = (x, y) => ({ x: (x - camX) * S, y: (y - camY) * S });
+      if (k === 'ev') return rxE && rxE.t > 0.8 && rxE.life - rxE.t > 6 && ok(rxE.x, rxE.y) ? sc(rxE.x, rxE.y - 18) : null;
+      if (k === 'sp') return rxP && rxP.t > 0.8 && rxP.life - rxP.t > 6 && ok(rxP.x, rxP.y) ? sc(rxP.x, rxP.y - 6) : null;
+      if (k === 'hide') return rxH && rxH.key === lay.key && !Rx.hideHas(rxH.key) && ok(rxH.x, rxH.y) ? sc(rxH.x, rxH.y - 4) : null;
+      if (k === 'npc') { for (const n of NPCS) if (n.rn && ok(n.x, n.y) && nqMk(n)) return sc(n.x, n.y - 12); return null; }
+      return null;
+    },
     rxForce(k) { if (!rxOn()) return false; return k === 'ev' ? !!Rx.evLeft() && rxEvSpawn(true) : k === 'sp' ? Rx.spCan(lay.key) && rxSpSpawn(true) : false; },   // 기다리는 시간만 건너뜀 (하루 한도는 그대로)
     rxEvDone() { if (rxE) { burst(rxE.x, rxE.y - 8, '#ffe08a', 26, 42); burst(rxE.x, rxE.y - 8, '#ffffff', 10, 30); rxE = null; rxTe = rnd(150, 300); } },
     wrName: v => WR2_NAME[v] || '',
