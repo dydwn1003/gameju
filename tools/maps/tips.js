@@ -15,7 +15,7 @@ const panel = (p, r) => p.evaluate(r => { const b = document.querySelector(`#tp 
 async function waitTip(p, ms) { await p.evaluate(() => UI._mtGap()); for (let t = 0; t < ms; t += 300) { const m = await mt(p); if (m.on) return m.on; await p.waitForTimeout(300); } return null; }
 (async () => {
   const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, lang: lang === 'ko' ? '' : lang, keep: 1 });
-  await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; const S = Game.S; S.reborn = 1; S.rank = RANKS.length - 1; S.tut = 'done'; S.festSeen = 1; S.rdex = { s: {}, c: {} }; Game.apply(); Game.mapGo(1, 3); Game.save(); });
+  await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; BAL.mapTipsOn = 1; const S = Game.S; S.reborn = 1; S.rank = RANKS.length - 1; S.tut = 'done'; S.festSeen = 1; S.rdex = { s: {}, c: {} }; Game.apply(); Game.mapGo(1, 3); Game.save(); });
   await p.waitForTimeout(1500); await closeAll(p);
   await p.evaluate(() => UI._mtReset({ fast: 1, nocap: 1 }));   // 접속 뒤 기다림 · 개수 한도는 tips_sim.js 에서 따로 점검
   const got = {}, order = [];

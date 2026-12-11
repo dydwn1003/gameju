@@ -3751,10 +3751,10 @@ const UI = (() => {
   // 다른 일이 벌어지는 중(튜토리얼 · 입문 축제 · 이야기 · 창 · 보상 팝업 · 승진 · 백귀야행 · 집무실 · 남의 집무실 · UI 숨김 …)이면 조용한 시간을 처음부터 다시 셈
   const mtBusy = () => !S().kind || S().tut !== 'done' || newbHold() || tutEl || !popFree() || gotList.length || visiting || sheetOpen() || $('#rgdrop') || document.body.classList.contains('ui-off') || document.body.classList.contains('parading') || document.body.classList.contains('in-office-t')
     || (Scene.inOffice && Scene.inOffice()) || (Scene.inRoom && Scene.inRoom()) || Date.now() - promoAt < 3000;
-  const mtFree = () => BAL.mapsOn && typeof WORLDS !== 'undefined' && !mtEl && !mtBusy() && Date.now() - mtBoot > MT_BOOT && Date.now() - mtCalm > MT_CALM && Date.now() - mtAt > MT_GAP && (mtNoCap || (mtSess < MT_SESS && mtDay().n < MT_DAY));
+  const mtFree = () => BAL.mapsOn && BAL.mapTipsOn && typeof WORLDS !== 'undefined' && !mtEl && !mtBusy() && Date.now() - mtBoot > MT_BOOT && Date.now() - mtCalm > MT_CALM && Date.now() - mtAt > MT_GAP && (mtNoCap || (mtSess < MT_SESS && mtDay().n < MT_DAY));
   function mtCheck() {
     if (mtEl) { if (!mtCur || $('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.querySelector('.tk-bg') || tutEl || parade || sheetOpen() || document.body.classList.contains('ui-off') || document.body.classList.contains('parading')) { const back = mtCur && Date.now() - mtShownAt < 3000, rd = mtRdex; if (back) { delete mtSeen()[mtCur.k]; mtSess = Math.max(0, mtSess - 1); mtDay().n = Math.max(0, mtDay().n - 1); Game.save(); } mtOff(); if (back) { mtRdex = rd; mtAt = 0; } } return; }   // 뜨자마자 다른 창에 가려지면 다음에 다시 (한도에서도 뺌)
-    if (!BAL.mapsOn || typeof WORLDS === 'undefined' || !S().kind) return;
+    if (!BAL.mapsOn || !BAL.mapTipsOn || typeof WORLDS === 'undefined' || !S().kind) return;   // 맵 안내는 BAL.mapTipsOn 으로 켤 때만
     if (mtReg0 < 0 && S().tut === 'done') { mtReg0 = mtRegN(); mtSp0 = mtSpN(); }   // 이번 접속 처음 상태 (이 뒤로 새로 생긴 것만 '방금 생김')
     if (mtBusy()) { mtCalm = Date.now(); return; }
     if (!mtFree()) return; const seen = mtSeen();

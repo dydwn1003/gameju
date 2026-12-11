@@ -2,6 +2,7 @@
 // new = 새 사용자(튜토리얼 → 입문 축제 → 0환 첫 지역 → 승진 → 두 번째 지역) · old = 1.1.1 기존 사용자 저장(2환 · 높은 계급 · 안내 기록 없음)으로 접속
 // 시험 페이지의 시계 옮기기(window.__tShift)로 시간을 빨리 감음: 한 칸 = 10초. 안내가 뜬 시각 · 그때 상황 조건이 맞았는지 · 다른 일과 겹쳤는지를 표로 찍음
 // 같은 시나리오를 예전 페이지(git HEAD 로 만든 시험 페이지)에 돌리면 고치기 전 시간표 (예전 안내 함수가 없으면 건너뜀)
+// 맵 안내는 BAL.mapTipsOn(기본 0 = 끔)일 때 안 뜸 → 이 시뮬은 기본으로 켜고 돌림, TIPS=0 이면 0개인지 확인
 // window.__TEST=1 · 서버 연결 없음 (tools/qa/lib.js) · 스크린샷에는 시험 패널이 안 나옴
 const { open, closeAll } = require('../qa/lib');
 const fs = require('fs'), path = require('path');
@@ -11,13 +12,15 @@ const snap = async (p, n) => { if (!dir) return; fs.mkdirSync(dir, { recursive: 
 const fmtT = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 (async () => {
   const { b, page: p, errs } = await open(file, { hash: '#vet', wait: 3000, keep: 1 });
-  await p.evaluate(m => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; const S = Game.S; S.mtip = {}; delete S.mtipD; S.rdex = { s: {}, c: {} }; S.rx = {}; S.mapAt = null;
+  const TIPS = process.env.TIPS === '0' ? 0 : 1;   // 맵 안내 플래그(BAL.mapTipsOn): 기본 1로 켜고 돌림 · TIPS=0 이면 꺼진 상태(실제 기본값) 확인
+  await p.addInitScript(t => { window.__tipsOn = t; }, TIPS); await p.evaluate(t => { window.__tipsOn = t; }, TIPS);
+  await p.evaluate(m => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; BAL.mapTipsOn = window.__tipsOn; const S = Game.S; S.mtip = {}; delete S.mtipD; S.rdex = { s: {}, c: {} }; S.rx = {}; S.mapAt = null;
     if (m === 'new') { S.reborn = 0; S.rank = 0; S.tut = 2; S.newbie = 1; S.festSeen = 0; S.nq = {}; }
     else { S.reborn = 2; S.rank = RANKS.length - 3; S.tut = 'done'; S.festSeen = 1; delete S.newbie; delete S.fest; }
     Game.apply(); Game.save(); }, mode);
   await p.reload(); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S && typeof UI !== 'undefined', null, { timeout: 30000 }); await p.waitForTimeout(1500);
   await p.addStyleTag({ content: '#tp,#tp-tg{display:none!important}' });
-  await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; });
+  await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; BAL.mapTipsOn = window.__tipsOn; });
   // 다른 창(공지 · 오프라인 보상 등)은 그때그때 닫음 · 튜토리얼 상자는 시뮬레이션이 상태로 대신함
   const watch = () => p.evaluate(() => { window.__mtLog = []; new MutationObserver(() => { const e = document.getElementById('tut'); if (!e || e.__seen || !UI._mt().on) return; e.__seen = 1; const k = UI._mt().on; let c;
     try { c = k === 'region' ? (() => { const g = Game.mapCur(); let n = 0; for (let w = g.w; w >= 0; w--) REGIONS.forEach((_, i) => { if (Game.mapCan(w, i)) n++; }); return n >= 2; })() : k === 'rdex' ? !!(Game.S.rdex && Object.keys(Game.S.rdex.s || {}).length) : k === 'sp' ? !!(Scene.tipSpot('sp') || Scene.tipSpot('me')) : !!Scene.tipSpot(k); } catch (er) { c = 'err'; }
@@ -41,7 +44,7 @@ const fmtT = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 6
     1320: ['숨은 상자 근처로 걸어감', async () => near(await p.evaluate(() => Scene.rxInfo().hide), 24)],
     1500: ['두 번째 승진 · 승진 연출', promote],
     1520: ['승진 연출 닫음', async () => closeAll(p)],
-    1800: ['게임을 껐다가 다시 접속 (다음 접속)', async () => { const sh = await p.evaluate(() => window.__tShift || 0); await p.reload(); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S && typeof UI !== 'undefined', null, { timeout: 30000 }); await p.waitForTimeout(1500); await p.addStyleTag({ content: '#tp,#tp-tg{display:none!important}' }); await p.evaluate(sh => { window.__tShift = sh; Winter.active = () => false; BAL.mapsOn = 1; }, sh); await watch(); }],
+    1800: ['게임을 껐다가 다시 접속 (다음 접속)', async () => { const sh = await p.evaluate(() => window.__tShift || 0); await p.reload(); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S && typeof UI !== 'undefined', null, { timeout: 30000 }); await p.waitForTimeout(1500); await p.addStyleTag({ content: '#tp,#tp-tg{display:none!important}' }); await p.evaluate(sh => { window.__tShift = sh; Winter.active = () => false; BAL.mapsOn = 1; BAL.mapTipsOn = window.__tipsOn; }, sh); await watch(); }],
     1920: ['특산물 떨어짐 (저승사자 옆)', async () => { await p.evaluate(() => Scene.rxForce('sp')); await near(await p.evaluate(() => Scene.rxInfo().sp)); }],
     2100: ['숨은 상자 근처로 걸어감', async () => near(await p.evaluate(() => Scene.rxInfo().hide), 24)],
   } : {
