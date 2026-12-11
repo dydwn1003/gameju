@@ -3,12 +3,15 @@
 맵 대개편(`BAL.mapsOn`) 확인 · 캡처용. 앱에는 들어가지 않는다.
 
 - 기본 묶음: 개발일지 녹화용 한 파일 게임(`game.html`, 서버 흉내 포함). 저장소에는 없으니 `tools/devlog/` 방식으로 다시 만든다.
-- `python3 mk.py <기본 game.html> <출력 game.html> [js 폴더]` — 지금 저장소의 scene.js · tiny.js · balance.js · ui.js · i18n_data.js 를 바꿔 넣고 `hooks.js`(확인용 함수)를 붙인다. js 폴더를 주면 예전 커밋 파일로 만든다.
+- `python3 mk.py <기본 game.html> <출력 game.html> [js 폴더]` — 지금 저장소의 scene.js · tiny.js · balance.js · ui.js · i18n_data.js 를 바꿔 넣고 (life.js · sprites.js 도) `hooks.js`(확인용 함수)를 붙인다. js 폴더를 주면 예전 커밋 파일로 만든다.
 - `node fullmap.js <game.html> <출력 폴더> [grid] [지역 0~8]` — 지역 맵 전체 `map_r1~9.png` (grid 면 타일 격자).
 - `node shots.js <game.html> <출력 폴더> [all|click|fish|p|npc|w|lang]` — 백귀야행 · 지역 사람 · 원귀 8종 한 장 · 낚시 · 4개 언어 창 확인.
 - `node taps.js <game.html>` — 지역마다 시설 · 사람을 눌러 맞는 창이 열리는지.
 - `node flag0.js <새 game.html> <예전 game.html>` — `BAL.mapsOn = 0` 일 때 예전과 똑같은지 (땅 · 타일 · 건물 · 시설 · NPC · 불빛 비교).
+- `node flag0ui.js <새 game.html> <예전 game.html>` — 꺼짐일 때 의뢰판 · 도감 화면 · 저장이 예전과 같은지.
+- `node rqlang.js <game.html> <출력 폴더>` — 지역 의뢰 · 도감 창 4개 언어 캡처 · 넘침 확인.
 - `python3 i18n_npc.py reaper/js/i18n_data.js` — 지역 사람 이름 · 한마디 번역 넣기 (이미 넣음).
+- `python3 i18n_rq.py reaper/js/i18n_data.js` — 지역 의뢰 · 지역 혼 · 지역 도감 문구 번역 넣기 (이미 넣음).
 - 모든 캡처는 `window.__TEST=1`, 서버 저장 없음, 시험 패널 · 크리스마스 숨김.
 
 ## 세계(환) 추가하는 법
@@ -20,6 +23,16 @@
    - `props`: 살펴보기 소품. **종류 · 개수는 같은 계급의 원래 지역과 같게** (보상 구조 유지): 0 장승3 · 1 항아리3 · 2 돌탑2+나무1 · 3 없음 · 4 배2 · 5 석상4 · 6 석등4 · 7 가마솥4 · 8 석등4
    - `lm` 랜드마크(`LM` 에 함수 추가), `npcs` 지역 사람 2~3명 (`tiny.js` NPC_SPEC, 말은 4개 언어), `pr` 백귀야행 색, `prKind`(행렬 모양)
    - `w1: 1` 처럼 표시를 두고 `buildW1` · `groundDecoW1` 같은 세계 전용 소품 · 땅 무늬 함수를 붙인다
+   - `fill: [개수, ['rock'|'grass'|'flower'|'reed'|'dreed'|'bone'|'skull', …]]` — 빈 풀밭에 보상 없는 장식 (나무 배치 뒤에 놓아서 나무 · 보상 자리는 그대로)
 2. 원귀는 `WR2.push(…)` + `WR2_NAME.push(…)` (크기 14~16×17~19, 두 장면), 이름 번역.
 3. 번역: `i18n_w1.py` 처럼 표를 만들어 `python3 tools/maps/i18n_wN.py reaper/js/i18n_data.js`.
 4. 확인 (모두 `RB=<환>` 으로 세계 선택): `fullmap.js … grid` 로 칸 확인 → `taps.js` → `shots.js … w|p|fish|lang` → `flag0.js` (꺼짐 = 예전과 같음).
+
+## 지역 의뢰 · 지역 혼 · 지역 도감 (`BAL.mapsOn = 1` 일 때만)
+지역 데이터는 `scene.js` 의 `REGION_X[key]` 에 따로 두고 `WORLDS` 에 합친다. 새 세계는 **데이터만** 넣으면 된다:
+- `soul`: 혼 모양 (`tiny.js` 의 `SHAPE` 이름 · 3장면 9×9 안팎, q 진한색 · Q 중간 · z 밝은색 · Z 흰색 · k 검정). 거두는 양 · 값은 그대로 (모양만 다름). `sname`: 혼 이름
+- `rq: [이벤트, 개수, 부탁하는 npcs 번호, 부탁 말]` — 이벤트 `soul`(혼 거두기) · `tap`(직접 눌러 거두기) · `wraith`(지역 원귀 물리치기). 하루 1번, 보상 `BAL.rqJade` 옥 + `BAL.rqHrs` 시간치 혼
+- `lmName` · `lmLore`: 첫 랜드마크 이름 · 설명 (누르면 도감에 오름)
+- 도감 항목 = 원귀(`wv`) + 지역 사람(이름이 같은 사람은 하나) + 랜드마크. 처음 만나면 등록(원귀는 물리칠 때, 사람은 말 걸 때, 랜드마크는 누를 때). 지역마다 다 모으면 한 번만 `BAL.rdexJade` 옥 + `BAL.rdexHrs` 시간치 혼 (`Game.S.rdex.c[key]`)
+- 세계 이름은 `WORLD_NAME[환]` 에 넣는다. 문구 번역은 `i18n_rq.py` 처럼 표를 만들어 넣는다
+- 저장: `Game.S.rq`(오늘 의뢰: 날짜 · 지역 · 진행 · 받음) · `Game.S.rdex`(`s` 등록 · `c` 완성 보상 받음)

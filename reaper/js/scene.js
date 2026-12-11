@@ -134,7 +134,7 @@ const W1_PR = (tint, R, B, T, lamp, fx) => ({ tint, R, B, T, lamp, fx });
 const MAP_W1 = [
   { key: 'w1delta', id: 'w1delta', name: '갈대 강어귀', trees: 30, tree: 'willow', w1: 1, prKind: 'boat',
     gc: ['#22382c', '#284032', '#2f4a38', '#5a8a4a'], path: ['#4a4434', '#5a523e'], water: ['#0e3634', '#185650', '#3a8a7a'], ripple: 1,
-    grade: 'rgba(0,40,30,0.10)', vig: '#020e0a', amb: 'firefly', wv: 8, wr: {},
+    grade: 'rgba(0,40,30,0.10)', vig: '#020e0a', amb: 'firefly', fill: [34, ['grass', 'grass', 'rock', 'flower', 'reed']], wv: 8, wr: {},
     style: { tavern: 'reed', gate: 'sotdae', roof: ['#141c18', '#24302a', '#2e3c34'] },
     gen(G) { G.path([[-1, 16.4], [5, 18.2], [12, 19.4], [19, 18.4], [27, 16.6]], 1.75, 2); G.rect(12, 7, 13, 29, 1, 2, 3); G.rect(1, 10, 24, 11, 1);
       G.rect(5, 12, 6, 16, 1); G.rect(5, 16, 6, 18, 3); G.disc(19.6, 18.6, 1.7, 0.75, 0); G.rect(1, 25, 11, 25, 1); },
@@ -176,11 +176,11 @@ const MAP_W1 = [
       ['gull', 8.5, 25.6, 1, '갈매기', '「꺄악- (갈매기가 차사의 소매를 물고 늘어진다)」']],
     pr: W1_PR('rgba(70,100,140,0.14)', '#2a3a5a', '#c8d8ec', '#eef2f8', '#ffe08a', ['#e8f0ff', '#9ab8e0']) },
   { key: 'w1lantern', id: 'w1lantern', name: '연등 수상마을', trees: 18, tree: 'willow', w1: 1, prKind: 'boat',
-    gc: ['#2a2032', '#32263c', '#3a2c46', '#6a4a6a'], path: ['#4a3a4a', '#5a4858'], water: ['#120c2a', '#22164a', '#5a3a88'], ripple: 1, pave: ['#5a4a5e', '#3a2e40', '#8a768c'],
+    gc: ['#2a2032', '#32263c', '#3a2c46', '#6a4a6a'], path: ['#4a3a4a', '#5a4858'], water: ['#120c2a', '#22164a', '#34245e'], ripple: 1, pave: ['#5a4a5e', '#3a2e40', '#8a768c'],
     grade: 'rgba(60,10,60,0.12)', vig: '#0a0210', amb: 'floatlamp', wv: 11, wr: {},
     style: { tavern: 'reed', gate: 'sotdae', roof: ['#160c18', '#2a1a2e', '#38243c'] },
     gen(G) { G.rect(0, 7, 25, 24, 2); G.rect(12, 7, 13, 24, 3); G.rect(2, 12, 23, 12, 3); G.rect(2, 19, 23, 19, 3); G.rect(2, 12, 2, 19, 3); G.rect(23, 12, 23, 19, 3);
-      G.disc(12.5, 15.6, 3.1, 2.1, 6); G.rect(12, 3, 13, 6, 1); G.rect(3, 5, 22, 5, 1); G.rect(12, 25, 13, 29, 1); G.rect(3, 26, 22, 26, 1); },
+      G.disc(12.5, 15.6, 3.1, 2.1, 6); G.rect(12, 3, 13, 6, 1); G.rect(3, 5, 22, 5, 1); G.rect(12, 25, 13, 29, 1); G.rect(3, 26, 22, 26, 1); G.rect(15, 20, 22, 25, 0); },   // 밭 자리는 땅 (물 위 밭 방지)
     pos: { office: [12.5, 4.6], tavern: [6.6, 11.6], stall: [18.6, 11.6], mudang: [5.4, 18.6], board: [9.4, 18.6], shrine: [19.6, 18.6], stele: [8.2, 28.6], garden: [16, 20], gate: [12.5, 28.6], mt: 5.4, hell: 5.4, fisher: [13.5, 9.4, 1], fish: [13.6, 9.2, 1, 0], spawn: [12.5, 22] },
     lamps: [[3.4, 12.4], [11.4, 12.4], [14.6, 12.4], [22.6, 12.4], [3.4, 19.4], [22.6, 19.4]],
     lm: [['pagoda', 12.5, 17.4]],
@@ -191,7 +191,7 @@ const MAP_W1 = [
     pr: W1_PR('rgba(140,40,120,0.14)', '#5a1a4a', '#ffb0d8', '#f8e8f0', '#ff8ac8', ['#ffc8e8', '#c88aff']) },
   { key: 'w1falls', id: 'w1falls', name: '달빛 폭포골', trees: 26, tree: 'pine', w1: 1, prKind: 'boat',
     gc: ['#1c2834', '#22303e', '#2a3a4a', '#4a6a7a'], path: ['#3a4450', '#4a5460'], water: ['#0c1e3a', '#1a3a6a', '#5a7ab0'], ripple: 1, rock: ['#3a4452', '#222832', '#6a7888'],
-    grade: 'rgba(10,30,80,0.14)', vig: '#02060e', amb: 'spray', wv: 12, wr: {},
+    grade: 'rgba(10,30,80,0.14)', vig: '#02060e', amb: 'spray', fill: [34, ['rock', 'grass', 'grass', 'flower', 'rock']], wv: 12, wr: {},
     style: { tavern: 'thatch', gate: 'sotdae', roof: ['#0e1420', '#1c2636', '#283446'] },
     gen(G) { G.rect(0, 0, 25, 3, 5); G.rect(0, 4, 3, 6, 5); G.rect(10, 4, 11, 4, 5); G.disc(6.6, 7.6, 3.6, 2.6, 2); G.rect(5, 0, 8, 5, 2);
       G.path([[6.6, 9], [8.4, 14], [6.4, 20], [8.2, 26], [7.2, 31]], 1.5, 2);
@@ -219,8 +219,8 @@ const MAP_W1 = [
       ['sledkid', 17.4, 20.4, -1, '썰매 아이', '「여울이 얼면 썰매 타기 딱이에요! 차사님도 한 번 타 보실래요?」']],
     pr: W1_PR('rgba(60,120,200,0.14)', '#2a4a7a', '#e0f4ff', '#f4faff', '#a8e8ff', ['#ffffff', '#c8ecff']) },
   { key: 'w1mire', id: 'w1mire', name: '핏빛 늪', trees: 40, tree: 'black', w1: 1, prKind: 'boat',
-    gc: ['#2a1618', '#321a1c', '#3a2022', '#5a2a2a'], path: ['#3a2624', '#4a302c'], water: ['#380610', '#64101e', '#a02838'], ripple: 1,
-    grade: 'rgba(90,0,10,0.14)', vig: '#100204', amb: 'redfog', wv: 14, wr: {},
+    gc: ['#2a1618', '#321a1c', '#3a2022', '#5a2a2a'], path: ['#3a2624', '#4a302c'], water: ['#380610', '#64101e', '#7a1c2a'], ripple: 1,
+    grade: 'rgba(90,0,10,0.14)', vig: '#100204', amb: 'redfog', fill: [36, ['dreed', 'dreed', 'bone', 'rock', 'skull']], wv: 14, wr: {},
     style: { tavern: 'stone', gate: 'bone', roof: ['#140808', '#2a1212', '#381a1a'] },
     gen(G) { G.disc(6.2, 12.4, 4.4, 3.2, 2); G.disc(19.6, 15.2, 5.0, 3.6, 2); G.disc(5.4, 22.8, 3.4, 2.4, 2);
       G.path([[12.5, 7.4], [12.5, 11], [10.6, 15], [12.8, 19], [12.5, 29.5]], 0.9, 1); G.rect(1, 17, 24, 17, 1, 2, 3); G.path([[2, 9.6], [12.4, 10.2]], 0.6, 1); G.rect(14, 10, 15, 21, 1, 2, 3); },
@@ -262,6 +262,46 @@ const MAP_W1 = [
 ];
 const WORLDS = [MAP_W0, MAP_W1];   // 0환 · 1환 삼도천 (2환 이상은 아직 1환 세계를 씀)
 const mapsNow = () => typeof BAL !== 'undefined' && !!BAL.mapsOn;
+// ===== 지역마다: 혼 모양 · 지역 의뢰 · 지역 도감 (BAL.mapsOn) =====
+// soul 혼 모양(Tiny.soulShape) · sname 혼 이름 · rq 지역 의뢰 [할 일(soul 혼 거두기 · tap 직접 눌러 거두기 · wraith 원귀 퇴치), 목표, 부탁하는 지역 사람 번호, 부탁 말]
+// lmName · lmLore: 도감에 오르는 큰 랜드마크(lm 첫 번째) 이름 · 설명 — 얻는 혼 양 · 보상 구조는 그대로 (모양만 다름)
+const REGION_X = {
+  market: { soul: 'wisp', sname: '도깨비불 혼', rq: ['soul', 200, 0, '「도깨비불 혼 200개만 모아 오게. 엿 고는 불씨로 딱이라네!」'], lmName: '붉은 패루', lmLore: '저잣거리 입구를 지키는 붉은 문이에요. 현판의 금빛 글씨는 도깨비들만 읽을 수 있대요.' },
+  pass: { soul: 'cloud', sname: '구름 혼', rq: ['wraith', 2, 0, '「달걀귀신이 고갯길을 막고 서 있다네. 두 놈만 쫓아 주게.」'], lmName: '서낭나무', lmLore: '오색천을 묶고 소원을 빌면 고개를 무사히 넘는다는 나무예요.' },
+  bamboo: { soul: 'lotus', sname: '연꽃 혼불', rq: ['tap', 20, 0, '「연꽃 혼불을 스무 개만 직접 건져 주세요. 날개옷을 찾을 수 있을 것 같아요.」'], lmName: '큰 연꽃', lmLore: '백 년에 한 번 핀다는 연못의 연꽃이에요. 밤이면 꽃잎 사이로 빛이 새어 나와요.' },
+  river: { soul: 'lantern', sname: '연꽃등 혼', rq: ['soul', 250, 3, '「연꽃등 혼을 250개 모아 주세요! 망자님들 뱃길을 밝혀 드릴래요.」'], lmName: '저승 나룻배', lmLore: '망자를 싣고 삼도천을 건너는 배예요. 뱃삯은 엽전 한 닢이에요.' },
+  field: { soul: 'fluff', sname: '억새 혼', rq: ['wraith', 2, 0, '「몽달귀신이 들판을 헤집고 다녀. 두 놈만 혼내 줘.」'], lmName: '눈물 흘리는 돌머리', lmLore: '이름을 잃은 망자들의 눈물이 고인 연못에 잠긴 돌머리예요.' },
+  gate: { soul: 'ember', sname: '불티 혼', rq: ['tap', 20, 0, '「성벽 위로 불티 혼이 날아다녀 경계가 어렵소. 스무 개만 직접 거둬 주시오.」'], lmName: '귀문', lmLore: '귀면이 새겨진 거대한 문이에요. 죄 많은 망자는 문 앞에서 발이 떨어지지 않는대요.' },
+  hell: { soul: 'spark', sname: '불씨 혼', rq: ['soul', 300, 0, '「가마솥 불씨가 모자라오! 불씨 혼 300개를 거둬 오시오.」'], lmName: '거대 가마솥', lmLore: '뼈 기둥과 사슬에 매달린 화탕지옥의 가마솥이에요. 불이 한 번도 꺼진 적이 없어요.' },
+  palace: { soul: 'petal', sname: '꽃잎 혼', rq: ['wraith', 2, 0, '「어둑시니가 대궐 그림자에 숨어들었습니다. 두 마리만 물리쳐 주십시오.」'], lmName: '업경대', lmLore: '망자가 이승에서 한 일을 그대로 비춰 주는 거울이에요.' },
+  w1delta: { soul: 'firefly', sname: '반딧불 혼', rq: ['soul', 150, 0, '「반딧불 혼 150개만 모아 주게. 그물에 걸린 물고기들이 길을 찾을 걸세.」'], lmName: '그물 덕장', lmLore: '강어귀 어부들이 그물을 말리는 덕장이에요. 저승 물고기 비늘이 반짝여요.' },
+  w1stones: { soul: 'leaf', sname: '단풍 혼', rq: ['tap', 15, 1, '「노을빛 단풍 혼을 열다섯 개만 직접 주워 주시오. 물감으로 쓰려 하오.」'], lmName: '노을 장승', lmLore: '징검다리 양쪽을 지키는 거대한 장승이에요. 노을이 지면 눈이 붉게 빛나요.' },
+  w1pier: { soul: 'drop', sname: '물방울 혼', rq: ['wraith', 2, 0, '「뱃사공 망령이 배를 훔쳐 가려 하오. 두 놈만 쫓아 주시오.」'], lmName: '황포돛배', lmLore: '노란 돛을 단 저승 배예요. 안개가 걷히면 망자를 태우고 떠나요.' },
+  w1lantern: { soul: 'lantern', sname: '연등 혼', rq: ['soul', 200, 0, '「연등 혼 200개를 모아 주십시오. 탑에 불을 밝히려 합니다.」'], lmName: '오층 연등탑', lmLore: '층마다 연등이 걸린 탑이에요. 연등 하나에 소원이 하나씩 담겨 있어요.' },
+  w1falls: { soul: 'moon', sname: '달빛 혼', rq: ['tap', 20, 1, '「달빛 혼을 스무 개만 직접 떠 주시게. 달 아래서 차를 우리려 하네.」'], lmName: '달빛 폭포', lmLore: '달이 뜨면 물줄기가 은빛으로 바뀌는 폭포예요.' },
+  w1ice: { soul: 'snow', sname: '눈꽃 혼', rq: ['wraith', 2, 0, '「얼음각시가 낚시 구멍을 다 얼려 버렸네. 두 번만 쫓아 주게.」'], lmName: '얼음 속 해골', lmLore: '얼음 여울 밑에 잠든 거대한 뼈예요. 누구의 것인지 아무도 몰라요.' },
+  w1mire: { soul: 'bubble', sname: '거품 혼', rq: ['soul', 250, 0, '「늪 거품 혼 250개를 모아 와. 손들이 잠잠해질 거야.」'], lmName: '가라앉은 배', lmLore: '핏빛 늪에 반쯤 잠긴 옛 배예요. 밤마다 선실에서 노 젓는 소리가 들려요.' },
+  w1mirror: { soul: 'star', sname: '별빛 혼', rq: ['tap', 20, 0, '「별빛 혼 스무 개를 직접 건져 주게. 떨어진 별자리를 다시 걸어야 하네.」'], lmName: '별 거울', lmLore: '별들이 주위를 도는 둥근 거울이에요. 비친 별을 세면 남은 수명을 안대요.' },
+  w1shore: { soul: 'lotus', sname: '피안 연꽃 혼', rq: ['wraith', 2, 0, '「뱃사공 망령이 피안교를 막고 있소. 두 번만 물리쳐 주시오.」'], lmName: '피안의 금문', lmLore: '강 건너 피안으로 이어지는 금빛 문이에요. 꽃이 지지 않는 곳이래요.' },
+};
+WORLDS.forEach(W => W.forEach(L => { if (L && REGION_X[L.key]) Object.assign(L, REGION_X[L.key]); }));
+const WORLD_NAME = ['이승에서 저승으로', '삼도천'];   // 지역 도감에서 세계(환) 이름
+const worldOf = rb => Math.min(Math.max(0, rb | 0), WORLDS.length - 1);
+// 지금 서 있는 지역 (대개편이 꺼져 있거나 원래 지역이면 null)
+function regionNow() {
+  if (!(typeof BAL !== 'undefined' && BAL.mapsOn) || typeof Game === 'undefined' || !Game.S || typeof RANKS === 'undefined') return null;
+  const s = Game.S, i = (RANKS[s.rank] || RANKS[0]).region, w = worldOf(s.reborn), L = WORLDS[w][i];
+  return L ? { w, i, key: L.key, L } : null;
+}
+// 지역 도감 칸: 원귀 · 지역 사람(같은 이름은 하나) · 큰 랜드마크
+function regionDexList(L) {
+  const out = [{ id: L.key + ':w', kind: 'w' }], seen = {};
+  (L.npcs || []).forEach((n, k) => { if (seen[n[4]] != null) return; seen[n[4]] = k; out.push({ id: L.key + ':n' + k, kind: 'n', k }); });
+  if (L.lm && L.lm[0] && L.lmName) out.push({ id: L.key + ':lm', kind: 'lm' });
+  return out;
+}
+// 같은 이름 지역 사람의 첫 번호 (망자 셋 → 하나로 셈)
+function regionNpcIdx(L, k) { const n = L.npcs && L.npcs[k]; if (!n) return k; return L.npcs.findIndex(q => q[4] === n[4]); }
 function regionLay(i, rb) { if (!mapsNow()) return null; const w = WORLDS[Math.min(Math.max(0, rb | 0), WORLDS.length - 1)] || WORLDS[0]; return w[i] || null; }
 // 화면에 쓰는 지역 이름 (대개편이 켜져 있으면 새 이름)
 function regionName(i) { const L = regionLay(i, typeof Game !== 'undefined' && Game.S ? Game.S.reborn : 0); return L ? L.name : REGIONS[i].name; }
@@ -1494,8 +1534,8 @@ const Scene = (() => {
     }
     // 큰 랜드마크 · 지역 사람 (말 걸기만, 보상 없음)
     if (L.w1) buildW1(k, L, prop);
-    (L.lm || []).forEach(([t, x, y, f]) => LM[t](x, y, f));
-    (L.npcs || []).forEach(([who, x, y, f, name, line], i) => NPCS.push({ id: 'rn' + i, rn: { who, name, line }, x: x * T, y: y * T, face: f || 1 }));
+    (L.lm || []).forEach(([t, x, y, f], j) => { const b = objs.length; LM[t](x, y, f); if (j === 0 && L.lmName) for (let k = b; k < objs.length; k++) objs[k].lmk = L.key; });   // 첫 랜드마크: 누르면 지역 도감에 오름
+    (L.npcs || []).forEach(([who, x, y, f, name, line], i) => NPCS.push({ id: 'rn' + i, rn: { who, name, line, k: i, key: L.key }, x: x * T, y: y * T, face: f || 1 }));
     // 가장자리 나무 (풀밭에만 · 건물 · NPC · 꽃밭을 피해서)
     const rr = seeded(5 + region * 11), gx0 = gdn[0] * T, gy0 = gdn[1] * T;
     const busy = (x, y) => objs.some(o => Math.abs(o.base - y) < 22 && x > o.x - 8 && x < o.x + o.img.width + 8) || tileAt(x, y) !== 0 || tileAt(x, y - 10) === 5 || (x > gx0 - 10 && x < gx0 + 7 * T + 10 && y > gy0 - 10 && y < gy0 + 6 * T + 10) || NPCS.some(n => Math.abs(n.x - x) < 14 && y > n.y - 6 && y < n.y + 30);
@@ -1503,6 +1543,20 @@ const Scene = (() => {
       const edge = rr(), x = edge < 0.5 ? rr() * MW : (edge < 0.75 ? rr() * 2.2 * T : MW - rr() * 2.2 * T), y = edge < 0.5 ? (rr() < 0.6 ? 1.6 * T + rr() * 1.4 * T : MH - rr() * 1.2 * T) : rr() * MH;
       if (y < 20 || busy(x, y)) continue;
       const to = L.tree === 'pine' && !xmas ? makeObj(16, 30, (x2, w, h) => pineObj(x2, w, h), x, y) : treeObj(x, y, rr() < 0.75 ? L.tree : 'round'); if (to) { to.prop = 'tree'; to.key = `t${region}n_${n}`; } m++;
+    }
+    // 빈 풀밭 채우기 (1환 지도 · 보상 없는 장식만 · 나무 배치 뒤라 나무 · 보상은 그대로)
+    if (L.fill) { const [cnt, kinds] = L.fill, rf = seeded(301 + region * 7), C = L.rock || ['#4a4450', '#2a2630', '#6a6472'], tc = L.gc ? L.gc[3] : '#6a8a5a';
+      const open = (x, y) => [[0, 0], [-10, 0], [10, 0], [0, -10], [0, 8]].every(([dx, dy]) => tileAt(x + dx, y + dy) === 0);
+      for (let n = 0, m = 0; n < 400 && m < cnt; n++) { const x = (1.2 + rf() * 23.6) * T, y = (3.4 + rf() * 25.4) * T, kd = kinds[(rf() * kinds.length) | 0], sd = 400 + n;
+        if (busy(x, y) || !open(x, y) || Math.hypot(x - p.spawn[0] * T, y - p.spawn[1] * T) < 2 * T) continue; m++;
+        if (kd === 'rock') makeObj(14, 12, (x2, w, h) => rockObj(x2, w, h, C), x, y);
+        else if (kd === 'reed') makeObj(12, 12, (x2, w, h) => reeds(x2, w, h, sd), x, y);
+        else if (kd === 'dreed') makeObj(12, 12, (x2, w, h) => deadReeds(x2, w, h, sd), x, y);
+        else if (kd === 'skull') makeObj(11, 9, (x2) => skulls(x2), x, y);
+        else if (kd === 'bone') makeObj(12, 5, (x2) => { const r = rectOn(x2); r(2, 2, 8, 1, '#d8ccb8'); r(0, 1, 3, 3, '#e8dcc8'); r(9, 1, 3, 3, '#e8dcc8'); r(3, 4, 7, 1, '#2a1214'); }, x, y);
+        else if (kd === 'flower') makeObj(10, 7, (x2) => { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 4; i++) { const fx = 1 + (rq() * 7 | 0), fy = 1 + (rq() * 3 | 0); r(fx, fy + 1, 1, 3, tc); r(fx - 1, fy, 3, 1, L.pr ? (i % 2 ? '#e8e0f0' : '#c8a8e0') : '#e8e0f0'); r(fx, fy, 1, 1, '#ffe08a'); } }, x, y);
+        else makeObj(10, 8, (x2, w, h) => { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < w; i++) { const hh = 2 + Math.round(rq() * (h - 3)); r(i, h - hh, 1, hh, i % 3 ? tc : C[1]); } }, x, y);
+      }
     }
     if (!walkable(reaper.x, reaper.y) || tileAt(reaper.x, reaper.y) === 4) { reaper.x = p.spawn[0] * T; reaper.y = p.spawn[1] * T; reaper.manual = null; reaper.target = null; }
     ambInit();
@@ -2608,7 +2662,7 @@ const Scene = (() => {
     list.push({ y: reaper.y + 1, f: () => { drawCharm(camX, camY); drawCharmFx(camX, camY, 1 / 60); } });   // 부적: 맵에서도 차사 곁에
     if (pet && vis(pet.x, pet.y)) list.push({ y: pet.y, f: () => { const hop = pet.fly ? -8 + Math.sin(pet.t * 4) * 1.5 : -Math.abs(Math.sin(pet.t * 6)) * 1.2; shadow(pet.x, pet.y, 6); if (petData.aura) glow(pet.x - camX, pet.y - camY - 5 + hop, 5, petData.aura, 0.25); const im = petDeco(SP.petTiny(petData, Math.floor(pet.t * (pet.fly ? 6 : 3)))); drawPetAura(g, pet.x - camX, pet.y - camY + 1 + hop, im.width, im.height, petData.g, petData.star, time, 1, petData.id); g.drawImage(pet.face < 0 ? flipOf(im) : im, Math.round(pet.x - camX - im.width / 2), Math.round(pet.y - camY - im.height + 1 + hop)); } });
     for (const s of souls) { const x = s.st === 'pull' ? s.px : s.x, y = s.st === 'pull' ? s.py + s.h : s.y; if (!vis(x, y)) continue; list.push({ y: y + 0.5, f: () => {
-      const img = s.pat && hooks.patImg ? hooks.patImg() : s.sp >= 0 ? SP.special(s.sp) : SP.soult(s.tier, Math.floor(time * 6 + s.ph) % 3), fy = y - s.h + (s.st === 'float' ? Math.sin(time * 2 + s.ph) * 1.5 : 0);
+      const img = s.pat && hooks.patImg ? hooks.patImg() : s.sp >= 0 ? SP.special(s.sp) : lay && lay.soul && SP.soulx ? SP.soulx(lay.soul, s.tier, Math.floor(time * 6 + s.ph) % 3) : SP.soult(s.tier, Math.floor(time * 6 + s.ph) % 3), fy = y - s.h + (s.st === 'float' ? Math.sin(time * 2 + s.ph) * 1.5 : 0);
       if (s.st === 'float') { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(Math.round(x - camX - 2), Math.round(y - camY), 4, 1); }
       glow(x - camX, fy - camY, s.pat ? 9 : s.sp >= 0 ? 7 : s.tier ? 6 : 4, s.pat ? '#ff7a5a' : s.sp >= 0 ? '#e0a0ff' : SP.SOUL_PAL[s.tier].Q, (s.pat ? 0.5 : s.sp >= 0 ? 0.4 : 0.25) * s.a);
       g.globalAlpha = s.a; const sc = s.scale || 1;
@@ -2724,7 +2778,7 @@ const Scene = (() => {
     }
     if (xmas) for (const n of NPCS) { if (n.cond !== 'xmas') continue; const hw = n.id === 'deer' ? 24 : 12; if (Math.abs(x - n.x) < hw && y > n.y - 26 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 산타 · 썰매 · 순록: 그림 전체를 넉넉히 눌리게
     if (ny) for (const n of NPCS) { if (n.cond !== 'ny') continue; if (Math.abs(x - n.x) < 18 && y > n.y - 24 && y < n.y + 6) { hooks.poi && hooks.poi(n.id); return; } }   // 떡국상: 상 전체를 넉넉히
-    for (const n of NPCS) if (n.rn && Math.abs(x - n.x) < 8 && y > n.y - 22 && y < n.y + 4) { hooks.poi && hooks.poi('rnpc', { name: n.rn.name, line: n.rn.line, img: rnImg(n.rn.who, 0) }); return; }   // 지역 사람: 말만 걸기
+    for (const n of NPCS) if (n.rn && Math.abs(x - n.x) < 8 && y > n.y - 22 && y < n.y + 4) { hooks.poi && hooks.poi('rnpc', { name: n.rn.name, line: n.rn.line, img: rnImg(n.rn.who, 0), k: n.rn.k, key: n.rn.key }); return; }   // 지역 사람: 말만 걸기
     for (const n of NPCS) { if (n.cond === 'merchant' && !cfg.merchant) continue; if (n.rn) continue; if (n.cond === 'xmas' || n.cond === 'ny') continue; if (Math.abs(x - n.x) < 7 && y > n.y - 20 && y < n.y + 3) { hooks.poi && hooks.poi(n.id === 'gob' ? 'merchant' : n.id); return; } }
     // 반짝이는(받을 수 있는) 나무 · 항아리 · 장승은 주변 혼령보다 먼저 눌림 (혼령이 많으면 소품이 안 눌리던 문제)
     for (let k = objs.length - 1; k >= 0; k--) { const o = objs[k]; if (o.prop && hooks.propReady && hooks.propReady(o.key) && x > o.x - 5 && x < o.x + o.img.width + 5 && y > o.y - 8 && y < o.base + 6) { const lamps = objs.filter(q => q.prop === 'lamp'); hooks.poi && hooks.poi('prop', { kind: o.prop, key: o.key, x: (o.x + o.img.width / 2 - camX) * S, y: (o.y - camY) * S, wx: o.x + o.img.width / 2, wy: o.base, lampsAll: lamps.length, lampsLit: lamps.filter(q => !hooks.propReady(q.key)).length }); if (o.prop === 'tree') { shake = Math.max(shake, 1); for (let i = 0; i < 6; i++) parts.push({ x: o.x + rnd(4, o.img.width - 4), y: o.y + rnd(4, 12), vx: rnd(-6, 6), vy: rnd(-4, 4), life: 0.8, max: 0.8, col: '#6aa84a', g: 30 }); } return; } }
@@ -2736,6 +2790,8 @@ const Scene = (() => {
     { const cl = hooks.clue ? hooks.clue() : -1; if (cl >= 0) { const p = clueSpot(cl); if (Math.abs(x - p.x) < 9 && y > p.y - 14 && y < p.y + 4) { burst(p.x, p.y - 6, '#c8ecff', 24, 40); hooks.poi && hooks.poi('clue'); return; } } }
     for (let k = objs.length - 1; k >= 0; k--) { const o = objs[k]; if (o.prop && x > o.x - 2 && x < o.x + o.img.width + 2 && y > o.y && y < o.base + 4) { const lamps = objs.filter(q => q.prop === 'lamp'); hooks.poi && hooks.poi('prop', { kind: o.prop, key: o.key, x: (o.x + o.img.width / 2 - camX) * S, y: (o.y - camY) * S, wx: o.x + o.img.width / 2, wy: o.base, lampsAll: lamps.length, lampsLit: lamps.filter(q => hooks.propReady && !hooks.propReady(q.key)).length }); if (o.prop === 'tree') { shake = Math.max(shake, 1); for (let i = 0; i < 6; i++) parts.push({ x: o.x + rnd(4, o.img.width - 4), y: o.y + rnd(4, 12), vx: rnd(-6, 6), vy: rnd(-4, 4), life: 0.8, max: 0.8, col: '#6aa84a', g: 30 }); } return; } }
     if (cfg.parade) { burst(x, y, '#c9b6ff', 4, 14); return; }
+    // 지역 랜드마크: 걸을 수 없는 곳(그림 위)을 누르면 이름 · 설명 (지역 도감에 오름)
+    if (lay && lay.lmName) for (let k = objs.length - 1; k >= 0; k--) { const o = objs[k]; if (o.lmk && x > o.x && x < o.x + o.img.width && y > o.y && y < o.base && (!walkable(x, y) || y < o.base - 12)) { hooks.poi && hooks.poi('rlm', { key: o.lmk }); return; } }
     if (walkable(x, y) && !fishing) { reaper.manual = { x, y }; follow = true; Sound.play('open'); hooks.moved && hooks.moved(); return; }
     burst(x, y, '#c9b6ff', 5, 18);
   }
@@ -2751,6 +2807,23 @@ const Scene = (() => {
     resize,
     setXmas(on) { on = !!on; if (on !== xmas) { xmas = on; if (groundC) build(); } },
     setNy(on) { ny = !!on; },
+    // 지역 도감 그림: w 세계 · i 지역 · kind 'w' 원귀 / 'n' 지역 사람(k 번째) / 'lm' 첫 랜드마크 (그 지역을 그리지 않아도 따로 만듦)
+    rdexArt(w, i, kind, k) {
+      const L0 = WORLDS[w] && WORLDS[w][i]; if (!L0) return null; const ck = 'rx' + w + '_' + i + kind + (k || 0); if (wrCache[ck]) return wrCache[ck];
+      let c = null;
+      if (kind === 'w') c = wr2Img(L0.wv, 0);
+      else if (kind === 'n') { const n = L0.npcs[k]; c = n ? rnImg(n[0], 0) : null; }
+      else if (kind === 'lm' && L0.lm && L0.lm[0]) {
+        const sv = [lay, objs, lanterns, emit]; lay = Object.assign({}, REGIONS[i], L0); objs = []; lanterns = []; emit = [];
+        try { const [t, x, y, f] = L0.lm[0]; LM[t](x, y, f);
+          if (objs.length) { const x0 = Math.min(...objs.map(o => o.x)), y0 = Math.min(...objs.map(o => o.y)), x1 = Math.max(...objs.map(o => o.x + o.img.width)), y1 = Math.max(...objs.map(o => o.y + o.img.height));
+            c = document.createElement('canvas'); c.width = Math.ceil(x1 - x0); c.height = Math.ceil(y1 - y0); const x2 = c.getContext('2d'); objs.forEach(o => x2.drawImage(o.img, Math.round(o.x - x0), Math.round(o.y - y0))); }
+        } catch (e) { c = null; } finally { [lay, objs, lanterns, emit] = sv; }
+      }
+      return c ? (wrCache[ck] = c) : null;
+    },
+    rdexHere: () => (lay && lay.key) || null,
+    wrName: v => WR2_NAME[v] || '',
     setRegion(i) { const n = Math.max(0, Math.min(REGIONS.length - 1, i)), L = layFor(n); if (n !== region || L !== lay || !groundC) { region = n; lay = L; build(); } },
     setKind(k) { kind = k; }, setRank(r) { rank = r; }, setRoomRank(r) { roomRk = r; }, setReborn(n) { rbTier = n || 0; const L = layFor(region); if (L !== lay) { lay = L; if (groundC) build(); } }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞
       const sv = [g, camX, camY, rbTier, time]; g = ctx; camX = 0; camY = 0; rbTier = t; time = tm;

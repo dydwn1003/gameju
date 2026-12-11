@@ -602,7 +602,7 @@ const UI = (() => {
   }
   function onKill(p) {
     Sound.play('kill');
-    S().stats.wraith++; Life.qEvent('wraith'); Game.passXp('wraith'); if (wTapped) { Game.weekWraith(); fevDrop('w'); } wTapped = false;
+    S().stats.wraith++; Life.qEvent('wraith'); { const rn = typeof regionNow === 'function' ? regionNow() : null; if (rn && rn.L.wv != null) rdexGot(rn.key + ':w', Scene.wrName(rn.L.wv)); } Game.passXp('wraith'); if (wTapped) { Game.weekWraith(); fevDrop('w'); } wTapped = false;
     const amt = Math.max(Game.incomePerSec() * 8, Game.value() * 10); // 원귀 퇴치 보상
     Game.gain(amt);
     let jade = 0;
@@ -1092,7 +1092,7 @@ const UI = (() => {
     if (tab === 'shop' && !force) document.querySelectorAll('[data-jade]').forEach(b => { const c = Game.jadeMaxed(b.dataset.jade) ? null : Game.jadeCost(b.dataset.jade); b.disabled = c == null; b.toggleAttribute('data-short', c != null && s.jade < c); if (c != null && s.jade < c) b.dataset.short = 'jade'; });
   }
   function onPanel(e) {
-    const t = e.target.closest('button, [data-dexi]'); if (!t) return;
+    const t = e.target.closest('button, [data-dexi], [data-rdx]'); if (!t) return;
     if (t.dataset.mult) { mult = t.dataset.mult === 'max' ? 'max' : +t.dataset.mult; render(); return; }
     if (t.dataset.mcap) { const c = Game.minionCapCost(); askBuy('졸개 정원 늘리기', '고용할 수 있는 졸개를 5명 늘릴까요?', c, 0, () => { if (Game.buyMinionCap()) { Sound.play('buy'); got(`졸개 정원이 ${Game.minionCap()}명으로 늘었어요!`, { ic: 'minion' }); } else { Sound.play('no'); toast('옥이 부족해요'); } render(); }); return; }
     if (t.dataset.buy) {
@@ -2630,7 +2630,8 @@ const UI = (() => {
     else if (id === 'judge') { goTab('rank'); toast(Game.canTest() ? '판관: 승진할 수 있네! 승진 탭에서 승진하게' : `판관: 레벨 ${Game.nextRank() ? Game.nextRank().lv : '-'}이 되면 다시 오게`); }
     else if (id === 'santa' || id === 'deer') santaGift(id);
     else if (id === 'ddeok') ddeokGift();
-    else if (id === 'rnpc' && i) modal(`<div class="rm-npc"><img class="px" src="${toURL(i.img, 4)}"><div><h2>${i.name}</h2><p>${i.line}</p></div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);   // 지역 사람: 한마디만 (보상 없음)
+    else if (id === 'rnpc' && i) rnpcModal(i);   // 지역 사람: 한마디 (오늘 지역 의뢰를 주는 사람이면 의뢰도) · 지역 도감 등록
+    else if (id === 'rlm' && i) rlmModal(i.key);   // 지역 랜드마크: 이름 · 이야기 · 지역 도감 등록
     else if (id === 'mudang') fortuneModal();
     else if (id === 'sansin') offerModal();
     else if (id === 'kkachi') mailOpen();
@@ -2651,14 +2652,66 @@ const UI = (() => {
       else speedUp('plot', i);
     }
   }
+  // ===== 지역 의뢰 · 지역 도감 (BAL.mapsOn) =====
+  const rFind = key => { for (let w = 0; w < WORLDS.length; w++) for (let i = 0; i < WORLDS[w].length; i++) { const L = WORLDS[w][i]; if (L && L.key === key) return { w, i, L }; } return null; };
+  const rqTask = d => d.ev === 'wraith' ? `${Scene.wrName(d.L.wv)} ${d.need}마리 퇴치하기` : d.ev === 'tap' ? `${d.L.sname} 직접 눌러 ${d.need}개 거두기` : `${d.L.sname} ${d.need}개 거두기`;
+  function rqRow() {
+    if (!BAL.mapsOn) return ''; const q = Life.rqNow(), d = Life.rqDef(q); if (!q || !d) return '';
+    const ok = q.have >= d.need;
+    return `<div class="qrow pbox"><div class="info"><b>${rqTask(d)}</b> <span class="mute">${Math.min(q.have, d.need)}/${d.need}</span><div class="bar"><i style="width:${Math.min(100, (q.have / d.need) * 100)}%"></i></div></div>
+      <button class="btn jade" data-rq="1" ${ok && !q.claimed ? '' : 'disabled'}>${q.claimed ? '완료' : `<img class="px" src="${IC('jade', 2)}">${BAL.rqJade}`}</button></div>`;
+  }
+  function rqBind(box, again) {
+    const b = box.querySelector('[data-rq]'); if (!b) return;
+    b.onclick = () => { const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); };
+  }
+  function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); toast(`지역 도감 등록! ${name}`, 2600); } }
+  function rnpcModal(i) {
+    const f = rFind(i.key), L = f && f.L;
+    if (L && i.k != null) rdexGot(L.key + ':n' + regionNpcIdx(L, i.k), i.name);
+    const q = L ? Life.rqNow() : null, d = Life.rqDef(q), giver = !!(d && q.key === L.key && L.rq[2] === i.k && !q.claimed);
+    const box = modal(`<div class="rm-npc"><img class="px" src="${toURL(i.img, 4)}"><div><h2>${i.name}</h2><p>${giver ? d.line : i.line}</p></div></div>${giver ? `<div class="ph"><h3>지역 의뢰</h3><span class="sub">하루 1번</span></div>${rqRow()}` : ''}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    rqBind(box, () => {});
+  }
+  function rlmModal(key) {
+    const f = rFind(key); if (!f || !f.L.lmName) return; const L = f.L;
+    rdexGot(L.key + ':lm', L.lmName);
+    const art = Scene.rdexArt(f.w, f.i, 'lm');
+    modal(`<div class="pinfo dexinfo">${art ? `<img class="px" src="${toURL(art, 2)}" style="max-height:120px;max-width:100%">` : ''}<h2>${L.lmName}</h2><p class="lore">${L.lmLore}</p><div class="dexmeta"><span>📍 ${L.name}</span></div></div>
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+  }
+  // 지역 도감: 세계마다 지역 줄 (누르면 그 지역 칸들) · 다 모으면 보상
+  function rdexWorlds() { const s = S(); return WORLDS.map((W, w) => w).filter(w => w === 0 || (s.reborn || 0) >= w || WORLDS[w].some(L => L && Life.rdexCount(L)[0] > 0)); }
+  function rdexHtml() {
+    if (!BAL.mapsOn || typeof WORLDS === 'undefined') return '';
+    return rdexWorlds().map(w => { const regs = WORLDS[w].map((L, i) => ({ L, i })).filter(x => x.L);
+      const tot = regs.reduce((a, x) => a + Life.rdexCount(x.L)[0], 0), all = regs.reduce((a, x) => a + Life.rdexCount(x.L)[1], 0);
+      return `<div class="ph" style="margin-top:14px"><h3>지역 도감 · ${WORLD_NAME[w] || ''}</h3><span class="sub">${tot}/${all}</span></div>` + regs.map(({ L, i }) => { const [a, b] = Life.rdexCount(L), done = Life.rdexDone(L.key), full = a >= b;
+        return `<div class="qrow pbox" data-rdx="${w}_${i}"><div class="info"><b>${L.name}</b> <span class="mute">${a}/${b}</span><div class="bar"><i style="width:${Math.min(100, (a / b) * 100)}%"></i></div></div>
+          <button class="btn jade" data-rdc="${w}_${i}" ${full && !done ? '' : 'disabled'}>${done ? '받음' : `<img class="px" src="${IC('jade', 2)}">${BAL.rdexJade}`}</button></div>`; }).join(''); }).join('')
+      + `<p class="note">지역 사람에게 말을 걸고, 원귀를 퇴치하고, 큰 랜드마크를 누르면 지역 도감에 올라요. 한 지역을 다 모으면 옥 ${BAL.rdexJade}과 혼 ${hrsLabel(BAL.rdexHrs)}치를 한 번 받아요.</p>`;
+  }
+  function rdexClaimGo(w, i, again) { const r = Life.rdexClaim(w, i); if (r) { Sound.play('promote'); got(`${WORLDS[w][i].name} 도감 완성! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); }
+  function rdexRegion(w, i) {
+    const L = WORLDS[w][i]; if (!L) return;
+    const cells = regionDexList(L).map(e => { const has = Life.rdexHas(e.id), name = e.kind === 'w' ? Scene.wrName(L.wv) : e.kind === 'lm' ? L.lmName : L.npcs[e.k][4], cat = e.kind === 'w' ? '원귀' : e.kind === 'lm' ? '랜드마크' : '지역 사람';
+      const art = Scene.rdexArt(w, i, e.kind, e.k); let src = '';
+      if (art) { if (has) src = toURL(art, e.kind === 'lm' ? 1 : 3); else { const c = document.createElement('canvas'); c.width = art.width; c.height = art.height; const x = c.getContext('2d'); x.drawImage(art, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#2a2440'; x.fillRect(0, 0, c.width, c.height); src = toURL(c, e.kind === 'lm' ? 1 : 3); } }
+      return `<div class="pbox ${has ? '' : 'unk'}"><img class="px" src="${src}" style="max-height:56px;max-width:100%;object-fit:contain"><b>${has ? name : '???'}</b><small>${cat}</small></div>`; }).join('');
+    const [a, b] = Life.rdexCount(L), done = Life.rdexDone(L.key);
+    const box = modal(`<h2>${L.name}</h2><p>${a}/${b} · ${done ? '완성 보상을 받았어요' : `다 모으면 옥 ${BAL.rdexJade} · 혼 ${hrsLabel(BAL.rdexHrs)}치`}</p><div class="dex">${cells}</div>
+      <div class="acts">${!done && a >= b ? `<button class="btn red" data-rdc2="1">완성 보상 받기</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
+    const c = box.querySelector('[data-rdc2]'); if (c) c.onclick = () => rdexClaimGo(w, i, () => { rdexRegion(w, i); if (sub === 'dex') renderLife($('#panel')); });
+  }
   function questModal() {
     Life.ensure();
     const q = S().quest, all = q.list.every(x => x.claimed);
     const box = modal(`<h2>오늘의 의뢰</h2><p>게시판에 붙은 저승 의뢰예요. 매일 새로 바뀌어요.</p>
       ${q.list.map((x, i) => { const P = QUEST_POOL.find(p => p.id === x.id), ok = x.have >= x.need; return `<div class="qrow pbox"><div class="info"><b>${P.name}</b> <span class="mute">${x.have}/${x.need}</span><div class="bar"><i style="width:${Math.min(100, (x.have / x.need) * 100)}%"></i></div></div>
         <button class="btn jade" data-q="${i}" ${ok && !x.claimed ? '' : 'disabled'}>${x.claimed ? '완료' : `<img class="px" src="${IC('jade', 2)}">${P.jade}`}</button></div>`; }).join('')}
-      <div class="qrow pbox"><div class="info"><b>모든 의뢰 완료 보너스</b></div><button class="btn red" data-qb="1" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '받음' : `옥 ${BAL.QUEST_BONUS}`}</button></div>
+      <div class="qrow pbox"><div class="info"><b>모든 의뢰 완료 보너스</b></div><button class="btn red" data-qb="1" ${all && !q.bonus ? '' : 'disabled'}>${q.bonus ? '받음' : `옥 ${BAL.QUEST_BONUS}`}</button></div>${(() => { const rq = rqRow(); if (!rq) return ''; const d = Life.rqDef(Life.rqNow()); return `<div class="ph" style="margin-top:12px"><h3>지역 의뢰</h3><span class="sub">${d.giver ? `${d.giver[4]}의 부탁` : d.L.name}</span></div>${rq}`; })()}
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    rqBind(box, questModal);
     box.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const j = Life.qClaim(+b.dataset.q); if (j) { Sound.play('buy'); got(`의뢰 완료! 옥 +${j}`, { ic: 'jade', then: questModal }); } else questModal(); });
     const bb = box.querySelector('[data-qb]'); if (bb) bb.onclick = () => { const j = Life.qBonus(); if (j) { Sound.play('promote'); const qd = Decor.grantQuest(); got(`오늘 의뢰를 모두 끝냈다! 옥 +${j}${qd ? ` · 🏮 의뢰 보상 소품 「${qd.name}」` : ''}`, { ic: 'jade', then: questModal }); } else questModal(); };
   }
@@ -2686,6 +2739,7 @@ const UI = (() => {
     const al = Life.alerts();
     ['garden', 'expe'].forEach(k => { const d = $('#sd-' + k); if (d) d.classList.toggle('on', al[k]); });
     const d = $('#sd-tavern'); if (d) d.classList.toggle('on', al.brew);
+    const dd = $('#sd-dex'); if (dd) dd.classList.toggle('on', !!BAL.mapsOn && Life.rdexReady());
     if (performance.now() - lifeT > 900) { lifeT = performance.now(); const sg = lifeSignature(); if (sg !== lifeSig) renderLife($('#panel')); }
   }
   function renderLife(P) {
@@ -2727,7 +2781,8 @@ const UI = (() => {
       const n = Object.keys(s.dex).length;
       h += `<div class="ph"><h3>혼령 도감</h3><span class="sub">${n}/${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).length}종 · 혼 수확 +${Math.round(Life.dexBonus() * 100)}%</span></div>
         <div class="dex">${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).map(p => { const c = s.dex[p.i] || 0; return `<div class="pbox ${c ? '' : 'unk'}" data-dexi="${p.i}"><img class="px" src="${SPIC(p.i, !!c)}"><b>${c ? p.name : '???'}</b><small>${c ? `${c}마리${c >= 10 ? ' ★' : ''}` : p.ev ? (p.ev === 'n27' ? '새해 이벤트' : '겨울 이벤트') : regionName(p.region)}</small></div>`; }).join('')}</div>
-        <p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주).<br>처음 거두면 혼 수확 +2%, 10마리 모으면 +1% 더. 근무지마다 나오는 혼령이 달라요.</p>`;
+        <p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주).<br>처음 거두면 혼 수확 +2%, 10마리 모으면 +1% 더. 근무지마다 나오는 혼령이 달라요.</p>`
+        + rdexHtml();
     }
     P.innerHTML = h;
     lifeTick();
@@ -2747,6 +2802,8 @@ const UI = (() => {
     if (d.unlock) { askBuy('밭 늘리기', '새 밭을 일굴까요?', PLOT_COST[S().plots], 0, () => { if (Life.unlockPlot()) { Sound.play('buy'); got('새 밭을 일궜어요!', { emo: '🌱' }); } else { Sound.play('no'); toast('옥이 부족해요'); } renderLife($('#panel')); }); return true; }
     if (d.harvest) { const f0 = Life.plotState(+d.harvest).f, n = Life.harvest(+d.harvest); if (n) { Sound.play('collect', 2); Life.qEvent('harvest'); got(`${f0 ? f0.name : '꽃'} ${n}송이 수확!`, f0 ? { src: FIC(f0.id, 3, 5), title: `${f0.name} 수확!` } : { emo: '🌸' }); } renderLife($('#panel')); return true; }
     if (d.dexi != null) { dexInfo(+d.dexi); return true; }
+    if (d.rdc) { const [w, i] = d.rdc.split('_').map(Number); rdexClaimGo(w, i, () => renderLife($('#panel'))); return true; }
+    if (d.rdx) { const [w, i] = d.rdx.split('_').map(Number); Sound.play('open'); rdexRegion(w, i); return true; }
     if (d.seed) { const f = FLOWERS.find(x => x.id === d.seed), j = f.soul ? 0 : f.jade, so = f.soul ? Life.seedSoulCost(f) : 0;
       askBuy('씨앗 구매', `${f.name} 씨앗 1개를 살까요?`, j, so, () => { if (Life.buySeed(d.seed, 1)) { Sound.play('buy'); got(`${f.name} 씨앗 +1`, { emo: '🌱' }); } else { Sound.play('no'); toast(j ? '옥이 부족해요' : '혼이 부족해요'); } renderLife($('#panel')); }); return true; }
     if (d.brew) { const R0 = RECIPES.find(x => x.id === d.brew); confirmBox(`<h2>${MIC('br_' + R0.id)} ${R0.name}</h2><p>${R0.desc}</p><p class="mute">재료: ${Object.entries(R0.need).map(([k, v]) => `${fname(k)} ${v}송이`).join(' · ')}</p><p>달일까요?</p>`, () => brewGo(d.brew), '달이기'); return true; }

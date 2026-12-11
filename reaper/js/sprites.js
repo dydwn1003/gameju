@@ -331,6 +331,7 @@ const SP = (() => {
     minit: (dir, pose, i) => get(`tm${dir}${pose}${i % 4}`, () => Tiny.mini(dir, pose, i)),
     npct: (name, i) => get(`tn${name}${i % 4}`, () => Tiny.npc(name, i)),
     soult: (tier, i) => get(`ts${tier}${i % 3}`, () => Tiny.soul(SOUL_PAL[tier], i)),
+    soulx: (shape, tier, i) => get(`tx${shape}${tier}${i % 3}`, () => Tiny.soulShape(shape, SOUL_PAL[tier], i)),   // 지역마다 다른 혼 모양 (BAL.mapsOn)
     wraitht: i => get(`tw${i % 2}`, () => Tiny.wraith(i)),
     petTiny: (pet, i) => get(`pt${pet.id}${i % 2}`, () => (pet.mapArt && typeof petArt3 === 'function' && (pet.mapBob ? petArt3(pet.id, i) : walkFrame(petArt3(pet.id, 0), i % 2))) || petFrame(pet, i, true)), // mapArt: 맵에서도 도감 그림 그대로 (이벤트 영물) + 걷는 프레임
     mini: (pose, i) => get(`m${pose}${i % 4}`, () => Art3.mini(pose, i)),
