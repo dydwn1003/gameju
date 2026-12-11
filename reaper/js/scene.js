@@ -519,7 +519,138 @@ const MAP_W3 = [
       ['girin', 17.0, 17.8, -1, '아기 기린', '「(비늘 돋은 아기 기린이 꼬리를 흔들며 금빛 발굽으로 바닥을 톡톡 찬다)」']],
     pr: W1_PR('rgba(200,150,40,0.12)', '#7a1a1a', '#fff0b0', '#fff8e8', '#ffd34a', ['#ffe08a', '#ff6a4a']) },
 ];
-const WORLDS = [MAP_W0, MAP_W1, MAP_W2, MAP_W3];   // 0환 · 1환 삼도천 · 2환 황천 숲 · 3환 염라전 (4환 이상은 아직 3환 세계를 씀)
+// ===== 4환 세계 '나락' (BAL.mapsOn): 계급이 오를수록 지옥 깊은 곳으로 — 도산 칼숲 → 한빙 동굴 → 독사 구렁 → 톱니 골짜기 → 메아리 협곡 → 무쇠 대장간 → 흑암 동굴 → 아귀 잔치마당 → 지장 연화대 (맨 끝에서 구원의 빛)
+// w4: 1 → buildW4 · groundDecoW4 · treeW4 · ambInitW4/ambDrawW4 · emitW4 · rnImgW4 / prKind 'oxhead' → 백귀야행 '우두마두 불수레 행렬'
+const MAP_W4 = [
+  { key: 'w4blade', id: 'w4blade', name: '도산 칼숲', trees: 26, tree: 'bladetree', w4: 1, prKind: 'oxhead',
+    gc: ['#2a1e22', '#32242a', '#3a2a30', '#7a5a60'], path: ['#4a3a3a', '#5a4848'], pave: ['#5a5058', '#3a343c', '#7a7078'], water: ['#3a0a0e', '#7a1a1e', '#ff6a5a'], rock: ['#4a4e58', '#24262e', '#9aa0ac'], ripple: 1,
+    grade: 'rgba(140,30,40,0.10)', vig: '#0c0406', fill: [14, ['rock', 'bone', 'dreed']], tent: '#6a2a2a', amb: 'bladewind', wv: 32, wr: {},
+    style: { tavern: 'stone', gate: 'bone', roof: ['#1a1418', '#2e2428', '#3e3034'], wall: '#c8bcb8', beam: '#5a2a2a' },
+    gen(G) { G.rect(0, 12, 25, 13, 2); G.path([[0, 13], [6, 12.4], [13, 12.6], [19, 12.2], [26, 12.8]], 0.7, 2); G.rect(12, 4, 13, 29, 1, 2, 3);
+      G.disc(1.2, 4.5, 2.4, 3.6, 5); G.disc(24.6, 14.5, 2.0, 3.2, 5); G.disc(0.6, 24.0, 1.8, 2.6, 5); G.disc(8.0, 2.0, 1.8, 1.2, 5);
+      G.rect(0, 21, 11, 21, 1); G.rect(14, 10, 25, 10, 1); G.path([[12.5, 20], [8, 23.5], [6.5, 26]], 0.5, 1); },
+    pos: { office: [12.5, 6.6], tavern: [19.4, 18.6], stall: [6.4, 17.6], mudang: [21.6, 27.6], board: [16.4, 24.6], shrine: [3.6, 27.8], stele: [8.8, 25.4], garden: [16, 1], gate: [12.5, 28.6], mt: 10, hell: 21, fisher: [8.6, 11.4, 1], fish: [8.6, 11.4, 1, 12], spawn: [12.5, 16.4] },
+    lamps: [[10.6, 15.0], [14.4, 15.0], [10.6, 10.6], [14.4, 10.6]],
+    lm: [['bladepeak', 5.4, 9.0]],
+    props: [['jangseung', 10.2, 19.6], ['jangseung', 15.2, 21.2], ['jangseung', 3.6, 15.4]],
+    npcs: [['sharpjol', 15.8, 14.8, -1, '칼 가는 옥졸', '「쓱싹, 쓱싹. 칼숲 칼날은 매일 갈아야 해. 무뎌지면 망자들이 그냥 걸어 올라가거든. …그게 나쁜 건가?」'],
+      ['pilgrim', 9.6, 23.4, 1, '맨발 순례자', '「칼날 사이로 한 발씩 천천히 디디면 돼요. 서두르지만 않으면 하나도 안 베여요. 이승에서도 그걸 알았더라면.」'],
+      ['hedgehog', 17.2, 10.6, -1, '칼숲 고슴도치', '「(가시 대신 작은 칼날이 돋은 고슴도치가 몸을 만다) 뀨! …안 찔러. 쓰다듬으면 안 돼, 내가 아니라 네가 다쳐.」']],
+    pr: W1_PR('rgba(160,30,40,0.13)', '#3a1a1e', '#e8c8c0', '#f0e0dc', '#ff5a3a', ['#c8ccd8', '#ff7a5a']) },
+  { key: 'w4frost', id: 'w4frost', name: '한빙 동굴', trees: 0, tree: 'icespire', w4: 1, prKind: 'oxhead',
+    gc: ['#1e2a38', '#22303e', '#283848', '#6a8aa8'], path: ['#7aa0bc', '#94b8d0'], pave: ['#9ac4dc', '#6a98b8', '#d8f0fc'], water: ['#02060e', '#0a1a2e', '#3a78b8'], rock: ['#4a6a88', '#22324a', '#a8c8e0'],
+    grade: 'rgba(80,160,255,0.12)', vig: '#020812', tent: '#2a5a8a', amb: 'blizzard', wv: 33, wr: {},
+    style: { tavern: 'stone', gate: 'stone', roof: ['#1a2a3a', '#2e4458', '#c8e0f0'], wall: '#e0eef8', beam: '#3a5a7a' },
+    gen(G) { G.rect(0, 0, 25, 29, 5); G.rect(3, 4, 22, 27, 6); G.disc(12.5, 15.5, 12.4, 13.6, 6);
+      G.disc(2.4, 3.6, 3.0, 3.2, 5); G.disc(23.0, 3.4, 2.8, 2.8, 5); G.disc(1.6, 27.0, 2.6, 3.0, 5); G.disc(24.0, 20.0, 1.8, 3.4, 5); G.disc(2.6, 20.4, 1.2, 1.4, 5);
+      G.rect(11, 24, 14, 29, 6); G.rect(0, 13, 4, 13, 6); G.rect(21, 11, 25, 11, 6); G.disc(6.4, 18.6, 3.6, 2.5, 2); G.disc(19.6, 15.8, 1.6, 1.1, 2); },
+    pos: { office: [12.5, 6.6], tavern: [19.4, 9.4], stall: [6.0, 10.2], mudang: [21.4, 27.2], board: [8.8, 25.0], shrine: [4.6, 24.4], stele: [21.0, 17.6], garden: [15, 19], gate: [12.5, 28.6], mt: 11, hell: 13, fisher: [10.2, 18.4, -1], fish: [10.2, 18.4, -1, 6], spawn: [12.5, 21.6] },
+    lamps: [[10.6, 9.0], [14.4, 9.0], [10.4, 22.6], [14.6, 22.6]],
+    lm: [['icebell', 12.5, 13.6]],
+    props: [['jars', 4.6, 15.6], ['jars', 21.0, 14.0], ['jars', 7.0, 22.2]],
+    npcs: [['icejol', 9.4, 14.4, 1, '얼음 깨는 옥졸', '「여기선 말도 얼어붙어. 방금 한 말은 내일 아침에나 들릴 거야. …내가 뭐라고 했더라?」'],
+      ['shiver', 16.2, 12.4, -1, '떨고 있는 망자', '「으, 으, 추워… 이승에서 남한테 차갑게 굴던 게 다 여기 쌓였대요. 이제 따뜻하게 말할게요, 진짜로!」'],
+      ['yeti', 5.0, 21.8, 1, '아기 설인', '「(하얀 털뭉치가 눈을 굴리다 멈춘다) 우우? …눈사람 만드는 중. 같이 할래? 코는 고드름이야.」']],
+    pr: W1_PR('rgba(60,140,220,0.13)', '#1a3a5a', '#d8f0ff', '#eef8ff', '#6ad8ff', ['#e8f8ff', '#a8e0ff']) },
+  { key: 'w4serpent', id: 'w4serpent', name: '독사 구렁', trees: 22, tree: 'thorn', w4: 1, prKind: 'oxhead',
+    gc: ['#1a2a14', '#20321a', '#283c1e', '#6a9a3a'], path: ['#4a4a2a', '#5a5a34'], pave: ['#4a5a3a', '#2e3a24', '#6a7a52'], water: ['#0a2a0a', '#1e4e14', '#5a9a2a'], ripple: 1,
+    grade: 'rgba(80,200,40,0.10)', vig: '#020a02', fill: [18, ['fern', 'gshroom', 'reed', 'skull']], tent: '#4a6a1a', amb: 'miasma', wv: 34, wr: {},
+    style: { tavern: 'reed', gate: 'root', roof: ['#142010', '#24361a', '#34482a'], wall: '#c8d0a8', beam: '#3a4a1a' },
+    gen(G) { G.path([[26.5, 5.5], [21, 7.2], [15, 9.2], [8, 10.4], [3.6, 13.0], [3.6, 16.2], [8, 18.8], [15, 20.2], [21, 21.6], [26.5, 23.6]], 0.95, 2);
+      G.rect(12, 4, 13, 29, 1, 2, 3); G.rect(0, 9, 4, 9, 1); G.rect(14, 16, 25, 16, 1); G.path([[12.5, 23], [8, 24.6], [6.6, 26.6]], 0.5, 1); },
+    pos: { office: [12.5, 6.6], tavern: [6.6, 24.6], stall: [20.0, 3.8], mudang: [21.6, 27.8], board: [8.4, 15.2], shrine: [3.6, 28.0], stele: [17.0, 25.6], garden: [2, 0], gate: [12.5, 28.6], mt: 16, hell: 9, fisher: [14.6, 18.2, 1], fish: [14.6, 18.2, 1, 22], spawn: [12.5, 14.2] },
+    lamps: [[10.6, 11.6], [14.4, 11.6], [10.6, 22.4], [14.4, 22.4]],
+    lm: [['snakerock', 18.6, 14.6]],
+    props: [['cairn', 6.0, 13.6], ['cairn', 21.4, 18.8], ['tree', 23.6, 11.0]],
+    npcs: [['snakecatch', 15.0, 12.4, -1, '땅꾼 망자', '「이승에선 뱀을 잡으러 다녔는데, 여기선 뱀들이 날 졸졸 따라다녀. 정이 들었나 봐.」'],
+      ['uiwon', 10.0, 25.4, 1, '해독 의원', '「독사귀가 독 안개를 퍼뜨려 망자들이 쓰러지고 있소. 해독초 달이는 것만으론 모자라오.」'],
+      ['snake', 21.0, 13.8, -1, '꼬마 뱀', '「(초록 꼬마 뱀이 똬리를 틀고 혀를 날름댄다) 쉬익… 나 독 없어. 아직 아기거든. 쉬익.」']],
+    pr: W1_PR('rgba(60,170,30,0.12)', '#1e3a14', '#d8f0a8', '#eef4dc', '#aaff4a', ['#c8ff7a', '#6ac83a']) },
+  { key: 'w4saw', id: 'w4saw', name: '톱니 골짜기', trees: 10, tree: 'sawtree', w4: 1, prKind: 'oxhead',
+    gc: ['#3a2418', '#422a1c', '#4a3020', '#9a6a3a'], path: ['#5a3e2a', '#6a4a32'], pave: ['#6a4a34', '#4a3020', '#8a6a4a'], water: ['#4a0a00', '#c83a0a', '#ffd04a'], rock: ['#6a3e24', '#3a2010', '#9a6a44'],
+    grade: 'rgba(200,90,20,0.12)', vig: '#0e0402', fill: [12, ['rock', 'bone']], tent: '#8a4a1a', amb: 'rustdust', wv: 35, wr: {},
+    style: { tavern: 'log', gate: 'sotdae', roof: ['#2a1408', '#4a2a14', '#6a3e22'], wall: '#d8c0a0', beam: '#5a3018' },
+    gen(G) { G.rect(0, 0, 25, 29, 5); G.rect(3, 0, 22, 29, 0); G.disc(3.2, 3.0, 1.6, 2.6, 5); G.disc(22.6, 5.0, 1.4, 2.4, 5); G.disc(3.0, 22.0, 1.2, 2.0, 5); G.disc(22.8, 17.0, 1.2, 3.0, 5); G.disc(22.6, 26.0, 1.0, 1.6, 5);
+      G.path([[6.2, -1], [6.8, 6], [5.6, 13], [6.4, 20], [5.8, 26], [6.2, 31]], 0.8, 2); G.rect(12, 3, 13, 29, 1); G.rect(14, 11, 25, 11, 1); G.rect(0, 19, 11, 19, 1, 2, 3); G.rect(10, 6, 11, 6, 1); },
+    pos: { office: [12.5, 6.6], tavern: [18.6, 15.4], stall: [9.8, 10.8], mudang: [20.4, 27.6], board: [10.0, 17.4], shrine: [9.8, 27.6], stele: [9.4, 23.4], garden: [15, 1], gate: [12.5, 28.6], mt: 11, hell: 19, fisher: [7.8, 14.0, -1], fish: [7.8, 14.0, -1, 6], spawn: [12.5, 20.6] },
+    lamps: [[10.6, 21.6], [14.4, 21.6], [14.4, 15.0], [3.8, 17.0]],
+    lm: [['sawwheel', 17.6, 22.6]],
+    props: [],
+    npcs: [['gearimp', 14.8, 16.0, -1, '톱니 기술자 도깨비', '「덜컹! 이 물레가 멈추면 골짜기 전체가 멈춰. 기름칠은 하루 세 번, 노래는 한 번. 노래가 더 중요해.」'],
+      ['carpenter', 4.0, 11.6, 1, '참회하는 목수 망자', '「이승에서 대충 지은 집이 무너졌어요. 그래서 여기서 톱니 하나하나 제대로 깎고 있어요. 벌써 만 개째예요.」']],
+    pr: W1_PR('rgba(200,90,20,0.13)', '#4a2410', '#ffd8a8', '#f8e8d0', '#ff8a2a', ['#ffb04a', '#c86a2a']) },
+  { key: 'w4echo', id: 'w4echo', name: '메아리 협곡', trees: 18, tree: 'crystal', w4: 1, prKind: 'oxhead',
+    gc: ['#241a34', '#2a1e3c', '#322446', '#7a5aa8'], path: ['#4a3e5a', '#5a4c6a'], pave: ['#4a3e5e', '#2e2640', '#6a5a84'], water: ['#0a0618', '#22164a', '#6a52b0'], rock: ['#4a3a62', '#2a1e3a', '#7a6a9a'], ripple: 1,
+    grade: 'rgba(120,60,200,0.12)', vig: '#06020e', fill: [16, ['rock', 'grass', 'gshroom']], tent: '#5a3a8a', amb: 'echo', wv: 36, wr: {},
+    style: { tavern: 'stone', gate: 'stone', roof: ['#140e20', '#2a2040', '#3e3058'], wall: '#d8d0e8', beam: '#3a2a5a' },
+    gen(G) { G.ring(12.5, 15.2, 8.4, 6.8, 0.36, 2); G.disc(12.5, 15.2, 5.6, 4.4, 0); G.rect(12, 3, 13, 29, 1, 2, 3); G.rect(0, 10, 3, 10, 1); G.rect(21, 21, 25, 21, 1);
+      G.disc(0.6, 1.6, 2.6, 2.4, 5); G.disc(25.0, 1.4, 2.0, 2.2, 5); G.disc(24.8, 15.0, 1.4, 2.6, 5); G.disc(0.6, 18.0, 1.4, 2.2, 5); },
+    pos: { office: [12.5, 6.6], tavern: [21.4, 6.8], stall: [4.4, 6.6], mudang: [20.6, 27.6], board: [9.2, 14.6], shrine: [22.2, 12.8], stele: [16.2, 14.4], garden: [2, 22], gate: [12.5, 28.6], mt: 21, hell: 10, fisher: [2.8, 14.0, 1], fish: [2.8, 14.0, 1, 6], spawn: [12.5, 25.0] },
+    lamps: [[10.6, 9.2], [14.4, 9.2], [10.6, 22.0], [14.4, 22.0]],
+    lm: [['bigmouth', 12.5, 17.8]],
+    props: [['boat', 5.8, 20.6], ['boat', 19.4, 10.0]],
+    npcs: [['silentmonk', 9.8, 17.8, 1, '입 다문 수행자', '「…………. (손가락으로 바위에 글씨를 쓴다: 여기선 말이 백 번 되돌아와요. 그래서 좋은 말만 해요.)」'],
+      ['echoboy', 17.8, 24.4, -1, '메아리 동자', '「안녕! 안녕… 안녕… 히히, 내가 이 협곡 메아리 담당이에요. 차사님 이름도 백 번 불러 줄까요?」'],
+      ['gossip', 6.8, 11.2, 1, '소문쟁이 망자', '「쉿, 내가 한 험담이 다 메아리로 돌아와서 귀가 따가워 죽겠어. …아, 이미 죽었지.」']],
+    pr: W1_PR('rgba(120,60,200,0.13)', '#2a1a4a', '#e0d0ff', '#f0ecff', '#c89aff', ['#d8c8ff', '#8a6ae0']) },
+  { key: 'w4forge', id: 'w4forge', name: '무쇠 대장간', trees: 8, tree: 'chimney', w4: 1, prKind: 'oxhead',
+    gc: ['#1a1818', '#201e1e', '#282424', '#5a4a40'], path: ['#3a3434', '#4a4242'], pave: ['#3a3e44', '#24262a', '#5a6068'], water: ['#5a1000', '#e85a10', '#ffe07a'], rock: ['#3a3a3e', '#1a1a1e', '#5a5a62'],
+    grade: 'rgba(255,100,20,0.10)', vig: '#080202', fill: [10, ['rock', 'bone']], tent: '#5a2a1a', amb: 'ember', wv: 37, wr: {},
+    style: { tavern: 'stone', gate: 'stone', roof: ['#121214', '#24242a', '#3a3a42'], wall: '#a8a8b0', beam: '#5a2a1a' },
+    gen(G) { G.rect(3, 13, 22, 25, 6); G.rect(0, 10, 25, 11, 2); G.rect(20, 11, 21, 16, 2); G.disc(20.5, 17.0, 1.8, 1.2, 2); G.rect(12, 3, 13, 29, 1, 2, 3); G.rect(10, 11, 11, 11, 3);
+      G.rect(0, 20, 3, 20, 6); G.rect(22, 14, 25, 14, 6); G.rect(19, 14, 22, 14, 6, 2, 3); G.disc(0.6, 3.0, 1.8, 3.0, 5); G.disc(25.0, 26.0, 1.6, 2.6, 5); },
+    pos: { office: [12.5, 6.6], tavern: [20.4, 7.6], stall: [6.4, 16.0], mudang: [21.6, 27.6], board: [8.4, 22.6], shrine: [3.6, 27.6], stele: [15.6, 24.0], garden: [3, 2], gate: [12.5, 28.6], mt: 14, hell: 20, fisher: [5.6, 9.0, 1], fish: [5.6, 9.0, 1, 26], spawn: [12.5, 19.4] },
+    lamps: [[10.6, 14.4], [14.4, 14.4], [10.6, 26.4], [14.4, 26.4]],
+    lm: [['furnace', 17.4, 20.6]],
+    props: [['statue', 4.4, 14.2], ['statue', 9.6, 14.2], ['statue', 4.4, 25.2], ['statue', 21.6, 24.2]],
+    npcs: [['smith', 11.0, 17.4, 1, '대장장이 옥졸', '「땅! 땅! 망자들 쇠사슬을 녹여서 호미를 만드는 중이야. 환생하면 밭이나 갈라고.」'],
+      ['moltenimp', 19.4, 25.2, -1, '쇳물 나르는 꼬마 도깨비', '「뜨거, 뜨거! 쇳물 양동이는 꼬리로 들어야 안 데어요. 꼬리 없는 차사님은 만지지 마세요!」'],
+      ['chainbreak', 5.8, 20.6, 1, '사슬 끊는 망자', '「이 사슬, 내가 이승에서 쌓은 욕심이래요. 한 고리씩 끊을 때마다 몸이 가벼워져요.」']],
+    pr: W1_PR('rgba(230,90,20,0.12)', '#2a1a14', '#ffd0a0', '#f0e0d0', '#ff7a2a', ['#ffb04a', '#ff5a1a']) },
+  { key: 'w4dark', id: 'w4dark', name: '흑암 동굴', trees: 0, tree: 'tendril', w4: 1, prKind: 'oxhead',
+    gc: ['#0e0e14', '#121218', '#16161e', '#3a3a5a'], path: ['#24242e', '#2e2e3a'], pave: ['#2e2e3c', '#1e1e28', '#4a4a66'], water: ['#000004', '#06061a', '#2a3a8a'], rock: ['#18181e', '#08080c', '#2e2e3a'],
+    grade: 'rgba(20,30,90,0.16)', vig: '#000000', tent: '#2a2a4a', amb: 'darkeyes', wv: 38, wr: {},
+    style: { tavern: 'stone', gate: 'root', roof: ['#0a0a10', '#1a1a24', '#2a2a38'], wall: '#9a9ab0', beam: '#2a2a3a' },
+    gen(G) { G.rect(0, 0, 25, 29, 5); G.disc(12.5, 5.6, 5.4, 3.6, 6); G.rect(11, 4, 14, 29, 6); G.disc(5.0, 11.4, 4.2, 3.2, 6); G.disc(20.0, 10.8, 4.4, 3.4, 6); G.rect(4, 11, 21, 12, 6);
+      G.disc(12.5, 18.2, 7.0, 3.8, 6); G.rect(2, 19, 9, 26, 6); G.disc(20.0, 24.2, 4.8, 3.8, 6); G.rect(15, 21, 24, 27, 6); G.disc(18.6, 18.0, 2.4, 1.5, 2);
+      G.rect(0, 11, 4, 11, 6); G.rect(21, 23, 25, 23, 6); G.disc(5.0, 27.0, 1.2, 0.9, 5); G.disc(23.6, 21.2, 0.8, 0.8, 5); },
+    pos: { office: [12.5, 6.6], tavern: [20.2, 11.6], stall: [5.2, 11.6], mudang: [22.2, 27.0], board: [15.2, 21.4], shrine: [17.4, 26.8], stele: [21.0, 22.6], garden: [2, 20], gate: [12.5, 28.6], mt: 23, hell: 11, fisher: [15.4, 18.4, 1], fish: [15.4, 18.4, 1, 6], spawn: [12.5, 24.6] },
+    lamps: [[10.6, 9.0], [14.4, 9.0], [10.4, 26.4], [14.6, 26.4]],
+    lm: [['lastlamp', 8.6, 18.6]],
+    props: [['lamp', 4.2, 14.0], ['lamp', 21.6, 14.0], ['lamp', 6.4, 18.8], ['lamp', 18.6, 22.2]],
+    npcs: [['lampgran', 13.8, 16.2, -1, '등잔지기 노파', '「이 동굴에 남은 등잔은 이제 하나뿐이야. 이게 꺼지면 다들 길을 잃어. 그래서 난 잠을 안 자지.」'],
+      ['blindfold', 7.4, 13.4, 1, '눈 가린 망자', '「어두운 게 무서워서 눈을 가렸어요. 그런데 이 개가 자꾸 손을 핥아요. 따라가면 되는 걸까요?」'],
+      ['guidedog', 8.8, 13.6, -1, '길잡이 개', '「(목에 작은 등을 단 누렁개가 꼬리를 흔든다) 멍! …멍멍! (따라오라는 것 같다)」']],
+    pr: W1_PR('rgba(30,40,120,0.14)', '#14142a', '#c8d0ff', '#e8ecff', '#7a8aff', ['#aab8ff', '#5a6aff']) },
+  { key: 'w4feast', id: 'w4feast', name: '아귀 잔치마당', trees: 20, tree: 'redmaple', w4: 1, prKind: 'oxhead',
+    gc: ['#2e1418', '#36181c', '#401c22', '#8a3a3a'], path: ['#5a3a2a', '#6a4632'], pave: ['#6a3a32', '#4a2420', '#8a5246'], water: ['#3a0610', '#7a1626', '#c8485a'], ripple: 1,
+    grade: 'rgba(200,40,60,0.12)', vig: '#0a0204', fill: [12, ['leaves', 'bone', 'flower']], tent: '#a02a2a', amb: 'hungry', wv: 39, wr: {},
+    style: { tavern: 'hall', gate: 'red', roof: ['#1a0a0c', '#3a1418', '#5a2026'], wall: '#f0dcc8', beam: '#8a2020' },
+    gen(G) { G.path([[-1, 7.6], [8, 11], [18, 17], [27, 20.4]], 0.9, 2); G.rect(2, 16, 10, 24, 6); G.rect(12, 3, 13, 29, 1, 2, 3); G.rect(0, 25, 3, 25, 1); G.rect(14, 10, 25, 10, 1); G.rect(10, 20, 11, 20, 6); },
+    pos: { office: [12.5, 6.6], tavern: [20.8, 15.0], stall: [4.6, 5.8], mudang: [21.8, 27.8], board: [17.6, 24.6], shrine: [3.6, 28.0], stele: [16.2, 20.8], garden: [17, 1], gate: [12.5, 28.6], mt: 10, hell: 25, fisher: [14.2, 12.6, 1], fish: [14.2, 12.6, 1, 34], spawn: [12.5, 19.0] },
+    lamps: [[10.6, 9.4], [14.4, 9.4], [10.6, 26.0], [14.4, 26.0]],
+    lm: [['feasttable', 6.2, 19.4]],
+    props: [['cauldron', 3.4, 14.4], ['cauldron', 9.6, 14.6], ['cauldron', 20.4, 22.6], ['cauldron', 6.6, 26.6]],
+    npcs: [['ricegran', 10.8, 17.2, -1, '밥 푸는 할멈', '「밥은 산더미인데 다들 숟가락이 너무 길어서 제 입엔 못 넣지. 서로 먹여 주면 될 텐데, 그걸 몰라.」'],
+      ['longspoon', 3.6, 22.8, 1, '긴 숟가락 망자', '「숟가락이 팔보다 길어서 내 입엔 안 들어가요. …어? 당신 입엔 닿네? 아, 아!」'],
+      ['longspoon', 8.6, 22.8, -1, '긴 숟가락 망자', '「저 사람이 먹여 줘서 처음으로 배가 불렀어요. 이번엔 내가 먹여 줄 차례!」'],
+      ['agwi', 14.6, 22.6, -1, '꼬마 아귀', '「(배가 볼록한 꼬마 아귀가 빈 그릇을 내민다) 배고파… 아, 아니다. 아까 저 형이 줬어. 히히.」']],
+    pr: W1_PR('rgba(200,40,60,0.12)', '#4a1418', '#ffd0c8', '#f8e4dc', '#ff6a5a', ['#ffb0a0', '#ff5a6a']) },
+  { key: 'w4lotus', id: 'w4lotus', name: '지장 연화대', trees: 18, tree: 'bodhi', w4: 1, prKind: 'oxhead',
+    gc: ['#2a2a1a', '#32301e', '#3a3822', '#a89a5a'], path: ['#8a7a4a', '#a08e5a'], pave: ['#c8b480', '#9a8658', '#f0e0a8'], water: ['#1a1a0a', '#4a3e16', '#a8903a'], ripple: 1,
+    grade: 'rgba(255,210,100,0.14)', vig: '#0a0802', fill: [12, ['lily', 'flower', 'grass']], tent: '#c89a3a', amb: 'lotuslight', wv: 36, wr: {},
+    style: { tavern: 'hall', gate: 'red', roof: ['#2a1e0a', '#4a3a1a', '#6a5426'], wall: '#f4ecd8', beam: '#a07a2a' },
+    gen(G) { G.disc(12.5, 16.5, 9.4, 7.6, 2); G.rect(12, 3, 13, 29, 1, 2, 3); G.rect(0, 16, 25, 16, 1, 2, 3); G.disc(12.5, 16.5, 4.3, 2.9, 6); },
+    pos: { office: [12.5, 6.6], tavern: [20.8, 6.8], stall: [4.4, 6.8], mudang: [21.8, 27.8], board: [21.2, 22.8], shrine: [8.2, 28.4], stele: [21.8, 12.2], garden: [0, 23], gate: [12.5, 28.6], mt: 16, hell: 16, fisher: [2.6, 14.6, 1], fish: [2.6, 14.6, 1, 22], spawn: [12.5, 26.2] },
+    lamps: [[10.6, 9.0], [14.4, 9.0], [10.6, 25.8], [14.4, 25.8]],
+    lm: [['jizo', 12.5, 16.6]],
+    props: [['lamp', 9.4, 15.4], ['lamp', 15.6, 15.4], ['lamp', 9.4, 18.8], ['lamp', 15.6, 18.8]],
+    npcs: [['jijang', 14.4, 19.2, -1, '지장보살', '「지옥이 다 빌 때까지 나는 쉬지 않는다오. 차사님도 고생이 많소. 연꽃 향이라도 맡고 가시오.」'],
+      ['lotusboy', 16.4, 26.6, -1, '연꽃등 동자', '「연꽃등 하나에 망자 한 사람! 오늘은 백 개 띄웠어요. 내일은 백한 개!」'],
+      ['saved', 9.2, 7.6, 1, '구원받은 망자', '「칼숲도, 얼음굴도 다 지나왔어요. 이제야 이승에서 못 한 고맙다는 말을 하러 가요.」']],
+    pr: W1_PR('rgba(255,200,90,0.13)', '#5a4a1a', '#fff4c8', '#fffaec', '#ffd34a', ['#fff0b0', '#ffc8d8']) },
+];
+const WORLDS = [MAP_W0, MAP_W1, MAP_W2, MAP_W3, MAP_W4];   // 0환 · 1환 삼도천 · 2환 황천 숲 · 3환 염라전 · 4환 나락 (5환 이상은 아직 4환 세계를 씀)
 const mapsNow = () => typeof BAL !== 'undefined' && !!BAL.mapsOn;
 // ===== 지역마다: 혼 모양 · 지역 의뢰 · 지역 도감 (BAL.mapsOn) =====
 // soul 혼 모양(Tiny.soulShape) · sname 혼 이름 · rq 지역 의뢰 [할 일(soul 혼 거두기 · tap 직접 눌러 거두기 · wraith 원귀 퇴치), 목표, 부탁하는 지역 사람 번호, 부탁 말]
@@ -564,8 +695,20 @@ Object.assign(REGION_X, {
   w3scale: { soul: 'feather', sname: '깃털 혼', rq: ['soul', 300, 0, '「깃털 혼 300개만 모아 주시오. 저울 한쪽에 올릴 깃털이 다 떨어졌소.」'], lmName: '업의 저울', lmLore: '망자의 마음과 깃털 하나를 달아 보는 거대한 저울이에요. 저울이 흔들릴 때마다 광장 아래 심연이 울린대요.' },
   w3throne: { soul: 'sunorb', sname: '일월 혼', rq: ['tap', 20, 1, '「향불 사이로 일월 혼이 흩어졌습니다. 스무 개만 직접 모아 주시면… 오늘은 잘 수 있겠습니다.」'], lmName: '일월 용상', lmLore: '해와 달, 다섯 봉우리 병풍 앞에 놓인 염라대왕의 용상이에요. 대왕이 앉으면 저승의 모든 등불이 한 번 깜빡인대요.' },
 });
+// 4환 세계 '나락' 지역 혼 · 지역 의뢰 · 지역 도감
+Object.assign(REGION_X, {
+  w4blade: { soul: 'shard', sname: '칼날 혼', rq: ['soul', 200, 0, '「칼날 혼 200개만 모아다 주게. 칼숲 칼날이 하나씩 빠져 날아다니니 셀 수가 없어.」'], lmName: '칼날 봉우리', lmLore: '칼날이 비늘처럼 겹겹이 솟은 봉우리예요. 욕심을 내려놓은 망자가 오르면 칼날이 저절로 눕는대요.' },
+  w4frost: { soul: 'frost', sname: '서리 혼', rq: ['tap', 20, 1, '「서리 혼이 얼음 사이로 숨어 다녀요. 스무 개만 직접 잡아 주세요… 손이 얼어서 제가 못 잡겠어요.」'], lmName: '얼음 범종', lmLore: '얼음 속에 갇힌 거대한 범종이에요. 망자의 마음이 녹는 날이면 얼음 속에서 종소리가 한 번 울린대요.' },
+  w4serpent: { soul: 'venom', sname: '독방울 혼', rq: ['wraith', 2, 1, '「독사귀 두 마리만 물리쳐 주시오. 그놈들이 독 안개를 뿜는 동안엔 약이 듣질 않소!」'], lmName: '똬리 튼 뱀 바위', lmLore: '거대한 뱀이 똬리를 튼 채 돌이 된 바위예요. 남을 헐뜯는 말을 하면 바위의 눈이 초록빛으로 번뜩인대요.' },
+  w4saw: { soul: 'gear', sname: '톱니 혼', rq: ['soul', 250, 1, '「톱니 혼 250개만 모아 주세요. 물레에서 빠진 톱니를 혼으로 채워 넣으면 다시 맞물리거든요.」'], lmName: '거대 톱니 물레', lmLore: '골짜기 바닥에서 쉬지 않고 도는 거대한 톱니바퀴예요. 한 바퀴 돌 때마다 어딘가의 망자 하나가 업을 덜어 낸대요.' },
+  w4echo: { soul: 'echo', sname: '메아리 혼', rq: ['tap', 20, 1, '「메아리 혼이 소리 따라 튀어 다녀요! 스무 개만 직접 잡아 주세요. 제가 부르면 더 도망가요… 도망가요…」'], lmName: '큰 입 바위', lmLore: '협곡 한가운데 크게 입을 벌린 바위예요. 안에 대고 미안하다고 말하면 그 말이 듣고 싶은 사람에게까지 메아리친대요.' },
+  w4forge: { soul: 'ingot', sname: '쇳덩이 혼', rq: ['wraith', 2, 0, '「마두 망령 둘이 풀무를 차지하고 불을 꺼 버리려 해! 두 놈만 쫓아내 줘!」'], lmName: '용광로', lmLore: '저승의 쇠붙이를 모두 녹이는 거대한 용광로예요. 사슬도, 칼도, 이 불을 지나면 새 연장이 되어 나온대요.' },
+  w4dark: { soul: 'wick', sname: '심지 혼', rq: ['tap', 20, 0, '「심지 혼을 스무 개만 직접 모아 다오. 등잔에 다시 불을 붙여야 해. 늙은이 손은 느려서 말이야.」'], lmName: '마지막 등잔', lmLore: '흑암 동굴에 남은 마지막 등잔이에요. 망자가 누군가를 떠올리며 숨을 불어 넣으면 불꽃이 한 뼘씩 커진대요.' },
+  w4feast: { soul: 'rice', sname: '밥알 혼', rq: ['wraith', 2, 0, '「아귀 두 마리가 잔칫상을 엎으려고 해! 두 놈만 쫓아 주면 오늘은 다들 배불리 먹을 수 있어.」'], lmName: '끝없는 잔칫상', lmLore: '끝이 보이지 않는 거대한 잔칫상이에요. 혼자 먹으려 하면 음식이 멀어지고, 나누면 한 그릇씩 저절로 채워진대요.' },
+  w4lotus: { soul: 'jewel', sname: '여의주 혼', rq: ['soul', 300, 1, '「여의주 혼 300개만 모아 주세요! 연꽃등마다 하나씩 넣어 망자들 가는 길을 밝힐 거예요.」'], lmName: '지장보살 석상', lmLore: '연못 한가운데 선 지장보살 석상이에요. 석장이 한 번 울릴 때마다 지옥문 하나가 잠시 열려 망자가 빠져나온대요.' },
+});
 WORLDS.forEach(W => W.forEach(L => { if (L && REGION_X[L.key]) Object.assign(L, REGION_X[L.key]); }));
-const WORLD_NAME = ['이승에서 저승으로', '삼도천', '황천 숲', '염라전'];   // 지역 도감에서 세계(환) 이름
+const WORLD_NAME = ['이승에서 저승으로', '삼도천', '황천 숲', '염라전', '나락'];   // 지역 도감에서 세계(환) 이름
 const worldOf = rb => Math.min(Math.max(0, rb | 0), WORLDS.length - 1);
 // 지금 서 있는 지역 (대개편이 꺼져 있거나 원래 지역이면 null)
 function regionNow() {
@@ -984,6 +1127,7 @@ const Scene = (() => {
     if (kindT === 'blossom') return makeObj(24, 30, (x2, w, h) => blossomTree(x2, w, h, Math.floor(x * 7 + y * 3)), x, y);
     if (TREE_W2[kindT]) return treeW2(x, y, kindT);   // 2환 황천 숲 나무
     if (TREE_W3[kindT]) return treeW3(x, y, kindT);   // 3환 염라전 나무
+    if (TREE_W4[kindT] || (lay && lay.w4 && kindT === 'round')) return treeW4(x, y, TREE_W4[kindT] ? kindT : lay.tree);   // 4환 나락 나무 (둥근 풀빛 나무 대신 지역 나무)
     // 둥근 나무
     return makeObj(24, 30, (x2) => {
       const rect = rectOn(x2), c1 = mix(R().mt[1], '#2f6a3a', 0.6), c2 = lit(c1, 1.35), c3 = lit(c1, 0.7);
@@ -1096,6 +1240,7 @@ const Scene = (() => {
     if (lay.w1) groundDecoW1(k, x2, r, rr);
     if (lay.w2) groundDecoW2(k, x2, r, rr);
     if (lay.w3) groundDecoW3(k, x2, r, rr);
+    if (lay.w4) groundDecoW4(k, x2, r, rr);
   }
   // ---- 새 건물 · 소품 그림 ----
   function hallHouse(x2, w, h, C, sign) {   // 기와집: 흰 회벽 · 나무 기둥 · 휘어 올라간 처마
@@ -2390,12 +2535,368 @@ const Scene = (() => {
       }, x, y); emit.push({ x: x - 37, y: y - 14, k: 'w3smoke', w: 4 }, { x: x + 37, y: y - 14, k: 'w3smoke', w: 4 }, { x, y: y - 64, k: 'w3sun', w: 26 });
     },
   });
+  // ===== 4환 세계 '나락' 그림 =====
+  // 지역 나무: 칼날 나무 · 얼음 첨탑 · 가시덩굴 · 톱날 나무 · 보랏빛 수정 · 쇠 굴뚝 · 동굴 촉수 기둥 · 핏빛 단풍 · 금빛 보리수
+  const TREE_W4 = { bladetree: 1, icespire: 1, thorn: 1, sawtree: 1, crystal: 1, chimney: 1, tendril: 1, redmaple: 1, bodhi: 1 };
+  function treeW4(x, y, kindT) {
+    const sd = Math.floor(x * 7 + y * 3) + 1, rq = seeded(sd + 13);
+    const line = (r, ax, ay, bx, by, w, c, c2) => { const n = Math.max(1, Math.abs(bx - ax), Math.abs(by - ay)); for (let s = 0; s <= n; s++) { const px = Math.round(lerp(ax, bx, s / n)), py = Math.round(lerp(ay, by, s / n)); r(px, py, w, 1, c); if (c2) r(px, py, 1, 1, c2); } };
+    if (kindT === 'bladetree') return makeObj(24, 38, (x2, w, h) => { const r = rectOn(x2);   // 칼날 나무: 검게 탄 줄기 · 가지 끝마다 칼날 잎 (은빛 · 끝만 붉게 비침)
+      r(9, h - 3, 7, 3, '#140c0e'); line(r, 12, h - 1, 11, 14, 3, '#2a1e22', '#4a3a3e');
+      const tips = [[11, 16, 3, 7], [12, 18, 20, 9], [11, 22, 2, 15], [12, 24, 21, 17], [11, 12, 6, 3], [12, 12, 17, 2], [11, 14, 12, 1]];
+      tips.forEach(([ax, ay, bx, by]) => { line(r, ax, ay, bx, by, 1, '#2a1e22'); const dx = Math.sign(bx - ax) || 0, len = 5 + (rq() * 3 | 0);
+        for (let i = 0; i < len; i++) { const px = bx + dx * Math.round(i * 0.5), py = by - i; r(px - 1, py, 3, 1, '#0f0c12'); r(px, py, 1, 1, i < 2 ? '#e8ecf4' : '#aab0bc'); } r(bx + dx * Math.round(len * 0.5), by - len, 1, 1, '#ff8a7a'); r(bx - 1, by + 1, 3, 1, '#5a4a4e'); });
+      for (let i = 0; i < 3; i++) r(4 + (rq() * 16 | 0), h - 2, 2, 1, '#9aa0ac');
+    }, x, y);
+    if (kindT === 'icespire') return makeObj(16, 32, (x2, w, h) => { const r = rectOn(x2), cx = 8;   // 얼음 첨탑: 겹친 고드름 기둥 · 한쪽 면 밝게
+      [[cx, h - 1, 5, h - 3], [cx - 4, h - 1, 3, 14], [cx + 4, h - 1, 3, 18]].forEach(([bx, by, hw, hh]) => { for (let yy = 0; yy < hh; yy++) { const ww = Math.max(0, Math.round(hw * (1 - yy / hh))); r(bx - ww - 1, by - yy, ww * 2 + 3, 1, '#0a1a2e'); r(bx - ww, by - yy, ww * 2 + 1, 1, '#6aa8d8'); r(bx - ww, by - yy, Math.max(1, ww), 1, '#c8ecff'); r(bx, by - yy, 1, 1, yy % 5 ? '#e8f8ff' : '#8ac8f0'); } });
+      r(cx - 1, 3, 1, 2, '#ffffff'); lanterns.push({ x: cx, y: h - 10, col: '#8ad8ff', r: 8, a: 0.14 });
+    }, x, y);
+    if (kindT === 'thorn') return makeObj(26, 26, (x2, w, h) => { const r = rectOn(x2);   // 가시덩굴: 비틀린 덩굴 · 가시 · 독 열매
+      for (let k = 0; k < 5; k++) { let px = 6 + k * 4, py = h - 1; const dir = k % 2 ? 1 : -1; for (let s = 0; s < 18; s++) { r(px - 1, py, 3, 1, '#0a140a'); r(px, py, 1, 1, s % 4 ? '#3a5a1e' : '#5a7a2a'); if (s % 3 === 2) { r(px + dir, py - 1, 1, 1, '#c8d8a0'); r(px - dir, py, 1, 1, '#0a140a'); } px += Math.round(Math.sin(s * 0.7 + k) * 1.2); py -= 1; } }
+      blobsOn(r, [[13, 10, 7], [6, 13, 4], [20, 12, 5]], ['#2a4a1a', '#4a6a2a', '#16280e'], '#0a140a');
+      for (let i = 0; i < 9; i++) { const fx = 3 + (rq() * 20 | 0), fy = 4 + (rq() * 12 | 0); r(fx, fy, 2, 2, '#aaff4a'); r(fx, fy, 1, 1, '#eaffb0'); }
+      for (let i = 0; i < 6; i++) r(2 + (rq() * 22 | 0), 3 + (rq() * 14 | 0), 1, 1, '#d8e0c0');
+    }, x, y);
+    if (kindT === 'sawtree') return makeObj(24, 36, (x2, w, h) => { const r = rectOn(x2);   // 톱날 나무: 녹슨 쇠기둥 · 가지 끝에 매달린 둥근 톱날
+      r(9, h - 3, 7, 3, '#2a1408'); r(11, 8, 3, h - 10, '#5a3420'); r(11, 8, 1, h - 10, '#8a5a34'); for (let yy = 12; yy < h - 3; yy += 5) r(10, yy, 5, 1, '#3a2010'); r(3, 10, 18, 2, '#5a3420'); r(3, 10, 18, 1, '#8a5a34');
+      [[4, 14, 4], [19, 14, 4], [12, 5, 5]].forEach(([cx, cy, rad]) => { r(cx, cy - rad - 3, 1, 3, '#3a2a1e'); disc0(r, cx, cy, rad + 1, '#1a0e08'); disc0(r, cx, cy, rad, '#9a8a7a'); disc0(r, cx, cy, rad - 2, '#6a5a4a'); r(cx - 1, cy - 1, 2, 2, '#2a1a10');
+        for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; r(Math.round(cx + Math.cos(an) * (rad + 1)), Math.round(cy + Math.sin(an) * (rad + 1)), 1, 1, '#d8ccb8'); } r(cx - rad + 1, cy - 1, 1, 2, '#c87a3a'); });
+    }, x, y);
+    if (kindT === 'crystal') return makeObj(20, 26, (x2, w, h) => { const r = rectOn(x2);   // 보랏빛 수정 덩이: 기울어진 기둥 여러 개 · 속빛
+      [[10, 0, 4, 22], [5, -1, 3, 14], [15, 1, 3, 16], [2, -1, 2, 8], [18, 1, 2, 9]].forEach(([bx, lean, hw, hh]) => { for (let yy = 0; yy < hh; yy++) { const ww = yy > hh - 4 ? Math.max(0, hw - (yy - (hh - 4))) : hw, ox = Math.round(lean * yy / hh); r(bx + ox - ww - 1, h - 1 - yy, ww * 2 + 2, 1, '#120a20'); r(bx + ox - ww, h - 1 - yy, ww * 2, 1, '#7a5ac8'); r(bx + ox - ww, h - 1 - yy, Math.max(1, ww - 1), 1, '#b89aff'); if (yy % 6 === 3) r(bx + ox, h - 1 - yy, 1, 1, '#f0e8ff'); } });
+      r(0, h - 2, w, 2, '#241834'); lanterns.push({ x: 10, y: h - 10, col: '#b89aff', r: 9, a: 0.16 });
+    }, x, y);
+    if (kindT === 'chimney') { const o = makeObj(16, 34, (x2, w, h) => { const r = rectOn(x2);   // 쇠 굴뚝: 리벳 박힌 굴뚝 · 위에서 연기
+      r(3, h - 4, 10, 4, '#1a1a1e'); r(4, 6, 8, h - 8, '#3a3a40'); r(4, 6, 2, h - 8, '#5a5a62'); r(11, 6, 1, h - 8, '#1e1e22'); for (let yy = 9; yy < h - 4; yy += 6) { r(4, yy, 8, 1, '#24242a'); r(5, yy + 2, 1, 1, '#7a7a84'); r(10, yy + 2, 1, 1, '#7a7a84'); }
+      r(2, 2, 12, 4, '#24242a'); r(2, 2, 12, 1, '#5a5a62'); r(5, 3, 6, 2, '#ff6a1a'); r(6, 3, 4, 1, '#ffd04a'); lanterns.push({ x: 8, y: 4, col: '#ff7a2a', r: 7, a: 0.2 });
+    }, x, y); emit.push({ x, y: y - 34, k: 'w4smoke', w: 6 }); return o; }
+    if (kindT === 'tendril') return makeObj(16, 30, (x2, w, h) => { const r = rectOn(x2);   // 동굴 기둥: 검은 석순 · 푸른 이끼 빛
+      [[8, 4, h - 2], [3, 2, 12], [13, 2, 16]].forEach(([bx, hw, hh]) => { for (let yy = 0; yy < hh; yy++) { const ww = Math.max(0, Math.round(hw * (1 - yy / hh) + 0.4)); r(bx - ww - 1, h - 1 - yy, ww * 2 + 3, 1, '#020206'); r(bx - ww, h - 1 - yy, ww * 2 + 1, 1, '#1a1a24'); r(bx - ww, h - 1 - yy, 1, 1, '#2e2e3e'); } });
+      for (let i = 0; i < 7; i++) { const px = 5 + (rq() * 7 | 0), py = 8 + (rq() * (h - 12) | 0); r(px, py, 1, 1, i % 2 ? '#5a8aff' : '#8affe0'); } lanterns.push({ x: 8, y: h - 8, col: '#5a8aff', r: 7, a: 0.14 });
+    }, x, y);
+    if (kindT === 'redmaple') return makeObj(30, 38, (x2, w, h) => { const r = rectOn(x2);   // 핏빛 단풍: 짙은 붉은 잎 · 검은 줄기
+      r(12, h - 3, 7, 3, '#1a0a0a'); r(13, 18, 4, h - 20, '#3a1a14'); r(13, 18, 1, h - 20, '#5a2a20'); r(9, 20, 4, 2, '#3a1a14'); r(17, 22, 5, 2, '#3a1a14');
+      blobsOn(r, [[15, 12, 10], [6, 16, 6], [24, 16, 6], [9, 6, 6], [21, 6, 6], [15, 3, 4]], ['#8a1a24', '#c83a3a', '#5a0e16'], '#2a0408');
+      for (let i = 0; i < 12; i++) { const fx = 2 + (rq() * 26 | 0), fy = 1 + (rq() * 20 | 0); r(fx, fy, 2, 1, '#ff7a5a'); r(fx, fy + 1, 1, 1, '#e8502a'); }
+    }, x, y);
+    if (kindT === 'bodhi') return makeObj(32, 42, (x2, w, h) => { const r = rectOn(x2);   // 금빛 보리수: 하트 모양 잎 · 금빛 열매 · 매단 오색 천
+      r(13, h - 3, 7, 3, '#2a1e0a'); r(14, 18, 5, h - 20, '#6a4a2a'); r(14, 18, 1, h - 20, '#8a6a3a'); r(10, 22, 4, 2, '#6a4a2a'); r(19, 21, 5, 2, '#6a4a2a'); for (let yy = 22; yy < h - 3; yy += 4) r(15, yy, 3, 1, '#4a3a1a');
+      blobsOn(r, [[16, 12, 11], [6, 16, 6], [26, 16, 6], [10, 5, 6], [22, 5, 6], [16, 2, 4]], ['#5a7a2a', '#9ab048', '#3a5418'], '#1a2a0a');
+      for (let i = 0; i < 14; i++) { const fx = 3 + (rq() * 26 | 0), fy = 1 + (rq() * 20 | 0); r(fx, fy, 2, 2, '#ffd34a'); r(fx, fy, 1, 1, '#fff4c8'); }
+      ['#e04050', '#3a7ae0', '#f0c040', '#f4f0e8', '#40a060'].forEach((c, i) => r(7 + i * 4, 24 + (i % 2), 2, 4, c)); lanterns.push({ x: 16, y: 12, col: '#ffe08a', r: 14, a: 0.12 });
+    }, x, y);
+  }
+  // 4환 작은 소품
+  function bladeClump(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd); r(1, h - 2, w - 2, 2, '#1a1216'); for (let i = 0; i < 5; i++) { const bx = 2 + (rq() * (w - 5) | 0), bh = 5 + (rq() * (h - 7) | 0), lean = rq() < 0.5 ? -1 : 1; for (let yy = 0; yy < bh; yy++) { const ox = Math.round(lean * yy * 0.25); r(bx + ox - 1, h - 2 - yy, 3, 1, '#0f0c12'); r(bx + ox, h - 2 - yy, 1, 1, yy > bh - 3 ? '#ffffff' : '#b8bec8'); } r(bx - 1, h - 3, 3, 1, '#5a4a3a'); } }
+  function whetstone(x2, w, h) { const r = rectOn(x2); r(1, h - 5, w - 2, 5, '#0f0c12'); r(2, h - 4, w - 4, 3, '#5a5a62'); r(2, h - 4, w - 4, 1, '#8a8a94'); r(4, h - 7, w - 8, 3, '#3a2a1e'); r(5, h - 7, w - 10, 1, '#c8ccd8'); r(w - 6, h - 9, 4, 1, '#e8ecf4'); r(w - 3, h - 10, 2, 3, '#5a3a22'); }
+  function iceBlock(x2, w, h, ghost) { const r = rectOn(x2); r(0, 2, w, h - 2, '#0a1a2e'); r(1, 3, w - 2, h - 4, '#8ac8f0'); r(1, 3, w - 2, 2, '#e8f8ff'); r(1, 3, 2, h - 4, '#c8ecff'); r(w - 3, 5, 2, h - 6, '#5a98c8');
+    if (ghost) { r(w / 2 - 3, 6, 6, 7, '#e8f0fa'); r(w / 2 - 2, 8, 1, 2, '#1a2a3a'); r(w / 2 + 1, 8, 1, 2, '#1a2a3a'); r(w / 2 - 1, 11, 2, 1, '#5a6a8a'); r(w / 2 - 4, 10, 2, 3, '#e8f0fa'); r(w / 2 + 2, 10, 2, 3, '#e8f0fa'); }   // 얼음에 갇혀 놀란 꼬마 유령
+    r(3, 4, 1, 1, '#ffffff'); r(w - 5, h - 5, 2, 1, '#ffffff'); }
+  function snowPile(x2, w, h) { const r = rectOn(x2); r(1, h - 4, w - 2, 4, '#5a7a98'); r(2, h - 6, w - 4, 4, '#c8dcec'); r(4, h - 8, w - 8, 3, '#e8f4fc'); r(5, h - 8, 3, 1, '#ffffff'); }
+  function poisonPot(x2, w, h) { const r = rectOn(x2); r(2, h - 3, w - 4, 3, '#0a140a'); r(1, h - 11, w - 2, 9, '#0a140a'); r(2, h - 10, w - 4, 7, '#3a4a2a'); r(2, h - 10, 2, 7, '#5a6a3a'); r(1, h - 12, w - 2, 2, '#2a3a1a'); r(2, h - 12, w - 4, 1, '#aaff4a'); r(4, h - 13, 2, 1, '#eaffb0'); r(w - 6, h - 14, 2, 2, '#aaff4a'); lanterns.push({ x: w / 2, y: h - 12, col: '#aaff4a', r: 7, a: 0.2 }); }
+  function bigGear(x2, w, h, rust) { const r = rectOn(x2), cx = w / 2, cy = h / 2, rad = Math.min(w, h) / 2 - 2, C = rust ? ['#7a4a2a', '#a8703a', '#4a2a14'] : ['#5a5a62', '#8a8a94', '#2a2a30'];
+    for (let a = 0; a < 10; a++) { const an = a / 10 * Math.PI * 2; r(Math.round(cx + Math.cos(an) * (rad - 1)) - 1, Math.round(cy + Math.sin(an) * (rad - 1)) - 1, 3, 3, '#140a04'); r(Math.round(cx + Math.cos(an) * (rad - 1)), Math.round(cy + Math.sin(an) * (rad - 1)), 1, 1, C[1]); }
+    disc0(r, cx, cy, rad - 1, '#140a04'); disc0(r, cx, cy, rad - 2, C[0]); disc0(r, cx - 1, cy - 1, rad - 4, C[1]); disc0(r, cx, cy, rad - 4, C[0]); disc0(r, cx, cy, 2, C[2]); }
+  function railTrack(x2, w, h) { const r = rectOn(x2); for (let x = 1; x < w; x += 4) r(x, 1, 2, h - 2, '#3a2414'); r(0, 2, w, 1, '#8a8a94'); r(0, h - 3, w, 1, '#8a8a94'); }
+  function oreCart(x2, w, h) { const r = rectOn(x2); r(1, 3, w - 2, h - 7, '#0f0a08'); r(2, 4, w - 4, h - 9, '#5a3a22'); r(2, 4, w - 4, 1, '#8a5a34'); r(3, 1, w - 6, 4, '#8a8a94'); r(4, 1, 3, 2, '#c8ccd8'); r(9, 0, 3, 2, '#ffb04a'); disc0(r, 4, h - 3, 2, '#1a1a1e'); disc0(r, w - 5, h - 3, 2, '#1a1a1e'); }
+  function anvil(x2, w, h) { const r = rectOn(x2); r(3, h - 4, w - 6, 4, '#3a2a1e'); r(5, h - 8, w - 10, 4, '#24242a'); r(1, h - 12, w - 2, 4, '#3a3a42'); r(1, h - 12, w - 2, 1, '#7a7a84'); r(0, h - 11, 2, 2, '#3a3a42'); r(w - 5, h - 13, 3, 1, '#ff8a3a'); r(w - 4, h - 14, 1, 1, '#ffd04a'); lanterns.push({ x: w - 4, y: h - 13, col: '#ff7a2a', r: 5, a: 0.25 }); }
+  function chainPile(x2, w, h) { const r = rectOn(x2); for (let i = 0; i < 14; i++) { const px = 1 + ((i * 5) % (w - 3)), py = h - 3 - ((i * 3) % 6); r(px, py, 3, 2, '#1a1a1e'); r(px, py, 2, 1, i % 2 ? '#8a8a94' : '#5a5a62'); } }
+  function bellows(x2, w, h) { const r = rectOn(x2); r(1, h - 9, w - 6, 8, '#0f0a08'); r(2, h - 8, w - 8, 6, '#6a3a22'); for (let x = 3; x < w - 7; x += 3) r(x, h - 8, 1, 6, '#4a2414'); r(w - 6, h - 6, 5, 2, '#5a5a62'); r(2, h - 10, w - 8, 2, '#8a5a34'); r(w - 2, h - 6, 2, 2, '#ff7a2a'); }
+  function quenchBarrel(x2, w, h) { const r = rectOn(x2); r(1, 3, w - 2, h - 3, '#0f0a08'); r(2, 4, w - 4, h - 5, '#5a3a22'); r(2, 6, w - 4, 1, '#3a3a42'); r(2, h - 4, w - 4, 1, '#3a3a42'); r(2, 3, w - 4, 2, '#3a5a7a'); r(3, 0, 2, 3, '#e8f0f4'); r(w - 5, 1, 2, 2, '#e8f0f4'); }
+  function riceSack(x2, w, h) { const r = rectOn(x2); r(1, 3, w - 2, h - 3, '#3a2a14'); r(2, 4, w - 4, h - 5, '#d8c8a0'); r(2, 4, 2, h - 5, '#f0e4c0'); r(3, 1, w - 6, 3, '#d8c8a0'); r(4, 0, w - 8, 1, '#a08a5a'); r(w / 2 - 2, 8, 4, 4, '#a02a2a'); r(w / 2 - 1, 9, 2, 2, '#f0e4c0'); }
+  function bowlStack(x2, w, h) { const r = rectOn(x2); for (let i = 0; i < 4; i++) { r(1, h - 3 - i * 3, w - 2, 3, '#1a0a0a'); r(2, h - 3 - i * 3, w - 4, 2, i % 2 ? '#e8dcc8' : '#c8b8a0'); } r(3, h - 15, w - 6, 3, '#f4f0e8'); r(4, h - 16, w - 8, 1, '#ffffff'); }
+  function prayerFlags(x2, w, h) { const r = rectOn(x2); r(0, 0, 1, h, '#5a3a22'); r(w - 1, 0, 1, h, '#5a3a22'); for (let x = 1; x < w - 1; x++) { const y = 2 + Math.round(Math.sin((x - 1) / (w - 2) * Math.PI) * 4); r(x, y, 1, 1, '#3a2a1e'); if (x % 4 === 2) { const c = ['#e04050', '#3a7ae0', '#f0c040', '#f4f0e8', '#40a060'][(x >> 2) % 5]; r(x - 1, y + 1, 3, 4, c); } } }
+  function stonePagoda(x2, w, h) { const r = rectOn(x2), cx = w / 2; r(cx - 7, h - 4, 14, 4, '#5a5040'); r(cx - 7, h - 4, 14, 1, '#8a8068'); for (let i = 0; i < 4; i++) { const ww = 12 - i * 2, y = h - 8 - i * 7; r(cx - ww / 2, y, ww, 4, '#8a8068'); r(cx - ww / 2, y, 1, 4, '#a8a084'); r(cx - ww / 2 - 2, y - 2, ww + 4, 2, '#6a6050'); r(cx - ww / 2 - 2, y - 2, ww + 4, 1, '#a8a084'); } r(cx - 1, h - 37, 2, 5, '#c8a040'); r(cx - 1, h - 38, 2, 1, '#ffd34a'); }
+  function lotusLamp(x2, w, h) { const r = rectOn(x2), cx = w / 2; r(cx - 5, h - 4, 10, 3, '#c8487a'); r(cx - 6, h - 5, 3, 3, '#ff8ab8'); r(cx + 3, h - 5, 3, 3, '#ff8ab8'); r(cx - 3, h - 7, 6, 4, '#ffb0d0'); r(cx - 1, h - 8, 2, 2, '#fff0f4'); r(cx, h - 10, 1, 2, '#ffd34a'); lanterns.push({ x: cx, y: h - 8, col: '#ffd0a0', r: 8, a: 0.25 }); }
+  function soulCage(x2, w, h) { const r = rectOn(x2); r(w / 2, 0, 1, 3, '#3a3a42'); r(2, 3, w - 4, 1, '#5a5a62'); r(2, h - 2, w - 4, 2, '#3a3a42'); for (let x = 2; x < w - 2; x += 3) r(x, 3, 1, h - 4, '#6a6a74'); r(w / 2 - 2, h / 2 - 1, 4, 4, '#8affe0'); r(w / 2 - 1, h / 2, 1, 1, '#ffffff'); lanterns.push({ x: w / 2, y: h / 2, col: '#8affe0', r: 6, a: 0.25 }); }
+  // 4환 지역 소품 · 꾸밈
+  function buildW4(k, L, prop) {
+    const many = (list, fn) => list.forEach(([x, y], i) => fn(x * T, y * T, i));
+    (L.props || []).forEach(([kind, x, y]) => { const px = x * T, py = y * T; let o;
+      if (kind === 'jangseung') o = makeObj(16, 30, (x2) => { const r = rectOn(x2); r(5, 8, 6, 22, '#0f0c12'); r(6, 9, 4, 21, '#5a4a4e'); r(6, 9, 1, 21, '#7a6a6e'); r(3, 26, 10, 4, '#2a1e22'); r(6, 12, 1, 2, '#ff5a3a'); r(9, 12, 1, 2, '#ff5a3a'); r(7, 16, 2, 1, '#1a0a0a');   // 칼날 장승: 칼을 꽂은 돌기둥 · 붉은 눈
+        [[1, 4, -1], [14, 3, 1], [7, 0, 0]].forEach(([bx, by, d]) => { for (let i = 0; i < 9; i++) { r(bx + Math.round(d * i * 0.3) - (d ? 0 : 1), by + i, d ? 1 : 2, 1, i < 2 ? '#ffffff' : '#b8bec8'); } }); r(4, 18, 8, 2, '#8a2a2a'); }, px, py);
+      else if (kind === 'jars') o = makeObj(26, 18, (x2) => { jars(x2, 4, 17); const r = rectOn(x2); [[4, 9, 6], [11, 11, 6], [16, 10, 6]].forEach(([mx, my, w]) => { r(mx, my, w, 2, '#e8f8ff'); r(mx + 1, my + 2, 1, 2, '#c8ecff'); r(mx + w - 2, my + 2, 1, 3, '#c8ecff'); }); r(0, 16, 26, 2, '#c8dcec'); }, px, py);   // 꽁꽁 언 항아리 · 고드름
+      else if (kind === 'cairn') o = makeObj(18, 22, (x2) => { cairn(x2, 9, 21); const r = rectOn(x2); r(5, 3, 8, 6, '#0a140a'); r(6, 4, 6, 4, '#e8e4d0'); r(7, 5, 1, 1, '#0a140a'); r(10, 5, 1, 1, '#0a140a'); r(8, 7, 2, 1, '#aaff4a'); for (let i = 0; i < 5; i++) r(2 + i * 3, 16 - (i % 2), 2, 1, '#3a6a1e'); }, px, py);   // 뱀 머리뼈를 얹은 돌탑 · 이끼
+      else if (kind === 'tree') o = xmas ? xmasTree(px, py, true) : makeObj(26, 46, (x2) => { tree(x2, 12, 45); const r = rectOn(x2); for (let i = 0; i < 5; i++) { r(5 + i * 3, 28 + (i % 2), 2, 5, '#c8f0a0'); r(5 + i * 3, 30 + (i % 2), 2, 1, '#3a6a1e'); } }, px, py);   // 해독초 다발을 매단 나무
+      else if (kind === 'boat') o = makeObj(28, 18, (x2) => { const r = rectOn(x2); r(2, 10, 24, 5, '#0f0c18'); r(3, 11, 22, 3, '#3a2a5a'); r(3, 11, 22, 1, '#6a5a9a'); r(1, 8, 3, 4, '#3a2a5a'); r(24, 8, 3, 4, '#3a2a5a'); r(13, 0, 1, 11, '#2a1e3a'); r(9, 1, 4, 6, '#d8d0e8'); r(14, 2, 4, 5, '#b89aff'); r(4, 9, 2, 2, '#c89aff'); lanterns.push({ x: 5, y: 9, col: '#c89aff', r: 7, a: 0.3 }); }, px, py);   // 보랏빛 돛배
+      else if (kind === 'statue') o = makeObj(18, 26, (x2) => { const r = rectOn(x2); r(1, 22, 16, 4, '#1a1a1e'); r(1, 22, 16, 1, '#5a5a62'); r(4, 10, 10, 12, '#3a3a42'); r(4, 10, 2, 12, '#5a5a62'); disc0(r, 9, 7, 4, '#3a3a42'); r(4, 1, 2, 4, '#5a5a62'); r(12, 1, 2, 4, '#5a5a62'); r(7, 6, 1, 1, '#ff7a2a'); r(10, 6, 1, 1, '#ff7a2a'); r(1, 12, 3, 6, '#3a3a42'); r(14, 12, 3, 6, '#3a3a42'); r(15, 4, 1, 18, '#24242a'); r(14, 3, 3, 2, '#8a8a94'); r(6, 15, 6, 2, '#a02a2a'); for (let yy = 12; yy < 22; yy += 3) r(5, yy, 8, 1, '#24242a'); }, px, py);   // 무쇠 수문장 (창 · 쇠띠)
+      else if (kind === 'lamp') { const lotus = k === 'w4lotus'; o = makeObj(12, 22, (x2) => { stoneLamp(x2, 2, 21); const r = rectOn(x2); if (lotus) { r(2, 3, 8, 2, '#ff8ab8'); r(4, 2, 4, 1, '#ffb0d0'); r(4, 5, 4, 3, '#ffe08a'); } else { r(4, 5, 4, 3, '#5a8aff'); r(5, 6, 2, 1, '#e8f0ff'); } lanterns.push({ x: 6, y: 6, col: lotus ? '#ffe08a' : '#6a8aff', r: 11, a: 0.3 }); }, px, py); }   // 푸른 기름 등잔 · 연꽃 석등
+      else if (kind === 'cauldron') { o = makeObj(18, 20, (x2) => { cauldron(x2, 2, 19); const r = rectOn(x2); r(4, 1, 10, 3, '#f4f0e8'); r(5, 0, 8, 1, '#ffffff'); r(7, 2, 1, 1, '#d8c8a0'); r(11, 1, 1, 1, '#d8c8a0'); r(13, 0, 1, 6, '#c8a868'); }, px, py); emit.push({ x: px, y: py - 18, k: 'steam', w: 6 }); }   // 쌀밥 가마솥 (흰 김)
+      prop(o, kind);
+    });
+    if (k === 'w4blade') {
+      many([[3.0, 11.0], [8.6, 14.6], [17.6, 15.0], [22.0, 11.2], [21.6, 23.0], [4.6, 23.8], [15.2, 27.4], [9.8, 28.2], [19.0, 6.6]], (x, y, i) => makeObj(16, 14, (x2, w, h) => bladeClump(x2, w, h, 401 + i), x, y));
+      makeObj(20, 12, (x2, w, h) => whetstone(x2, w, h), 17.6 * T, 15.6 * T);
+      many([[10.4, 12.2], [14.6, 12.2]], (x, y) => makeObj(8, 18, (x2) => { const r = rectOn(x2); r(3, 2, 2, 16, '#3a3a42'); r(1, 0, 6, 3, '#5a5a62'); r(2, 1, 4, 1, '#ff5a3a'); }, x, y));   // 다리 기둥
+      many([[13.8, 26.0], [11.2, 26.0]], (x, y) => makeObj(14, 14, (x2, w, h) => chainPost(x2, w, h), x, y));
+    }
+    if (k === 'w4frost') {
+      many([[3.6, 8.0], [21.6, 7.0], [3.4, 16.8], [23.0, 13.6], [9.0, 27.0], [16.0, 13.2], [8.8, 12.6], [6.8, 5.2], [18.0, 4.8], [4.0, 11.6], [14.2, 25.4], [22.8, 24.0]], (x, y) => treeW4(x, y, 'icespire'));
+      many([[7.2, 7.4], [17.2, 17.0], [10.6, 11.0], [13.6, 18.4]], (x, y, i) => makeObj(16, 18, (x2, w, h) => iceBlock(x2, w, h, i !== 1), x, y));
+      many([[3.6, 22.8], [16.6, 27.0], [11.0, 17.0], [8.4, 23.4], [18.6, 13.0]], (x, y) => makeObj(16, 9, (x2, w, h) => snowPile(x2, w, h), x, y));
+      makeObj(14, 20, (x2) => { const r = rectOn(x2); disc0(r, 7, 15, 5, '#0a1a2e'); disc0(r, 7, 15, 4, '#e8f4fc'); disc0(r, 7, 7, 4, '#0a1a2e'); disc0(r, 7, 7, 3, '#f4fcff'); r(5, 6, 1, 1, '#1a2a3a'); r(8, 6, 1, 1, '#1a2a3a'); r(7, 8, 4, 1, '#8ad8ff'); r(1, 12, 3, 1, '#5a3a22'); r(10, 11, 3, 1, '#5a3a22'); r(4, 2, 6, 2, '#2a5a8a'); }, 6.8 * T, 22.8 * T);   // 아기 설인의 눈사람 (고드름 코)
+    }
+    if (k === 'w4serpent') {
+      many([[5.4, 4.6], [9.6, 3.6], [22.6, 9.4], [19.0, 27.2], [3.0, 20.0], [16.6, 6.4]], (x, y, i) => treeW4(x, y, 'thorn'));
+      many([[8.0, 20.6], [17.6, 17.4], [23.4, 26.4]], (x, y) => { makeObj(14, 16, (x2, w, h) => poisonPot(x2, w, h), x, y); emit.push({ x, y: y - 13, k: 'w4bubble', w: 5 }); });
+      many([[6.0, 9.4], [19.0, 23.2], [10.6, 18.4]], (x, y, i) => makeObj(12, 10, (x2, w, h) => glowShrooms(x2, w, h, 431 + i, '#aaff4a'), x, y));
+      many([[10.6, 21.8], [21.6, 6.2]], (x, y, i) => makeObj(26, 14, (x2, w, h) => lilyPads(x2, w, h, 441 + i, '#d8ff8a'), x, y));
+    }
+    if (k === 'w4saw') {
+      many([[4.4, 6.0], [20.6, 21.0], [4.6, 26.0]], (x, y, i) => makeObj(24, 24, (x2, w, h) => bigGear(x2, w, h, i % 2 === 0), x, y));   // 반쯤 묻힌 톱니
+      makeObj(4 * T, 8, (x2, w, h) => railTrack(x2, w, h), 17.6 * T, 18.4 * T); makeObj(18, 14, (x2, w, h) => oreCart(x2, w, h), 16.4 * T, 18.0 * T);
+      many([[15.8, 9.0], [20.4, 16.4], [7.6, 24.6]], (x, y) => makeObj(18, 14, (x2) => crates(x2), x, y));
+      many([[10.6, 13.6], [14.4, 25.8]], (x, y) => makeObj(16, 10, (x2) => { const r = rectOn(x2); disc0(r, 8, 9, 7, '#140a04'); disc0(r, 8, 9, 6, '#9a8a7a'); disc0(r, 8, 9, 3, '#5a4a3a'); for (let a = 0; a < 7; a++) { const an = Math.PI + a / 6 * Math.PI; r(Math.round(8 + Math.cos(an) * 7), Math.round(9 + Math.sin(an) * 7), 1, 1, '#e8dcc8'); } r(0, 8, 16, 2, '#3a2010'); }, x, y));   // 땅에 박힌 톱날
+      many([[3.8, 16.4], [21.6, 25.0]], (x, y) => { makeObj(12, 10, (x2) => lavaVent(x2), x, y); emit.push({ x, y: y - 5, k: 'fire', w: 3 }); });
+    }
+    if (k === 'w4echo') {
+      many([[3.6, 12.6], [21.6, 17.8], [4.2, 28.0], [17.6, 3.4], [7.8, 3.6], [24.0, 24.4]], (x, y) => treeW4(x, y, 'crystal'));
+      many([[2.4, 7.6], [23.0, 9.6], [8.0, 24.4], [17.2, 26.6]], (x, y, i) => makeObj(12, 24, (x2, w, h) => { const r = rectOn(x2); r(2, 2, 8, h - 2, '#120a20'); r(3, 3, 6, h - 4, '#4a3a62'); r(3, 3, 2, h - 4, '#6a5a84'); r(2, 0, 8, 3, '#2a1e3a'); for (let k2 = 0; k2 < 3; k2++) { r(4, 7 + k2 * 5, 4, 1, '#c89aff'); r(5 + (k2 % 2), 8 + k2 * 5, 2, 1, '#c89aff'); } lanterns.push({ x: 6, y: 10, col: '#c89aff', r: 6, a: 0.15 }); }, x, y));   // 소용돌이 새긴 선돌
+      many([[14.6, 13.0], [10.4, 13.0]], (x, y) => makeObj(10, 20, (x2) => { const r = rectOn(x2); r(4, 0, 1, 20, '#3a2a1e'); r(1, 2, 8, 1, '#3a2a1e'); [1, 4, 7].forEach((px, i) => { r(px, 3, 1, 3 + i, '#8a7a9a'); r(px, 6 + i, 1, 2, '#d8d0e8'); }); }, x, y));   // 풍경
+      many([[2.8, 25.6], [24.2, 3.6]], (x, y) => makeObj(11, 9, (x2) => skulls(x2), x, y));
+    }
+    if (k === 'w4forge') {
+      many([[9.0, 17.6], [14.6, 17.0]], (x, y) => makeObj(18, 14, (x2, w, h) => anvil(x2, w, h), x, y));
+      many([[5.0, 18.4], [20.6, 26.6], [9.8, 25.0]], (x, y) => makeObj(20, 8, (x2, w, h) => chainPile(x2, w, h), x, y));
+      makeObj(22, 14, (x2, w, h) => bellows(x2, w, h), 21.2 * T, 21.4 * T);
+      many([[14.6, 21.6], [6.6, 24.6]], (x, y) => makeObj(12, 14, (x2, w, h) => quenchBarrel(x2, w, h), x, y));
+      many([[18.0, 14.8], [3.6, 22.4]], (x, y) => makeObj(20, 20, (x2, w, h) => weaponRack(x2, w, h), x, y));
+      many([[1.6, 7.6], [23.6, 3.6], [24.2, 18.4], [0.8, 16.4]], (x, y) => treeW4(x, y, 'chimney'));
+    }
+    if (k === 'w4dark') {
+      many([[9.2, 3.6], [16.0, 3.4], [2.6, 9.6], [8.8, 9.4], [16.6, 9.0], [23.4, 9.8], [5.6, 17.4], [19.6, 15.6], [3.0, 25.8], [9.6, 25.8], [16.2, 23.4], [23.6, 25.6]], (x, y) => treeW4(x, y, 'tendril'));
+      many([[3.6, 14.0], [10.0, 15.4], [16.8, 15.0], [23.0, 26.8], [15.6, 24.6]], (x, y, i) => makeObj(12, 10, (x2, w, h) => glowShrooms(x2, w, h, 461 + i, i % 2 ? '#5a8aff' : '#8affe0'), x, y));
+      many([[22.6, 13.6], [7.6, 21.8]], (x, y) => makeObj(10, 14, (x2, w, h) => soulCage(x2, w, h), x, y));
+    }
+    if (k === 'w4feast') {
+      many([[4.0, 17.2], [9.0, 25.2], [21.6, 17.6]], (x, y) => makeObj(14, 16, (x2, w, h) => riceSack(x2, w, h), x, y));
+      many([[2.6, 19.8], [14.8, 24.8], [19.0, 10.4]], (x, y) => makeObj(12, 18, (x2, w, h) => bowlStack(x2, w, h), x, y));
+      [[2.2, 15.4, 8.4], [16.0, 3.8, 7.0]].forEach(([x, y, w]) => makeObj(w * T, 26, (x2, ww, hh) => lanternString(x2, ww, hh, ['#e8402a', '#ffb04a', '#ffd34a', '#e8402a']), (x + w / 2) * T, y * T));
+      many([[23.4, 25.6], [1.6, 9.6]], (x, y) => makeObj(16, 20, (x2) => { const r = rectOn(x2); r(7, 0, 2, 20, '#3a2414'); r(1, 2, 14, 10, '#0f0c18'); r(2, 3, 12, 8, '#e8402a'); r(4, 5, 8, 4, '#ffd34a'); r(6, 6, 4, 2, '#e8402a'); }, x, y));   // '잔치' 깃발
+    }
+    if (k === 'w4lotus') {
+      many([[5.6, 13.6], [19.4, 13.6], [6.4, 20.4], [18.6, 20.4], [10.0, 11.6], [15.0, 22.0], [8.0, 22.4], [17.4, 11.2]], (x, y, i) => makeObj(26, 14, (x2, w, h) => lilyPads(x2, w, h, 471 + i, '#ffd0e0'), x, y));
+      many([[7.2, 17.6], [17.8, 17.2], [12.5, 11.2], [12.5, 22.8], [5.4, 15.6], [20.2, 15.8]], (x, y) => { makeObj(14, 12, (x2, w, h) => lotusLamp(x2, w, h), x, y); emit.push({ x, y: y - 8, k: 'w4lotusfx', w: 4 }); });
+      [[2.0, 9.6, 6.6], [17.0, 9.8, 6.6]].forEach(([x, y, w]) => makeObj(w * T, 12, (x2, ww, hh) => prayerFlags(x2, ww, hh), (x + w / 2) * T, y * T));
+      many([[2.4, 4.2], [23.0, 4.2]], (x, y) => makeObj(20, 40, (x2, w, h) => stonePagoda(x2, w, h), x, y));
+      many([[10.8, 27.4], [14.2, 27.4]], (x, y) => { makeObj(14, 16, (x2, w, h) => incenseBurner(x2, w, h), x, y); emit.push({ x, y: y - 14, k: 'w3smoke', w: 4 }); });
+    }
+  }
+  // 땅 무늬 (4환 세계)
+  function groundDecoW4(k, x2, r, rr) {
+    const at = (x, y) => tileAt(x, y), each = (n, t, fn) => { for (let i = 0; i < n; i++) { const x = (rr() * MW) | 0, y = (rr() * MH) | 0; if (t == null || at(x, y) === t) fn(x, y, i); } };
+    const tl = (tx, ty) => tx < 0 || ty < 0 || tx >= TW || ty >= TH ? -1 : tiles[ty][tx];
+    const waterEdge = (c1, c2) => { for (let y = 0; y < MH; y += T) for (let x = 0; x < MW; x += T) { if (at(x + 1, y + 1) !== 2) continue; const wt = t => t === 2 || t === 3; if (!wt(at(x + 1, y - 2))) r(x, y, T, 2, c1); if (!wt(at(x + 1, y + T + 1))) r(x, y + T - 2, T, 2, c2); if (!wt(at(x - 2, y + 1))) r(x, y, 2, T, c1); if (!wt(at(x + T + 1, y + 1))) r(x + T - 2, y, 2, T, c2); } };
+    const glowEdge = (c, w2) => { for (let y = 0; y < MH; y += T) for (let x = 0; x < MW; x += T) { if (at(x + 1, y + 1) !== 2) continue; const wt = t => t === 2 || t === 3; if (!wt(at(x + 1, y - 2))) r(x, y - w2, T, w2, c); if (!wt(at(x + 1, y + T + 1))) r(x, y + T, T, w2, c); if (!wt(at(x - 2, y + 1))) r(x - w2, y, w2, T, c); if (!wt(at(x + T + 1, y + 1))) r(x + T, y, w2, T, c); } };
+    const slab = (C, sw, sh) => { for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { if (tl(tx, ty) !== 6) continue; for (let sy = 0; sy < T; sy += sh) for (let sx = 0; sx < T; sx += sw) { const X = tx * T + sx, Y = ty * T + sy, hs = ((X * 73 + Y * 151) >>> 0) % 9; r(X, Y, sw, sh, hs < 5 ? C[0] : hs < 8 ? C[1] : C[2]); r(X, Y, sw, 1, C[4]); r(X, Y, 1, sh, C[3]); } if (tl(tx, ty + 1) === 0 || tl(tx, ty + 1) === 5) r(tx * T, ty * T + T - 2, T, 2, C[3]); } };
+    const rockFace = (C, fn) => { for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { if (tl(tx, ty) !== 5) continue; const x = tx * T, y = ty * T; fn(x, y, tx, ty); if (tl(tx, ty + 1) !== 5 && tl(tx, ty + 1) !== -1) { r(x, y + T - 4, T, 4, C[1]); r(x, y + T - 4, T, 1, C[0]); } if (tl(tx, ty - 1) !== 5 && tl(tx, ty - 1) !== -1) r(x, y, T, 1, C[2]); } };
+    if (k === 'w4blade') { glowEdge('rgba(255,90,70,0.25)', 1); waterEdge('#5a2a2a', '#1a0a0c');
+      rockFace(['#5a5e6a', '#14161c', '#8a909c'], (x, y, tx, ty) => { const hs = (tx * 37 + ty * 23) % 11; r(x, y, T, T, hs < 6 ? '#2c2e36' : '#32343e'); if (hs < 3) { r(x + 3 + hs * 3, y + 4, 5, 1, '#4a4e58'); r(x + 4 + hs * 3, y + 5, 3, 1, '#1a1c22'); }
+        const top = tl(tx, ty - 1) !== 5, n = top ? 3 : (hs < 2 ? 1 : 0); for (let i = 0; i < n; i++) { const bx = x + 2 + ((hs * 5 + i * 6) % 13), bh = top ? 6 + ((tx * 3 + i * 5 + ty) % 7) : 4 + hs, lean = ((tx + i) % 3) - 1, by = top ? y + 6 : y + 13; for (let yy = 0; yy < bh; yy++) { const px = bx + Math.round(lean * yy * 0.3); r(px - 1, by - yy, 3, 1, '#0c0d12'); r(px, by - yy, 1, 1, yy > bh - 3 ? '#ffffff' : yy > bh / 2 ? '#c8ccd8' : '#8a909c'); } r(bx - 1, by + 1, 3, 1, '#5a4a3a'); } });
+      for (let n2 = 0; n2 < 26; n2++) { let x = rr() * MW, y = rr() * MH; if (at(x, y) !== 0) continue; for (let st = 0; st < 9; st++) { if (at(x, y) === 0) { r(x, y, 1, 1, st % 3 ? '#8a1a1a' : '#ff5a3a'); } x += (rr() - 0.5) * 4; y += rr() * 2 - 0.4; } }   // 붉게 빛나는 땅 틈
+      each(400, 0, (x, y) => { if (rr() < 0.18) { r(x, y, 1, 3, '#aab0bc'); r(x, y, 1, 1, '#ffffff'); } else r(x, y, 1, 1, rr() < 0.5 ? '#3e2e34' : '#1e1418'); });
+      each(260, 1, (x, y) => r(x, y, 2, 1, rr() < 0.5 ? '#6a5656' : '#3a2a2a')); each(120, 2, (x, y) => r(x, y, 3, 1, rr() < 0.5 ? '#c83a3a' : '#ff8a7a')); }
+    if (k === 'w4frost') { slab(['#9ac4dc', '#90bcd6', '#a8d0e6', '#6a98b8', '#e0f4ff'], 16, 16);
+      for (let n = 0; n < 40; n++) { let x = rr() * MW, y = rr() * MH; if (at(x, y) !== 6) continue; for (let s = 0; s < 10; s++) { r(x, y, 1, 1, '#6a98b8'); r(x + 1, y, 1, 1, '#e8f8ff'); x += (rr() - 0.5) * 5; y += (rr() - 0.5) * 3; } }
+      rockFace(['#a8c8e0', '#22324a', '#e8f8ff'], (x, y, tx, ty) => { const h2 = (tx * 13 + ty * 7) % 4; r(x + h2 * 3, y + 2, 3, 6, '#6a98c0'); r(x + h2 * 3, y + 2, 1, 6, '#c8ecff'); r(x + 8 + (h2 % 2) * 3, y + 8, 4, 5, '#3a5a7a'); r(x + 8 + (h2 % 2) * 3, y + 8, 1, 1, '#e8f8ff'); });
+      for (let ty = 1; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { if (tl(tx, ty - 1) !== 5 || tl(tx, ty) === 5) continue; for (let i = 0; i < 4; i++) { const ix = tx * T + 1 + i * 4, ih = 2 + ((tx * 5 + i * 3) % 4); r(ix, ty * T, 2, ih, '#c8ecff'); r(ix, ty * T + ih, 1, 1, '#e8f8ff'); } }   // 고드름
+      waterEdge('#e8f8ff', '#3a5a7a'); each(120, 2, (x, y) => r(x, y, 2, 1, rr() < 0.3 ? '#6ac8ff' : '#0a1a2e')); each(160, 6, (x, y) => r(x, y, 1, 1, '#ffffff')); }
+    if (k === 'w4serpent') { glowEdge('rgba(170,255,74,0.22)', 2); waterEdge('#6a9a3a', '#0a1a0a');
+      for (let y = 0; y < MH; y += 3) for (let x = 0; x < MW; x += 4) if (at(x, y) === 1 && ((x / 4 + y / 3) % 2 === 0)) r(x, y, 3, 2, (x + y) % 3 ? '#5a5a34' : '#3e3e22');   // 뱀 비늘 무늬 길
+      each(80, 0, (x, y) => { r(x - 2, y, 5, 2, '#2a4a1a'); r(x - 1, y, 3, 1, '#4a7a2a'); r(x, y, 1, 1, '#aaff4a'); }); each(600, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#2e4a22' : '#122010'));
+      each(140, 2, (x, y) => { r(x, y, 2, 2, '#aaff4a'); r(x, y, 1, 1, '#eaffb0'); }); }
+    if (k === 'w4saw') { glowEdge('rgba(255,160,40,0.3)', 2); waterEdge('#ffd04a', '#5a1a00');
+      rockFace(['#9a6a44', '#2a1408', '#c8905a'], (x, y, tx, ty) => { for (let yy = 2; yy < T; yy += 5) r(x, y + yy + ((tx + ty) % 2), T, 1, (yy / 5) % 2 ? '#5a3420' : '#7a4a2a'); if ((tx * 7 + ty * 3) % 5 === 0) { r(x + 4, y + 6, 6, 4, '#3a2010'); r(x + 5, y + 7, 4, 2, '#c87a3a'); } });
+      each(700, 0, (x, y) => r(x, y, 1, 1, rr() < 0.4 ? '#6a4228' : rr() < 0.5 ? '#2e1c10' : '#8a5a34')); each(60, 0, (x, y) => { r(x, y, 2, 2, '#5a5a62'); r(x, y, 1, 1, '#9a9aa4'); });
+      for (let y = 0; y < MH; y += 2) { if (at(12.5 * T, y) !== 1) continue; r(12 * T + 1, y, 1, 1, '#3a2414'); r(14 * T - 2, y, 1, 1, '#3a2414'); } }
+    if (k === 'w4echo') { waterEdge('#8a6ae0', '#0a0618'); glowEdge('rgba(184,154,255,0.16)', 2);
+      const cx = 12.5 * T, cy = 15.2 * T; for (let k2 = 1; k2 < 6; k2++) for (let a = 0; a < 240; a++) { const an = a / 240 * Math.PI * 2, px = Math.round(cx + Math.cos(an) * k2 * 0.95 * T), py = Math.round(cy + Math.sin(an) * k2 * 0.75 * T); if (at(px, py) === 0 && a % (k2 + 1) !== 0) r(px, py, 1, 1, k2 % 2 ? '#4a3a6a' : '#3a2e54'); }
+      rockFace(['#7a6a9a', '#1a1028', '#a898c8'], (x, y, tx, ty) => { r(x + 3, y + 3, 5, 5, '#3a2e54'); r(x + 3, y + 3, 1, 1, '#c89aff'); r(x + 9, y + 8, 4, 4, '#5a4a7a'); });
+      each(500, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#382a50' : '#1a1228')); each(90, 0, (x, y) => { r(x, y, 1, 2, '#b89aff'); r(x, y, 1, 1, '#f0e8ff'); }); each(120, 2, (x, y) => r(x, y, 3, 1, rr() < 0.5 ? '#6a4ac8' : '#c8b0ff')); }
+    if (k === 'w4forge') { slab(['#3a3e44', '#363a40', '#42464c', '#1a1c20', '#5a6068'], 16, 16);
+      for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { if (tl(tx, ty) !== 6) continue; const x = tx * T, y = ty * T; r(x + 2, y + 2, 1, 1, '#7a7e86'); r(x + 13, y + 2, 1, 1, '#7a7e86'); r(x + 2, y + 13, 1, 1, '#7a7e86'); r(x + 13, y + 13, 1, 1, '#7a7e86'); }   // 쇠판 리벳
+      glowEdge('rgba(255,140,40,0.35)', 2); waterEdge('#ffe07a', '#3a0800'); each(500, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#2e2a28' : '#121010')); each(200, 6, (x, y) => { if (rr() < 0.3) r(x, y, 3, 1, '#14141a'); else if (rr() < 0.2) r(x, y, 1, 1, '#ff8a3a'); }); }
+    if (k === 'w4dark') { slab(['#22222c', '#1e1e28', '#262632', '#121218', '#34344a'], 16, 8);
+      rockFace(['#2e2e3a', '#020204', '#3a3a4a'], (x, y, tx, ty) => { const h2 = (tx * 29 + ty * 13) % 7; if (h2 < 2) { r(x + 4 + h2 * 4, y + 6, 1, 1, '#5a8aff'); r(x + 5 + h2 * 4, y + 7, 1, 1, '#2a3a8a'); } if (h2 === 3) r(x + 8, y + 3, 2, 1, '#8affe0'); r(x + (h2 * 2), y + 10, 5, 1, '#121218'); });
+      waterEdge('#3a3a5a', '#000000'); each(80, 2, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#5a6aff' : '#c8d0ff')); each(140, 6, (x, y) => { if (rr() < 0.3) r(x, y, 2, 1, '#3a3a50'); }); }
+    if (k === 'w4feast') { slab(['#6a3a32', '#64362e', '#723e36', '#3a1e1a', '#8a5246'], 16, 16); waterEdge('#a03a3a', '#2a0408'); glowEdge('rgba(255,120,130,0.16)', 1);
+      each(500, 6, (x, y) => { if (rr() < 0.25) r(x, y, 1, 1, '#f4f0e8'); }); each(500, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#4a1e24' : '#1e0a0c')); each(120, 0, (x, y) => { if (rr() < 0.4) { r(x, y, 2, 1, '#c83a3a'); r(x + 1, y + 1, 1, 1, '#ff7a5a'); } });
+      for (let x = 2 * T; x < 11 * T; x += 2) { r(x, 16 * T, 1, 1, '#c8a040'); r(x, 25 * T - 1, 1, 1, '#c8a040'); } }
+    if (k === 'w4lotus') { slab(['#c8b480', '#c0ac78', '#d0bc88', '#9a8658', '#f4e8b8'], 8, 8); waterEdge('#f0e0a8', '#3a2e0e'); glowEdge('rgba(255,230,140,0.18)', 2);
+      const cx = 12.5 * T, cy = 16.5 * T; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; for (let d = 0.6; d < 2.4; d += 0.04) { const px = Math.round(cx + Math.cos(an) * d * T), py = Math.round(cy + Math.sin(an) * d * T * 0.66); if (at(px, py) === 6) r(px, py, 1, 1, '#e8c060'); } }
+      each(220, 2, (x, y) => r(x, y, 2, 1, rr() < 0.5 ? '#ffe08a' : '#a08a3a')); each(500, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#4a4428' : '#22200e')); each(160, 0, (x, y) => { if (rr() < 0.5) { r(x, y, 2, 1, '#ffb0d0'); r(x, y - 1, 1, 1, '#ffffff'); } });
+      for (let y = 0; y < MH; y += 2) { if (at(12.5 * T, y) === 1) { r(12 * T, y, 1, 2, '#e0b040'); r(14 * T - 1, y, 1, 2, '#e0b040'); } } }
+  }
+
+  // 4환 지역 사람 그림 (사람 모양이 아닌 것): 칼숲 고슴도치 · 아기 설인 · 꼬마 뱀 · 길잡이 개 · 꼬마 아귀
+  const RN_W4 = { hedgehog: [16, 14], yeti: [18, 22], snake: [16, 14], guidedog: [18, 16], agwi: [14, 18] };
+  function rnImgW4(who, f) {
+    const [cw, chh] = RN_W4[who], c = document.createElement('canvas'); c.width = cw; c.height = chh; const r = rectOn(c.getContext('2d')), H = chh;
+    if (who === 'hedgehog') { r(2, H - 7, 11, 6, '#6a4a3a'); r(2, H - 7, 11, 1, '#8a6a52'); for (let i = 0; i < 6; i++) { r(2 + i * 2, H - 10 - (i % 2) - f * (i % 2), 1, 4, '#c8ccd8'); r(2 + i * 2, H - 10 - (i % 2) - f * (i % 2), 1, 1, '#ffffff'); } r(11, H - 6, 4, 4, '#e8c8a8'); r(14, H - 5, 1, 1, '#1a1024'); r(12, H - 5, 1, 1, '#1a1024'); r(3, H - 1, 2, 1, '#3a2a20'); r(10, H - 1, 2, 1, '#3a2a20'); r(12, H - 3, 2, 1, '#f08a9a'); }
+    else if (who === 'yeti') { r(3, H - 15, 12, 13, '#e8f0f8'); r(3, H - 15, 12, 1, '#ffffff'); r(2, H - 12, 2, 7, '#e8f0f8'); r(14, H - 12 - f, 2, 7, '#e8f0f8'); r(5, H - 18, 8, 5, '#e8f0f8'); r(6, H - 13, 6, 4, '#8ab0d0'); r(7, H - 12, 1, 1, '#1a2a3a'); r(10, H - 12, 1, 1, '#1a2a3a'); r(8, H - 10, 2, 1, '#3a5a7a'); r(5, H - 2, 3, 2, '#a8c0d8'); r(10, H - 2, 3, 2, '#a8c0d8'); for (let i = 0; i < 4; i++) r(4 + i * 3, H - 6, 1, 1, '#c8d8e8'); r(4, H - 20, 2, 2, '#e8f0f8'); r(12, H - 20, 2, 2, '#e8f0f8'); }
+    else if (who === 'snake') { disc0(r, 7, H - 4, 4, '#2a6a1a'); disc0(r, 7, H - 4, 2, '#4a9a2a'); r(3, H - 5, 9, 1, '#6aca3a'); r(9, H - 11, 4, 6, '#2a6a1a'); r(9, H - 11, 1, 6, '#4a9a2a'); r(9, H - 13, 6, 4, '#3a8a22'); r(10, H - 12, 1, 1, '#ffd34a'); r(13, H - 12, 1, 1, '#ffd34a'); r(15, H - 11 + f, 1, 1, '#ff5a6a'); r(16 - 1, H - 10 + f, 1, 1, '#ff5a6a'); r(10, H - 9, 3, 1, '#c8ff8a'); }
+    else if (who === 'guidedog') { r(3, H - 9, 11, 5, '#c89a4a'); r(3, H - 9, 11, 1, '#e8c070'); r(4, H - 4, 2, 4, '#c89a4a'); r(11, H - 4, 2, 4, '#c89a4a'); r(12, H - 13, 5, 6, '#c89a4a'); r(13, H - 14, 2, 2, '#8a6a2a'); r(16, H - 10, 2, 2, '#3a2a1e'); r(15, H - 12, 1, 1, '#1a1024'); r(0, H - 10 - f, 3, 2, '#c89a4a'); r(11, H - 7, 3, 2, '#c83a2a'); r(12, H - 6, 2, 3, '#1a0e10'); r(12, H - 5, 2, 1, '#ffd34a'); r(4, H - 1, 2, 1, '#5a3a1e'); r(11, H - 1, 2, 1, '#5a3a1e'); }
+    else if (who === 'agwi') { r(3, H - 10, 8, 7, '#8a9a7a'); r(3, H - 10, 8, 1, '#aab89a'); disc0(r, 7, H - 6, 3, '#9aa88a'); r(4, H - 16, 6, 6, '#8a9a7a'); r(5, H - 14, 1, 1, '#1a1024'); r(8, H - 14, 1, 1, '#1a1024'); r(6, H - 12, 2, 1, '#3a2a2a'); r(4, H - 18, 1, 2, '#8a9a7a'); r(9, H - 18, 1, 2, '#8a9a7a'); r(4, H - 3, 2, 3, '#6a7a5a'); r(8, H - 3, 2, 3, '#6a7a5a');
+      r(10, H - 10 - f, 4, 3, '#e8dcc8'); r(10, H - 10 - f, 4, 1, '#ffffff'); r(1, H - 9, 2, 3, '#8a9a7a'); }
+    return c;
+  }
+  // ---- 4환 세계 날씨 · 떠다니는 것 ----
+  function ambInitW4(k, rr) {
+    if (k === 'bladewind') { for (let i = 0; i < 30; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.04 + rr() * 0.05, s: rr() < 0.3 }); for (let i = 0; i < 4; i++) amb.b.push({ y: 0.15 + i * 0.24, x: rr(), v: 0.004 + rr() * 0.004, s: 0.8 + rr() * 0.5 }); }
+    if (k === 'blizzard') { for (let i = 0; i < 90; i++) amb.a.push({ x: rr(), y: rr(), v: 0.12 + rr() * 0.2, s: rr() < 0.2 ? 2 : 1, ph: rr() * 6 }); for (let i = 0; i < 4; i++) amb.b.push({ y: 0.15 + i * 0.24, x: rr(), v: 0.02 + rr() * 0.02, s: 0.8 + rr() * 0.5 }); }
+    if (k === 'miasma') { for (let i = 0; i < 5; i++) amb.b.push({ y: 0.12 + i * 0.2, x: rr(), v: 0.004 + rr() * 0.004, s: 0.8 + rr() * 0.6 }); for (let i = 0; i < 26; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.01 + rr() * 0.02 }); }
+    if (k === 'rustdust') { for (let i = 0; i < 60; i++) amb.a.push({ x: rr(), y: rr(), v: 0.08 + rr() * 0.12, l: 1 + rr() * 3 }); for (let i = 0; i < 3; i++) amb.b.push({ y: 0.2 + i * 0.3, x: rr(), v: 0.015 + rr() * 0.01, s: 0.8 + rr() * 0.5 }); }
+    if (k === 'echo') { for (let i = 0; i < 3; i++) amb.b.push({ t: rr() * 4, x: 0.2 + rr() * 0.6, y: 0.2 + rr() * 0.6 }); for (let i = 0; i < 36; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.006 + rr() * 0.01 }); }
+    if (k === 'darkeyes') { for (let i = 0; i < 12; i++) { const [x, y] = randGround(); amb.a.push({ x: x + rnd(-20, 20), y: y - rnd(10, 30), ph: rr() * 8, c: rr() < 0.5 ? '#ffd34a' : '#8affe0' }); } for (let i = 0; i < 40; i++) amb.b.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.004 + rr() * 0.008 }); }
+    if (k === 'hungry') { for (let i = 0; i < 18; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.02 + rr() * 0.02 }); for (let i = 0; i < 24; i++) amb.b.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.04 + rr() * 0.03 }); }
+    if (k === 'lotuslight') { for (let i = 0; i < 40; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.01 + rr() * 0.02 }); for (let i = 0; i < 14; i++) amb.b.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.02 + rr() * 0.02 }); for (let i = 0; i < 4; i++) (amb.c = amb.c || []).push({ x: 0.1 + i * 0.26 + rr() * 0.06, w: 10 + rr() * 10, ph: rr() * 6 }); }
+  }
+  function ambDrawW4(k, A, dt) {
+    const fogBands = (list, col, wd) => list.forEach(o => { o.x = wrap(o.x + o.v * dt); for (let j = 0; j < 2; j++) { const cx = (o.x + j) * W * 1.3 - W * 0.65, cy = o.y * H; for (let yy = -10; yy <= 10; yy++) { const ww = wd * o.s * Math.sqrt(1 - (yy * yy) / 100); g.fillStyle = col; g.fillRect(Math.round(cx - ww), Math.round(cy + yy * 2), Math.round(ww * 2), 2); } } });
+    if (k === 'bladewind') { fogBands(A.b, 'rgba(200,80,80,0.035)', 100); A.a.forEach(o => { o.x = wrap(o.x + o.v * dt); o.y = wrap(o.y + o.v * 0.3 * dt); const x = Math.round(o.x * W), y = Math.round(o.y * H + Math.sin(time * 2 + o.ph) * 4), t = Math.floor(time * 6 + o.ph) % 3;   // 바람에 날리는 은빛 칼날 조각 · 붉은 재
+      if (o.s) { g.fillStyle = '#ff6a4a'; g.fillRect(x, y, 1, 1); return; } g.fillStyle = t === 1 ? '#ffffff' : '#aab0bc'; if (t === 0) g.fillRect(x, y, 3, 1); else if (t === 1) { g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 1, 1, 1); } else g.fillRect(x, y, 1, 3); }); }
+    if (k === 'blizzard') { fogBands(A.b, 'rgba(220,240,255,0.06)', 110); A.a.forEach(o => { o.x = wrap(o.x + o.v * 0.7 * dt); o.y = wrap(o.y + o.v * dt); const x = Math.round(o.x * W + Math.sin(time * 1.5 + o.ph) * 3), y = Math.round(o.y * H); g.fillStyle = o.s > 1 ? '#ffffff' : 'rgba(230,245,255,0.8)'; g.fillRect(x, y, o.s, o.s); }); }
+    if (k === 'miasma') { fogBands(A.b, 'rgba(120,220,60,0.05)', 110); A.a.forEach(o => { o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.5 + o.ph) * 0.02) * W), y = Math.round(o.y * H), s = Math.sin(time * 1.6 + o.ph); g.fillStyle = s > 0.4 ? '#eaffb0' : '#aaff4a'; g.fillRect(x, y, 2, 2); if (s > 0.85) { g.fillStyle = 'rgba(170,255,74,0.5)'; g.fillRect(x - 1, y - 1, 4, 4); } }); }   // 독 안개 · 떠오르는 독방울
+    if (k === 'rustdust') { fogBands(A.b, 'rgba(220,130,60,0.05)', 90); A.a.forEach(o => { o.x += o.v * dt; if (o.x > 1.05) { o.x = -0.05; o.y = Math.random(); } g.fillStyle = 'rgba(230,150,80,0.6)'; g.fillRect(Math.round(o.x * W), Math.round(o.y * H + Math.sin(time * 4 + o.y * 20) * 2), Math.round(o.l), 1); }); }
+    if (k === 'echo') { A.b.forEach(o => { o.t += dt; if (o.t > 4) { o.t = 0; o.x = 0.2 + Math.random() * 0.6; o.y = 0.2 + Math.random() * 0.6; } const rad = o.t * 30, a = Math.max(0, 0.32 - o.t * 0.08); g.fillStyle = `rgba(200,170,255,${a})`; for (let q = 0; q < 3; q++) { const rq2 = rad - q * 9; if (rq2 <= 0) continue; for (let i = 0; i < 48; i++) { const an = i / 48 * Math.PI * 2; g.fillRect(Math.round(o.x * W + Math.cos(an) * rq2), Math.round(o.y * H + Math.sin(an) * rq2 * 0.6), 1, 1); } } });   // 메아리 동심원
+      A.a.forEach(o => { o.y = wrap(o.y - o.v * dt); const on = Math.sin(time * 1.4 + o.ph); if (on < 0.2) return; g.fillStyle = on > 0.7 ? '#f0e8ff' : '#b89aff'; g.fillRect(Math.round(o.x * W), Math.round(o.y * H), 1, 1); }); }
+    if (k === 'darkeyes') { A.b.forEach(o => { o.y = wrap(o.y - o.v * dt); const on = Math.sin(time * 1.1 + o.ph); if (on < 0.6) return; g.fillStyle = 'rgba(120,140,255,0.7)'; g.fillRect(Math.round(o.x * W), Math.round(o.y * H), 1, 1); });   // 어둠 속에서 깜빡이는 눈 (귀엽게 둥근 눈 두 개)
+      A.a.forEach(o => { if (!vis(o.x, o.y, 8)) return; const ph = (time * 0.35 + o.ph) % 4; if (ph > 2.2) return; const blink = ph < 0.12 || (ph > 1.0 && ph < 1.1), sx = Math.round(o.x - camX), sy = Math.round(o.y - camY); glow(sx + 2, sy, 5, o.c, 0.12); g.fillStyle = o.c; if (blink) { g.fillRect(sx - 1, sy, 2, 1); g.fillRect(sx + 4, sy, 2, 1); } else { g.fillRect(sx - 1, sy - 1, 2, 2); g.fillRect(sx + 4, sy - 1, 2, 2); g.fillStyle = '#000000'; g.fillRect(sx, sy, 1, 1); g.fillRect(sx + 5, sy, 1, 1); } }); }
+    if (k === 'hungry') { A.b.forEach(o => { o.y = wrap(o.y - o.v * dt); const x = Math.round(o.x * W + Math.sin(time + o.ph) * 5), y = Math.round(o.y * H), a = 0.18 + Math.sin(time * 2 + o.ph) * 0.08; g.fillStyle = `rgba(255,240,230,${a})`; g.fillRect(x, y, 1, 3); g.fillRect(x + 1, y - 2, 1, 2); });   // 밥 짓는 김 · 떠다니는 밥알 · 붉은 단풍잎
+      A.a.forEach(o => { o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + o.v * 0.6 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.3 + o.ph) * 6), y = Math.round(o.y * H), t = Math.floor(time * 3 + o.ph) % 2; g.fillStyle = '#c83a3a'; g.fillRect(x, y, 2, 1); g.fillRect(x + t, y + 1, 1, 1); g.fillStyle = '#ff7a5a'; g.fillRect(x + 1 - t, y - 1, 1, 1); }); }
+    if (k === 'lotuslight') { (A.c || []).forEach(o => { const a = 0.04 + Math.sin(time * 0.4 + o.ph) * 0.015; for (let y = 0; y < H; y += 2) { const xx = Math.round(o.x * W - y * 0.3); g.fillStyle = `rgba(255,230,150,${a})`; g.fillRect(xx, y, Math.round(o.w), 2); } });   // 위에서 내리는 금빛 · 연꽃잎
+      A.a.forEach(o => { o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.4 + o.ph) * 0.02) * W), y = Math.round(o.y * H), on = Math.sin(time * 1.6 + o.ph); if (on > 0.3) glow(x, y, 3, '#ffd34a', 0.15 * on); g.fillStyle = on > 0.6 ? '#fff4c8' : '#ffd34a'; g.fillRect(x, y, 1, 1); });
+      A.b.forEach(o => { o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + o.v * 0.4 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.2 + o.ph) * 7), y = Math.round(o.y * H), t = Math.floor(time * 2.5 + o.ph) % 2; g.fillStyle = '#ffb0d0'; g.fillRect(x, y, 2, 1); g.fillRect(x + t, y + 1, 1, 1); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); }); }
+  }
+  // 랜드마크에서 계속 나오는 것 (4환): 굴뚝 연기 · 독 거품 · 칼날 번쩍 · 톱니 돌기 · 메아리 · 등잔 불씨 · 지장 후광 · 연꽃등 · 얼음 종 숨결
+  function emitW4(e) {
+    const w = e.w || 10;
+    if (e.k === 'w4smoke' && Math.random() < 0.25) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y, vx: rnd(-2, 4), vy: rnd(-12, -6), life: 2.0, max: 2.0, col: Math.random() < 0.5 ? '#4a4a52' : '#6a6a72', g: 0 });
+    if (e.k === 'w4bubble' && Math.random() < 0.3) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y, vx: rnd(-1, 1), vy: rnd(-10, -5), life: 0.8, max: 0.8, col: Math.random() < 0.5 ? '#aaff4a' : '#eaffb0', g: 0 });
+    if (e.k === 'w4lotusfx' && Math.random() < 0.05) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y, vx: rnd(-2, 2), vy: rnd(-8, -4), life: 1.6, max: 1.6, col: Math.random() < 0.5 ? '#ffe08a' : '#fff4c8', g: 0 });
+    if (e.k === 'w4flame' && Math.random() < 0.5) parts.push({ x: e.x + rnd(-1, 1), y: e.y, vx: rnd(-3, 3), vy: rnd(-20, -10), life: 0.6, max: 0.6, col: Math.random() < 0.5 ? '#ffe08a' : '#ff9a3a', g: 0 });
+    if (e.k === 'w4frostfx' && Math.random() < 0.12) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y + rnd(-4, 4), vx: rnd(-3, 3), vy: rnd(-4, 2), life: 1.4, max: 1.4, col: Math.random() < 0.5 ? '#ffffff' : '#c8ecff', g: 0 });
+    if (e.k === 'w4glint') { const ph = (time * 0.5 + e.x * 0.01) % 1; if (ph < 0.12) { const sx = Math.round(e.x - camX + (ph * 8 - 0.5) * w), sy = Math.round(e.y - camY + ph * 30), a = 1 - Math.abs(ph - 0.06) / 0.06; g.globalAlpha = Math.max(0, a); g.fillStyle = '#ffffff'; g.fillRect(sx - 3, sy, 7, 1); g.fillRect(sx, sy - 3, 1, 7); g.globalAlpha = 1; glow(sx, sy, 5, '#ffffff', 0.2 * a); } }
+    if (e.k === 'w4gear') { const sx = Math.round(e.x - camX), sy = Math.round(e.y - camY), a0 = time * 0.6;   // 거대 톱니 물레: 톱니가 천천히 돎
+      for (let i = 0; i < 16; i++) { const an = a0 + i / 16 * Math.PI * 2, px = Math.round(sx + Math.cos(an) * (w + 2)), py = Math.round(sy + Math.sin(an) * (w + 2)); g.fillStyle = '#140a04'; g.fillRect(px - 2, py - 2, 5, 5); g.fillStyle = i % 4 ? '#a8703a' : '#d8a060'; g.fillRect(px - 1, py - 1, 3, 3); }
+      for (let i = 0; i < 6; i++) { const an = a0 + i / 6 * Math.PI * 2; for (let d = 4; d < w - 2; d++) { g.fillStyle = '#3a2010'; g.fillRect(Math.round(sx + Math.cos(an) * d), Math.round(sy + Math.sin(an) * d), 2, 2); } }
+      g.fillStyle = '#140a04'; g.fillRect(sx - 4, sy - 4, 9, 9); g.fillStyle = '#ffb04a'; g.fillRect(sx - 2, sy - 2, 5, 5); g.fillStyle = '#fff0b0'; g.fillRect(sx - 1, sy - 1, 2, 2); }
+    if (e.k === 'w4echo') { const ph = (time % 3) / 3, sx = Math.round(e.x - camX), sy = Math.round(e.y - camY); for (let q = 0; q < 2; q++) { const p2 = (ph + q * 0.5) % 1, rad = Math.round(6 + p2 * 26); g.fillStyle = `rgba(210,180,255,${0.45 * (1 - p2)})`; for (let a = 0; a < 30; a++) { const an = a / 30 * Math.PI * 2; g.fillRect(Math.round(sx + Math.cos(an) * rad), Math.round(sy + Math.sin(an) * rad * 0.55), 1, 1); } } }
+    if (e.k === 'w4eyes') { const on = Math.sin(time * 1.3) > -0.7, sx = Math.round(e.x - camX), sy = Math.round(e.y - camY); if (on) { glow(sx - 5, sy, 4, '#aaff4a', 0.3); glow(sx + 5, sy, 4, '#aaff4a', 0.3); g.fillStyle = '#eaffb0'; g.fillRect(sx - 6, sy - 1, 2, 2); g.fillRect(sx + 4, sy - 1, 2, 2); } }
+    if (e.k === 'w4halo') { const sx = Math.round(e.x - camX), sy = Math.round(e.y - camY), p = 0.2 + Math.sin(time * 1.1) * 0.06; glow(sx, sy, w, '#ffe08a', p); g.fillStyle = `rgba(255,236,160,${0.5 + Math.sin(time * 2) * 0.2})`; for (let a = 0; a < 40; a++) { const an = a / 40 * Math.PI * 2; g.fillRect(Math.round(sx + Math.cos(an) * (w - 2)), Math.round(sy + Math.sin(an) * (w - 2)), 1, 1); }
+      if (Math.random() < 0.08) parts.push({ x: e.x + rnd(-w, w), y: e.y + rnd(-w, w), vx: 0, vy: rnd(-6, -2), life: 1.4, max: 1.4, col: '#fff4c8', g: 0 }); }
+    if (e.k === 'w4lamp') { const sx = Math.round(e.x - camX), sy = Math.round(e.y - camY), fl = Math.sin(time * 9) * 0.5 + Math.sin(time * 13) * 0.5; glow(sx, sy, 16 + Math.round(fl * 2), '#ffcf6a', 0.16); g.fillStyle = '#ffb04a'; g.fillRect(sx - 2, sy - 5 - Math.round(fl), 4, 6); g.fillStyle = '#fff4c8'; g.fillRect(sx - 1, sy - 3, 2, 3); }
+  }
+  // 4환 세계 랜드마크
+  Object.assign(LM, {
+    bladepeak(x, y) {   // 칼날 봉우리: 칼날이 비늘처럼 겹겹이 솟은 바위산 · 꼭대기 붉은 깃발 · 아래 계단
+      x *= T; y *= T;
+      makeObj(70, 66, (x2, w, h) => { const r = rectOn(x2), cx = w / 2, rq = seeded(911);
+        for (let yy = 0; yy < h - 8; yy++) { const k2 = yy / (h - 8), hw = Math.round(4 + k2 * 30); r(cx - hw - 1, 8 + yy, hw * 2 + 2, 1, '#0f0c12'); r(cx - hw, 8 + yy, hw * 2, 1, yy % 7 === 0 ? '#2a2a32' : '#3a3a44'); r(cx - hw, 8 + yy, Math.round(hw * 0.6), 1, '#4a4a56'); }
+        for (let i = 0; i < 46; i++) { const k2 = 0.1 + rq() * 0.88, yy = 8 + Math.round(k2 * (h - 12)), hw = Math.round(4 + k2 * 30), bx = Math.round(cx - hw + 2 + rq() * (hw * 2 - 4)), bh = 5 + (rq() * 6 | 0), lean = (bx - cx) / 40;   // 칼날 비늘
+          for (let s = 0; s < bh; s++) { const px = bx + Math.round(lean * s); r(px - 1, yy - s, 3, 1, '#14161c'); r(px, yy - s, 1, 1, s > bh - 3 ? '#ffffff' : '#b8bec8'); } }
+        r(cx, 0, 1, 12, '#3a2414'); for (let i = 0; i < 8; i++) r(cx + 1, 1 + Math.round(Math.sin(i * 0.8) * 0.6), 8 - i, 5, '#c8283a'); r(cx + 3, 2, 2, 2, '#ffd34a');
+        for (let i = 0; i < 5; i++) { r(cx - 7 + i, h - 8 + i * 2, 14 - i * 2 + i * 4, 2, '#5a5058'); r(cx - 7 + i, h - 8 + i * 2, 14 - i * 2 + i * 4, 1, '#7a7078'); }
+      }, x, y); emit.push({ x, y: y - 46, k: 'w4glint', w: 30 });
+    },
+    icebell(x, y) {   // 얼음 범종: 종각 기둥 · 얼음덩이에 갇힌 청동 범종 · 고드름
+      x *= T; y *= T;
+      makeObj(64, 62, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        [4, w - 10].forEach(px => { r(px, 10, 6, h - 12, '#0a1a2e'); r(px + 1, 11, 4, h - 13, '#5a3a22'); r(px + 1, 11, 1, h - 13, '#8a5a34'); r(px - 1, h - 4, 8, 4, '#3a4a5a'); });
+        for (let i = 0; i < 6; i++) r(-1 + i, 9 - i, w + 2 - i * 2, 1, i ? '#2e4458' : '#0a1a2e'); r(0, 10, w, 3, '#1a2a3a'); r(0, 10, w, 1, '#c8e0f0'); for (let i = 2; i < w - 2; i += 3) { const ih = 2 + (i * 7 % 5); r(i, 13, 1, ih, '#c8ecff'); }
+        r(cx - 1, 13, 2, 4, '#3a2a1e');
+        r(cx - 17, 16, 34, h - 22, '#0a1a2e'); r(cx - 16, 17, 32, h - 24, '#8ac8f0'); r(cx - 16, 17, 32, 2, '#e8f8ff'); r(cx - 16, 17, 2, h - 24, '#c8ecff'); r(cx + 13, 19, 3, h - 26, '#5a98c8');   // 얼음덩이
+        const by = 19; for (let yy = 0; yy < 26; yy++) { const hw = Math.round(7 + yy * 0.32 + (yy > 21 ? 2 : 0)); r(cx - hw, by + yy, hw * 2, 1, yy % 6 === 0 ? '#6a5a2a' : '#8a6a2a'); r(cx - hw, by + yy, 2, 1, '#b89a4a'); } r(cx - 9, by - 1, 18, 2, '#6a5a2a'); r(cx - 2, by - 3, 4, 2, '#6a5a2a');
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r(cx - 7 + j * 3, by + 4 + i * 3, 2, 2, '#c8a85a'); disc0(r, cx + 4, by + 18, 3, '#6a5a2a'); disc0(r, cx + 4, by + 18, 1, '#c8a85a');
+        r(cx - 14, 22, 3, 14, 'rgba(255,255,255,0.35)'); r(cx + 6, 40, 4, 1, '#ffffff'); r(cx - 12, 46, 2, 1, '#ffffff');
+        lanterns.push({ x: cx, y: 34, col: '#8ad8ff', r: 22, a: 0.14 });
+      }, x, y); emit.push({ x, y: y - 30, k: 'w4frostfx', w: 30 });
+    },
+    snakerock(x, y) {   // 똬리 튼 뱀 바위: 세 겹 똬리 · 위로 든 머리 · 초록 눈 · 이끼
+      x *= T; y *= T;
+      makeObj(66, 54, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        [[cx, h - 8, 28, 7], [cx - 2, h - 18, 22, 6], [cx + 1, h - 27, 15, 5]].forEach(([ex, ey, rx, ry]) => { for (let yy = -ry; yy <= ry; yy++) { const ww = Math.round(rx * Math.sqrt(1 - (yy * yy) / ((ry + 0.5) * (ry + 0.5)))); r(ex - ww - 1, ey + yy, ww * 2 + 2, 1, '#0a140a'); r(ex - ww, ey + yy, ww * 2, 1, yy < -ry / 2 ? '#7a8a6a' : yy < ry / 3 ? '#5a6a4a' : '#3a4a2e'); }
+          for (let xx = -rx + 3; xx < rx - 3; xx += 4) { r(ex + xx, ey - 1, 2, 2, '#4a5a3a'); r(ex + xx + 2, ey + 1, 2, 1, '#6a7a5a'); } });   // 비늘 무늬
+        for (let yy = 0; yy < 14; yy++) { const px = cx + 10 + Math.round(Math.sin(yy * 0.25) * 2); r(px - 4, h - 32 - yy, 9, 1, '#0a140a'); r(px - 3, h - 32 - yy, 7, 1, yy % 3 ? '#5a6a4a' : '#7a8a6a'); }
+        const hx = cx + 12, hy = 6; r(hx - 8, hy, 17, 10, '#0a140a'); r(hx - 7, hy + 1, 15, 8, '#6a7a5a'); r(hx - 7, hy + 1, 15, 2, '#8a9a7a'); r(hx + 7, hy + 4, 3, 3, '#6a7a5a'); r(hx + 8, hy + 7, 4, 1, '#3a4a2e');
+        r(hx - 4, hy + 3, 3, 2, '#1a2a0a'); r(hx + 2, hy + 3, 3, 2, '#1a2a0a');
+        for (let i = 0; i < 18; i++) r(4 + ((i * 13) % (w - 8)), h - 4 - ((i * 7) % 20), 3, 1, '#4a7a2a'); r(0, h - 3, w, 3, '#1a2a12');
+      }, x, y); emit.push({ x: x + 3, y: y - 48 + 4, k: 'w4eyes' });
+    },
+    sawwheel(x, y) {   // 거대 톱니 물레: 나무 받침틀 · 돌아가는 큰 톱니 (그림은 emit 에서) · 작은 톱니 · 사슬
+      x *= T; y *= T;
+      makeObj(70, 64, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(4, h - 6, w - 8, 6, '#1a0e08'); r(5, h - 5, w - 10, 4, '#5a3a22'); r(5, h - 5, w - 10, 1, '#8a5a34');
+        [[10, 8], [w - 16, 8]].forEach(([px]) => { r(px, 18, 6, h - 22, '#1a0e08'); r(px + 1, 19, 4, h - 24, '#6a4428'); r(px + 1, 19, 1, h - 24, '#8a5a34'); });
+        r(12, 28, w - 24, 4, '#1a0e08'); r(13, 29, w - 26, 2, '#5a5a62'); r(cx - 3, 26, 6, 8, '#1a0e08'); r(cx - 2, 27, 4, 6, '#8a8a94');
+        const gr = (gx, gy, rad, c) => { for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; r(Math.round(gx + Math.cos(an) * rad) - 1, Math.round(gy + Math.sin(an) * rad) - 1, 3, 3, c); } disc0(r, gx, gy, rad - 1, '#140a04'); disc0(r, gx, gy, rad - 2, c); disc0(r, gx, gy, 1, '#2a1a10'); };
+        gr(w - 8, h - 16, 6, '#8a8a94'); gr(8, h - 14, 5, '#a8703a');
+        for (let i = 0; i < 8; i++) r(16 + i * 2, h - 12 + Math.round(Math.sin(i / 7 * Math.PI) * 3), 2, 1, i % 2 ? '#7a7e84' : '#5a5e64');
+      }, x, y); emit.push({ x, y: y - 34, k: 'w4gear', w: 20 });
+      for (let i = 0; i < 2; i++) emit.push({ x: x + (i ? 26 : -26), y: y - 10, k: 'fire', w: 2 });
+    },
+    bigmouth(x, y) {   // 큰 입 바위: 얼굴 모양 바위 · 크게 벌린 입 (안쪽은 보랏빛 어둠) · 이끼 눈썹 · 수정
+      x *= T; y *= T;
+      makeObj(64, 52, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        for (let yy = 0; yy < h - 2; yy++) { const k2 = yy / (h - 2), hw = Math.round(14 + Math.sin(k2 * Math.PI * 0.9) * 16); r(cx - hw - 1, 2 + yy, hw * 2 + 2, 1, '#120a20'); r(cx - hw, 2 + yy, hw * 2, 1, yy % 6 === 0 ? '#4a3a62' : '#5a4a74'); r(cx - hw, 2 + yy, Math.round(hw * 0.5), 1, '#6a5a84'); }
+        r(cx - 14, 12, 8, 3, '#2a1e3a'); r(cx + 6, 12, 8, 3, '#2a1e3a'); r(cx - 12, 15, 4, 4, '#120a20'); r(cx + 8, 15, 4, 4, '#120a20'); r(cx - 11, 16, 1, 1, '#c89aff'); r(cx + 9, 16, 1, 1, '#c89aff');
+        for (let yy = 0; yy < 20; yy++) { const hw = Math.round(13 * Math.sin((yy + 1) / 21 * Math.PI)); r(cx - hw, 24 + yy, hw * 2, 1, yy < 2 ? '#120a20' : '#0a0618'); } for (let i = -10; i <= 8; i += 4) { r(cx + i, 25, 3, 3, '#e8e0f0'); r(cx + i, 41, 3, 2, '#d8d0e0'); }
+        r(cx - 3, 34, 6, 3, '#3a1a4a'); lanterns.push({ x: cx, y: 34, col: '#b89aff', r: 14, a: 0.16 });
+        [[6, h - 6], [w - 8, h - 8], [cx + 20, 8]].forEach(([px, py]) => { r(px - 2, py - 6, 4, 6, '#7a5ac8'); r(px - 2, py - 6, 2, 6, '#b89aff'); r(px - 1, py - 7, 2, 1, '#f0e8ff'); });
+      }, x, y); emit.push({ x, y: y - 16, k: 'w4echo' });
+    },
+    furnace(x, y) {   // 용광로: 벽돌 몸통 · 쇠띠 · 이글거리는 아궁이 · 굴뚝 · 쇳물 받이
+      x *= T; y *= T;
+      makeObj(62, 74, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(cx - 5, 0, 10, 24, '#0f0a08'); r(cx - 4, 1, 8, 23, '#3a3a40'); r(cx - 4, 1, 2, 23, '#5a5a62'); r(cx - 6, 0, 12, 3, '#24242a');
+        for (let yy = 0; yy < 46; yy++) { const hw = Math.round(14 + yy * 0.32); r(cx - hw - 1, 22 + yy, hw * 2 + 2, 1, '#0f0a08'); r(cx - hw, 22 + yy, hw * 2, 1, '#6a3a2a'); r(cx - hw, 22 + yy, 3, 1, '#8a5a3a'); if (yy % 5 === 0) r(cx - hw, 22 + yy, hw * 2, 1, '#3a1e14'); else for (let xx = -hw + ((yy / 5 | 0) % 2) * 4; xx < hw; xx += 8) r(cx + xx, 22 + yy, 1, 1, '#3a1e14'); }
+        [30, 48].forEach(yy => { r(cx - 18, yy, 36, 3, '#24242a'); r(cx - 18, yy, 36, 1, '#7a7a84'); for (let xx = -16; xx < 17; xx += 6) r(cx + xx, yy + 1, 1, 1, '#a8a8b0'); });
+        disc0(r, cx, h - 18, 10, '#0f0a08'); disc0(r, cx, h - 18, 9, '#ff5a1a'); disc0(r, cx, h - 17, 6, '#ffb04a'); disc0(r, cx, h - 16, 3, '#fff0b0'); r(cx - 10, h - 12, 20, 6, '#0f0a08'); r(cx - 9, h - 11, 18, 4, '#3a3a40');
+        r(cx + 10, h - 10, 12, 4, '#0f0a08'); r(cx + 11, h - 9, 10, 2, '#ffd04a'); r(w - 9, h - 8, 8, 8, '#0f0a08'); r(w - 8, h - 7, 6, 6, '#3a3a40'); r(w - 7, h - 7, 4, 2, '#ff8a3a');
+        lanterns.push({ x: cx, y: h - 18, col: '#ff7a2a', r: 26, a: 0.22 });
+      }, x, y); emit.push({ x, y: y - 72, k: 'w4smoke', w: 8 }); emit.push({ x, y: y - 22, k: 'fire', w: 10 });
+    },
+    lastlamp(x, y) {   // 마지막 등잔: 돌기둥 위 커다란 등잔 · 흔들리는 한 줄기 불꽃 (불꽃은 emit) · 둘레 돌 계단
+      x *= T; y *= T;
+      makeObj(44, 56, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(2, h - 6, w - 4, 6, '#020204'); r(3, h - 5, w - 6, 4, '#2a2a36'); r(3, h - 5, w - 6, 1, '#4a4a5a'); r(8, h - 10, w - 16, 5, '#020204'); r(9, h - 9, w - 18, 3, '#3a3a4a'); r(9, h - 9, w - 18, 1, '#5a5a6a');
+        r(cx - 4, 16, 8, h - 26, '#020204'); r(cx - 3, 17, 6, h - 27, '#3a3a4a'); r(cx - 3, 17, 2, h - 27, '#5a5a6a'); for (let yy = 22; yy < h - 12; yy += 6) r(cx - 3, yy, 6, 1, '#24242e');
+        r(cx - 11, 10, 22, 7, '#020204'); r(cx - 10, 11, 20, 5, '#6a5a3a'); r(cx - 10, 11, 20, 1, '#c8a868'); r(cx - 12, 9, 24, 2, '#8a7a4a'); r(cx - 6, 9, 12, 1, '#2a1a0a'); r(cx - 1, 6, 2, 4, '#efe6d8');
+        lanterns.push({ x: cx, y: 4, col: '#ffcf6a', r: 44, a: 0.16 }, { x: cx, y: 4, col: '#fff0c8', r: 16, a: 0.25 });
+      }, x, y); emit.push({ x, y: y - 50, k: 'w4lamp' }); emit.push({ x, y: y - 52, k: 'w4flame', w: 2 });
+    },
+    feasttable(x, y) {   // 끝없는 잔칫상: 긴 붉은 상 · 밥 고봉 · 반찬 그릇 · 상 양쪽 긴 숟가락 · 김
+      x *= T; y *= T;
+      makeObj(104, 40, (x2, w, h) => { const r = rectOn(x2), rq = seeded(733);
+        r(2, 14, w - 4, 16, '#1a0608'); r(3, 15, w - 6, 13, '#8a1a1a'); r(3, 15, w - 6, 2, '#c83a3a'); r(3, 26, w - 6, 2, '#5a0e0e'); for (let i = 6; i < w - 6; i += 14) { r(i, 28, 3, h - 28, '#1a0608'); r(i + 1, 28, 1, h - 30, '#5a1414'); }
+        for (let i = 0; i < 9; i++) { const bx = 7 + i * 11, kind = i % 3; r(bx - 1, 12, 9, 6, '#1a0a0a'); r(bx, 13, 7, 4, '#e8dcc8'); r(bx, 13, 7, 1, '#ffffff');
+          if (kind === 0) { disc0(r, bx + 3, 10, 4, '#1a0a0a'); disc0(r, bx + 3, 10, 3, '#f4f0e8'); r(bx + 2, 7, 2, 1, '#ffffff'); }   // 고봉밥
+          else if (kind === 1) { r(bx + 1, 10, 5, 3, ['#c8503a', '#5a8a3a', '#e8b040'][(rq() * 3) | 0]); r(bx + 2, 10, 2, 1, '#ffffff'); }
+          else { r(bx + 1, 11, 5, 2, '#8a5a3a'); r(bx + 2, 10, 3, 1, '#c88a5a'); } }
+        [[12, 0, 1], [40, 1, -1], [70, 0, 1], [92, 1, -1]].forEach(([sx, sy, d]) => { for (let i = 0; i < 16; i++) r(sx + i * d * 0.5, sy + i * 0.7, 1, 1, '#c8a868'); r(sx - 1, sy - 1, 3, 2, '#e8c888'); });
+      }, x, y); [-30, 0, 30].forEach(dx => emit.push({ x: x + dx, y: y - 32, k: 'steam', w: 8 }));
+    },
+    jizo(x, y) {   // 지장보살 석상: 연꽃 받침 · 민머리 · 둥근 후광 (후광은 emit) · 석장(고리 여섯) · 손에 든 여의주
+      x *= T; y *= T;
+      makeObj(52, 72, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        for (let i = 0; i < 7; i++) { const px = cx - 18 + i * 6; r(px - 1, h - 12, 7, 8, '#1a1a0a'); r(px, h - 11, 5, 6, i % 2 ? '#ff9ac0' : '#ffb8d4'); r(px + 1, h - 11, 2, 2, '#fff0f4'); } r(cx - 20, h - 5, 40, 5, '#5a5040'); r(cx - 20, h - 5, 40, 1, '#a8a084');
+        r(cx - 11, 30, 22, h - 42, '#2a1a06'); r(cx - 10, 31, 20, h - 43, '#a8401e'); r(cx - 10, 31, 6, h - 43, '#c8602e'); r(cx + 6, 31, 4, h - 43, '#7a2a14'); for (let yy = 36; yy < h - 14; yy += 6) { r(cx - 8, yy, 6, 1, '#e0a040'); r(cx + 2, yy + 2, 6, 1, '#e0a040'); }   // 가사 주름
+        r(cx - 10, 30, 20, 3, '#c8a040'); r(cx - 10, 30, 20, 1, '#ffd34a');
+        disc0(r, cx, 21, 8, '#2a1a06'); disc0(r, cx, 21, 7, '#e0b050'); r(cx - 6, 16, 12, 2, '#f4d890'); r(cx - 4, 21, 3, 1, '#7a5014'); r(cx + 1, 21, 3, 1, '#7a5014'); r(cx - 1, 24, 2, 1, '#b07a24'); r(cx - 1, 18, 2, 2, '#fff4c8'); r(cx - 8, 21, 2, 4, '#c8903a'); r(cx + 6, 21, 2, 4, '#c8903a');
+        disc0(r, cx - 4, 42, 4, '#2a1a06'); disc0(r, cx - 4, 42, 3, '#e0b050'); disc0(r, cx - 4, 39, 3, '#1a1a0a'); disc0(r, cx - 4, 39, 2, '#ffe08a'); r(cx - 5, 38, 1, 1, '#ffffff');   // 여의주
+        r(cx + 12, 8, 2, h - 14, '#1a1a0a'); r(cx + 12, 9, 1, h - 16, '#c8a040'); for (let i = 0; i < 3; i++) { disc0(r, cx + 10, 6 + i * 3, 2, '#c8a040'); disc0(r, cx + 15, 6 + i * 3, 2, '#c8a040'); } r(cx + 11, 0, 4, 5, '#ffd34a'); r(cx + 12, 1, 2, 2, '#fff4c8'); disc0(r, cx + 11, 34, 3, '#e0b050');
+        lanterns.push({ x: cx, y: 22, col: '#ffe08a', r: 30, a: 0.16 });
+      }, x, y); emit.push({ x, y: y - 50, k: 'w4halo', w: 13 });
+    },
+  });
   // 지역 사람 그림: 사람 모양은 Tiny 도트, 두루미 · 허수아비는 따로 그림
   const rnCache = {};
   function rnImg(who, fr) {
     if (who === 'gull' || who === 'snowman' || who === 'toad') { const f = fr % 2, k = who + f; return rnCache[k] || (rnCache[k] = outline(rnImgW1(who, f), '#0f0c18')); }
     if (RN_W2[who]) { const f = fr % 2, k = who + f; return rnCache[k] || (rnCache[k] = outline(rnImgW2(who, f), '#0f0c18')); }
     if (RN_W3[who]) { const f = fr % 2, k = who + f; return rnCache[k] || (rnCache[k] = outline(rnImgW3(who, f), '#0f0c18')); }
+    if (RN_W4[who]) { const f = fr % 2, k = who + f; return rnCache[k] || (rnCache[k] = outline(rnImgW4(who, f), '#0f0c18')); }
     if (who !== 'crane' && who !== 'scarecrow') return SP.npct(who, fr);
     const f = fr % 2, k = who + f; if (rnCache[k]) return rnCache[k];
     const c = document.createElement('canvas'); c.width = 18; c.height = 26; const r = rectOn(c.getContext('2d'));
@@ -2427,6 +2928,7 @@ const Scene = (() => {
     ambInitW1(k, rr);
     ambInitW2(k, rr);
     ambInitW3(k, rr);
+    ambInitW4(k, rr);
   }
   const wrap = v => ((v % 1) + 1) % 1;
   function dither(x, y, w, h, col, a) { const C = hex(col); g.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${a})`; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
@@ -2445,6 +2947,7 @@ const Scene = (() => {
       emitW1(e);
       emitW2(e);
       emitW3(e);
+      emitW4(e);
       if (e.k === 'shine') { const q = time * 1.2; for (let i = 0; i < 3; i++) { const a = q + i * 2.1, px = Math.round(e.x + Math.cos(a) * 16 - camX), py = Math.round(e.y + Math.sin(a) * 16 - camY), on = Math.sin(time * 4 + i * 2) > 0.3; if (on) { g.fillStyle = '#ffffff'; g.fillRect(px, py - 1, 1, 3); g.fillRect(px - 1, py, 3, 1); } } }
     }
     if (k === 'wisp') A.a.forEach(o => { const x = o.x + Math.sin(time * 0.6 + o.ph) * 10, y = o.y + Math.sin(time * 1.3 + o.ph * 2) * 4; if (!vis(x, y, 8)) return; const sx = Math.round(x - camX), sy = Math.round(y - camY), fl = Math.floor(time * 8 + o.ph) % 2;
@@ -2466,6 +2969,7 @@ const Scene = (() => {
     ambDrawW1(k, A, dt);
     ambDrawW2(k, A, dt);
     ambDrawW3(k, A, dt);
+    ambDrawW4(k, A, dt);
   }
   // 화면 가장자리 어둠 (지역 색): 크기 · 색이 바뀔 때만 다시 만듦
   function vignette() {
@@ -2573,6 +3077,7 @@ const Scene = (() => {
     if (L.w1) buildW1(k, L, prop);
     if (L.w2) buildW2(k, L, prop);
     if (L.w3) buildW3(k, L, prop);
+    if (L.w4) buildW4(k, L, prop);
     (L.lm || []).forEach(([t, x, y, f], j) => { const b = objs.length; LM[t](x, y, f); if (j === 0 && L.lmName) for (let k = b; k < objs.length; k++) objs[k].lmk = L.key; });   // 첫 랜드마크: 누르면 지역 도감에 오름
     (L.npcs || []).forEach(([who, x, y, f, name, line], i) => NPCS.push({ id: 'rn' + i, rn: { who, name, line, k: i, key: L.key }, x: x * T, y: y * T, face: f || 1 }));
     // 가장자리 나무 (풀밭에만 · 건물 · NPC · 꽃밭을 피해서)
@@ -2715,6 +3220,26 @@ const Scene = (() => {
       rows: f => ['......KKKK......', '.....KHHHHK.....', '.....KHhhHK.....', 'KKKKKKHHHHKKKKKK', 'KhhhhhhhhhhhhhhK', '.KKKKKKKKKKKKKK.', '....RKAAAAKR....', f ? '....RKAEEAKR....' : '....RKEAAEKR....', '....RKAAAAKR....', '....R.KAAK.R....', '...KKAAAAAAKK...', '..KAAaAAAAaAAK..', '.KAAAAaAAaAAAAK.', 'KAKAAAAAAAAAAKAK', 'K.KAaAAAAAAaAK.K', '..KAAAAaAAAAAK..', f ? '..KAKAAKAAKaAK..' : '..KAaKAAKAAaAK..', f ? '..KW.KAK.KW.....' : '...KW.KAK.KW....', f ? '...W..K...W.....' : '....W..K...W....'] },
   );
   WR2_NAME.push('장부귀', '칼 쓴 죄인', '사슬귀', '업보귀', '판관 망령', '저울귀', '초롱귀', '그림자 사자');
+  // 4환 세계 원귀 8종 (지옥 깊은 곳의 귀신들): 32 야차 · 33 한빙귀 · 34 독사귀 · 35 우두 망령 · 36 나찰 · 37 마두 망령 · 38 흑암귀 · 39 아귀
+  WR2.push(
+    { pal: { H: '#e83a2a', h: '#ffb04a', S: '#3a6ac8', s: '#24489a', E: '#ffe040', W: '#f4f0e8', Y: '#e0b040', m: '#1a1024', T: '#2a3a7a' },
+      rows: f => [f ? '..h..h...h..h...' : '...h..h..h..h...', f ? '..KHhKHHKhHKH...' : '..KHKhHHhKHHK...', '.KHHHHHHHHHHHK..', '.KHHKKKKKKKHHK..', '..KSSSSSSSSSK...', f ? '..KSEESSSEESK...' : '..KSKESSSEKSK...', '..KSSSSsSSSSK...', '..KSmWmmmWmSK...', '...KSmmmmmSK....', '.KKKKSSSSSKKKK..', 'KSSYKSsSsSKYSSK.', 'KSSKSSSSSSSKSSK.', '.KKKTTTTTTTKKK..', '...KTTTsTTTK....', f ? '...KTTTTTTK.....' : '....KTTTTTTK....', f ? '....KTTTTK......' : '.....KTTTTK.....', f ? '.....KTTK.......' : '......KTTK......', f ? '......KK........' : '.......KK.......'] },
+    { pal: { I: '#c8ecff', i: '#6aa8d8', S: '#e8f4fc', s: '#a8c8e0', E: '#2a6ac8', e: '#8ad8ff', B: '#5a98c8', b: '#3a6a9a', W: '#ffffff' },
+      rows: f => ['..I...I..I...I..', '..IK.KIKKIK.KI..', '..KIKIiIIiIKIK..', '...KSSSSSSSSK...', '..KSSSSSSSSSSK..', f ? '..KSEESSSSEESK..' : '..KSeESSSSeESK..', '..KSSSSSSSSSSK..', f ? '..KSSSKKKKSSSK.W' : '..KSSSKKKKSSSKW.', f ? '...KSSSSSSSSK.WW' : '...KSSSSSSSSKW.W', '..KBBSSSSSSBBK..', '.KBBbBBBBBBbBBK.', '.KBiBBBBBBBBiBK.', '..KBBBBbBBBBBK..', '...KBBBBBBBBK...', f ? '...KBIBBBIBK....' : '....KBIBBBIBK...', f ? '....KI.KI.K.....' : '.....KI.KI.K....', f ? '....K...K.......' : '.....K...K......'] },
+    { pal: { G: '#3a8a2a', g: '#24581a', L: '#8acc4a', Y: '#ffe040', R: '#ff5a6a', B: '#d8e8a0', b: '#a8c070' },
+      rows: f => ['.....KKKKKK.....', '...KKGGGGGGKK...', '..KGGLGGGGLGGK..', '.KGGGBBGGBBGGGK.', f ? '.KGGKYKGGKYKGGK.' : '.KGGYKKGGKKYGGK.', '.KGGGGGggGGGGGK.', '.KgGGGKKKKGGGgK.', f ? '..KgGGGRRGGGgK..' : '..KgGGGGGGGGgK..', f ? '...KKGGRRGGKK...' : '...KKGGGGGGKK...', '.....KGBBGK.....', '.....KGBBGK.....', '....KGGbBGGK....', '...KGGLGGGGGK...', '..KGgGGKKGGgGK..', '..KGGGK..KGGGK..', f ? '..KgGGKKKKGGgK..' : '...KgGGKKGGgK...', f ? '...KggGGGGggK...' : '....KggGGggK....', '....KKKKKKKK....'] },
+    { pal: { Y: '#f0e0b0', y: '#c8b080', B: '#7a4a2a', b: '#5a3018', N: '#c8907a', E: '#ff3a2a', O: '#ffd34a', R: '#3a2a2a', r: '#241818' },
+      rows: f => ['KK............KK', 'KYK..........KYK', '.KYK..KKKK..KYK.', '..KYKKBBBBKKYK..', '...KBBBBBBBBK...', 'KKKBBBBBBBBBBKKK', f ? 'KBBBKEBBBBEKBBBK' : 'KBBBEKBBBBKEBBBK', '.KKBBBBBBBBBBKK.', '...KBNNNNNNBK...', '...KNKNNNNKNK...', f ? '...KNNOOOONNK...' : '...KNNNOONNNK...', f ? '....KNNOONNK....' : '....KNOKKONK....', '...KKRRRRRRKK...', '..KRRbRRRRbRRK..', '..KRRRRrRRRRRK..', f ? '...KRRRRRRRK....' : '....KRRRRRRRK...', f ? '....KRRRK.......' : '.......KRRRK....', f ? '.....KK.........' : '.........KK.....'] },
+    { pal: { S: '#c8303a', s: '#8a1a24', Y: '#ffd34a', y: '#c89a20', E: '#fff0a0', W: '#f4f0e8', A: '#2a1418', O: '#e8902a', o: '#1a0a0a', m: '#4a0a10' },
+      rows: f => ['...KY......YK...', '...KYK....KYK...', '....KYKKKKYK....', '...KAAAAAAAAK...', '..KASSSSSSSSAK..', f ? '..KSSKEKKEKSSK..' : '..KSSEKSSKESSK..', '..KSSSSssSSSSK..', '..KSSWmmmmWSSK..', '...KSSSSSSSSK...', '.KKKSSSSSSSSKKK.', 'KSSKSsSSSSsSKSSK', 'KYYKKKKKKKKKKYYK', '.KKKOoOOoOOoKKK.', '...KSSSSSSSSK...', f ? '...KSSSSSSSK....' : '....KSSSSSSSK...', f ? '....KSSSSK......' : '......KSSSSK....', f ? '.....KSSK.......' : '.......KSSK.....', f ? '......KK........' : '........KK......'] },
+    { pal: { G: '#a8a8b0', g: '#7a7a84', M: '#2a2a34', m: '#4a4a5a', E: '#ff5a3a', N: '#5a5a62', C: '#8a8a94', R: '#3a3a48', r: '#24242e' },
+      rows: f => ['....KK..........', f ? '...KGGK.KM......' : '...KGGKKM.......', '...KGGGKMMK.....', f ? '..KGGGGGKMmK....' : '..KGGGGGKMMK....', '..KGEGGGGKMMK...', f ? '..KGGGGGGGKMmK..' : '..KGGGGGGGKMMK..', '.KGGGGGGGGGKMK..', 'KGGgGGGGGGGKMK..', 'KNNKgGGGGGGKMMK.', f ? 'KNNNKGGGGGKMMmK.' : 'KNNNKGGGGGKMMMK.', '.KKK.KGGGGKKMK..', '.....KRRRRRRKK..', '....KCRRCRRRCRK.', '....KRCRRRRCRRK.', f ? '.....KRRRRrRRK..' : '....KRRRRrRRK...', f ? '......KRRRRK....' : '.....KRRRRK.....', f ? '.......KRRK.....' : '......KRRK......', f ? '........KK......' : '.......KK.......'] },
+    { pal: { A: '#141420', a: '#24243a', E: '#e8ecff', P: '#1a1a2a', B: '#5a8aff', b: '#8affe0' },
+      rows: f => ['......KKKK......', '....KKAAAAKK....', '...KAAaAAAAAK...', '..KAAAAAAKKAAK..', f ? '..KAKKAAAKEKAK..' : '..KAKEAAAKKKAK..', f ? '.KAAKEKAAAKKAAK.' : '.KAAKKKAAAAAAAK.', '.KAAAKAAAAAAAAK.', f ? '.KAAAAAKKKAAAAK.' : '.KAAAAAAKKKAAAK.', f ? 'KAABAAKEEKAAAAAK' : 'KAAAAAKEEKAABAAK', 'KAAAAAKKKKAAAAAK', f ? 'KAAAAAAAAAAAbAAK' : 'KAbAAAAAAAAAAAAK', 'KAAaAAAAAAAAaAAK', '.KAAAAAAAAAAAAK.', '.KAAAAAAAAAAAAK.', f ? 'KAAKAAAKAAAKAAK.' : '.KAAKAAAKAAAKAAK', f ? 'KAK.KAK.KAK.KK..' : '..KK.KAK.KAK.KAK', f ? '.K...K...K......' : '......K...K...K.'] },
+    { pal: { S: '#8a9a7a', s: '#5a6a4a', L: '#aab89a', E: '#fff0a0', e: '#1a1024', M: '#3a1a1a', W: '#e8dcc8', w: '#a89a80', R: '#6a3a2a' },
+      rows: f => ['....KKKKKKK.....', '...KSSSSSSSK....', '..KSLSSSSSSSK...', '..KSSSSSSSSSK...', f ? '..KSKKSSSKKSK...' : '..KSEeSSSEeSK...', '..KSSSSSSSSSK...', f ? '...KSSKMKSSK....' : '...KSSMMMSSK....', '....KKSSSKK.....', '......KSK.......', '...KKKSSSKKK....', f ? '..KSKSSLSSSKSK..' : '.KSKSSSLSSSKSK..', f ? '.KWWKSSSSSSSKSK.' : 'KWWKSSSSSSSSKSK.', f ? '.KwwKSSSSSSSKK..' : 'KwwwKSSSSSSSK...', f ? '..KKKSSsSSSK....' : '.KKKKSSsSSSK....', '.....KSSSSK.....', f ? '.....KSKKSK.....' : '....KSK..KSK....', f ? '....KSK..KSK....' : '....KK....KK....', f ? '....KK....KK....' : '................'] }
+  );
+  WR2_NAME.push('야차', '한빙귀', '독사귀', '우두 망령', '나찰', '마두 망령', '흑암귀', '아귀');
   function wr2Img(v, f) {
     const W2 = WR2[v], c = bake(W2.rows(f), Object.assign({ K: '#0f0c18' }, W2.pal));
     if (W2.club) { const x = c.getContext('2d'); W2.club(f).forEach(([cx, cy, w, h, ch]) => { x.fillStyle = '#0f0c18'; x.fillRect(cx - 1, cy - 1, w + 2, h + 2); }); W2.club(f).forEach(([cx, cy, w, h, ch]) => { x.fillStyle = ch === 'O' ? '#8a6a3a' : '#5a3a1a'; x.fillRect(cx, cy, w, h); if (ch === 'O') { x.fillStyle = '#c8c8c8'; for (let yy = cy + 1; yy < cy + h; yy += 2) x.fillRect(cx + ((yy / 2) % 2 ? 0 : w - 1), yy, 1, 1); } }); }
@@ -2724,7 +3249,7 @@ const Scene = (() => {
   const wrCache = {};
   function wrImg(fr) { const L = lay && lay.wr; if (!L) return SP.wraitht(fr);
     if (lay.wv != null) { const f = fr % 2, k = 'v' + lay.wv + f; return wrCache[k] || (wrCache[k] = wr2Img(lay.wv, f)); } const f = fr % 2, k = 'w' + lay.key + f; return wrCache[k] || (wrCache[k] = bake(WR_ROWS[L.v](f), Object.assign({ Y: '#e8d8b0', H: '#1a1420', h: '#3a3044', G: '#2a2234', o: '#ff5a1a', F: '#ff6a1a', f: '#ffb03a', y: '#fff0a0', d: '#5ac8ff', W: '#f0f2f8', m: '#b02030' }, L))); }
-  function prImg(fr, gold) { const L = lay.pr, f = fr % 2, k = 'p' + lay.key + f + (gold ? 'g' : ''); return wrCache[k] || (wrCache[k] = bake((lay.prKind === 'boat' ? PR_ROWS_W1 : lay.prKind === 'fox' ? PR_ROWS_W2 : lay.prKind === 'court' ? PR_ROWS_W3 : PR_ROWS)(f), gold ? { K: '#3a2408', T: '#fff0b0', R: '#c8901a', B: '#fff4c8', Y: '#ffd34a', m: '#a0401a', x: '#c8901a' } : { T: L.T, R: L.R, B: L.B, Y: lay.prKind === 'boat' ? L.lamp : lay.prKind === 'court' ? '#dce0e8' : '#e8d8b0', T: lay.prKind === 'fox' ? '#f4f4f8' : lay.prKind === 'court' ? '#14101c' : L.T, m: '#c02a3a', x: lay.prKind === 'court' ? '#3a3448' : lit(L.T, 0.7) })); }
+  function prImg(fr, gold) { const L = lay.pr, f = fr % 2, k = 'p' + lay.key + f + (gold ? 'g' : ''); return wrCache[k] || (wrCache[k] = bake((lay.prKind === 'boat' ? PR_ROWS_W1 : lay.prKind === 'fox' ? PR_ROWS_W2 : lay.prKind === 'court' ? PR_ROWS_W3 : lay.prKind === 'oxhead' ? PR_ROWS_W4 : PR_ROWS)(f), gold ? { K: '#3a2408', T: '#fff0b0', R: '#c8901a', B: '#fff4c8', Y: '#ffd34a', m: '#a0401a', x: '#c8901a' } : { T: L.T, R: L.R, B: L.B, Y: lay.prKind === 'boat' ? L.lamp : lay.prKind === 'court' ? '#dce0e8' : lay.prKind === 'oxhead' ? '#f0e0b0' : '#e8d8b0', T: lay.prKind === 'fox' ? '#f4f4f8' : lay.prKind === 'court' ? '#14101c' : lay.prKind === 'oxhead' ? '#7a4a2a' : L.T, m: lay.prKind === 'oxhead' ? '#ff3a2a' : '#c02a3a', x: lay.prKind === 'court' ? '#3a3448' : lay.prKind === 'oxhead' ? '#c8907a' : lit(L.T, 0.7) })); }
   // 백귀야행: 행렬 귀신 그리기 (맨 앞 귀신은 등롱을 든다)
   // 백귀야행 가마: 도깨비 넷이 메고 가는 붉은 가마 (기와 지붕 · 발 · 금 장식)
   function gamaImg(fr, gold, L) {
@@ -2741,8 +3266,8 @@ const Scene = (() => {
   }
   function drawPrGhost(gh, bx, by, fa) {
     const L = lay.pr, fl = gh.v < 0;
-    if (gh.kind === 'wr' || gh.kind === 'gama' || gh.kind === 'boat' || gh.kind === 'foxgama' || gh.kind === 'courtgama') {
-      const im = gh.kind === 'wr' ? wrImg(Math.floor(gh.t * 3)) : gh.kind === 'boat' ? boatImg(Math.floor(gh.t * 3), gh.gold, L) : gh.kind === 'foxgama' ? foxGamaImg(Math.floor(gh.t * 4), gh.gold, L) : gh.kind === 'courtgama' ? courtGamaImg(Math.floor(gh.t * 4), gh.gold, L) : gamaImg(Math.floor(gh.t * 4), gh.gold, L);
+    if (gh.kind === 'wr' || gh.kind === 'gama' || gh.kind === 'boat' || gh.kind === 'foxgama' || gh.kind === 'courtgama' || gh.kind === 'firecart') {
+      const im = gh.kind === 'wr' ? wrImg(Math.floor(gh.t * 3)) : gh.kind === 'boat' ? boatImg(Math.floor(gh.t * 3), gh.gold, L) : gh.kind === 'foxgama' ? foxGamaImg(Math.floor(gh.t * 4), gh.gold, L) : gh.kind === 'courtgama' ? courtGamaImg(Math.floor(gh.t * 4), gh.gold, L) : gh.kind === 'firecart' ? fireCartImg(Math.floor(gh.t * 4), gh.gold, L) : gamaImg(Math.floor(gh.t * 4), gh.gold, L);
       glow(bx, by - 8, gh.kind !== 'wr' ? 13 : 9, gh.gold ? '#ffd34a' : L.lamp, (gh.gold ? 0.45 : 0.26) * fa); g.globalAlpha = 0.95 * fa;
       g.drawImage(fl ? flipOf(im) : im, Math.round(bx - im.width / 2), by - im.height - 1); g.globalAlpha = 1;
       if (gh.gold && gh.kind === 'wr') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * fa; g.drawImage(fl ? flipOf(im) : im, Math.round(bx - im.width / 2), by - im.height - 1); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -2753,12 +3278,13 @@ const Scene = (() => {
     glow(bx, by - 8, 9, gh.gold ? '#ffd34a' : L.lamp, (gh.gold ? 0.45 : 0.28) * fa); g.globalAlpha = 0.95 * fa;
     g.drawImage(fl ? flipOf(im) : im, bx - 6, by - im.height - 2);
     if (gh.lamp && lay.prKind === 'court') prFlag(bx, by, fl, fa, gh.gold);
+    else if (gh.lamp && lay.prKind === 'oxhead') prTrident(bx, by, fl, fa, gh.gold);
     else if (gh.lamp) { const d = fl ? -1 : 1, px = bx + d * 7, py = by - 10; g.fillStyle = '#3a2414'; g.fillRect(px, py - 12, 1, 12); g.fillRect(px, py - 12, d * 4, 1); const lx = px + d * 4 - 1, ly = py - 11 + Math.round(Math.sin(time * 4 + gh.x) * 0.6); g.fillStyle = '#1a0e10'; g.fillRect(lx - 1, ly, 4, 6); g.fillStyle = L.lamp; g.fillRect(lx, ly + 1, 2, 4); glow(lx + 1, ly + 3, 6, L.lamp, 0.35 * fa); }
     g.globalAlpha = 1;
     if (gh.gold) { g.fillStyle = '#ffd34a'; g.fillRect(bx - 1, by - im.height - 6, 3, 1); g.fillRect(bx, by - im.height - 7, 1, 3); }
   }
   function prSky() {   // 백귀야행 하늘: 천천히 떠오르는 풍등
-    const L = lay.pr; if (lay.prKind === 'boat') return prSkyLotus(L); if (lay.prKind === 'fox') return prSkyFox(L); if (lay.prKind === 'court') return prSkyCourt(L); for (let i = 0; i < 7; i++) { const k = ((time * (0.05 + (i % 3) * 0.015)) + i / 7) % 1, x = Math.round((i * 61 + Math.sin(time * 0.6 + i) * 6) % W), y = Math.round(H + 8 - k * (H + 20)); glow(x + 1, y + 2, 6, L.lamp, 0.22); g.fillStyle = '#1a0e10'; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = L.lamp; g.fillRect(x, y, 3, 4); g.fillStyle = '#fff4d0'; g.fillRect(x + 1, y + 1, 1, 1); }
+    const L = lay.pr; if (lay.prKind === 'boat') return prSkyLotus(L); if (lay.prKind === 'fox') return prSkyFox(L); if (lay.prKind === 'court') return prSkyCourt(L); if (lay.prKind === 'oxhead') return prSkyHell(L); for (let i = 0; i < 7; i++) { const k = ((time * (0.05 + (i % 3) * 0.015)) + i / 7) % 1, x = Math.round((i * 61 + Math.sin(time * 0.6 + i) * 6) % W), y = Math.round(H + 8 - k * (H + 20)); glow(x + 1, y + 2, 6, L.lamp, 0.22); g.fillStyle = '#1a0e10'; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = L.lamp; g.fillRect(x, y, 3, 4); g.fillStyle = '#fff4d0'; g.fillRect(x + 1, y + 1, 1, 1); }
   }
   // 2환 백귀야행 '여우 혼례 행렬': 흰 여우탈 쓴 등롱잡이가 앞장 · 원귀 · 여우 넷이 멘 꽃가마 · 원귀 / 하늘엔 여우비와 여우불
   const PR_ROWS_W2 = f => ['.K.......K..', '.KTK...KTK..', '.KTTKKKTTK..', '.KTTTTTTTK..', '.KTmTTTmTK..', '.KTKTTTKTK..', '..KTTxTTK...', '...KTmTK....', '..KRRRRRRK..', '.KRRBBBBRRK.', '.KRRRRRRRRK.', 'KRRRRRRRRRRK', f ? '..KRK..KRK..' : '...KRKKRK...', f ? '..KK....KK..' : '...KK..KK...'];
@@ -2805,6 +3331,36 @@ const Scene = (() => {
   function prSkyCourt(L) {   // 붉은 부적 종이가 팔랑이며 떨어지고 · 붉은 등이 천천히 오름
     for (let i = 0; i < 16; i++) { const k = ((time * (0.05 + (i % 4) * 0.01)) + i / 16) % 1, x = Math.round(((i * 47.3) % W) + Math.sin(time * 1.3 + i) * 8), y = Math.round(k * (H + 20) - 10), t = Math.floor(time * 3 + i) % 3; g.fillStyle = '#f4e4b0'; if (t === 0) g.fillRect(x, y, 3, 5); else if (t === 1) g.fillRect(x, y + 1, 4, 3); else g.fillRect(x + 1, y, 1, 5); g.fillStyle = '#c8283a'; g.fillRect(x + 1, y + 1, 1, 2); }
     for (let i = 0; i < 5; i++) { const k = ((time * (0.035 + (i % 3) * 0.01)) + i / 5) % 1, x = Math.round((i * 83 + Math.sin(time * 0.6 + i) * 8) % W), y = Math.round(H + 8 - k * (H + 20)); glow(x + 1, y + 2, 6, '#ff5a3a', 0.22); g.fillStyle = '#1a0e10'; g.fillRect(x - 1, y - 1, 5, 7); g.fillStyle = '#e8302a'; g.fillRect(x, y, 3, 5); g.fillStyle = '#ffd34a'; g.fillRect(x, y, 3, 1); g.fillRect(x + 1, y + 5, 1, 2); }
+  }
+  // 4환 백귀야행 '우두마두 불수레 행렬': 불 삼지창을 든 우두 옥졸이 앞장 · 원귀 · 마두 옥졸 둘이 끄는 불수레(쇠창살 안에 혼불 등) · 원귀 / 하늘엔 떨어지는 불티 · 오르는 업화 불꽃
+  const PR_ROWS_W4 = f => ['Y..........Y', 'YK.KKKKKK.KY', '.YKTTTTTTKY.', '..KTmTTmTK..', '..KTTTTTTK..', '..KxxxxxxK..', '..KxKxxKxK..', '...KKKKKK...', '..KRRBBRRK..', '.KRRRBBRRRK.', 'KTKRRBBRRKTK', 'KKKRRRRRRKKK', f ? '..KRK..KRK..' : '...KRKKRK...', f ? '..KK....KK..' : '...KK..KK...'];
+  function fireCartImg(fr, gold, L) {
+    const k = 'fcart' + lay.key + (fr % 2) + (gold ? 'g' : ''); if (wrCache[k]) return wrCache[k];
+    const c = document.createElement('canvas'); c.width = 44; c.height = 36; const r = rectOn(c.getContext('2d')), f = fr % 2;
+    const wood = gold ? '#c8901a' : '#4a2a18', woodL = gold ? '#fff0b0' : '#7a4a2a', iron = gold ? '#ffd34a' : '#5a5a62', ironL = gold ? '#fff4c8' : '#8a8a94', soul = gold ? '#fff4c8' : '#8affe0';
+    [[30, 0], [37, 1]].forEach(([bx], i) => { const up = (i + f) % 2;   // 수레를 끄는 마두 옥졸 (회색 말머리 · 검은 갈기 · 검붉은 옷)
+      r(bx, 9, 6, 7, '#0f0c18'); r(bx + 1, 10, 4, 5, '#a8a8b0'); r(bx + 4, 12, 3, 4, '#a8a8b0'); r(bx + 6, 14, 1, 1, '#3a3a48'); r(bx + 2, 11, 1, 1, '#ff5a3a'); r(bx - 1, 8, 2, 7, '#2a2a34'); r(bx + 1, 7, 2, 2, '#a8a8b0');
+      r(bx - 1, 16, 7, 9, '#0f0c18'); r(bx, 16, 5, 8, '#5a1a24'); r(bx + 1, 18, 3, 1, '#c8a040'); r(bx - 3, 18, 3, 2, '#5a1a24'); r(bx - 4, 19, 2, 1, '#3a2414');
+      r(bx, 25 - up, 2, 4 + up, '#0f0c18'); r(bx + 3, 24 + up, 2, 5 - up, '#0f0c18'); });
+    r(26, 19, 6, 1, '#3a2414'); r(27, 20, 4, 1, '#3a2414');   // 끄는 막대
+    r(2, 20, 26, 5, '#0f0c18'); r(3, 21, 24, 3, wood); r(3, 21, 24, 1, woodL);   // 수레 바닥
+    [7, 22].forEach(wx => { disc0(r, wx, 28, 5, '#0f0c18'); disc0(r, wx, 28, 4, wood); disc0(r, wx, 28, 1, iron); for (let a = 0; a < 4; a++) { const an = a / 4 * Math.PI * 2 + f * 0.785; r(Math.round(wx + Math.cos(an) * 3), Math.round(28 + Math.sin(an) * 3), 1, 1, woodL); } });
+    r(5, 6, 20, 15, '#0f0c18'); r(6, 7, 18, 13, gold ? '#5a3a10' : '#1a0e0e'); for (let x = 7; x < 24; x += 3) r(x, 7, 1, 13, iron); r(6, 7, 18, 1, ironL); r(6, 19, 18, 1, iron);   // 쇠창살
+    disc0(r, 15, 13, 4, soul); disc0(r, 15, 13, 2, '#ffffff'); r(15, 8 - f, 1, 2, soul);   // 창살 안 혼불
+    for (let i = 0; i < 5; i++) { const fx = 7 + i * 4, fh = 3 + ((i + f) % 3) * 2; r(fx, 6 - fh, 3, fh, gold ? '#ffd34a' : '#ff5a1a'); r(fx + 1, 6 - fh + 1, 1, fh - 1, gold ? '#fff4c8' : '#ffd04a'); }   // 수레 위 불꽃
+    r(3, 4, 2, 17, wood); r(25, 4, 2, 17, wood); r(2, 2, 4, 3, iron); r(24, 2, 4, 3, iron);
+    return (wrCache[k] = c);
+  }
+  function prTrident(bx, by, fl, fa, gold) {   // 행렬 맨 앞 불 삼지창: 긴 자루 · 세 갈래 날 · 날 끝 불꽃
+    const d = fl ? -1 : 1, px = bx + d * 7, top = by - 32; g.globalAlpha = fa;
+    g.fillStyle = '#3a2414'; g.fillRect(px, top + 6, 1, 26); g.fillStyle = gold ? '#ffd34a' : '#8a8a94'; g.fillRect(px - 3, top + 6, 7, 1); g.fillRect(px - 3, top + 1, 1, 6); g.fillRect(px + 3, top + 1, 1, 6); g.fillRect(px, top - 1, 1, 7);
+    for (let i = -1; i <= 1; i++) { const fx = px + i * 3, fh = 2 + Math.round((Math.sin(time * 12 + i * 2 + bx) + 1) * 1.2); g.fillStyle = gold ? '#fff0b0' : '#ff7a2a'; g.fillRect(fx, top - fh + (i ? 1 : -1), 1, fh); g.fillStyle = '#ffe08a'; g.fillRect(fx, top + (i ? 1 : -1) - 1, 1, 1); }
+    g.globalAlpha = 1; glow(px, top, 7, '#ff6a2a', 0.25 * fa);
+  }
+  function prSkyHell(L) {   // 위에서 불티가 흩날리고 · 아래에서 업화 불꽃이 피어오름 · 땅 쪽 붉은 빛
+    g.fillStyle = 'rgba(255,80,30,0.05)'; g.fillRect(0, H - 40, W, 40); g.fillStyle = 'rgba(255,80,30,0.04)'; g.fillRect(0, H - 80, W, 40);
+    for (let i = 0; i < 22; i++) { const k = ((time * (0.06 + (i % 4) * 0.012)) + i / 22) % 1, x = Math.round(((i * 53.7) % W) + Math.sin(time * 1.6 + i) * 6), y = Math.round(k * (H + 20) - 10); g.fillStyle = i % 3 ? '#ffb04a' : '#ff5a2a'; g.fillRect(x, y, 1, 2); if (i % 5 === 0) { g.fillStyle = '#ffe08a'; g.fillRect(x, y, 1, 1); } }
+    for (let i = 0; i < 6; i++) { const k = ((time * (0.05 + (i % 3) * 0.012)) + i / 6) % 1, x = Math.round((i * 71 + Math.sin(time * 0.8 + i) * 10) % W), y = Math.round(H + 10 - k * (H * 0.7)), a = 1 - k; glow(x, y, 7, '#ff5a1a', 0.22 * a); g.globalAlpha = a; g.fillStyle = '#ff5a1a'; g.fillRect(x - 2, y - 2, 5, 5); g.fillStyle = '#ffb04a'; g.fillRect(x - 1, y - 4, 3, 5); g.fillStyle = '#fff0b0'; g.fillRect(x, y - 2, 1, 2); g.globalAlpha = 1; }
   }
   // 1환 백귀야행 '등불 배 행렬': 삿갓 쓴 망령 뱃사공이 등롱을 들고 앞장 · 원귀 · 등불 배 · 원귀
   const PR_ROWS_W1 = f => ['.....KK.....', '....KTTK....', '...KTTxTK...', '.KKTTTTTxKK.', 'KTTTTTTTTTxK', '.KKKKKKKKKK.', '..KBBBBBBK..', '..KBYBBYBK..', '..KKBBBBKK..', '..KRRRRRRK..', '.KRRBBBBRRK.', 'KRRRRRRRRRRK', f ? '..KRK..KRK..' : '...KRKKRK...', f ? '..KK....KK..' : '...KK..KK...'];
@@ -3170,7 +3726,7 @@ const Scene = (() => {
       }
     }
     souls = souls.filter(s => s.st !== 'done');
-    if (cfg.parade && lay && lay.pr) { if (Math.random() < dt * 0.65) { const d = Math.random() < 0.5 ? 1 : -1, v = d * rnd(16, 24), y0 = rnd(48, MH - 20), x0 = rnd(30, MW - 30); const gama = lay.wv != null; for (let k = 0; k < 4; k++) ghosts.push({ x: x0 - d * k * (gama ? (lay.prKind === 'boat' ? 22 : lay.prKind === 'fox' || lay.prKind === 'court' ? 21 : 18) : 15), y: y0 + (k % 2) * 2, t: k * 0.05, v, gold: Math.random() < 0.1, pr: 1, lamp: k === 0, kind: gama ? (lay.prKind === 'boat' ? ['lamp', 'wr', 'boat', 'wr'] : lay.prKind === 'fox' ? ['lamp', 'wr', 'foxgama', 'wr'] : lay.prKind === 'court' ? ['lamp', 'wr', 'courtgama', 'wr'] : ['lamp', 'wr', 'gama', 'wr'])[k] : null }); /* 4마리씩 줄지어 (나오는 수는 같음): 등롱잡이 · 원귀 · 가마 · 원귀 */ } if (Math.random() < 0.4) { const c = lay.pr.fx; parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-4, 4), vy: rnd(4, 10), life: 1.6, max: 1.6, col: c[Math.random() < 0.6 ? 0 : 1], g: 0 }); } }
+    if (cfg.parade && lay && lay.pr) { if (Math.random() < dt * 0.65) { const d = Math.random() < 0.5 ? 1 : -1, v = d * rnd(16, 24), y0 = rnd(48, MH - 20), x0 = rnd(30, MW - 30); const gama = lay.wv != null; for (let k = 0; k < 4; k++) ghosts.push({ x: x0 - d * k * (gama ? (lay.prKind === 'boat' ? 22 : lay.prKind === 'fox' || lay.prKind === 'court' ? 21 : lay.prKind === 'oxhead' ? 22 : 18) : 15), y: y0 + (k % 2) * 2, t: k * 0.05, v, gold: Math.random() < 0.1, pr: 1, lamp: k === 0, kind: gama ? (lay.prKind === 'boat' ? ['lamp', 'wr', 'boat', 'wr'] : lay.prKind === 'fox' ? ['lamp', 'wr', 'foxgama', 'wr'] : lay.prKind === 'court' ? ['lamp', 'wr', 'courtgama', 'wr'] : lay.prKind === 'oxhead' ? ['lamp', 'wr', 'firecart', 'wr'] : ['lamp', 'wr', 'gama', 'wr'])[k] : null }); /* 4마리씩 줄지어 (나오는 수는 같음): 등롱잡이 · 원귀 · 가마 · 원귀 */ } if (Math.random() < 0.4) { const c = lay.pr.fx; parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-4, 4), vy: rnd(4, 10), life: 1.6, max: 1.6, col: c[Math.random() < 0.6 ? 0 : 1], g: 0 }); } }
     else if (cfg.parade) { if (Math.random() < dt * 2.6) { const fromL = Math.random() < 0.5; ghosts.push({ x: rnd(10, MW - 10), y: rnd(48, MH - 20), t: 0, v: (fromL ? 1 : -1) * rnd(16, 26), gold: Math.random() < 0.1 }); /* 맵 전체 아무 곳에서 나타남 (나오는 수는 같음) */ } if (Math.random() < 0.5) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(4, 10), vy: -rnd(0, 4), life: 1.2, max: 1.2, col: Math.random() < 0.5 ? '#6fb0ff' : '#ff6a8a', g: 0 }); }
     ghosts.forEach(gh => { gh.t += dt; gh.x += (gh.v || 16) * dt; }); ghosts = ghosts.filter(gh => !gh.dead && gh.x > -30 && gh.x < MW + 30 && gh.t < 30); if (!cfg.parade && ghosts.length) ghosts = [];
     if (R().id === 'hell' && Math.random() < 0.3) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-3, 3), vy: -rnd(6, 14), life: 1.6, max: 1.6, col: Math.random() < 0.5 ? '#ff7a20' : '#ffd040', g: 0 });
