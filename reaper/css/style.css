@@ -373,6 +373,14 @@ html, body { background: var(--n0); }
 #region.go.open::after { transform: scaleY(-1); }
 #rgdrop { position: fixed; z-index: 48; text-align: left; padding: 10px 10px 2px; overflow-y: auto; }   /* 지나온 지역 목록 (이름표 바로 밑 · 기존 창 모양) */
 #rgdrop > .ph:first-child { margin-top: 0 !important; }
+/* 지나온 지역 목록: 세계 줄(누르면 그 세계 지역이 밑에 펼쳐짐 · 지역 이름표와 같은 도트 화살표) */
+.mworld { cursor: pointer; position: relative; padding-left: 24px !important; margin-top: 8px; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.mworld::before { content: ''; position: absolute; left: 9px; top: 50%; width: 7px; height: 4px; margin-top: -2px; transform: rotate(-90deg); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffe08a' d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E") no-repeat center / 7px 4px; image-rendering: pixelated; }
+.mworld.open::before { transform: none; }
+.mworld:active { transform: translateY(1px); }
+.mworld .mcnt { flex: none; font-size: 11px; color: #ffe08a; margin-left: 8px; }
+.mworld .mhere { color: #9fe8b0; }
+.mreg { margin-left: 12px; }
 html[lang=en] #region { font-size: 10px; margin-left: 4px; padding: 2px 4px; letter-spacing: -0.2px; line-height: 1.15; -webkit-line-clamp: 3; border-radius: 8px; }   /* 영어는 계급 이름이 길어 자리가 좁음 → 조금 작게 */
 html[lang=en] #region.go { padding: 2px 12px 3px 4px; border-radius: 9px; }
 html[lang=en] #region.go::after { right: 3px; }

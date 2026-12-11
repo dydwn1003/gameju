@@ -2784,19 +2784,28 @@ const UI = (() => {
   }
   // 지나온 지역 다시 가기: HUD 지역 이름을 누르면 열려요 (지난 환 세계는 전부, 지금 세계는 지금 계급까지)
   function mapCapTxt(c) { const p = c * 100; return p >= 99.5 ? '100' : p >= 10 ? String(Math.round(p)) : p >= 1 ? p.toFixed(1) : p >= 0.01 ? p.toFixed(2) : '0.01'; }
+  let mapOpenW = null;   // 지나온 지역 목록: 펼친 세계들 (창을 열 때마다 지금 있는 세계만 펼침)
   function mapRows() {
     const c = Game.mapCur(), at = Game.mapPos(), rows = [];
+    if (!mapOpenW) mapOpenW = { [at.w]: 1 };
     for (let w = c.w; w >= 0; w--) {
       const regs = REGIONS.map((_, i) => i).filter(i => Game.mapCan(w, i)); if (!regs.length) continue;
-      rows.push(`<div class="ph" style="margin-top:12px"><h3>${WORLD_NAME[w] || ''}</h3><span class="sub">${w}환</span></div>`);
+      const open = !!mapOpenW[w], hereW = at.w === w;
+      rows.push(`<div class="qrow pbox mworld${open ? ' open' : ''}" data-mw="${w}"><div class="info"><b>${WORLD_NAME[w] || ''}</b> <span class="mute">${w}환</span>${hereW ? ' <span class="mute mhere">지금 여기</span>' : ''}</div><span class="mcnt">${regs.length}/${REGIONS.length}</span></div>`);
+      if (!open) continue;
       regs.forEach(i => { const L = WORLDS[w][i], name = L ? L.name : REGIONS[i].name, here = at.w === w && at.i === i, home = c.w === w && c.i === i, cap = Game.mapCapAt(w, i);
-        rows.push(`<div class="qrow pbox"><div class="info"><b>${name}</b>${home ? ' <span class="mute">내 자리</span>' : ''}<div class="mute" style="font-size:10px;margin-top:3px">${cap < 1 ? `혼 거두기 ${mapCapTxt(cap)}%` : '혼 거두기 그대로'}</div></div><button class="btn ${home ? 'jade' : 'red'}" data-mgo="${w}_${i}" ${here ? 'disabled' : ''}>${here ? '지금 여기' : home ? '돌아가기' : '이동'}</button></div>`); });
+        rows.push(`<div class="qrow pbox mreg"><div class="info"><b>${name}</b>${home ? ' <span class="mute">내 자리</span>' : ''}<div class="mute" style="font-size:10px;margin-top:3px">${cap < 1 ? `혼 거두기 ${mapCapTxt(cap)}%` : '혼 거두기 그대로'}</div></div><button class="btn ${home ? 'jade' : 'red'}" data-mgo="${w}_${i}" ${here ? 'disabled' : ''}>${here ? '지금 여기' : home ? '돌아가기' : '이동'}</button></div>`); });
     }
-    return `<div class="ph"><h3>지나온 지역</h3></div>${rows.join('')}<p class="note">지나온 지역에 다시 가서 지역 도감과 지역 의뢰를 할 수 있어요. 낮은 지역에서는 혼을 그 지역 계급 · 환만큼만 거둬요. 오프라인 수입은 그대로예요.</p>`;
+    return `<div class="ph"><h3>지나온 지역</h3></div><div class="mlist">${rows.join('')}</div><p class="note">지나온 지역에 다시 가서 지역 도감과 지역 의뢰를 할 수 있어요. 낮은 지역에서는 혼을 그 지역 계급 · 환만큼만 거둬요. 오프라인 수입은 그대로예요.</p>`;
   }
-  const mapGoBind = (box, done) => box.querySelectorAll('[data-mgo]').forEach(b => b.onclick = () => { const [w, i] = b.dataset.mgo.split('_').map(Number); if (!Game.mapGo(w, i)) return; Sound.play('open'); done(); render(); });
+  function mapGoBind(box, done) {
+    box.querySelectorAll('[data-mgo]').forEach(b => b.onclick = () => { const [w, i] = b.dataset.mgo.split('_').map(Number); if (!Game.mapGo(w, i)) return; Sound.play('open'); done(); render(); });
+    box.querySelectorAll('[data-mw]').forEach(r => r.onclick = () => { const w = +r.dataset.mw; mapOpenW[w] = mapOpenW[w] ? 0 : 1; Sound.play('tap');
+      const t = document.createElement('div'); t.innerHTML = mapRows(); const nl = t.querySelector('.mlist'), ol = box.querySelector('.mlist'); if (nl && ol) ol.replaceWith(nl); mapGoBind(box, done); });
+  }
   function mapModal() {
     if (!BAL.mapsOn || typeof WORLDS === 'undefined') return;
+    mapOpenW = null;
     const box = modal(`${mapRows()}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     mapGoBind(box, closeModal);
   }
@@ -2808,7 +2817,7 @@ const UI = (() => {
     const e = $('#region'), r = e.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, w = Math.min(340, vw - 16), top = Math.round(r.bottom + 8);
     const d = document.createElement('div'); d.id = 'rgdrop'; d.className = 'mbox pbox rgdrop';
     d.style.cssText = `left:${Math.round(Math.max(8, Math.min(r.left, vw - w - 8)))}px;top:${top}px;width:${w}px;max-height:${Math.max(160, vh - top - 12)}px`;
-    d.innerHTML = mapRows(); document.body.appendChild(d); e.classList.add('open');
+    mapOpenW = null; d.innerHTML = mapRows(); document.body.appendChild(d); e.classList.add('open');
     mapGoBind(d, mapDropClose);
   }
   function rdexClaimGo(w, i, again) { const r = Life.rdexClaim(w, i); if (r) { Sound.play('promote'); got(`${WORLDS[w][i].name} 도감 완성! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); }

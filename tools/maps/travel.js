@@ -19,19 +19,27 @@ async function run(lang, maps) {
     await setUp(p, rb, rank); await p.waitForTimeout(500); await closeAll(p);
     ok((await hitTop(p, '#region')) === 'top', `${rb}환: 지역 이름 눌림`);
     await p.click('#region'); await p.waitForTimeout(500);
-    const n = await p.evaluate(() => document.querySelectorAll('#modal.on [data-mgo]').length);
+    const wr = await p.evaluate(() => { const at = Game.mapPos(); const rows = [...document.querySelectorAll('#rgdrop [data-mw]')]; return { n: rows.length, open: rows.filter(r => r.classList.contains('open')).map(r => +r.dataset.mw), cnt: rows.map(r => r.querySelector('.mcnt').textContent), shown: document.querySelectorAll('#rgdrop [data-mgo]').length, at: at.w }; });
+    ok(wr.n === rb + 1 && wr.open.length === 1 && wr.open[0] === wr.at, `${rb}환: 세계 줄 ${wr.n}개 · 지금 세계만 펼침 ${JSON.stringify(wr.open)} · 열린 수 ${wr.cnt.join(',')} · 처음 보이는 지역 ${wr.shown}`);
+    if (rb === 5 && out) await shot(p, out, 'fold_' + lang);
+    // 접기 · 다시 펴기
+    const tg = await p.evaluate(async () => { const r = document.querySelector('#rgdrop [data-mw].open'); const w = r.dataset.mw; r.click(); await new Promise(z => setTimeout(z, 150)); const a = document.querySelectorAll('#rgdrop [data-mgo]').length, still = !!document.getElementById('rgdrop'); document.querySelector(`#rgdrop [data-mw="${w}"]`).click(); await new Promise(z => setTimeout(z, 150)); return { a, still, b: document.querySelectorAll('#rgdrop [data-mgo]').length }; });
+    ok(tg.a === 0 && tg.still && tg.b === wr.shown, `${rb}환: 세계 줄 누르면 접힘(${tg.a}) · 목록 안 닫힘 · 다시 누르면 펼침(${tg.b})`);
+    await p.evaluate(async () => { for (const r of [...document.querySelectorAll('#rgdrop [data-mw]:not(.open)')]) { document.querySelector(`#rgdrop [data-mw="${r.dataset.mw}"]`).click(); await new Promise(z => setTimeout(z, 80)); } });
+    if (rb === 5 && out) await shot(p, out, 'unfold_' + lang);
+    const n = await p.evaluate(() => document.querySelectorAll('#rgdrop [data-mgo]').length);
     ok(n === rows, `${rb}환 ${rank + 1}번째 계급: 갈 수 있는 지역 ${n}/${rows}`);
     if (rb === 5 && lang === 'ko') await shot(p, out, 'travel_ko');
     if (rb === 5 && lang !== 'ko') await shot(p, out, 'travel_' + lang);
     // 글자 잘림
-    const clip = await p.evaluate(() => [...document.querySelectorAll('#modal.on .qrow button, #modal.on .qrow b, #modal.on .ph h3')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map(e => e.textContent).slice(0, 5));
+    const clip = await p.evaluate(() => [...document.querySelectorAll('#rgdrop .qrow button, #rgdrop .qrow b, #rgdrop .ph h3, #rgdrop .mcnt')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2).map(e => e.textContent).slice(0, 5));
     ok(!clip.length, `${rb}환 ${lang}: 글자 잘림 ${clip.length ? JSON.stringify(clip) : '없음'}`);
     // 가장 아래(첫 세계 · 둘째 지역)로 이동
     const tgt = rb === 0 ? '0_1' : '0_3';
     const v0 = await p.evaluate(() => Game.value());
-    await p.evaluate(t => document.querySelector(`#modal.on [data-mgo="${t}"]`).click(), tgt); await p.waitForTimeout(700);
-    const st = await p.evaluate(() => { const mp = Game.mapPos(), t = Scene._nav(); return { mp, region: t.region, lay: t.lay, label: document.getElementById('region').textContent, name: mapNameNow(), cap: Game.mapCap(), modal: !!document.querySelector('#modal.on'), rq: (Life.rqNow() || {}).key || null, nav: !!t.nav }; });
-    ok(st.mp.visit && st.mp.w === 0 && st.region === +tgt.split('_')[1] && (lang !== 'ko' || st.label === st.name) && !st.modal && st.nav, `${rb}환 → 0환 ${+tgt.split('_')[1] + 1}번째 지역 이동 (HUD "${st.label}", lay ${st.lay})`);
+    await p.evaluate(t => document.querySelector(`#rgdrop [data-mgo="${t}"]`).click(), tgt); await p.waitForTimeout(700);
+    const st = await p.evaluate(() => { const mp = Game.mapPos(), t = Scene._nav(); return { mp, region: t.region, lay: t.lay, label: document.getElementById('region').textContent, name: mapNameNow(), cap: Game.mapCap(), modal: !!document.querySelector("#modal.on [data-mgo], #rgdrop"), rq: (Life.rqNow() || {}).key || null, nav: !!t.nav }; });
+    ok(st.mp.visit && st.mp.w === 0 && st.region === +tgt.split('_')[1] && (lang !== 'ko' || st.label === st.name) && !st.modal && st.nav, `${rb}환 → 0환 ${+tgt.split("_")[1] + 1}번째 지역 이동 (HUD "${st.label}", lay ${st.lay}) ${JSON.stringify({mp:st.mp,r:st.region,m:st.modal,nav:st.nav})}`);
     const expect = Math.min(1, [1, 2.5, 6, 14][+tgt.split('_')[1]] / ([1, 2.5, 6, 14, 32, 72, 160, 360, 800][rank] * (1 + rb * 1.5)));
     ok(Math.abs(st.cap - expect) < 1e-9, `${rb}환 상한 ×${st.cap.toPrecision(4)} (기대 ${expect.toPrecision(4)})`);
     // 혼 거두기 값: 상한 적용 · 오프라인 수입은 그대로
@@ -46,7 +54,7 @@ async function run(lang, maps) {
     ok(st2.mp.visit && st2.region === +tgt.split('_')[1], `${rb}환: 다시 열어도 그 지역 (${JSON.stringify(st2.mp)})`);
     // 돌아가기
     await p.click('#region'); await p.waitForTimeout(400);
-    const home = await p.evaluate(() => { const c = Game.mapCur(); const b = document.querySelector(`#modal.on [data-mgo="${c.w}_${c.i}"]`); const t = b && b.textContent; b && b.click(); return t; });
+    const home = await p.evaluate(() => { const c = Game.mapCur(); const wr = document.querySelector(`#rgdrop [data-mw="${c.w}"]:not(.open)`); if (wr) wr.click(); const b = document.querySelector(`#rgdrop [data-mgo="${c.w}_${c.i}"]`); const t = b && b.textContent; b && b.click(); return t; });
     await p.waitForTimeout(500);
     const st3 = await p.evaluate(() => ({ mp: Game.mapPos(), at: Game.S.mapAt, cap: Game.mapCap() }));
     ok(!st3.mp.visit && st3.at == null && st3.cap === 1, `${rb}환: '${home}' 로 내 자리 복귀`);
