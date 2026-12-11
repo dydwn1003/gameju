@@ -8,7 +8,8 @@ const file = process.argv[2], dir = process.argv[3];
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const snap = async (p, n) => { if (!dir) return; fs.mkdirSync(dir, { recursive: true }); await p.screenshot({ path: path.join(dir, n + '.png') }); };
 const openDex = async p => { await closeAll(p); await p.evaluate(() => { document.querySelector('#tabs [data-tab="life"]').click(); }); await p.waitForTimeout(300);
-  await p.evaluate(() => { const b = document.querySelector('#panel [data-sub="dex"]'); if (b) b.click(); }); await p.waitForTimeout(500); };
+  await p.evaluate(() => { const b = document.querySelector('#panel [data-sub="dex"]'); if (b) b.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const b = document.querySelector('#panel [data-dcat="rs"]'); if (b) b.click(); }); await p.waitForTimeout(300); };   // 도감 개편: 지역 혼령 탭
 const over = p => p.evaluate(() => [...document.querySelectorAll('#panel .dex > div b, #panel .dex > div small, #panel .mworld b, #panel .mworld .mute, #panel .mworld .mcnt, #panel .ph h3, #panel .ph .sub')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent).slice(0, 5));
 (async () => {
   for (const lang of ['ko', 'en', 'ja', 'zh']) {

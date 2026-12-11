@@ -2794,6 +2794,7 @@ const UI = (() => {
   }
   function rsdInfo(key) {
     let w = 0, L = null; WORLDS.forEach((W, k) => W.forEach(x => { if (x && x.key === key) { w = k; L = x; } })); if (!L) return; const c = Life.rsdCount(key);
+    dxInfoBox(RSIC(L, !!c, 6), !!c, c ? L.sname : '???', '', c ? `${L.name}에만 떠다니는 혼이에요.` : '아직 만나지 못한 혼령이에요.', [['나오는 곳', `${L.name} · ${WORLD_NAME[w] || ''}`], c && ['거둔 수', fmt(c)], ['수집 효과', `혼 수확 +${pctS(BAL.rsdB)}%`]], c ? '' : `${L.name}에서 혼을 거두면 만날 수 있어요.`); return;
     modal(`<div class="pinfo dexinfo"><img class="px" src="${RSIC(L, !!c, 6)}" style="height:96px"><h2>${c ? L.sname : '???'}</h2>
       <p class="lore">${c ? `${L.name}에만 떠다니는 혼이에요.` : '아직 만나지 못한 혼령이에요.'}</p>
       <div class="dexmeta"><span>📍 ${L.name}</span><span>${WORLD_NAME[w] || ''}</span>${c ? `<span>거둔 수 ${fmt(c)}개</span>` : ''}</div>
@@ -2855,15 +2856,64 @@ const UI = (() => {
     mapOpenW = null; d.innerHTML = mapRows(); document.body.appendChild(d); e.classList.add('open');
     mapGoBind(d, mapDropClose); mapScrollHere(d);
   }
+  // ---------- 도감 (맵 대개편 · 수집 화면): 위 요약 카드(수집률 · 수집 효과) → 종류 탭 → 칸 ----------
+  let dexCat = 'sp';
+  const spVis = () => { const s = S(); return SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]); };
+  const pctS = v => +(v * 100).toFixed(1);
+  const dxBar = (a, b) => `<div class="dxbar"><i style="width:${b ? Math.min(100, (a / b) * 100) : 0}%"></i></div>`;
+  function dexSum() {
+    const s = S(), sp = spVis(), spN = sp.filter(p => s.dex[p.i]).length;
+    const rw = rsdWorlds(), rsL = rw.flatMap(w => WORLDS[w].filter(L => L && L.soul)), rsN = rsL.filter(L => Life.rsdHas(L.key)).length;
+    let rdN = 0, rdT = 0, rdC = 0; rdexWorlds().forEach(w => WORLDS[w].forEach(L => { if (!L) return; const [a, b] = Life.rdexCount(L); rdN += a; rdT += b; if (a >= b && !Life.rdexDone(L.key)) rdC++; }));
+    const rsB = Life.rsdBonus ? Life.rsdBonus() : 0, spB = Life.dexBonus() - rsB;
+    return { spN, spT: sp.length, rsN, rsT: rsL.length, rdN, rdT, rdC, spB, rsB };
+  }
+  // 칸 하나: 받침(소켓) 안에 그림 · 이름 · 작은 수량 (모르는 칸은 실루엣 · 다 모은 칸은 금테)
+  const dxCell = (attr, src, name, sm, st) => `<div class="pbox dxc ${st}" ${attr}><span class="dxs"><img class="px" src="${src}"></span><b>${name}</b><small>${sm}</small>${st === 'star' ? '<i class="dxst"></i>' : ''}</div>`;
+  function dexHtml() {
+    const s = S(), d = dexSum(), n = d.spN + d.rsN + d.rdN, t = d.spT + d.rsT + d.rdT, pc = t ? Math.floor((n / t) * 100) : 0;
+    let h = `<div class="dxsum pbox"><div class="dxpct"><b>${pc}%</b><small>수집률</small></div><div class="dxsi">
+      <div class="dxh"><span>도감 수집</span><em>${fmt(n)}/${fmt(t)}</em></div>${dxBar(n, t)}
+      <div class="dxeff"><span>수집 효과</span><b>혼 수확 +${pctS(d.spB + d.rsB)}%</b></div></div></div>`;
+    const cats = [['sp', '혼령 도감', `${d.spN}/${d.spT}`, 0], ['rs', '지역 혼령', `${d.rsN}/${d.rsT}`, 0], ['rd', '지역 도감', `${d.rdN}/${d.rdT}`, d.rdC]];
+    h += `<div class="subtabs dxcat">${cats.map(([k, nm, c, al]) => `<button data-dcat="${k}" class="${dexCat === k ? 'on' : ''}"><span>${nm}</span><small>${c}</small><i class="dot${al ? ' on' : ''}"></i></button>`).join('')}</div>`;
+    if (dexCat === 'sp') {
+      h += `<div class="dxset pbox"><div class="info"><b>혼령 도감</b><small>처음 거두면 혼 수확 +2% · 10마리 모으면 +1% 더</small></div><em>+${pctS(d.spB)}%</em></div>`
+        + `<div class="dex dxg">${spVis().map(p => { const c = s.dex[p.i] || 0; return dxCell(`data-dexi="${p.i}"`, SPIC(p.i, !!c), c ? p.name : '???', c ? `×${fmt(c)}` : p.ev ? (p.ev === 'n27' ? '새해 이벤트' : '겨울 이벤트') : regionName(p.region), c >= 10 ? 'star' : c ? 'got' : 'unk'); }).join('')}</div>`
+        + `<p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주). 근무지마다 나오는 혼령이 달라요.</p>`;
+    } else if (dexCat === 'rs') {
+      if (!rsdOpenW) { const p = Game.mapPos ? Game.mapPos() : { w: 0 }; rsdOpenW = { [p.w]: 1 }; }
+      h += `<div class="dxset pbox"><div class="info"><b>지역 혼령</b><small>지역마다 처음 거두면 혼 수확 +${pctS(BAL.rsdB)}%</small></div><em>+${pctS(d.rsB)}%</em></div>`
+        + rsdWorlds().map(w => { const regs = WORLDS[w].filter(L => L && L.soul), a = regs.filter(L => Life.rsdHas(L.key)).length, open = !!rsdOpenW[w];
+          return `<div class="qrow pbox mworld dxw${open ? ' open' : ''}" data-rsw="${w}"><div class="info"><b>${WORLD_NAME[w] || ''}</b> <span class="mute">${w}환</span>${dxBar(a, regs.length)}</div><span class="mcnt">${a}/${regs.length}</span></div>`
+            + (open ? `<div class="dex dxg">${regs.map(L => { const c = Life.rsdCount(L.key); return dxCell(`data-rsi="${L.key}"`, RSIC(L, !!c), c ? L.sname : '???', L.name, c ? 'got' : 'unk'); }).join('')}</div>` : ''); }).join('')
+        + `<p class="note">지역마다 그 지역에만 떠다니는 혼이 있어요. 지나온 지역에 다시 가서 모을 수 있어요.</p>`;
+    } else {
+      h += `<div class="dxset pbox"><div class="info"><b>지역 도감</b><small>한 지역을 다 모으면 옥 ${BAL.rdexJade} · 혼 ${hrsLabel(BAL.rdexHrs)}치 (한 번)</small></div><em>${d.rdC ? `<span class="dxnew">받을 보상 ${d.rdC}</span>` : ''}</em></div>`
+        + rdexWorlds().map(w => { const regs = WORLDS[w].map((L, i) => ({ L, i })).filter(x => x.L);
+          const tot = regs.reduce((a, x) => a + Life.rdexCount(x.L)[0], 0), all = regs.reduce((a, x) => a + Life.rdexCount(x.L)[1], 0), fin = regs.filter(x => Life.rdexDone(x.L.key)).length;
+          return `<div class="ph dxwh"><h3>${WORLD_NAME[w] || ''}</h3><span class="sub">${fin}/${regs.length}곳 완성 · ${tot}/${all}</span></div>` + regs.map(({ L, i }) => { const [a, b] = Life.rdexCount(L), done = Life.rdexDone(L.key), full = a >= b;
+            return `<div class="qrow pbox dxr${full && !done ? ' can' : done ? ' done' : ''}" data-rdx="${w}_${i}"><div class="info"><b>${L.name}</b> <span class="mute">${a}/${b}</span>${dxBar(a, b)}</div>
+              <button class="btn ${full && !done ? 'red' : 'jade'}" data-rdc="${w}_${i}" ${full && !done ? '' : 'disabled'}>${done ? '받음' : full ? '받기' : `<img class="px" src="${IC('jade', 2)}">${BAL.rdexJade}`}</button></div>`; }).join(''); }).join('')
+        + `<p class="note">지역 사람에게 말을 걸고, 원귀를 퇴치하고, 큰 랜드마크를 누르면 지역 도감에 올라요. 지역 특산물을 처음 줍거나 구석에 숨은 상자를 찾아도 올라요.</p>`;
+    }
+    return h;
+  }
+  // 도감 상세 창 (맵 대개편): 빛나는 받침 위 큰 그림 · 이름 · 이야기 · 정보 표
+  function dxInfoBox(src, known, name, desc, lore, rows, foot) {
+    modal(`<div class="pinfo dexinfo dxinfo"><div class="dxart ${known ? '' : 'unk'}"><img class="px" src="${src}"></div><h2>${name}</h2>${desc ? `<p class="mute">${desc}</p>` : ''}<p class="lore">${lore}</p>
+      <div class="dxtbl">${rows.filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${foot ? `<p class="mute dxft">${foot}</p>` : ''}</div>
+      <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+  }
   function rdexClaimGo(w, i, again) { const r = Life.rdexClaim(w, i); if (r) { Sound.play('promote'); got(`${WORLDS[w][i].name} 도감 완성! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); }
   function rdexRegion(w, i) {
     const L = WORLDS[w][i]; if (!L) return;
     const cells = regionDexList(L).map(e => { const has = Life.rdexHas(e.id), name = e.kind === 'w' ? Scene.wrName(L.wv) : e.kind === 'lm' ? L.lmName : e.kind === 'sp' ? RX_SP[L.key][0] : e.kind === 'h' ? '숨은 상자' : L.npcs[e.k][4], cat = e.kind === 'w' ? '원귀' : e.kind === 'lm' ? '랜드마크' : e.kind === 'sp' ? '특산물' : e.kind === 'h' ? '숨은 장소' : '지역 사람';
       const art = Scene.rdexArt(w, i, e.kind, e.k); let src = '';
       if (art) { if (has) src = toURL(art, e.kind === 'lm' ? 1 : 3); else { const c = document.createElement('canvas'); c.width = art.width; c.height = art.height; const x = c.getContext('2d'); x.drawImage(art, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#2a2440'; x.fillRect(0, 0, c.width, c.height); src = toURL(c, e.kind === 'lm' ? 1 : 3); } }
-      return `<div class="pbox ${has ? '' : 'unk'}"><img class="px" src="${src}" style="max-height:56px;max-width:100%;object-fit:contain"><b>${has ? name : '???'}</b><small>${cat}</small></div>`; }).join('');
+      return `<div class="pbox dxc ${has ? 'got' : 'unk'}${e.kind === 'lm' ? ' lm' : ''}"><span class="dxs"><img class="px" src="${src}"></span><b>${has ? name : '???'}</b><small>${cat}</small></div>`; }).join('');
     const [a, b] = Life.rdexCount(L), done = Life.rdexDone(L.key);
-    const box = modal(`<h2>${L.name}</h2><p>${a}/${b} · ${done ? '완성 보상을 받았어요' : `다 모으면 옥 ${BAL.rdexJade} · 혼 ${hrsLabel(BAL.rdexHrs)}치`}</p><div class="dex">${cells}</div>
+    const box = modal(`<h2>${L.name}</h2><div class="dxrh"><span>${a}/${b}</span>${dxBar(a, b)}</div><p class="mute" style="font-size:11px">${done ? '완성 보상을 받았어요' : `다 모으면 옥 ${BAL.rdexJade} · 혼 ${hrsLabel(BAL.rdexHrs)}치`}</p><div class="dex dxg dxm">${cells}</div>
       <div class="acts">${!done && a >= b ? `<button class="btn red" data-rdc2="1">완성 보상 받기</button>` : ''}<button class="btn dark" data-act="close">닫기</button></div>`);
     const c = box.querySelector('[data-rdc2]'); if (c) c.onclick = () => { c.onclick = null; c.disabled = true; rdexClaimGo(w, i, () => { rdexRegion(w, i); if (sub === 'dex') renderLife($('#panel')); }); };
   }
@@ -2941,6 +2991,8 @@ const UI = (() => {
         return `<div class="row pbox ${lockR ? 'maxed' : ''}"><div class="ic"><img class="px" src="${IC('gate', 3)}"></div><div class="info"><div class="nm">${E.name}<small>${fmtTime(E.hrs * 3600)}</small></div><div class="ds">졸개 ${E.minion}명 필요 · <b>${rw}</b></div>${lockR ? '' : `<div class="ds" style="color:var(--gold)">오늘 ${tl}/${Life.EXPE_DAY}회 남음</div>`}</div>
           <button class="btn" data-send="${E.id}" ${lockR || lockM || full || done ? 'disabled' : ''}>${lockR ? RANKS[E.rank].name + '부터' : done ? '내일 다시' : lockM ? '졸개 부족' : full ? '칸 없음' : '보내기'}</button></div>`;
       }).join('') + `<p class="note">파견을 보내도 졸개는 계속 혼을 거둬요. 순찰지마다 하루 ${Life.EXPE_DAY}번까지 보낼 수 있어요. 승진할수록 파견 칸이 늘어나요. 옥으로 2칸 더 늘릴 수 있어요.</p>`;
+    } else if (BAL.mapsOn && typeof WORLDS !== 'undefined') {
+      h += dexHtml();
     } else {
       const n = Object.keys(s.dex).length;
       h += `<div class="ph"><h3>혼령 도감</h3><span class="sub">${n}/${SPECIALS.filter(p => !p.ev || evSeen(p.ev) || s.dex[p.i]).length}종 · 혼 수확 +${Math.round((Life.dexBonus() - (Life.rsdBonus ? Life.rsdBonus() : 0)) * 100)}%</span></div>
@@ -2954,6 +3006,8 @@ const UI = (() => {
   function brewGo(id) { const d = { brew: id }; const r = Life.brew(d.brew); if (r) { Sound.play('promote'); Life.qEvent('brew'); const R = RECIPES.find(x => x.id === d.brew); toast(typeof r === 'number' ? `${R.name}! +${fmt(r)} 혼 · 옥 +${R.instant.jade}` : `${R.name}${eul(R.name)} 마셨다! ${R.desc}`); } renderLife($('#panel')); }
   function dexInfo(i) {
     const p = SPECIALS[i], c = S().dex[i] || 0, reg = p.ev ? (p.ev === 'n27' ? '새해 이벤트 (정미년 복주머니)' : '겨울 이벤트 (동짓날 팥죽)') : regionName(p.region);
+    if (BAL.mapsOn && typeof WORLDS !== 'undefined') { dxInfoBox(SPIC(i, !!c, 6), !!c, c ? p.name : '???', c ? p.desc : '', c ? p.lore : '아직 만나지 못한 혼령이에요.', [['나오는 곳', reg], c && ['거둔 수', `${fmt(c)}${c >= 10 ? ' ★' : ''}`], ['수집 효과', c ? `혼 수확 +${c >= 10 ? 3 : 2}%` : '혼 수확 +2%']],
+      c ? (c >= 10 ? '' : `10마리 모으면 혼 수확 +1% 더 (${c}/10)`) : (p.ev ? '겨울 이벤트 기간에 게임을 켜 두면 나타나요.' : `${reg}에서 아주 가끔 나타나요.`)); return; }
     modal(`<div class="pinfo dexinfo"><img class="px" src="${SPIC(i, !!c, 6)}" style="height:96px"><h2>${c ? p.name : '???'}</h2>
       ${c ? `<p class="mute">${p.desc}</p><p class="lore">${p.lore}</p>` : `<p class="lore">아직 만나지 못한 혼령이에요.</p>`}
       <div class="dexmeta"><span>📍 ${reg}</span>${c ? `<span>거둔 수 ${c}마리${c >= 10 ? ' ★' : ''}</span>` : ''}</div>
@@ -2965,6 +3019,7 @@ const UI = (() => {
     if (d.sub) { sub = d.sub; Sound.play('open'); renderLife($('#panel')); return true; }
     if (d.unlock) { askBuy('밭 늘리기', '새 밭을 일굴까요?', PLOT_COST[S().plots], 0, () => { if (Life.unlockPlot()) { Sound.play('buy'); got('새 밭을 일궜어요!', { emo: '🌱' }); } else { Sound.play('no'); toast('옥이 부족해요'); } renderLife($('#panel')); }); return true; }
     if (d.harvest) { const f0 = Life.plotState(+d.harvest).f, n = Life.harvest(+d.harvest); if (n) { Sound.play('collect', 2); Life.qEvent('harvest'); got(`${f0 ? f0.name : '꽃'} ${n}송이 수확!`, f0 ? { src: FIC(f0.id, 3, 5), title: `${f0.name} 수확!` } : { emo: '🌸' }); } renderLife($('#panel')); return true; }
+    if (d.dcat) { if (dexCat !== d.dcat) { dexCat = d.dcat; Sound.play('tap'); renderLife($('#panel')); $('#panel').scrollTop = 0; } return true; }
     if (d.dexi != null) { dexInfo(+d.dexi); return true; }
     if (d.rsi) { Sound.play('open'); rsdInfo(d.rsi); return true; }
     if (d.rsw != null) { const w = +d.rsw; rsdOpenW = rsdOpenW || {}; rsdOpenW[w] = rsdOpenW[w] ? 0 : 1; Sound.play('tap'); renderLife($('#panel')); return true; }

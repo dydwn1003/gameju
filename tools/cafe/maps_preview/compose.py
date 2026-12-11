@@ -89,20 +89,27 @@ page('예고_03_지역사람.jpg', '지역마다 새로운 사람들',
      '지역마다 그곳에 사는 {사람들}이 있어요',
      '말을 걸면 이야기를 들려주고 {부탁}을 하기도 해요',
      '뱃사공 · 선녀 · 견우와 직녀 · 삼신할매 등 {세계마다 다른 얼굴}'])
+def stack(*gs, gap=16):
+    w = max(g.width for g in gs); h = sum(g.height for g in gs) + gap * (len(gs) - 1)
+    o = Image.new('RGBA', (w, h), (0, 0, 0, 0)); y = 0
+    for g in gs: o.paste(g, ((w - g.width)//2, y), g); y += g.height + gap
+    return o
 page('예고_04_새원귀.jpg', '세계마다 다른 원귀',
-     grid([(img('rank0_v2/wraiths.png'), None), (img('world2/wraiths.png'), None), (img('world3/wraiths.png'), None), (img('world4/wraiths.png'), None)], 2, 380, gap=16), [
+     stack(grid([(img('rank0_v2/wraiths.png'), None), (img('world1/wraiths.png'), None), (img('world2/wraiths.png'), None),
+                 (img('world3/wraiths.png'), None), (img('world4/wraiths.png'), None), (img('world5/wraiths.png', (0, 0, 490, 740)), None)], 2, 380, gap=16)), [
      '{처녀귀신 · 달걀귀신 · 몽달귀신 · 도깨비}부터',
-     '{구미호 · 장산범 · 야차 · 아귀}까지 세계마다 새 원귀가 나와요',
-     '원귀 그림은 출시 전까지 더 다듬고 있어요'])
+     '{구미호 · 장산범 · 야차 · 아귀}, 5환 {해귀 · 인어 망령 · 윤회귀}까지',
+     '세계마다 새 원귀가 나와요 · 그림은 출시 전까지 더 다듬고 있어요'])
 PAR = (0, 372, 810, 1300)
 page('예고_05_백귀야행.jpg', '세계마다 다른 백귀야행',
-     grid([(img('world1/parade2.png', PAR), '삼도천 · 등불 배 행렬'), (img('world3/parade2.png', PAR), '염라전 · 저승사자 출두'), (img('world4/parade1.png', PAR), '나락 · 우두마두 화차')], 2, 380, gap=16, cap_font=F(20)), [
+     grid([(img('world1/parade2.png', PAR), '삼도천 · 등불 배 행렬'), (img('world3/parade2.png', PAR), '염라전 · 저승사자 출두'), (img('world4/parade1.png', PAR), '나락 · 우두마두 화차'), (img('world5/parade1.png', PAR), '윤회의 바다 · 용궁 행차')], 2, 380, gap=16, cap_font=F(20)), [
      '백귀야행도 세계마다 {행렬이 바뀌어요}',
      '등불 배 · 여우 혼례 가마 · 저승사자 출두 · 화차 행진 · 용궁 행차'])
-page('예고_06_의뢰도감.jpg', '지역 의뢰 · 지역 도감',
-     grid([(img('quest_dex/quest_r2_board.png', (48, 905, 765, 1095)), None),
-           (img('quest_dex/dex_region_before.png', (48, 355, 765, 1088)), None)], 1, 600, gap=16), [
+page('예고_06_의뢰도감.jpg', '지역 의뢰 · 도감',
+     stack(grid([(img('quest_dex/quest_r2_board.png', (48, 905, 765, 1095)), None)], 1, 600),
+           grid([(img('step9/cafe_dex_sp.png', (20, 780, 790, 1210)), None), (img('step9/cafe_dex_reg.png', (46, 226, 772, 1200)), None)], 2, 380, gap=16)), [
      '지역 사람이 주는 {지역 의뢰}를 매일 할 수 있어요',
+     '도감이 {혼령 도감 · 지역 혼령 · 지역 도감}으로 정리돼요',
      '원귀 · 사람 · 랜드마크를 만나면 {지역 도감}에 등록돼요',
      '지역 도감을 다 채우면 {완성 보상}을 받아요',
      '보상 내용은 출시 전에 바뀔 수 있어요'])
