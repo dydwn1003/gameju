@@ -9,22 +9,25 @@
 - `node taps.js <game.html>` — 지역마다 시설 · 사람을 눌러 맞는 창이 열리는지.
 - `node flag0.js <새 game.html> <예전 game.html>` — `BAL.mapsOn = 0` 일 때 예전과 똑같은지 (땅 · 타일 · 건물 · 시설 · NPC · 불빛 비교).
 - `node flag0ui.js <새 game.html> <예전 game.html>` — 꺼짐일 때 의뢰판 · 도감 화면 · 저장이 예전과 같은지.
-- `node rqlang.js <game.html> <출력 폴더>` — 지역 의뢰 · 도감 창 4개 언어 캡처 · 넘침 확인.
+- `node rqlang.js <game.html> <출력 폴더>` — 지역 의뢰 · 도감 창 4개 언어 캡처 · 넘침 확인. `RB=2` 처럼 주면 그 세계로 확인 (안 주면 0환 의뢰판 · 1환 도감).
+- `RB=2 node sheets.js <game.html> <출력 폴더>` — 출력 폴더의 `map_r1~9.png` 를 묶은 `maps_all.png` 와 지역 혼 9종 `souls.png`.
 - `python3 i18n_npc.py reaper/js/i18n_data.js` — 지역 사람 이름 · 한마디 번역 넣기 (이미 넣음).
 - `python3 i18n_rq.py reaper/js/i18n_data.js` — 지역 의뢰 · 지역 혼 · 지역 도감 문구 번역 넣기 (이미 넣음).
+- `python3 i18n_w2.py reaper/js/i18n_data.js` — 2환 황천 숲 지역 · 원귀 · 사람 · 의뢰 · 도감 문구 번역 (이미 넣음).
 - 모든 캡처는 `window.__TEST=1`, 서버 저장 없음, 시험 패널 · 크리스마스 숨김.
 
 ## 세계(환) 추가하는 법
-환이 오르면 지역 9곳이 통째로 바뀐다. `scene.js` 의 `WORLDS = [MAP_W0, MAP_W1, …]` 에서 `Game.S.reborn` 번째 세계를 고르고, 없으면 마지막 세계를 쓴다 (지금 2환 이상 = 1환 삼도천).
+환이 오르면 지역 9곳이 통째로 바뀐다. `scene.js` 의 `WORLDS = [MAP_W0, MAP_W1, …]` 에서 `Game.S.reborn` 번째 세계를 고르고, 없으면 마지막 세계를 쓴다 (지금 0환 = 이승에서 저승으로 · 1환 = 삼도천 · 2환 이상 = 황천 숲).
 1. `scene.js` 에 `const MAP_W2 = [ …9개… ]` 를 만들고 `WORLDS` 끝에 넣는다. 지역 하나 = `MAP_W1` 한 칸과 같은 모양:
    - `key`·`id`(새 이름, 원래 지역 id 를 쓰면 그 지역 전용 처리가 섞이니 새로), `name`(한국어 · 4개 언어 번역 필수), `gc`·`path`·`water`·`pave`·`rock` 색, `grade`·`vig`·`amb`(날씨), `wv`(원귀 번호) + `wr: {}`
    - `gen(G)`: 타일 (0 풀 · 1 길 · 2 물 · 3 다리/판자 · 4 흙 · 5 바위 · 6 포석/얼음). `G.rect · disc · ring · path · swap`
    - `pos`: 시설 발밑 칸 좌표. `garden` 은 정수(7×6 칸 왼쪽 위), `mt`·`hell` 은 줄 번호, `fish` 찌 = (x + 방향×18px, y + dy) 가 물 칸이어야 함
    - `props`: 살펴보기 소품. **종류 · 개수는 같은 계급의 원래 지역과 같게** (보상 구조 유지): 0 장승3 · 1 항아리3 · 2 돌탑2+나무1 · 3 없음 · 4 배2 · 5 석상4 · 6 석등4 · 7 가마솥4 · 8 석등4
    - `lm` 랜드마크(`LM` 에 함수 추가), `npcs` 지역 사람 2~3명 (`tiny.js` NPC_SPEC, 말은 4개 언어), `pr` 백귀야행 색, `prKind`(행렬 모양)
-   - `w1: 1` 처럼 표시를 두고 `buildW1` · `groundDecoW1` 같은 세계 전용 소품 · 땅 무늬 함수를 붙인다
-   - `fill: [개수, ['rock'|'grass'|'flower'|'reed'|'dreed'|'bone'|'skull', …]]` — 빈 풀밭에 보상 없는 장식 (나무 배치 뒤에 놓아서 나무 · 보상 자리는 그대로)
-2. 원귀는 `WR2.push(…)` + `WR2_NAME.push(…)` (크기 14~16×17~19, 두 장면), 이름 번역.
+   - `w1: 1` 처럼 표시를 두고 `buildW1` · `groundDecoW1` 같은 세계 전용 소품 · 땅 무늬 함수를 붙인다 (2환은 `w2: 1` · `buildW2` · `groundDecoW2` · `treeW2` · `ambInitW2`/`ambDrawW2` · `emitW2` · `rnImgW2`)
+   - `fill: [개수, ['rock'|'grass'|'flower'|'reed'|'dreed'|'bone'|'skull'|'fern'|'lily'|'gshroom'|'leaves', …]]` — 빈 풀밭에 보상 없는 장식 (나무 배치 뒤에 놓아서 나무 · 보상 자리는 그대로)
+2. 원귀는 `WR2.push(…)` + `WR2_NAME.push(…)` (크기 14~16×17~19, 두 장면), 이름 번역. 세계 N 의 원귀 번호는 `N×8 ~ N×8+7` (2환 16~23).
+   - 백귀야행 행렬은 `prKind` 로 고른다 (2환 `fox` = 여우 혼례: `PR_ROWS_W2` 가면 등불꾼 · `foxGamaImg` 가마 · `prSkyFox` 여우비)
 3. 번역: `i18n_w1.py` 처럼 표를 만들어 `python3 tools/maps/i18n_wN.py reaper/js/i18n_data.js`.
 4. 확인 (모두 `RB=<환>` 으로 세계 선택): `fullmap.js … grid` 로 칸 확인 → `taps.js` → `shots.js … w|p|fish|lang` → `flag0.js` (꺼짐 = 예전과 같음).
 

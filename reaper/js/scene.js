@@ -260,7 +260,140 @@ const MAP_W1 = [
       ['geumdongja', 7.6, 9.2, 1, '금동자', '「피안은 꽃이 지지 않는 곳이래요. 차사님은 언제 건너가세요?」']],
     pr: W1_PR('rgba(170,130,30,0.12)', '#6a4a10', '#ffe08a', '#fff4d8', '#ffd34a', ['#fff0a0', '#ffc8e0']) },
 ];
-const WORLDS = [MAP_W0, MAP_W1];   // 0환 · 1환 삼도천 (2환 이상은 아직 1환 세계를 씀)
+// ===== 2환 세계 '황천 숲' (BAL.mapsOn): 계급이 오를수록 숲 깊숙이 — 저승꽃 숲길 → 버섯 늪 → 거미줄 고목숲 → 반딧불 동굴 → 구미호 사당 → 이끼 폐사찰 → 뿌리 지하계곡 → 황금 은행숲 → 고목 정령 성역 =====
+// 모든 지역을 새로 (첫 지역 포함). 소품(살펴보기) 종류 · 개수는 같은 계급의 원래 지역과 같게 — 보상 구조는 그대로
+// w2: 1 → buildW2 · groundDecoW2 이 지역마다 소품 · 땅 무늬를 더함 / prKind 'fox' → 백귀야행 '여우 혼례 행렬'
+const MAP_W2 = [
+  { key: 'w2lily', id: 'w2lily', name: '저승꽃 숲길', trees: 64, tree: 'bigtree', w2: 1, prKind: 'fox',
+    gc: ['#1a2a1c', '#203222', '#283a28', '#4a6a34'], path: ['#5a3428', '#6a4232'], water: ['#0c201c', '#16362e', '#3a7a62'], ripple: 1,
+    grade: 'rgba(110,20,10,0.10)', vig: '#0a0404', fill: [30, ['grass', 'lily', 'fern', 'rock']], tent: '#8a2a2a', amb: 'lilypetal', wv: 16, wr: {},
+    style: { tavern: 'log', gate: 'root', roof: ['#12100a', '#2a2a16', '#3a3a1e'] },
+    gen(G) { G.path([[12.5, 6.6], [11.2, 9.4], [9.6, 12.4], [10.4, 15.6], [14.2, 17.4], [15.4, 20.4], [13.6, 24.4], [12.5, 29.5]], 1.15, 1);
+      G.path([[-1, 20.6], [4, 19.6], [9, 20.8], [14, 20.2], [19, 18.8], [27, 19.8]], 0.95, 2); G.rect(14, 18, 16, 22, 1, 2, 3);
+      G.path([[9.8, 12.2], [6, 12.6], [5, 13.6]], 0.8, 1); G.path([[10.6, 15.6], [17, 15.2], [26, 15.4]], 0.8, 1); G.path([[13.6, 24.4], [6, 24.6], [-1, 24.4]], 0.8, 1); },
+    pos: { office: [12.5, 6.6], tavern: [5.0, 11.4], stall: [19.4, 12.4], mudang: [23.4, 12.2], board: [7.6, 17.0], shrine: [20.4, 28.8], stele: [3.4, 28.2], garden: [17, 21], gate: [12.5, 28.6], mt: 15.4, hell: 24.4, fisher: [6.6, 18.2, 1], fish: [6.6, 18.2, 1, 22], spawn: [10.4, 13.6] },
+    lamps: [[11.0, 9.0], [8.6, 13.8], [16.8, 18.0], [14.6, 26.0]],
+    lm: [['hollowarch', 10.4, 11.6]],
+    props: [['jangseung', 14.8, 10.0], ['jangseung', 3.0, 16.4], ['jangseung', 23.6, 18.0]],
+    npcs: [['kkotjigi', 13.8, 13.0, -1, '꽃지기 할멈', '「저승꽃은 이승에서 못다 한 말을 먹고 핀다우. 그래서 이리도 붉지.」'],
+      ['namukkun', 3.4, 22.2, 1, '나무꾼 망자', '「이 숲 나무는 베도 베도 다시 자라. 백 년째 같은 나무를 베고 있소.」'],
+      ['squirrel', 17.4, 9.8, -1, '다람쥐', '「(볼이 빵빵한 다람쥐가 도토리를 숨기고 시치미를 뗀다)」']],
+    pr: W1_PR('rgba(160,40,30,0.12)', '#8a1a1a', '#ffe0c8', '#f4ece4', '#ff8a5a', ['#ff6a5a', '#ffb0a0']) },
+  { key: 'w2shroom', id: 'w2shroom', name: '버섯 늪', trees: 34, tree: 'mushtree', w2: 1, prKind: 'fox',
+    gc: ['#1c1828', '#221c30', '#2a2238', '#584878'], path: ['#3a3048', '#4a3e58'], water: ['#081a1e', '#0e3036', '#2aa09a'], ripple: 1,
+    grade: 'rgba(70,20,110,0.12)', vig: '#06020c', fill: [26, ['gshroom', 'grass', 'reed', 'fern']], tent: '#5a2a7a', amb: 'spores', wv: 17, wr: {},
+    style: { tavern: 'mush', gate: 'root', roof: ['#140c1c', '#2a1a36', '#3a2448'] },
+    gen(G) { G.disc(5, 8.6, 4.8, 3.4, 2); G.disc(20.4, 10.6, 4.4, 3.0, 2); G.disc(7.6, 21.4, 5.6, 3.4, 2); G.disc(21.6, 19.4, 3.2, 2.4, 2);
+      G.disc(5, 8.8, 2.7, 1.9, 0); G.rect(12, 7, 13, 29, 1); G.rect(0, 12, 11, 12, 3, 0, 1); G.rect(1, 12, 11, 12, 3); G.rect(14, 14, 25, 14, 3); G.rect(2, 21, 11, 21, 3); G.rect(0, 25, 11, 25, 1); },
+    pos: { office: [12.5, 6.6], tavern: [5.6, 16.6], stall: [19.4, 17.6], mudang: [3.4, 28.4], board: [9.8, 6.0], shrine: [16.2, 10.4], stele: [23.6, 27.2], garden: [15, 22], gate: [12.5, 28.6], mt: 14, hell: 25, fisher: [8.4, 17.4, 1], fish: [8.4, 17.4, 1, 26], spawn: [12.5, 13] },
+    lamps: [[11.0, 11.6], [14.0, 11.6], [11.0, 20.6], [14.0, 24.4]],
+    lm: [['giantshroom', 5.0, 9.4]],
+    props: [['jars', 10.0, 15.6], ['jars', 17.0, 28.2], ['jars', 2.0, 14.6]],
+    npcs: [['beoseotnopa', 9.6, 26.8, 1, '버섯 캐는 노파', '「빛나는 버섯은 먹지 마. 먹으면 사흘 동안 자기 이름을 잊는다니까.」'],
+      ['mushkid', 15.2, 16.4, -1, '버섯 동자', '「쉿! 나 버섯 아니야. …아니, 버섯 맞아. 근데 말하는 버섯이야!」'],
+      ['yaksa', 22.0, 24.6, -1, '늪 약사', '「늪 포자로 달인 약은 한숨 한 번에 백 년 묵은 근심을 날려 준다오.」']],
+    pr: W1_PR('rgba(90,40,150,0.13)', '#3a1a5a', '#c8f0e8', '#eae4f4', '#6affe0', ['#9affe8', '#c8a0ff']) },
+  { key: 'w2web', id: 'w2web', name: '거미줄 고목숲', trees: 46, tree: 'webtree', w2: 1, prKind: 'fox',
+    gc: ['#1e2226', '#24292e', '#2c3236', '#5a6470'], path: ['#3a3a40', '#48484e'], water: ['#0a1014', '#16222a', '#4a5a6a'], rock: ['#3a302a', '#221a14', '#5a4a40'],
+    grade: 'rgba(40,60,80,0.14)', vig: '#020406', fill: [26, ['rock', 'grass', 'bone', 'fern']], tent: '#4a5060', amb: 'webfog', wv: 18, wr: {},
+    style: { tavern: 'log', gate: 'root', roof: ['#0e1012', '#1e2226', '#2a3036'] },
+    gen(G) { G.disc(13.6, 19.0, 2.8, 1.7, 2);
+      G.path([[12.5, 6.6], [12.5, 12.4], [8.4, 15.4], [8.6, 24.4], [12.5, 29.5]], 1.0, 1); G.path([[12.5, 12.4], [17.6, 15.4], [17.4, 24.6], [12.5, 29.5]], 1.0, 1);
+      G.path([[8.4, 15.4], [-1, 15.4]], 0.75, 1); G.path([[17.6, 15.4], [26, 15.4]], 0.75, 1); },
+    pos: { office: [12.5, 6.6], tavern: [6.6, 13.4], stall: [19.4, 13.6], mudang: [4.0, 6.2], board: [10.4, 10.6], shrine: [21.8, 27.8], stele: [15.2, 10.4], garden: [1, 23], gate: [12.5, 28.6], mt: 15.4, hell: 15.4, fisher: [11.4, 17.6, 1], fish: [11.4, 17.6, 1, 22], spawn: [12.5, 14] },
+    lamps: [[11.4, 8.6], [13.6, 8.6], [8.2, 20.0], [17.8, 20.0]],
+    lm: [['bigweb', 12.6, 25.4], ['bigtrunk', 4.6, 10.0], ['bigtrunk', 21.0, 10.2], ['bigtrunk', 4.4, 21.8], ['bigtrunk', 21.4, 22.2]],
+    props: [['cairn', 10.6, 23.0], ['cairn', 15.4, 23.0], ['tree', 23.8, 17.8]],
+    npcs: [['siljat', 6.2, 18.6, 1, '실 잣는 아낙', '「거미줄로 짠 옷은 망자를 따뜻하게 해 준대요. 한 땀에 한 이름씩 기억하지요.」'],
+      ['stuck', 18.8, 18.2, -1, '거미줄에 걸린 나그네', '「(꽁꽁 묶인 채) 여, 여보시오! 지나가는 길이면 이 줄 좀… 아니, 거미 온다! 빨리 가시오!」']],
+    pr: W1_PR('rgba(60,80,110,0.14)', '#2a3440', '#e8eef4', '#f0f2f4', '#c8e4ff', ['#e8f0ff', '#9ab0c8']) },
+  { key: 'w2cave', id: 'w2cave', name: '반딧불 동굴', trees: 16, tree: 'stalag', w2: 1, prKind: 'fox',
+    gc: ['#101a1c', '#142024', '#18262a', '#2a4a48'], path: ['#2a2a32', '#34343c'], pave: ['#2a2e36', '#1a1c22', '#3e4450'], water: ['#03141a', '#08323c', '#2ac8d0'], ripple: 1, rock: ['#1e1c26', '#100e14', '#3a3646'],
+    grade: 'rgba(0,30,50,0.18)', vig: '#000306', fill: [22, ['rock', 'rock', 'gshroom', 'grass']], tent: '#2a6a7a', amb: 'glowworm', wv: 19, wr: {},
+    style: { tavern: 'stone', gate: 'stone', roof: ['#0a0a10', '#1a1a24', '#262634'] },
+    gen(G) { G.rect(0, 0, 25, 2, 5); G.disc(3, 5.6, 3.6, 2.4, 5); G.disc(22.4, 5.4, 3.8, 2.6, 5); G.rect(0, 0, 0, 29, 5); G.rect(25, 0, 25, 29, 5); G.disc(1, 21, 1.6, 3.2, 5); G.disc(24.6, 11, 1.6, 2.6, 5);
+      G.disc(7.6, 16.8, 1.4, 1.1, 5); G.disc(18.2, 13.8, 1.3, 1.0, 5); G.disc(12.6, 20.2, 4.6, 2.5, 2); G.disc(4.6, 25.0, 2.6, 1.7, 2);
+      G.path([[12.5, 6.6], [12.5, 14.4], [7.4, 19.4], [8.4, 25.4], [12.5, 29.5]], 1.05, 6); G.path([[12.5, 14.4], [18.6, 17.6], [18.8, 24.6], [12.5, 29.5]], 1.05, 6);
+      G.path([[7.4, 19.4], [7, 15], [1, 14.6]], 0.8, 6); G.path([[18.6, 17.6], [25, 17.6]], 0.8, 6); },
+    pos: { office: [12.5, 6.6], tavern: [6.2, 11.6], stall: [19.0, 10.2], mudang: [21.8, 27.4], board: [15.4, 9.0], shrine: [3.6, 29.0], stele: [16.2, 22.6], garden: [19, 19], gate: [12.5, 28.6], mt: 17.6, hell: 14.6, fisher: [9.0, 18.6, 1], fish: [9.0, 18.6, 1, 22], spawn: [12.5, 12] },
+    lamps: [[10.8, 13.0], [14.2, 13.0]],
+    lm: [['crystal', 12.6, 17.8]],
+    props: [],
+    npcs: [['gwangbu', 17.0, 26.8, -1, '광부 도깨비', '「이 동굴 수정은 반딧불이 먹고 자라. 캐 가면 반딧불이 슬퍼한다고.」'],
+      ['bat', 20.2, 14.6, -1, '박쥐', '「(거꾸로 매달린 박쥐가 찍찍 웃는다) 거꾸로 보면 저승도 이승 같아!」'],
+      ['tamheom', 4.6, 17.6, 1, '동굴 탐험 선비', '「이 반딧불 천장은 별자리와 똑같소! 누가 하늘을 땅속에 베껴 놓았을꼬.」']],
+    pr: W1_PR('rgba(20,110,120,0.14)', '#0e3a40', '#c8ffe8', '#e8f4f0', '#6affd8', ['#aaffe0', '#4ad8c8']) },
+  { key: 'w2fox', id: 'w2fox', name: '구미호 사당', trees: 40, tree: 'pine', w2: 1, prKind: 'fox',
+    gc: ['#161a2c', '#1a2034', '#20263e', '#3a4a7a'], path: ['#3a3a4e', '#48485e'], pave: ['#5a5a70', '#383848', '#7a7a92'], water: ['#060a1a', '#0e1a3a', '#3a5a9a'], ripple: 1,
+    grade: 'rgba(30,30,100,0.15)', vig: '#02020a', fill: [24, ['grass', 'flower', 'rock']], tent: '#a01a2a', amb: 'foxfire', wv: 20, wr: {},
+    style: { tavern: 'hall', gate: 'red', roof: ['#0e0a14', '#241a2e', '#32243e'], wall: '#e0d8e8', beam: '#5a1a2a' },
+    gen(G) { G.disc(6.2, 21.0, 4.4, 3.0, 2); G.rect(12, 7, 13, 29, 6); G.rect(9, 13, 16, 13, 6); G.rect(2, 13, 23, 13, 1, 6, 6); G.rect(14, 23, 24, 23, 1); G.rect(0, 25, 11, 25, 1); G.disc(19.6, 10.4, 2.6, 1.6, 6); },
+    pos: { office: [12.5, 6.6], tavern: [5.6, 11.6], stall: [20.4, 21.4], mudang: [22.8, 27.6], board: [9.4, 18.6], shrine: [16.4, 17.0], stele: [3.4, 28.0], garden: [15, 24], gate: [12.5, 28.6], mt: 13, hell: 25, fisher: [10.6, 20.4, -1], fish: [10.6, 20.4, -1, 6], spawn: [12.5, 15] },
+    lamps: [[10.8, 9.0], [14.2, 9.0], [10.8, 17.0], [14.2, 17.0], [10.8, 25.0], [14.2, 25.0]],
+    lm: [['foxshrine', 19.6, 10.6]],
+    props: [['boat', 4.8, 20.4], ['boat', 7.6, 22.6]],
+    npcs: [['munyeo', 17.2, 12.0, -1, '사당 무녀', '「여우님은 천 년을 기다리셨대요. 사람의 간 아흔아홉 개… 농담이에요, 호호.」'],
+      ['fox', 22.6, 14.6, -1, '하얀 여우', '「(꼬리가 아홉 개인 것 같기도 하고… 다시 보니 하나다)」'],
+      ['hollin', 9.0, 15.8, 1, '홀린 선비', '「아까 어여쁜 낭자가 길을 알려 준다 했는데… 여기가 어디요? 사흘째 같은 길이오.」']],
+    pr: W1_PR('rgba(70,60,160,0.14)', '#a01a2a', '#ffe0e8', '#f8f4f0', '#a8d0ff', ['#c8e4ff', '#ffb0c0']) },
+  { key: 'w2temple', id: 'w2temple', name: '이끼 폐사찰', trees: 44, tree: 'mosstree', w2: 1, prKind: 'fox',
+    gc: ['#1a2818', '#20301c', '#283a22', '#5a8a3a'], path: ['#4a4a3a', '#58584a'], pave: ['#56604c', '#363e30', '#76826a'], water: ['#0c1e16', '#183a26', '#4a7a5a'], ripple: 1, rock: ['#4a4a42', '#2a2a24', '#6a6a5e'],
+    grade: 'rgba(20,60,20,0.12)', vig: '#020802', fill: [26, ['rock', 'grass', 'fern', 'flower']], tent: '#5a6a3a', amb: 'drizzle', wv: 21, wr: {},
+    style: { tavern: 'hall', gate: 'stone', roof: ['#121a10', '#283820', '#36482a'], wall: '#c8c8b0', beam: '#4a3a24' },
+    gen(G) { G.rect(5, 10, 20, 20, 6); G.rect(4, 9, 21, 9, 5); G.rect(4, 9, 4, 21, 5); G.rect(21, 9, 21, 21, 5); G.rect(4, 21, 9, 21, 5); G.rect(16, 21, 21, 21, 5);
+      G.rect(11, 9, 14, 9, 6); G.rect(4, 14, 4, 15, 6); G.rect(21, 12, 21, 13, 6); G.rect(7, 9, 7, 9, 0); G.rect(18, 21, 19, 21, 0); G.rect(21, 17, 21, 17, 0);
+      G.disc(20.6, 25.8, 3.9, 2.1, 2); G.rect(12, 5, 13, 8, 1); G.rect(12, 21, 13, 29, 1); G.rect(0, 15, 3, 15, 1); G.rect(22, 12, 25, 12, 1); G.rect(1, 25, 11, 25, 1); },
+    pos: { office: [12.5, 6.4], tavern: [5.6, 6.4], stall: [19.6, 6.6], mudang: [3.4, 20.6], board: [10.2, 25.6], shrine: [10.0, 28.8], stele: [23.2, 18.4], garden: [2, 22], gate: [12.5, 28.6], mt: 12, hell: 15, fisher: [16.8, 26.2, 1], fish: [16.8, 26.2, 1, 0], spawn: [12.5, 19] },
+    lamps: [[10.8, 8.0], [14.2, 8.0], [10.8, 22.6], [14.2, 22.6]],
+    lm: [['ruinbuddha', 12.5, 14.6], ['ruinpagoda', 7.6, 19.4]],
+    props: [['statue', 6.6, 11.8], ['statue', 18.8, 11.8], ['statue', 18.6, 19.6], ['statue', 16.6, 16.6]],
+    npcs: [['noseung', 15.6, 17.4, -1, '노승', '「절은 무너져도 염불은 남는 법. 이끼가 대신 경을 읽고 있지요.」'],
+      ['dongja', 9.6, 12.6, 1, '동자승', '「똑똑똑… 목탁을 치면 비가 그친대요. 아직 백 번밖에 안 쳤어요!」']],
+    pr: W1_PR('rgba(40,110,40,0.12)', '#3a5a2a', '#e8f4d8', '#f0f4e8', '#c8ff9a', ['#d8ffb0', '#8ac870']) },
+  { key: 'w2roots', id: 'w2roots', name: '뿌리 지하계곡', trees: 22, tree: 'rootcoil', w2: 1, prKind: 'fox',
+    gc: ['#1a1626', '#1e1a2e', '#241e36', '#4a3a6a'], path: ['#3a2e2a', '#4a3a34'], water: ['#02060e', '#0a1c3a', '#3a7aff'], ripple: 1, rock: ['#2a2232', '#16121c', '#4a3e56'],
+    grade: 'rgba(30,10,70,0.16)', vig: '#020008', fill: [18, ['rock', 'gshroom', 'grass']], tent: '#3a3a7a', amb: 'sap', wv: 22, wr: {},
+    style: { tavern: 'stone', gate: 'root', roof: ['#0c0a12', '#1e1828', '#2a2236'] },
+    gen(G) { const C = [[12.6, 8.4], [11.2, 12.6], [13.8, 16.4], [12.6, 18.2]]; G.path(C, 2.5, 5); G.path(C, 1.55, 2);
+      G.rect(7, 11, 18, 11, 1, 2, 3); G.rect(7, 11, 18, 11, 1, 5, 1); G.rect(7, 11, 18, 11, 3, 1, 1); G.rect(7, 15, 18, 15, 1, 2, 3); G.rect(7, 15, 18, 15, 1, 5, 1); G.rect(7, 15, 18, 15, 3, 1, 1);
+      G.rect(5, 6, 6, 28, 1); G.rect(19, 6, 20, 28, 1); G.rect(7, 6, 18, 6, 1); G.rect(7, 27, 18, 27, 1); G.rect(12, 26, 13, 29, 1); G.rect(0, 23, 4, 23, 1); G.rect(21, 15, 25, 15, 1); },
+    pos: { office: [12.5, 5.2], tavern: [2.8, 9.6], stall: [22.8, 9.8], mudang: [23.4, 26.6], board: [3.0, 17.6], shrine: [22.8, 20.8], stele: [3.0, 27.6], garden: [9, 20], gate: [12.5, 28.6], mt: 15, hell: 23, fisher: [10.0, 13.4, 1], fish: [10.0, 13.4, 1, 6], spawn: [5.5, 13] },
+    lamps: [[4.4, 6.6], [20.6, 6.6], [7.0, 27.6], [18.0, 27.6]],
+    lm: [['heartroot', 12.6, 9.6]],
+    props: [['lamp', 4.0, 12.8], ['lamp', 21.6, 12.8], ['lamp', 4.0, 21.6], ['lamp', 21.6, 23.6]],
+    npcs: [['ppuri', 17.4, 22.6, -1, '뿌리 장수', '「이 뿌리는 이승 나무까지 닿아 있다오. 한 번 씹으면 이승 햇볕 맛이 나지.」'],
+      ['mole', 8.4, 24.4, 1, '두더지', '「(흙투성이 두더지가 코를 킁킁) …위에 누구 있어? 여긴 아래인데!」']],
+    pr: W1_PR('rgba(60,40,170,0.15)', '#2a1a5a', '#c8d8ff', '#ece8f8', '#6a9aff', ['#9ac0ff', '#c8a0ff']) },
+  { key: 'w2ginkgo', id: 'w2ginkgo', name: '황금 은행숲', trees: 52, tree: 'ginkgo', w2: 1, prKind: 'fox',
+    gc: ['#4a3a14', '#54421a', '#5e4c1e', '#b88a28'], path: ['#6a5a3a', '#7a6a46'], water: ['#1a2a3a', '#284a5a', '#6a9aaa'], ripple: 1, pave: ['#8a7a5a', '#5a4e3a', '#b8a880'],
+    grade: 'rgba(200,130,0,0.10)', vig: '#140a00', fill: [26, ['leaves', 'grass', 'rock', 'leaves']], tent: '#b07a10', amb: 'ginkgo', wv: 23, wr: {},
+    style: { tavern: 'thatch', gate: 'red', roof: ['#1a120a', '#3a2a14', '#4a361a'] },
+    gen(G) { G.path([[-1, 22.6], [7, 21.2], [15, 23.0], [27, 21.6]], 1.0, 2); G.path([[12.5, 6.6], [12.5, 11.6], [9.4, 16.6], [11.2, 21.6], [12.5, 29.5]], 1.1, 1);
+      G.rect(10, 21, 12, 23, 6, 0, 6); G.rect(10, 21, 12, 23, 6); G.disc(17.8, 13.8, 3.8, 2.8, 6); G.path([[12.5, 11.6], [15, 12.8]], 0.8, 1); G.path([[9.4, 16.6], [1, 17.6]], 0.8, 1); G.path([[21, 14], [26, 14.4]], 0.8, 1); },
+    pos: { office: [12.5, 6.6], tavern: [5.0, 12.6], stall: [21.4, 26.4], mudang: [3.6, 27.4], board: [15.6, 26.6], shrine: [6.4, 26.0], stele: [23.4, 8.6], garden: [1, 3], gate: [12.5, 28.6], mt: 14.4, hell: 17.6, fisher: [6.0, 19.8, 1], fish: [6.0, 19.8, 1, 18], spawn: [12.5, 10] },
+    lamps: [[11.0, 9.4], [14.0, 9.4], [10.0, 25.4], [14.4, 25.4]],
+    lm: [['oldginkgo', 17.8, 13.4]],
+    props: [['cauldron', 14.2, 11.6], ['cauldron', 21.6, 11.6], ['cauldron', 14.2, 16.4], ['cauldron', 21.6, 16.4]],
+    npcs: [['eunhaeng', 8.0, 9.6, 1, '은행 줍는 할아범', '「천 년 은행나무 열매는 냄새는 고약해도 혼을 맑게 해 주지. 코 막고 먹게.」'],
+      ['owl', 22.6, 19.6, -1, '부엉이', '「부엉… (부엉이가 고개를 거꾸로 돌려 차사를 빤히 본다) …부엉?」'],
+      ['eungirl', 4.4, 22.2, 1, '은행잎 소녀', '「노란 잎을 천 장 모으면 이승에 편지를 보낼 수 있대요! 지금 구백아흔 장!」']],
+    pr: W1_PR('rgba(200,140,20,0.12)', '#8a5a10', '#fff0b0', '#fff8e8', '#ffd34a', ['#ffe08a', '#ffb040']) },
+  { key: 'w2sanct', id: 'w2sanct', name: '고목 정령 성역', trees: 42, tree: 'spirit', w2: 1, prKind: 'fox',
+    gc: ['#142420', '#182e26', '#1e362c', '#4a8a6a'], path: ['#5a6a5a', '#6a7a6a'], pave: ['#7a8a7a', '#4e5a4e', '#b8ccb8'], water: ['#082820', '#144a3a', '#6ad8b8'], ripple: 1,
+    grade: 'rgba(40,130,100,0.10)', vig: '#020a06', fill: [24, ['fern', 'flower', 'grass', 'rock']], tent: '#2e7a5a', amb: 'spirit', wv: 20, wr: {},
+    style: { tavern: 'hall', gate: 'root', roof: ['#0c1410', '#1e3026', '#2a3e32'], wall: '#e8f0e4', beam: '#3a4a3a' },
+    gen(G) { G.disc(12.5, 16.0, 6.0, 4.6, 6); G.disc(4.0, 23.6, 3.2, 2.2, 2); G.disc(21.0, 23.6, 3.2, 2.2, 2);
+      G.rect(12, 6, 13, 11, 1); G.rect(12, 20, 13, 29, 1); G.rect(0, 15, 7, 15, 1); G.rect(18, 16, 25, 16, 1); G.rect(7, 26, 18, 26, 1); },
+    pos: { office: [12.5, 6.6], tavern: [5.2, 10.6], stall: [19.8, 10.8], mudang: [3.4, 28.4], board: [16.4, 23.6], shrine: [21.8, 28.6], stele: [8.6, 23.4], garden: [18, 2], gate: [12.5, 28.6], mt: 16, hell: 15, fisher: [7.6, 22.4, -1], fish: [7.6, 22.4, -1, 18], spawn: [12.5, 21] },
+    lamps: [[11.0, 8.6], [14.0, 8.6], [11.0, 23.6], [14.0, 23.6]],
+    lm: [['spirittree', 12.5, 16.4]],
+    props: [['lamp', 7.4, 12.0], ['lamp', 17.6, 12.0], ['lamp', 7.4, 20.4], ['lamp', 17.6, 20.4]],
+    npcs: [['treant', 9.0, 26.8, 1, '나무 정령', '「…(삐걱) 천 년 동안… 한 걸음… 걸었다… (삐걱) 너는… 빠르구나…」'],
+      ['tiger', 17.4, 26.6, -1, '산군 호랑이', '「어흥. 이 숲의 주인은 나다. …라고 하고 싶지만, 주인은 저 고목이시지.」'],
+      ['sasum', 3.4, 12.6, 1, '흰 사슴', '「(뿔 끝에 작은 꽃이 핀 흰 사슴이 조용히 고개를 숙인다)」']],
+    pr: W1_PR('rgba(60,170,130,0.12)', '#1a5a40', '#e0fff0', '#f0fff8', '#9affd0', ['#d8fff0', '#8ae0c0']) },
+];
+const WORLDS = [MAP_W0, MAP_W1, MAP_W2];   // 0환 · 1환 삼도천 · 2환 황천 숲 (3환 이상은 아직 2환 세계를 씀)
 const mapsNow = () => typeof BAL !== 'undefined' && !!BAL.mapsOn;
 // ===== 지역마다: 혼 모양 · 지역 의뢰 · 지역 도감 (BAL.mapsOn) =====
 // soul 혼 모양(Tiny.soulShape) · sname 혼 이름 · rq 지역 의뢰 [할 일(soul 혼 거두기 · tap 직접 눌러 거두기 · wraith 원귀 퇴치), 목표, 부탁하는 지역 사람 번호, 부탁 말]
@@ -283,9 +416,18 @@ const REGION_X = {
   w1mire: { soul: 'bubble', sname: '거품 혼', rq: ['soul', 250, 0, '「늪 거품 혼 250개를 모아 와. 손들이 잠잠해질 거야.」'], lmName: '가라앉은 배', lmLore: '핏빛 늪에 반쯤 잠긴 옛 배예요. 밤마다 선실에서 노 젓는 소리가 들려요.' },
   w1mirror: { soul: 'star', sname: '별빛 혼', rq: ['tap', 20, 0, '「별빛 혼 스무 개를 직접 건져 주게. 떨어진 별자리를 다시 걸어야 하네.」'], lmName: '별 거울', lmLore: '별들이 주위를 도는 둥근 거울이에요. 비친 별을 세면 남은 수명을 안대요.' },
   w1shore: { soul: 'lotus', sname: '피안 연꽃 혼', rq: ['wraith', 2, 0, '「뱃사공 망령이 피안교를 막고 있소. 두 번만 물리쳐 주시오.」'], lmName: '피안의 금문', lmLore: '강 건너 피안으로 이어지는 금빛 문이에요. 꽃이 지지 않는 곳이래요.' },
+  w2lily: { soul: 'lily', sname: '저승꽃 혼', rq: ['soul', 200, 0, '「저승꽃 혼 200개만 모아 주구려. 길 잃은 넋들 길잡이로 쓸라우.」'], lmName: '저승꽃 고목 굴', lmLore: '밑동이 뚫린 천 년 고목이에요. 굴 안의 불빛을 따라가면 숲 깊은 곳으로 이어진대요.' },
+  w2shroom: { soul: 'shroom', sname: '버섯 혼', rq: ['tap', 20, 1, '「버섯 혼 스무 개만 직접 따 줘! 숨바꼭질하던 친구들이 다 숨어 버렸어!」'], lmName: '거대 빛버섯', lmLore: '늪 섬 위에 솟은 집채만 한 버섯이에요. 밤마다 갓에서 포자가 별처럼 떠올라요.' },
+  w2web: { soul: 'dew', sname: '이슬 혼', rq: ['wraith', 2, 1, '「거, 거미각시가 또 온다! 두 번만 쫓아 주시오. 그사이 줄을 끊고 도망가겠소!」'], lmName: '거대 거미줄', lmLore: '두 고목 사이를 가로지른 거미줄이에요. 이슬 한 방울마다 걸린 꿈이 하나씩 비친대요.' },
+  w2cave: { soul: 'glowworm', sname: '반딧불 혼', rq: ['soul', 250, 0, '「반딧불 혼 250개를 모아 오게. 수정에 빛을 먹여야 동굴이 안 무너진다네.」'], lmName: '반딧불 수정', lmLore: '반딧불을 먹고 자라는 동굴 수정이에요. 귀를 대면 작은 날갯짓 소리가 들려요.' },
+  w2fox: { soul: 'foxfire', sname: '여우불 혼', rq: ['wraith', 2, 0, '「여우님 흉내를 내는 못된 것이 있어요. 두 번만 혼내 주세요.」'], lmName: '구미호 사당', lmLore: '아홉 꼬리 흰 여우를 모신 사당이에요. 여우비가 내리는 날엔 석상의 꼬리가 하나씩 늘어난대요.' },
+  w2temple: { soul: 'bead', sname: '염주 혼', rq: ['tap', 20, 1, '「염주 알이 흩어졌어요! 염주 혼 스무 개만 직접 주워 주세요!」'], lmName: '이끼 석불', lmLore: '무너진 절 마당에 홀로 남은 석불이에요. 비가 오면 이끼 사이로 미소가 더 짙어진대요.' },
+  w2roots: { soul: 'sprout', sname: '뿌리싹 혼', rq: ['soul', 300, 0, '「뿌리싹 혼 300개만 모아 주시오. 세계수 심장이 약해지고 있소.」'], lmName: '세계수 뿌리 심장', lmLore: '골짜기를 가로지른 거대한 뿌리 매듭이에요. 가운데서 뛰는 푸른 빛은 숲 전체의 심장 소리래요.' },
+  w2ginkgo: { soul: 'ginkgo', sname: '은행잎 혼', rq: ['tap', 20, 2, '「은행잎 혼 스무 장만 직접 주워 줘요! 그럼 천 장이 넘어요!」'], lmName: '천 년 은행나무', lmLore: '금줄을 두른 천 년 묵은 은행나무예요. 잎이 다 지는 날, 이승에 편지가 닿는대요.' },
+  w2sanct: { soul: 'sprite', sname: '정령 혼', rq: ['wraith', 2, 1, '「어흥. 구미호가 성역을 넘보고 있다. 두 번만 쫓아내 다오.」'], lmName: '고목 정령', lmLore: '황천 숲에서 가장 오래된 신목이에요. 천 년에 한 번 눈을 뜨고 숲을 둘러본대요.' },
 };
 WORLDS.forEach(W => W.forEach(L => { if (L && REGION_X[L.key]) Object.assign(L, REGION_X[L.key]); }));
-const WORLD_NAME = ['이승에서 저승으로', '삼도천'];   // 지역 도감에서 세계(환) 이름
+const WORLD_NAME = ['이승에서 저승으로', '삼도천', '황천 숲'];   // 지역 도감에서 세계(환) 이름
 const worldOf = rb => Math.min(Math.max(0, rb | 0), WORLDS.length - 1);
 // 지금 서 있는 지역 (대개편이 꺼져 있거나 원래 지역이면 null)
 function regionNow() {
@@ -702,6 +844,7 @@ const Scene = (() => {
     if (kindT === 'snowpine') return makeObj(24, 36, (x2, w, h) => snowPine(x2, w, h), x, y);
     if (kindT === 'black') return makeObj(18, 28, (x2, w, h) => blackTree(x2, w, h, Math.floor(x * 7 + y * 3)), x, y);
     if (kindT === 'blossom') return makeObj(24, 30, (x2, w, h) => blossomTree(x2, w, h, Math.floor(x * 7 + y * 3)), x, y);
+    if (TREE_W2[kindT]) return treeW2(x, y, kindT);   // 2환 황천 숲 나무
     // 둥근 나무
     return makeObj(24, 30, (x2) => {
       const rect = rectOn(x2), c1 = mix(R().mt[1], '#2f6a3a', 0.6), c2 = lit(c1, 1.35), c3 = lit(c1, 0.7);
@@ -812,6 +955,7 @@ const Scene = (() => {
     if (k === 'palace') for (let y = 9 * T; y < 30 * T; y += 6) r(12.5 * T + 7, y, 2, 3, '#7a6e7e');   // 가운데 어도 돌줄
     if (k === 'river') for (let n = 0; n < 300; n++) { const x = (rr() * MW) | 0, y = (rr() * MH) | 0; if (at(x, y) !== 0 || (at(x + 6, y) !== 2 && at(x - 6, y) !== 2)) continue; r(x, y, 1, 1, rr() < 0.5 ? '#5a6470' : '#7a8490'); }
     if (lay.w1) groundDecoW1(k, x2, r, rr);
+    if (lay.w2) groundDecoW2(k, x2, r, rr);
   }
   // ---- 새 건물 · 소품 그림 ----
   function hallHouse(x2, w, h, C, sign) {   // 기와집: 흰 회벽 · 나무 기둥 · 휘어 올라간 처마
@@ -1363,10 +1507,393 @@ const Scene = (() => {
     if (e.k === 'incense' && Math.random() < 0.18) parts.push({ x: e.x + rnd(-3, 3), y: e.y, vx: rnd(-2, 2), vy: rnd(-9, -5), life: 1.8, max: 1.8, col: Math.random() < 0.5 ? '#c8c0d8' : '#a89ab8', g: 0 });
     if (e.k === 'orbit') { for (let i = 0; i < 6; i++) { const a = time * 0.7 + i / 6 * Math.PI * 2, px = Math.round(e.x + Math.cos(a) * w - camX), py = Math.round(e.y + Math.sin(a) * w * 0.45 - camY); g.fillStyle = i % 2 ? '#ffffff' : '#c8b0ff'; g.fillRect(px, py, 1, 1); if (Math.sin(time * 5 + i) > 0.6) { g.fillRect(px - 1, py, 3, 1); g.fillRect(px, py - 1, 1, 3); } } }
   }
+  // ===== 2환 세계 '황천 숲' 그림 =====
+  // 지역 나무 (숲 깊이에 따라): 큰 고목 · 버섯나무 · 거미줄 고목 · 종유석 · 이끼나무 · 은행나무 · 정령나무 · 뿌리 고리
+  const TREE_W2 = { bigtree: 1, mushtree: 1, webtree: 1, stalag: 1, mosstree: 1, ginkgo: 1, spirit: 1, rootcoil: 1 };
+  function blobsOn(r, list, C, edge) {   // 둥근 잎 덩어리 (가장자리 어두운 테 · 왼쪽 위 밝게 · 오른쪽 아래 어둡게)
+    if (edge) list.forEach(([cx, cy, rad]) => disc0(r, cx, cy + 1, rad + 1, edge));
+    list.forEach(([cx, cy, rad]) => { for (let yy = -rad; yy <= rad; yy++) for (let xx = -rad; xx <= rad; xx++) if (xx * xx + yy * yy <= rad * rad) r(cx + xx, cy + yy, 1, 1, xx + yy < -rad * 0.55 ? C[1] : xx + yy > rad * 0.55 ? C[2] : C[0]); });
+  }
+  function treeW2(x, y, kindT) {
+    const sd = Math.floor(x * 7 + y * 3), rq = seeded(sd + 7);
+    if (kindT === 'bigtree') return makeObj(28, 42, (x2, w, h) => { const r = rectOn(x2);
+      r(8, h - 4, 12, 4, '#1a120c'); r(6, h - 3, 3, 3, '#2a1c12'); r(19, h - 3, 3, 3, '#2a1c12'); r(10, 16, 8, h - 18, '#3a2818'); r(10, 16, 2, h - 18, '#5a3e26'); r(16, 16, 2, h - 18, '#24180e');
+      r(12, 26, 3, 4, '#140c08'); r(9, 20, 2, 6, '#3a2818'); r(17, 22, 3, 2, '#3a2818');
+      blobsOn(r, [[14, 12, 10], [6, 16, 6], [22, 15, 6], [9, 6, 6], [19, 6, 6]], ['#20402a', '#36603a', '#12281a'], '#0c160e');
+      for (let i = 0; i < 5; i++) { const lx = 3 + (rq() * 22 | 0), ly = 14 + (rq() * 6 | 0); r(lx, ly, 1, 3 + (rq() * 4 | 0), '#4a6a3a'); }
+      for (let i = 0; i < 3; i++) { const fx = 2 + (rq() * 24 | 0); r(fx, h - 3, 1, 2, '#2a4a2a'); r(fx - 1, h - 4, 3, 1, '#e0302a'); r(fx, h - 5, 1, 1, '#ff8a6a'); }
+    }, x, y);
+    if (kindT === 'mushtree') return makeObj(24, 32, (x2, w, h) => { const r = rectOn(x2), big = rq() < 0.5, cw = big ? 22 : 16, ch = big ? 11 : 8, cx = w / 2 | 0, top = h - (big ? 30 : 24);
+      r(cx - 2, top + ch - 1, 5, h - top - ch + 1, '#0f0c18'); r(cx - 1, top + ch - 1, 3, h - top - ch, '#d8d0c0'); r(cx - 1, top + ch - 1, 1, h - top - ch, '#f4ecdc'); r(cx + 1, top + ch + 2, 1, h - top - ch - 3, '#a89a88');
+      r(cx - 3, h - 2, 7, 2, '#a89a88'); for (let yy = 0; yy < ch; yy++) { const half = Math.round(cw / 2 * Math.sqrt(1 - Math.pow((ch - 1 - yy) / ch, 2))); r(cx - half - 1, top + yy, half * 2 + 3, 1, '#0f0c18'); r(cx - half, top + yy, half * 2 + 1, 1, yy < 2 ? '#a85ad8' : yy > ch - 3 ? '#4a1a6a' : '#7a2aa8'); }
+      r(cx - cw / 2, top + ch - 1, cw + 1, 2, '#2a1040'); for (let i = 0; i < cw; i += 2) r(cx - cw / 2 + i, top + ch, 1, 1, '#c8a0e0');
+      for (let i = 0; i < (big ? 6 : 4); i++) { const sx = cx - cw / 2 + 2 + (rq() * (cw - 4) | 0), sy = top + 2 + (rq() * (ch - 4) | 0); r(sx, sy, 2, 2, '#6affe0'); r(sx, sy, 1, 1, '#e8fff8'); }
+      if (rq() < 0.5) lanterns.push({ x: cx, y: top + ch, col: '#6affe0', r: 8, a: 0.16 });
+    }, x, y);
+    if (kindT === 'webtree') return makeObj(24, 36, (x2, w, h) => { const r = rectOn(x2), cx = 12;
+      r(cx - 3, h - 3, 7, 3, '#1e1c20'); r(cx - 2, 10, 4, h - 12, '#4a4a50'); r(cx - 2, 10, 1, h - 12, '#6a6a72'); r(cx + 1, 10, 1, h - 12, '#2a2a30');
+      [[-1, 14, -8, 4], [1, 16, 9, 6], [-1, 22, -9, 15], [1, 24, 8, 17], [0, 10, -2, 1], [0, 10, 3, 2]].forEach(([s, y0, dx, y1]) => { const n = Math.max(Math.abs(dx), y0 - y1); for (let i = 0; i <= n; i++) r(Math.round(cx + s + dx * i / n), Math.round(y0 - (y0 - y1) * i / n), 1, 1, i > n * 0.6 ? '#5a5a62' : '#4a4a50'); });
+      const web = (ax, ay, bx, by, ox, oy) => { for (let k = 0; k <= 4; k++) { const t = k / 4; for (let i = 0; i <= 10; i++) { const u = i / 10, px = lerp(ax, bx, u) + (ox - lerp(ax, bx, u)) * t, py = lerp(ay, by, u) + (oy - lerp(ay, by, u)) * t; r(Math.round(px), Math.round(py), 1, 1, 'rgba(230,236,244,0.55)'); } } for (let i = 0; i <= 8; i++) { const u = i / 8; r(Math.round(lerp(ox, lerp(ax, bx, u), 1)), Math.round(lerp(oy, lerp(ay, by, u), 1)), 1, 1, 'rgba(240,244,250,0.7)'); } };
+      web(cx - 8, 5, cx - 1, 14, cx - 7, 14); if (rq() < 0.6) web(cx + 9, 7, cx + 1, 16, cx + 7, 15);
+      if (rq() < 0.5) { const sx = cx + (rq() < 0.5 ? -7 : 6); r(sx, 8, 1, 8, 'rgba(230,236,244,0.6)'); r(sx - 1, 16, 3, 4, '#e8e4dc'); r(sx - 1, 16, 3, 1, '#c8c4bc'); }
+    }, x, y);
+    if (kindT === 'stalag') return makeObj(14, 30, (x2, w, h) => { const r = rectOn(x2), hh = 16 + (rq() * 12 | 0);
+      for (let yy = 0; yy < hh; yy++) { const half = Math.max(0, Math.round(5 * yy / hh)); r(7 - half, h - hh + yy, half * 2 + 1, 1, yy % 5 === 0 ? '#2a2832' : '#3a3646'); r(7 - half, h - hh + yy, 1, 1, '#5a5468'); }
+      r(1, h - 2, 12, 2, '#1e1c26'); const cy = h - 6 - (rq() * 6 | 0); r(9, cy, 3, 5, '#0f0c18'); r(10, cy, 1, 4, '#6affe8'); r(11, cy + 1, 1, 3, '#2ac8d0'); r(2, cy + 2, 2, 3, '#0f0c18'); r(2, cy + 2, 1, 2, '#9affff');
+      lanterns.push({ x: 10, y: cy + 2, col: '#6affe8', r: 6, a: 0.18 });
+    }, x, y);
+    if (kindT === 'mosstree') return makeObj(24, 34, (x2, w, h) => { const r = rectOn(x2);
+      r(9, h - 3, 7, 3, '#1a1a10'); r(10, 15, 5, h - 17, '#3a3020'); r(10, 15, 1, h - 17, '#5a4a30'); r(11, 20, 3, 6, '#4a7a2a'); r(10, h - 10, 5, 4, '#5a8a3a');
+      blobsOn(r, [[12, 11, 8], [5, 14, 5], [19, 14, 5], [8, 6, 5], [16, 6, 5]], ['#3a6a2a', '#5a8a3a', '#24461c'], '#101e0c');
+      for (let i = 0; i < 7; i++) { const lx = 2 + (rq() * 20 | 0), ly = 14 + (rq() * 5 | 0), ln = 4 + (rq() * 7 | 0); for (let j = 0; j < ln; j++) r(lx + (j % 3 === 2 ? 1 : 0), ly + j, 1, 1, j % 2 ? '#7aa84a' : '#5a8a3a'); }
+    }, x, y);
+    if (kindT === 'ginkgo') return makeObj(26, 38, (x2, w, h) => { const r = rectOn(x2);
+      r(10, h - 3, 7, 3, '#2a1e10'); r(11, 14, 4, h - 16, '#6a5a44'); r(11, 14, 1, h - 16, '#8a7a5a'); r(14, 14, 1, h - 16, '#4a3e2c');
+      blobsOn(r, [[13, 13, 9], [6, 17, 5], [20, 17, 5], [8, 7, 5], [18, 7, 5], [13, 3, 4]], ['#e8b020', '#ffe070', '#b07a10'], '#4a2e08');
+      for (let i = 0; i < 9; i++) { const lx = 2 + (rq() * 22 | 0), ly = 2 + (rq() * 20 | 0); r(lx, ly, 2, 1, '#fff0a0'); }
+      for (let i = 0; i < 6; i++) { const lx = 1 + (rq() * 24 | 0); r(lx, h - 2 - (rq() * 2 | 0), 2, 1, i % 2 ? '#ffd34a' : '#e8a820'); }
+    }, x, y);
+    if (kindT === 'spirit') return makeObj(26, 38, (x2, w, h) => { const r = rectOn(x2);
+      r(10, h - 3, 7, 3, '#1a2a22'); r(11, 14, 4, h - 16, '#d8dcd0'); r(11, 14, 1, h - 16, '#f4f8f0'); r(14, 14, 1, h - 16, '#a8b0a4'); for (let yy = 16; yy < h - 4; yy += 4) r(11 + (yy % 8 ? 0 : 2), yy, 2, 1, '#3a3a34');
+      blobsOn(r, [[13, 12, 9], [5, 16, 5], [21, 16, 5], [8, 6, 5], [18, 6, 5]], ['#2e7a5a', '#5ab88a', '#1a4e3a'], '#0a1e16');
+      for (let i = 0; i < 5; i++) { const lx = 3 + (rq() * 20 | 0), ly = 4 + (rq() * 14 | 0); r(lx, ly, 1, 1, '#e8fff4'); if (i < 2) lanterns.push({ x: lx, y: ly, col: '#9affd0', r: 4, a: 0.16 }); }
+    }, x, y);
+    if (kindT === 'rootcoil') return makeObj(22, 24, (x2, w, h) => { const r = rectOn(x2);
+      for (let i = 0; i < 26; i++) { const a = Math.PI * (i / 25), px = Math.round(11 - Math.cos(a) * 9), py = Math.round(h - 2 - Math.sin(a) * 16); r(px - 1, py - 1, 4, 4, '#0f0c18'); }
+      for (let i = 0; i < 26; i++) { const a = Math.PI * (i / 25), px = Math.round(11 - Math.cos(a) * 9), py = Math.round(h - 2 - Math.sin(a) * 16); r(px, py, 2, 2, i % 4 ? '#4a3a3a' : '#6a5050'); if (i % 6 === 3) r(px, py, 1, 1, '#6a9aff'); }
+      r(1, h - 3, 5, 3, '#3a2a2a'); r(16, h - 3, 5, 3, '#3a2a2a'); r(9, h - 19, 3, 2, '#7ab0ff'); lanterns.push({ x: 10, y: h - 18, col: '#6a9aff', r: 5, a: 0.18 });
+    }, x, y);
+    return null;
+  }
+  // 통나무 주막 (이끼 지붕) · 버섯 주막 · 뿌리 문
+  function logHouse(x2, w, h) {
+    const r = rectOn(x2), base = h - 1;
+    r(4, base - 3, w - 8, 4, '#2a2018'); for (let i = 0; i < 6; i++) { const yy = base - 5 - i * 4; r(7, yy, w - 14, 4, i % 2 ? '#6a4628' : '#5a3a20'); r(7, yy, w - 14, 1, '#8a6038'); r(5, yy, 3, 4, '#a07a4a'); r(w - 8, yy, 3, 4, '#a07a4a'); r(6, yy + 1, 1, 2, '#6a4a2a'); r(w - 7, yy + 1, 1, 2, '#6a4a2a'); }
+    r(27, base - 16, 10, 13, '#1a100a'); r(28, base - 15, 8, 12, '#ffcf6a'); r(32, base - 15, 1, 12, '#b07a2a'); [12, 42].forEach(wx => { r(wx, base - 18, 9, 7, '#1a100a'); r(wx + 1, base - 17, 7, 5, '#ffcf6a'); r(wx + 4, base - 17, 1, 5, '#b07a2a'); lanterns.push({ x: wx + 4, y: base - 15, col: '#ffcf6a', r: 5, a: 0.16 }); });
+    const top = base - 42; for (let i = 0; i < 16; i++) { const half = Math.round(8 + i * 1.6); r(w / 2 - half, top + i, half * 2, 1, i === 15 ? '#1a2a10' : i % 3 === 0 ? '#3a5a24' : i % 3 === 1 ? '#4a6e2c' : '#2e4a1c'); }
+    for (let i = 0; i < 10; i++) { const mx = 6 + i * 5 + (i % 2), ln = 2 + (i * 7) % 4; r(mx, top + 16, 1, ln, '#4a6e2c'); }
+    r(w / 2 - 9, top - 2, 18, 3, '#2a1a10'); r(w / 2 - 9, top - 2, 18, 1, '#4a3020'); r(w / 2 + 12, top + 3, 4, 7, '#3a2a1a'); r(w / 2 + 13, top - 1, 2, 4, '#5a4a3a');
+    r(w - 6, base - 24, 1, 20, '#3a2414'); r(w - 10, base - 24, 6, 8, '#e04040'); r(w - 9, base - 22, 4, 1, '#fff'); r(w - 9, base - 19, 4, 1, '#fff');
+    lanterns.push({ x: 32, y: base - 9, col: '#ffcf6a', r: 8, a: 0.2 });
+  }
+  function mushHouse(x2, w, h) {
+    const r = rectOn(x2), base = h - 1, cx = w / 2;
+    r(12, base - 2, w - 24, 3, '#2a1a30'); r(14, base - 22, w - 28, 20, '#0f0c18'); r(15, base - 21, w - 30, 19, '#d8ccb8'); r(15, base - 21, 3, 19, '#f0e8d8'); r(w - 18, base - 21, 3, 19, '#a89a88');
+    r(cx - 5, base - 14, 10, 12, '#2a1a14'); for (let yy = base - 13; yy < base - 2; yy++) { const ww = yy < base - 11 ? 6 : 8; r(cx - ww / 2, yy, ww, 1, '#ffcf6a'); } r(cx, base - 13, 1, 11, '#b07a2a');
+    [[19, base - 18], [w - 25, base - 18]].forEach(([wx, wy]) => { disc0(r, wx + 3, wy + 3, 3, '#2a1a14'); disc0(r, wx + 3, wy + 3, 2, '#9affe8'); lanterns.push({ x: wx + 3, y: wy + 3, col: '#9affe8', r: 5, a: 0.18 }); });
+    const top = base - 44, ch = 22; for (let yy = 0; yy < ch; yy++) { const half = Math.round((w / 2 - 1) * Math.sqrt(1 - Math.pow((ch - 1 - yy) / ch, 2))); r(cx - half - 1, top + yy, half * 2 + 2, 1, '#0f0c18'); r(cx - half, top + yy, half * 2, 1, yy < 3 ? '#b86ae0' : yy > ch - 4 ? '#4a1a6a' : '#7a2aa8'); }
+    r(2, top + ch - 2, w - 4, 3, '#2a1040'); for (let i = 3; i < w - 3; i += 2) r(i, top + ch, 1, 2, '#c8a0e0');
+    [[14, top + 8, 4], [30, top + 4, 5], [46, top + 9, 4], [22, top + 14, 3], [40, top + 15, 3], [cx, top + 1, 2]].forEach(([sx, sy, sz]) => { disc0(r, sx, sy, sz / 2 | 0, '#6affe0'); r(sx - 1, sy - 1, 1, 1, '#e8fff8'); });
+    lanterns.push({ x: cx, y: top + 10, col: '#c86aff', r: 14, a: 0.12 }); lanterns.push({ x: cx, y: base - 8, col: '#ffcf6a', r: 8, a: 0.2 });
+    r(w - 7, base - 26, 1, 24, '#3a2414'); r(w - 11, base - 26, 6, 8, '#e04040'); r(w - 10, base - 24, 4, 1, '#fff'); r(w - 10, base - 21, 4, 1, '#fff');
+  }
+  function rootGate(x2, w, h) {
+    const r = rectOn(x2);
+    for (let s = 0; s < 2; s++) for (let i = 0; i < 40; i++) { const t = i / 39, a = Math.PI * (0.5 + 0.5 * t), px = Math.round((s ? w - 6 : 5) + (s ? -1 : 1) * Math.sin(Math.PI * t) * 0 + (s ? 1 : -1) * Math.cos(a) * 14 * t), py = Math.round(h - 1 - t * 36); r(px - 2, py, 6, 2, '#0f0c18'); }
+    for (let s = 0; s < 2; s++) for (let i = 0; i < 40; i++) { const t = i / 39, a = Math.PI * (0.5 + 0.5 * t), px = Math.round((s ? w - 6 : 5) + (s ? 1 : -1) * Math.cos(a) * 14 * t), py = Math.round(h - 1 - t * 36); r(px - 1, py, 4, 2, i % 5 === 0 ? '#2a1c12' : '#4a3220'); r(px - 1, py, 1, 2, '#6a4a30'); }
+    r(0, h - 3, 9, 3, '#2a1c12'); r(w - 9, h - 3, 9, 3, '#2a1c12');
+    for (let x = 6; x < w - 6; x++) { const y = 9 + Math.round(Math.sin((x - 6) / (w - 12) * Math.PI) * 3); r(x, y, 1, 1, '#c8a860'); if (x % 5 === 0) { r(x, y + 1, 1, 3, '#f4f0e8'); r(x + 1, y + 2, 1, 2, '#f4f0e8'); } }
+    r(19, 12, 1, 4, '#2a1a10'); r(17, 16, 5, 6, '#0f0c18'); r(18, 17, 3, 4, '#ff8a5a'); r(19, 18, 1, 2, '#ffe0c8'); lanterns.push({ x: 19, y: 19, col: '#ff8a5a', r: 8, a: 0.3 });
+  }
+  // 작은 장식 (보상 없음): 저승꽃 덤불 · 고사리 · 빛 버섯 · 고치 · 수정 · 여우 석상 · 무너진 기둥 · 뿌리 · 낙엽 더미 · 선돌
+  function lilyClump(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 5; i++) { const fx = 2 + (rq() * (w - 4) | 0), fh = 4 + (rq() * (h - 6) | 0); r(fx, h - fh, 1, fh, '#2a5a2a'); r(fx - 2, h - fh - 1, 1, 1, '#e0302a'); r(fx + 2, h - fh - 1, 1, 1, '#e0302a'); r(fx - 1, h - fh, 3, 1, '#e0302a'); r(fx, h - fh - 2, 1, 2, '#ff5a4a'); r(fx - 2, h - fh - 3, 1, 1, '#ff8a7a'); r(fx + 2, h - fh - 3, 1, 1, '#ff8a7a'); } }
+  function fern(x2, w, h, sd, C) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 4; i++) { const bx = w / 2, dir = i < 2 ? -1 : 1, ln = 4 + (rq() * 4 | 0); for (let j = 0; j < ln; j++) { const px = Math.round(bx + dir * j * (i % 2 ? 1 : 0.6)), py = h - 1 - Math.round(j * (i % 2 ? 0.6 : 1.1)); r(px, py, 1, 1, j % 2 ? C[0] : C[1]); r(px, py - 1, 1, 1, C[1]); } } }
+  function glowShrooms(x2, w, h, sd, c) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 4; i++) { const sx = 1 + (rq() * (w - 4) | 0), sh = 2 + (rq() * 4 | 0); r(sx + 1, h - sh, 1, sh, '#d8d0c0'); r(sx - 1, h - sh - 2, 5, 2, '#0f0c18'); r(sx, h - sh - 2, 3, 1, c); r(sx - 1, h - sh - 1, 5, 1, lit(c, 0.6)); } lanterns.push({ x: w / 2, y: h - 4, col: c, r: 6, a: 0.2 }); }
+  function cocoon(x2, w, h) { const r = rectOn(x2); r(w / 2, 0, 1, h - 10, 'rgba(230,236,244,0.7)'); r(w / 2 - 2, h - 10, 5, 9, '#0f0c18'); r(w / 2 - 1, h - 10, 3, 8, '#e8e4dc'); r(w / 2 - 1, h - 8, 3, 1, '#b8b4ac'); r(w / 2 - 1, h - 5, 3, 1, '#b8b4ac'); }
+  function crystalSmall(x2, w, h, c) { const r = rectOn(x2); [[3, 8, 3], [7, 12, 3], [11, 7, 2]].forEach(([cx, hh, ww]) => { r(cx - 1, h - hh - 1, ww + 2, hh + 1, '#0f0c18'); r(cx, h - hh, ww, hh, c); r(cx, h - hh, 1, hh, '#e8ffff'); r(cx + ww - 1, h - hh + 2, 1, hh - 2, lit(c, 0.6)); }); r(1, h - 2, w - 2, 2, '#2a2832'); lanterns.push({ x: 8, y: h - 7, col: c, r: 8, a: 0.22 }); }
+  function foxStatue(x2, w, h, flip) { const r = rectOn(x2), d = flip ? -1 : 1, X = v => flip ? w - 1 - v : v; r(1, h - 4, w - 2, 4, '#4a4a5a'); r(1, h - 4, w - 2, 1, '#6a6a7a');
+    [[4, h - 14, 6, 10], [3, h - 20, 6, 6]].forEach(([a, b, ww, hh]) => r(flip ? w - a - ww : a, b, ww, hh, '#d8d8e0')); r(X(3), h - 22, 1, 2, '#d8d8e0'); r(X(7), h - 22, 1, 2, '#d8d8e0'); r(X(4), h - 18, 1, 1, '#c8283a'); r(X(7), h - 18, 1, 1, '#c8283a');
+    for (let i = 0; i < 6; i++) r(X(9 + Math.min(i, 2)), h - 8 - i * 2, 2, 2, '#e8e8f0'); r(X(4), h - 13, 5, 2, '#c8283a'); }
+  function brokenPillar(x2, w, h, sd) { const r = rectOn(x2), hh = 10 + (seeded(sd)() * 12 | 0); r(1, h - 3, w - 2, 3, '#4a4a42'); r(3, h - hh, w - 6, hh - 3, '#6a6a5e'); r(3, h - hh, 1, hh - 3, '#8a8a7c'); r(3, h - hh, w - 6, 1, '#4a7a2a'); r(4, h - hh - 1, 2, 1, '#6a9a3a'); r(w - 6, h - hh + 4, 2, 5, '#4a7a2a'); r(5, h - hh + 2, 1, 3, '#3a3a34'); }
+  function leafPile(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 26; i++) { const lx = (rq() * (w - 2)) | 0, ly = h - 1 - ((rq() * rq() * (h - 1)) | 0); r(lx, ly, 2, 1, ['#ffd34a', '#e8a820', '#fff0a0', '#c8861a'][i % 4]); } }
+  function menhir(x2, w, h, sd) { const r = rectOn(x2), hh = h - 2 - (seeded(sd)() * 6 | 0); r(1, h - 2, w - 2, 2, '#2a3a30'); r(3, h - hh, w - 6, hh - 2, '#7a8a7a'); r(3, h - hh, 1, hh - 2, '#a8b8a8'); r(w - 4, h - hh + 2, 1, hh - 4, '#4e5a4e'); r(4, h - hh - 1, w - 8, 1, '#7a8a7a'); r(w / 2 - 1, h - hh + 5, 2, 4, '#9affd0'); r(w / 2 - 1, h - hh + 10, 2, 1, '#9affd0'); lanterns.push({ x: w / 2, y: h - hh + 7, col: '#9affd0', r: 6, a: 0.2 }); }
+  function hangRoots(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 6; i++) { let px = 1 + (rq() * (w - 2) | 0); const ln = 6 + (rq() * (h - 6) | 0); for (let j = 0; j < ln; j++) { r(px, j, 1, 1, j % 5 === 4 ? '#6a9aff' : '#4a3a3a'); if (rq() < 0.2) px += rq() < 0.5 ? -1 : 1; } } }
+  function foxLantern(x2, w, h) { const r = rectOn(x2); r(w / 2 | 0, 6, 1, h - 6, '#3a2414'); r(0, h - 2, w, 2, '#2a1a10'); r(1, 2, w - 2, 8, '#0f0c18'); r(2, 3, w - 4, 6, '#f4ece4'); r(2, 5, w - 4, 1, '#c8283a'); r(3, 6, 1, 1, '#c8283a'); r(w - 4, 6, 1, 1, '#c8283a'); r(2, 2, w - 4, 1, '#2a1a10'); lanterns.push({ x: w / 2, y: 6, col: '#ffb0a0', r: 8, a: 0.28 }); }
+  function buildW2(k, L, prop) {
+    const P = (x, y) => [x * T, y * T];
+    (L.props || []).forEach(([kind, x, y]) => { const [px, py] = P(x, y); let o;
+      if (kind === 'jangseung') o = makeObj(12, 26, (x2) => { x2.drawImage(SP.jangseung(), 1, 1); const r = rectOn(x2); r(2, 18, 3, 2, '#4a6a3a'); r(7, 12, 2, 3, '#4a6a3a'); r(0, 23, 2, 2, '#e0302a'); r(10, 22, 2, 2, '#e0302a'); r(1, 21, 1, 2, '#2a5a2a'); }, px, py);
+      else if (kind === 'jars') o = makeObj(26, 16, (x2, w, h) => { jars(x2, 4, 15); const r = rectOn(x2); [[5, 6], [12, 8], [17, 7]].forEach(([mx, my]) => { r(mx, my, 3, 2, '#0f0c18'); r(mx, my, 3, 1, '#6affe0'); r(mx + 1, my + 1, 1, 1, '#d8d0c0'); }); lanterns.push({ x: 13, y: 8, col: '#6affe0', r: 7, a: 0.2 }); }, px, py);
+      else if (kind === 'cairn') o = makeObj(18, 20, (x2) => { cairn(x2, 9, 19); const r = rectOn(x2); for (let i = 0; i < 6; i++) r(3 + i * 2, 4 + (i % 3), 1, 1, 'rgba(230,236,244,0.75)'); r(2, 6, 14, 1, 'rgba(230,236,244,0.45)'); }, px, py);
+      else if (kind === 'tree') o = xmas ? xmasTree(px, py, true) : makeObj(26, 46, (x2) => { tree(x2, 12, 45); const r = rectOn(x2); for (let i = 0; i < 9; i++) { r(4 + i, 14 + i, 1, 1, 'rgba(230,236,244,0.6)'); r(20 - i, 14 + i, 1, 1, 'rgba(230,236,244,0.6)'); } r(12, 22, 1, 8, 'rgba(230,236,244,0.6)'); r(11, 30, 3, 4, '#e8e4dc'); }, px, py);
+      else if (kind === 'boat') o = makeObj(26, 16, (x2) => { x2.drawImage(SP.boat(), 1, 7); const r = rectOn(x2); r(19, 1, 1, 9, '#3a2414'); r(17, 1, 5, 5, '#0f0c18'); r(18, 2, 3, 3, '#f4ece4'); r(18, 3, 3, 1, '#c8283a'); lanterns.push({ x: 19, y: 3, col: '#ffb0a0', r: 7, a: 0.3 }); }, px, py);
+      else if (kind === 'statue') o = makeObj(14, 22, (x2) => { const r = rectOn(x2); r(1, 18, 12, 4, '#4a4a42'); r(1, 18, 12, 1, '#6a6a5e'); r(3, 9, 8, 9, '#6a6a5e'); r(2, 13, 10, 5, '#6a6a5e'); r(3, 9, 1, 9, '#8a8a7c'); disc0(r, 7, 6, 3, '#6a6a5e'); r(6, 2, 3, 2, '#5a5a50'); r(5, 6, 1, 1, '#3a3a34'); r(8, 6, 1, 1, '#3a3a34'); r(5, 13, 4, 2, '#5a5a50'); r(2, 8, 3, 2, '#4a7a2a'); r(9, 14, 3, 3, '#5a8a3a'); r(6, 2, 2, 1, '#6a9a3a'); r(3, 19, 4, 1, '#4a7a2a'); }, px, py);
+      else if (kind === 'lamp') o = makeObj(12, 22, (x2) => { stoneLamp(x2, 2, 21); const r = rectOn(x2), c = k === 'w2sanct' ? '#9affd0' : '#6a9aff'; r(4, 5, 4, 3, c); r(1, 19, 3, 2, k === 'w2sanct' ? '#4a8a6a' : '#4a3a3a'); r(8, 15, 2, 4, k === 'w2sanct' ? '#4a8a6a' : '#4a3a3a'); lanterns.push({ x: 6, y: 6, col: c, r: 8, a: 0.3 }); }, px, py);
+      else if (kind === 'cauldron') { o = makeObj(18, 18, (x2) => { cauldron(x2, 2, 17); const r = rectOn(x2); [[5, 3], [8, 2], [11, 3], [7, 4], [10, 4]].forEach(([nx, ny]) => { r(nx, ny, 2, 2, '#ffd34a'); r(nx, ny, 1, 1, '#fff0a0'); }); }, px, py); lanterns.push({ x: px, y: py - 8, col: '#ffb040', r: 9, a: 0.3 }); emit.push({ x: px, y: py - 16, k: 'steam', w: 6 }); }
+      prop(o, kind);
+    });
+    const many = (list, fn) => list.forEach(([x, y], i) => fn(x * T, y * T, i));
+    if (k === 'w2lily') {
+      many([[9.0, 8.6], [14.0, 8.0], [7.4, 13.6], [12.8, 16.6], [3.2, 13.6], [11.2, 22.4], [15.8, 26.0], [10.8, 26.6], [5.2, 18.0], [18.6, 17.4]], (x, y, i) => makeObj(14, 12, (x2, w, h) => lilyClump(x2, w, h, 11 + i), x, y));
+      many([[2.6, 9.4], [22.4, 11.6], [20.6, 26.6], [6.6, 26.4]], (x, y, i) => makeObj(12, 10, (x2, w, h) => fern(x2, w, h, 21 + i, ['#2a5a2a', '#4a7a3a']), x, y));
+      makeObj(30, 10, (x2) => { const r = rectOn(x2); r(1, 3, 28, 6, '#0f0c18'); r(2, 4, 26, 4, '#5a3a22'); r(2, 4, 26, 1, '#7a5232'); r(26, 3, 3, 6, '#a07a4a'); r(27, 5, 1, 2, '#6a4a2a'); r(8, 2, 3, 2, '#4a7a3a'); r(18, 3, 2, 1, '#4a7a3a'); }, 8.6 * T, 23.0 * T);
+    }
+    if (k === 'w2shroom') {
+      many([[3.0, 11.0], [7.6, 10.2], [17.6, 12.4], [22.8, 12.0], [4.2, 19.0], [10.6, 23.0], [19.8, 21.6], [23.6, 21.0], [3.4, 24.2], [15.4, 27.6]], (x, y, i) => makeObj(12, 10, (x2, w, h) => glowShrooms(x2, w, h, 31 + i, i % 3 ? '#6affe0' : '#c86aff'), x, y));
+      many([[1.4, 7.2], [8.8, 7.6], [17.0, 9.0], [23.8, 9.2], [2.6, 20.0], [12.6, 21.0]], (x, y, i) => makeObj(14, 14, (x2, w, h) => reeds(x2, w, h, 41 + i), x, y));
+      makeObj(20, 22, (x2) => { const r = rectOn(x2); r(2, 18, 16, 4, '#3a2a1a'); r(4, 6, 2, 12, '#5a3a22'); r(14, 6, 2, 12, '#5a3a22'); r(3, 4, 14, 2, '#3a2414'); for (let i = 0; i < 3; i++) { r(6 + i * 3, 6, 1, 5 + i, '#c8a0e0'); r(5 + i * 3, 11 + i, 3, 2, '#7a2aa8'); } }, 22.2 * T, 26.8 * T);
+    }
+    if (k === 'w2web') {
+      many([[7.0, 9.6], [18.4, 9.4], [10.2, 20.6], [15.2, 20.4], [2.6, 15.0], [23.4, 13.4], [6.2, 25.6], [19.6, 25.8]], (x, y) => makeObj(6, 22, (x2, w, h) => cocoon(x2, w, h), x, y));
+      many([[3.6, 17.4], [22.6, 18.2], [8.6, 4.6], [16.6, 4.4]], (x, y, i) => makeObj(12, 10, (x2, w, h) => fern(x2, w, h, 51 + i, ['#4a4e56', '#6a6e78']), x, y));
+    }
+    if (k === 'w2cave') {
+      many([[4.6, 13.0], [21.0, 12.6], [16.4, 22.6], [9.2, 27.0], [22.4, 18.8], [2.4, 22.0], [15.2, 13.6]], (x, y, i) => makeObj(16, 16, (x2, w, h) => crystalSmall(x2, w, h, ['#6affe8', '#9a8aff', '#6affe8', '#ff8ad8'][i % 4]), x, y));
+      many([[8.6, 10.0], [17.4, 10.6], [5.0, 20.8], [20.2, 24.0], [10.6, 24.4], [14.8, 26.6]], (x, y, i) => treeW2(x, y, 'stalag'));
+      makeObj(22, 16, (x2) => { const r = rectOn(x2); r(2, 6, 18, 8, '#0f0c18'); r(3, 7, 16, 6, '#5a4a3a'); r(3, 7, 16, 1, '#7a6a52'); r(4, 13, 4, 3, '#2a2a30'); r(14, 13, 4, 3, '#2a2a30'); [[5, 3], [9, 2], [13, 4]].forEach(([cx, cy]) => { r(cx, cy, 3, 4, '#6affe8'); r(cx, cy, 1, 3, '#e8ffff'); }); lanterns.push({ x: 11, y: 5, col: '#6affe8', r: 8, a: 0.25 }); }, 19.6 * T, 27.4 * T);
+    }
+    if (k === 'w2fox') {
+      many([[10.4, 11.2], [14.6, 11.2], [10.4, 21.6], [14.6, 21.6]], (x, y) => makeObj(8, 22, (x2, w, h) => foxLantern(x2, w, h), x, y));
+      makeObj(14, 24, (x2, w, h) => foxStatue(x2, w, h, false), 10.9 * T, 26.4 * T); makeObj(14, 24, (x2, w, h) => foxStatue(x2, w, h, true), 14.1 * T, 26.4 * T);
+      many([[3.2, 16.6], [9.0, 18.8], [2.2, 23.2]], (x, y, i) => makeObj(14, 14, (x2, w, h) => reeds(x2, w, h, 61 + i), x, y));
+    }
+    if (k === 'w2temple') {
+      many([[6.0, 17.0], [10.4, 10.8], [14.6, 10.8], [9.8, 18.8], [15.4, 19.2]], (x, y, i) => makeObj(12, 26, (x2, w, h) => brokenPillar(x2, w, h, 71 + i), x, y));
+      many([[18.6, 24.6], [22.6, 26.4]], (x, y, i) => makeObj(26, 14, (x2, w, h) => lilyPads(x2, w, h, 81 + i, '#ffc8e0'), x, y));
+      many([[2.4, 10.0], [23.0, 22.6], [1.8, 18.0], [8.6, 23.6]], (x, y, i) => makeObj(16, 14, (x2, w, h) => rockObj(x2, w, h, ['#5a6a4a', '#3a4430', '#7a8a62']), x, y));
+    }
+    if (k === 'w2roots') {
+      many([[7.6, 8.4], [17.6, 8.6], [7.2, 16.4], [18.2, 17.0], [7.6, 23.4], [17.4, 24.6]], (x, y, i) => makeObj(16, 26, (x2, w, h) => hangRoots(x2, w, h, 91 + i), x, y));
+      many([[3.0, 15.0], [22.6, 17.6], [3.4, 25.0], [21.4, 7.8], [8.8, 12.8], [16.6, 13.2], [16.8, 19.6], [8.2, 19.0]], (x, y, i) => makeObj(12, 10, (x2, w, h) => glowShrooms(x2, w, h, 101 + i, '#6a9aff'), x, y));
+      many([[9.0, 9.0], [16.4, 9.4], [8.8, 17.2], [16.6, 17.6]], (x, y) => treeW2(x * T, y * T, 'rootcoil'));
+    }
+    if (k === 'w2ginkgo') {
+      many([[3.4, 9.0], [8.6, 13.2], [3.0, 20.0], [22.0, 22.6], [17.4, 27.2], [9.4, 27.6], [23.6, 12.4]], (x, y, i) => makeObj(22, 8, (x2, w, h) => leafPile(x2, w, h, 111 + i), x, y));
+      makeObj(20, 12, (x2) => { const r = rectOn(x2); r(1, 4, 18, 8, '#0f0c18'); r(2, 5, 16, 6, '#8a6a3a'); for (let i = 3; i < 18; i += 3) r(i, 5, 1, 6, '#6a4a2a'); [[4, 2], [8, 1], [12, 2], [6, 3], [14, 3]].forEach(([nx, ny]) => r(nx, ny, 2, 2, '#ffd34a')); }, 9.6 * T, 10.2 * T);
+    }
+    if (k === 'w2sanct') {
+      many([[8.0, 13.4], [17.0, 13.4], [7.0, 17.8], [18.0, 17.8], [9.4, 20.6], [15.6, 20.6], [12.5, 11.4]], (x, y, i) => makeObj(12, 22, (x2, w, h) => menhir(x2, w, h, 121 + i), x, y));
+      many([[3.6, 22.2], [21.6, 22.0], [4.8, 25.0], [20.0, 25.2]], (x, y, i) => makeObj(12, 10, (x2, w, h) => fern(x2, w, h, 131 + i, ['#2e7a5a', '#5ab88a']), x, y));
+    }
+  }
+  // 땅 무늬 (2환 세계)
+  function groundDecoW2(k, x2, r, rr) {
+    const at = (x, y) => tileAt(x, y), each = (n, t, fn) => { for (let i = 0; i < n; i++) { const x = (rr() * MW) | 0, y = (rr() * MH) | 0; if (t == null || at(x, y) === t) fn(x, y, i); } };
+    const edge = (x, y, t) => at(x - 6, y) === t || at(x + 6, y) === t || at(x, y - 6) === t || at(x, y + 6) === t;
+    if (k === 'w2lily') { each(700, 0, (x, y) => { if (rr() < 0.25) { r(x, y - 3, 1, 3, '#2a4a24'); r(x - 1, y - 4, 3, 1, '#d02a22'); r(x, y - 5, 1, 1, '#ff6a5a'); } else r(x, y, 1, 1, rr() < 0.5 ? '#2a3e24' : '#18261a'); }); each(300, 1, (x, y) => r(x, y, 2, 1, rr() < 0.5 ? '#7a3a2a' : '#4a2618')); each(160, 2, (x, y) => r(x, y, 2, 1, '#e0302a')); }
+    if (k === 'w2shroom') { each(500, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#3a2e4a' : '#161222')); each(220, 2, (x, y) => { r(x, y, 2, 1, rr() < 0.6 ? '#2a8a7a' : '#6affe0'); }); each(240, 0, (x, y) => { if (edge(x, y, 2)) { r(x, y - 1, 1, 2, '#d8d0c0'); r(x - 1, y - 2, 3, 1, rr() < 0.5 ? '#6affe0' : '#c86aff'); } }); }
+    if (k === 'w2web') { for (let n = 0; n < 26; n++) { const cx = rr() * MW, cy = rr() * MH; if (at(cx, cy) !== 0) continue; for (let a = 0; a < 6; a++) { const an = a / 6 * Math.PI * 2; for (let d = 0; d < 9; d++) r(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.6), 1, 1, 'rgba(220,228,240,0.35)'); } for (const d of [3, 6, 9]) for (let a = 0; a < 18; a++) { const an = a / 18 * Math.PI * 2; r(Math.round(cx + Math.cos(an) * d), Math.round(cy + Math.sin(an) * d * 0.6), 1, 1, 'rgba(220,228,240,0.3)'); } }
+      each(600, 0, (x, y) => r(x, y, 2, 1, rr() < 0.5 ? '#3a3a34' : '#4a4436')); }
+    if (k === 'w2cave') { each(900, 0, (x, y) => r(x, y, 1, 1, rr() < 0.5 ? '#0c1418' : '#22343a')); each(260, 5, (x, y) => { if (edge(x, y, 0) || edge(x, y, 6)) { r(x, y, 1, 2, '#6affe8'); r(x, y, 1, 1, '#e8ffff'); } }); each(300, 2, (x, y) => r(x, y, 1, 1, rr() < 0.3 ? '#e8ffff' : '#6affe8')); each(300, 6, (x, y) => r(x, y, 2, 1, '#22242c')); }
+    if (k === 'w2fox') { each(400, 6, (x, y) => r(x, y, 2, 1, rr() < 0.5 ? '#6a6a82' : '#44445a')); for (let y = 0; y < MH; y += T) for (let x = 0; x < MW; x += T) if (at(x + 1, y + 1) === 6) { r(x, y, T, 1, '#2e2e3e'); r(x, y, 1, T, '#2e2e3e'); }
+      for (let yy = -6; yy <= 6; yy++) { const ww = Math.round(7 * Math.sqrt(1 - yy * yy / 37)); r(Math.round(6.2 * T - ww), Math.round(20.0 * T + yy), ww * 2, 1, Math.abs(yy) < 4 ? '#e8ecff' : '#a8b8e8'); }
+      each(260, 0, (x, y) => r(x, y, 1, 1, rr() < 0.3 ? '#c8283a' : '#2a3050')); each(80, 2, (x, y) => r(x, y, 3, 1, '#6a8ad0')); }
+    if (k === 'w2temple') { for (let y = 0; y < MH; y += 8) for (let x = 0; x < MW; x += 8) { const t = at(x + 1, y + 1); if (t === 6) { r(x, y, 8, 1, '#2e3428'); r(x + ((y >> 3) % 2 ? 4 : 0), y, 1, 8, '#2e3428'); } }
+      each(1400, 6, (x, y) => { if (rr() < 0.5) r(x, y, 2, 2, rr() < 0.5 ? '#4a7a2a' : '#5a8a3a'); }); each(500, 5, (x, y) => r(x, y, 2, 1, '#4a7a2a')); each(300, 0, (x, y) => r(x, y, 1, 2, '#6a9a3a')); }
+    if (k === 'w2roots') { for (let n = 0; n < 34; n++) { let x = rr() * MW, y = rr() * MH; if (at(x, y) !== 0 && at(x, y) !== 5) continue; for (let s = 0; s < 22; s++) { const t = at(x, y); if (t === 0 || t === 5 || t === 1) r(x, y, 1, 1, s % 7 === 3 ? '#9ac0ff' : '#3a5aa8'); x += (rr() - 0.5) * 3; y += (rr() - 0.3) * 2; } } each(260, 2, (x, y) => r(x, y, 1, 1, rr() < 0.4 ? '#c8e0ff' : '#6a9aff')); each(400, 5, (x, y) => r(x, y, 2, 1, '#1e1828')); }
+    if (k === 'w2ginkgo') { each(2600, null, (x, y) => { const t = at(x, y); if (t === 0 || (t === 1 && rr() < 0.5) || (t === 6 && rr() < 0.35)) r(x, y, 2, 1, ['#ffd34a', '#e8a820', '#fff0a0', '#c8861a', '#b88a28'][(rr() * 5) | 0]); });
+      for (let i = 0; i < 8; i++) { const cx = Math.round(10.4 * T + i * 4 - 14), cy = Math.round(22.0 * T + (i % 2 ? -4 : 4)); if (at(cx, cy) === 2) { r(cx - 3, cy - 2, 7, 5, '#5a4a3a'); r(cx - 2, cy - 2, 5, 1, '#8a7a5a'); } }
+      each(120, 2, (x, y) => r(x, y, 2, 1, '#ffd34a')); }
+    if (k === 'w2sanct') { const cx = 12.5 * T, cy = 16.0 * T; for (let a = 0; a < 120; a++) { const an = a / 120 * Math.PI * 2; for (const [rx, ry] of [[5.6 * T, 4.2 * T], [3.4 * T, 2.6 * T]]) r(Math.round(cx + Math.cos(an) * rx), Math.round(cy + Math.sin(an) * ry), 2, 1, '#a8c8b0'); }
+      for (let a = 0; a < 12; a++) { const an = a / 12 * Math.PI * 2; for (let d = 2.9; d < 5.4; d += 0.08) r(Math.round(cx + Math.cos(an) * d * T), Math.round(cy + Math.sin(an) * d * T * 0.76), 1, 1, '#5a6a5a'); }
+      each(800, 0, (x, y) => { if (rr() < 0.12) { r(x, y - 1, 1, 1, '#ffffff'); r(x - 1, y, 3, 1, '#e8f4e8'); } else r(x, y, 1, 1, rr() < 0.5 ? '#2a4e3e' : '#123024'); }); each(200, 2, (x, y) => r(x, y, 1, 1, rr() < 0.4 ? '#ffffff' : '#9affd0')); }
+  }
+  // 2환 지역 사람 그림 (사람 모양이 아닌 것): 다람쥐 · 버섯 동자 · 박쥐 · 하얀 여우 · 두더지 · 부엉이 · 나무 정령 · 산군 호랑이 · 흰 사슴
+  const RN_W2 = { squirrel: [16, 20], mushkid: [16, 22], bat: [18, 22], fox: [22, 20], mole: [16, 18], owl: [14, 20], treant: [22, 32], tiger: [30, 22], sasum: [24, 30] };
+  function rnImgW2(who, f) {
+    const [cw, chh] = RN_W2[who], c = document.createElement('canvas'); c.width = cw; c.height = chh; const r = rectOn(c.getContext('2d')), H = chh;
+    if (who === 'squirrel') { const tb = f ? 1 : 0; r(1, H - 15 - tb, 5, 10, '#a85a2a'); r(0, H - 17 - tb, 5, 4, '#c87a3a'); r(1, H - 15 - tb, 2, 8, '#d89a5a'); r(6, H - 9, 7, 8, '#b8622a'); r(7, H - 6, 4, 4, '#f0d8b0'); r(8, H - 14, 6, 6, '#b8622a'); r(9, H - 16, 2, 2, '#b8622a'); r(12, H - 16, 1, 2, '#b8622a'); r(10, H - 12, 1, 1, '#1a1024'); r(13, H - 11, 1, 1, '#2a1a10'); r(11, H - 10, 3, 2, '#f0d8b0'); r(12, H - 8, 3, 3, '#8a5a2a'); r(12, H - 8, 2, 1, '#c89a5a'); r(6, H - 1, 3, 1, '#7a3a1a'); r(10, H - 1, 3, 1, '#7a3a1a'); }
+    else if (who === 'mushkid') { r(4, H - 10, 8, 9, '#e8dcc8'); r(4, H - 10, 2, 9, '#fff4e4'); r(6, H - 7, 1, 1, '#1a1024'); r(9, H - 7, 1, 1, '#1a1024'); r(7, H - 5, 2, 1, '#c86a6a'); r(5, H - 6, 1, 1, '#f0a0a0'); r(10, H - 6, 1, 1, '#f0a0a0'); r(2 - f, H - 7, 2, 3, '#e8dcc8'); r(12 + f, H - 7, 2, 3, '#e8dcc8'); r(5, H - 1, 2, 1, '#8a7a6a'); r(9, H - 1, 2, 1, '#8a7a6a');
+      for (let yy = 0; yy < 9; yy++) { const half = Math.round(8 * Math.sqrt(1 - Math.pow((8 - yy) / 9, 2))); r(8 - half, H - 20 + yy, half * 2, 1, yy < 2 ? '#c84a4a' : yy > 6 ? '#7a1a2a' : '#a82a3a'); } [[4, H - 16], [9, H - 18], [12, H - 15], [7, H - 14]].forEach(([sx, sy]) => r(sx, sy, 2, 2, '#fff4e4')); }
+    else if (who === 'bat') { r(8, 0, 2, 3, '#3a3040'); r(6, 3, 6, 8, '#2a2234'); r(7, 4, 1, 1, '#ff4a5a'); r(10, 4, 1, 1, '#ff4a5a'); r(8, 7, 2, 1, '#e8e8e8'); r(6, 10, 2, 2, '#2a2234'); r(10, 10, 2, 2, '#2a2234');
+      if (f) { r(1, 3, 5, 9, '#3a2e48'); r(12, 3, 5, 9, '#3a2e48'); r(2, 11, 1, 2, '#3a2e48'); r(15, 11, 1, 2, '#3a2e48'); } else { r(3, 3, 3, 10, '#3a2e48'); r(12, 3, 3, 10, '#3a2e48'); } r(0, 0, 18, 1, '#5a4a3a'); }
+    else if (who === 'fox') { const tw = f ? -1 : 0; for (let i = 0; i < 9; i++) r(1 + Math.round(i * 0.6), H - 9 - i + tw, 3, 2, i > 6 ? '#ffffff' : '#e8e8f0'); r(5, H - 9, 10, 6, '#f4f4f8'); r(5, H - 9, 10, 1, '#ffffff'); r(6, H - 3, 2, 3, '#e0e0e8'); r(12, H - 3, 2, 3, '#e0e0e8'); r(13, H - 15, 7, 7, '#f4f4f8'); r(13, H - 17, 2, 3, '#f4f4f8'); r(18, H - 17, 2, 3, '#f4f4f8'); r(14, H - 16, 1, 1, '#f0a0b0'); r(18, H - 16, 1, 1, '#f0a0b0'); r(19, H - 11, 3, 2, '#f4f4f8'); r(21, H - 11, 1, 1, '#1a1024'); r(15, H - 13, 1, 1, '#c8283a'); r(18, H - 13, 1, 1, '#c8283a'); r(15, H - 12, 1, 1, '#1a1024'); r(18, H - 12, 1, 1, '#1a1024'); r(14, H - 9, 5, 1, '#c8283a'); }
+    else if (who === 'mole') { disc0(r, 8, H - 7, 6, '#3a3036'); r(3, H - 9, 10, 1, '#5a4a52'); r(6, H - 9, 1, 1, '#1a1024'); r(10, H - 9, 1, 1, '#1a1024'); r(7, H - 7, 3, 2, '#f0a0b0'); r(8, H - 8, 1, 1, '#ff8aa0'); r(1, H - 4 + f, 4, 2, '#f0c8b0'); r(12, H - 4 - f, 4, 2, '#f0c8b0'); r(0, H - 1, 16, 1, '#5a3a22'); r(2, H - 2, 3, 1, '#7a5232'); r(11, H - 2, 4, 1, '#7a5232'); }
+    else if (who === 'owl') { r(3, 4, 8, 14, '#7a5a3a'); r(4, 9, 6, 8, '#c8a878'); for (let yy = 10; yy < 17; yy += 2) r(5 + (yy % 4 ? 1 : 0), yy, 1, 1, '#7a5a3a'); r(3, 2, 2, 3, '#5a3e26'); r(9, 2, 2, 3, '#5a3e26'); disc0(r, 5, 7, 2, '#f0e0b0'); disc0(r, 9, 7, 2, '#f0e0b0'); r(5, 7, 1, 1, f ? '#1a1024' : '#ff8a2a'); r(9, 7, 1, 1, f ? '#1a1024' : '#ff8a2a'); r(7, 8, 1, 2, '#e0a040'); r(2, 8, 1, 8, '#5a3e26'); r(11, 8, 1, 8, '#5a3e26'); r(0, 18, 14, 2, '#4a3220'); r(4, 17, 2, 1, '#e0a040'); r(8, 17, 2, 1, '#e0a040'); }
+    else if (who === 'treant') { r(6, 8, 10, H - 10, '#4a3a28'); r(6, 8, 2, H - 10, '#6a5238'); r(14, 8, 2, H - 10, '#2e2418'); for (let yy = 12; yy < H - 4; yy += 5) r(8 + (yy % 2), yy, 3, 1, '#2e2418'); r(8, 14, 2, 2, '#0f0c18'); r(12, 14, 2, 2, '#0f0c18'); r(8, 14, 1, 1, '#9affd0'); r(12, 14, 1, 1, '#9affd0'); r(9, 19, 4, 2, '#0f0c18');
+      r(2, 12 - f, 5, 2, '#4a3a28'); r(1, 10 - f, 2, 3, '#4a3a28'); r(15, 12 + f, 5, 2, '#4a3a28'); r(19, 10 + f, 2, 3, '#4a3a28'); r(3, H - 2, 6, 2, '#3a2a1a'); r(13, H - 2, 6, 2, '#3a2a1a');
+      blobsOn(r, [[11, 5, 5], [5, 7, 3], [17, 7, 3]], ['#2e7a5a', '#5ab88a', '#1a4e3a']); r(10, 2, 1, 1, '#e8fff4'); r(15, 6, 1, 1, '#e8fff4'); }
+    else if (who === 'tiger') { const lg = f ? 1 : 0; r(4, H - 13, 18, 9, '#e88a2a'); r(4, H - 13, 18, 2, '#f8a84a'); r(5, H - 6, 16, 2, '#f8e8d0'); for (let i = 6; i < 21; i += 4) { r(i, H - 13, 1, 5, '#1a1010'); r(i + 1, H - 12, 1, 3, '#1a1010'); }
+      r(5, H - 4, 3, 4 - lg, '#e88a2a'); r(10, H - 4, 3, 4, '#e88a2a'); r(15, H - 4, 3, 4 - (1 - lg), '#e88a2a'); r(19, H - 4, 3, 4, '#e88a2a'); for (let i = 0; i < 6; i++) r(3 - Math.round(i * 0.4), H - 14 - i, 2, 2, i % 2 ? '#1a1010' : '#e88a2a');
+      r(20, H - 19, 10, 9, '#e88a2a'); r(20, H - 21, 3, 3, '#e88a2a'); r(27, H - 21, 3, 3, '#e88a2a'); r(21, H - 20, 1, 1, '#1a1010'); r(28, H - 20, 1, 1, '#1a1010'); r(22, H - 16, 2, 1, '#ffe040'); r(26, H - 16, 2, 1, '#ffe040'); r(22, H - 16, 1, 1, '#1a1010'); r(27, H - 16, 1, 1, '#1a1010'); r(23, H - 13, 4, 3, '#f8e8d0'); r(24, H - 14, 2, 1, '#2a1010'); r(23, H - 19, 1, 2, '#1a1010'); r(26, H - 19, 1, 2, '#1a1010'); r(24, H - 18, 2, 1, '#1a1010'); r(20, H - 15, 1, 2, '#1a1010'); r(29, H - 15, 1, 2, '#1a1010'); }
+    else if (who === 'sasum') { const lg = f ? 1 : 0; r(4, H - 14, 13, 7, '#f0f0ec'); r(4, H - 14, 13, 1, '#ffffff'); r(4, H - 8, 13, 1, '#c8c8c0'); r(5, H - 7, 2, 7 - lg, '#e0e0d8'); r(8, H - 7, 2, 7, '#e0e0d8'); r(13, H - 7, 2, 7 - (1 - lg), '#e0e0d8'); r(15, H - 7, 2, 7, '#e0e0d8'); r(3, H - 15, 2, 2, '#ffffff');
+      r(15, H - 20, 4, 7, '#f0f0ec'); r(16, H - 23, 6, 5, '#f0f0ec'); r(21, H - 21, 2, 2, '#f0f0ec'); r(19, H - 22, 1, 1, '#1a1024'); r(22, H - 21, 1, 1, '#3a3030'); r(15, H - 24, 2, 2, '#e8e8e0');
+      [[17, -24, 0, -1], [17, -25, -1, -1], [19, -24, 1, -1]].forEach(() => 0); for (let i = 0; i < 6; i++) { r(17 - (i > 2 ? i - 2 : 0), H - 24 - i, 1, 1, '#c8b898'); r(20 + (i > 2 ? i - 2 : 0), H - 24 - i, 1, 1, '#c8b898'); } r(14, H - 28, 2, 1, '#c8b898'); r(23, H - 28, 2, 1, '#c8b898'); r(13, H - 29, 1, 1, '#ffb0c8'); r(24, H - 29, 1, 1, '#ffb0c8'); r(15, H - 30, 1, 1, '#ffb0c8'); r(22, H - 30, 1, 1, '#ffb0c8'); }
+    return c;
+  }
+  // ---- 2환 세계 날씨 · 떠다니는 것 ----
+  function ambInitW2(k, rr) {
+    if (k === 'lilypetal') { for (let i = 0; i < 26; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.03 + rr() * 0.04 }); for (let i = 0; i < 4; i++) amb.b.push({ y: 0.2 + i * 0.22, x: rr(), v: 0.004 + rr() * 0.004, s: 0.8 + rr() * 0.5 }); }
+    if (k === 'spores') for (let i = 0; i < 46; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.015 + rr() * 0.025, c: rr() < 0.6 ? '#6affe0' : '#c86aff' });
+    if (k === 'webfog') { for (let i = 0; i < 6; i++) amb.a.push({ y: 0.1 + i * 0.17, x: rr(), v: 0.003 + rr() * 0.004, s: 0.9 + rr() * 0.6 }); for (let i = 0; i < 3; i++) amb.b.push({ x: 0.15 + i * 0.32 + rr() * 0.1, ph: rr() * 6, len: 0.15 + rr() * 0.25 }); }
+    if (k === 'glowworm') { for (let i = 0; i < 70; i++) amb.a.push({ x: rr(), y: rr() * 0.4, ph: rr() * 6, sp: 0.6 + rr() * 1.4, c: rr() < 0.75 ? '#6affe8' : '#c8ffb0' }); for (let i = 0; i < 12; i++) amb.b.push({ x: rr(), y: rr(), v: 0.08 + rr() * 0.08 }); }
+    if (k === 'foxfire') for (let i = 0; i < 10; i++) { const [x, y] = randGround(); amb.a.push({ x, y: y - 10, ph: rr() * 6, dx: rr() * 6 }); }
+    if (k === 'drizzle') { for (let i = 0; i < 70; i++) amb.a.push({ x: rr(), y: rr(), v: 0.5 + rr() * 0.3 }); for (let i = 0; i < 3; i++) amb.b.push({ y: 0.25 + i * 0.25, x: rr(), v: 0.004 + rr() * 0.004, s: 0.8 + rr() * 0.4 }); }
+    if (k === 'sap') { for (let i = 0; i < 40 && waterT.length; i++) { const q = waterT[(rr() * waterT.length) | 0]; amb.a.push({ x: q[0] * T + rr() * T, y: q[1] * T + rr() * T, ph: rr() * 6, v: 6 + rr() * 8, l: rr() * 3 }); } for (let i = 0; i < 10; i++) amb.b.push({ x: rr(), y: rr(), v: 0.1 + rr() * 0.1 }); }
+    if (k === 'ginkgo') for (let i = 0; i < 40; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.04 + rr() * 0.05, s: rr() < 0.3 ? 1 : 0 });
+    if (k === 'spirit') { for (let i = 0; i < 36; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.015 + rr() * 0.02 }); amb.next = 4; }
+  }
+  function ambDrawW2(k, A, dt) {
+    const fogBands = (list, col, wd) => list.forEach(o => { o.x = wrap(o.x + o.v * dt); for (let j = 0; j < 2; j++) { const cx = (o.x + j) * W * 1.3 - W * 0.65, cy = o.y * H; for (let yy = -10; yy <= 10; yy++) { const ww = wd * o.s * Math.sqrt(1 - (yy * yy) / 100); g.fillStyle = col; g.fillRect(Math.round(cx - ww), Math.round(cy + yy), Math.round(ww * 2), 1); } } });
+    if (k === 'lilypetal') { fogBands(A.b, 'rgba(255,120,100,0.035)', 100); A.a.forEach(o => { o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + o.v * 0.6 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.4 + o.ph) * 6), y = Math.round(o.y * H), t = Math.floor(time * 3 + o.ph) % 2; g.fillStyle = t ? '#e0302a' : '#ff6a5a'; g.fillRect(x, y, 2, 1); g.fillRect(x + (t ? 1 : -1), y + 1, 1, 1); }); }
+    if (k === 'spores') A.a.forEach(o => { o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.5 + o.ph) * 0.02) * W), y = Math.round(o.y * H), on = Math.sin(time * 2 + o.ph); if (on > 0.3) glow(x, y, 3, o.c, 0.18 * on); g.fillStyle = on > 0.6 ? '#f0fff8' : o.c; g.fillRect(x, y, 1, 1); });
+    if (k === 'webfog') { fogBands(A.a, 'rgba(200,210,224,0.05)', 110); A.b.forEach(o => { const x = Math.round(o.x * W), len = Math.round((o.len + Math.sin(time * 0.5 + o.ph) * 0.06) * H); g.fillStyle = 'rgba(230,236,244,0.5)'; g.fillRect(x, 0, 1, len); g.fillStyle = '#0f0c18'; g.fillRect(x - 2, len, 5, 4); g.fillStyle = '#3a3440'; g.fillRect(x - 1, len, 3, 3); g.fillStyle = '#ff3a4a'; g.fillRect(x - 1, len + 1, 1, 1); g.fillRect(x + 1, len + 1, 1, 1); g.fillStyle = '#0f0c18'; const lg = Math.floor(time * 4 + o.ph) % 2; for (const s of [-1, 1]) { g.fillRect(x + s * 3, len - 1 + lg, 1, 2); g.fillRect(x + s * 3, len + 3 - lg, 1, 2); } }); }
+    if (k === 'glowworm') { A.a.forEach(o => { const on = Math.sin(time * o.sp + o.ph); if (on < -0.3) return; const x = Math.round(o.x * W), y = Math.round(o.y * H); if (on > 0.5) glow(x, y, 3, o.c, 0.2 * on); g.fillStyle = on > 0.7 ? '#ffffff' : o.c; g.fillRect(x, y, 1, 1); if (on > 0.2) { g.fillStyle = 'rgba(160,255,240,0.25)'; g.fillRect(x, y + 1, 1, 3 + ((o.ph * 3) | 0) % 5); } });
+      g.fillStyle = 'rgba(160,230,255,0.6)'; A.b.forEach(o => { o.y += o.v * dt; if (o.y > 1) { o.y = 0; o.x = Math.random(); } g.fillRect(Math.round(o.x * W), Math.round(o.y * H), 1, 2); }); dither(0, 0, W, 36, '#6affe8', 0.04); }
+    if (k === 'foxfire') { A.a.forEach(o => { const x = o.x + Math.sin(time * 0.35 + o.ph) * 22 + o.dx, y = o.y + Math.sin(time * 0.8 + o.ph * 2) * 6; if (!vis(x, y, 8)) return; const sx = Math.round(x - camX), sy = Math.round(y - camY), fl = Math.floor(time * 7 + o.ph) % 2; glow(sx, sy, 8, '#8ac8ff', 0.25); g.fillStyle = '#5a9aff'; g.fillRect(sx - 2, sy - 1, 5, 4); g.fillStyle = '#c8e4ff'; g.fillRect(sx - 1, sy - 2 - fl, 3, 4); g.fillRect(sx, sy - 4 - fl, 1, 2); g.fillStyle = '#ffffff'; g.fillRect(sx, sy, 1, 1); });
+      dither(0, 0, W, 40, '#8a9aff', 0.05); }
+    if (k === 'drizzle') { fogBands(A.b, 'rgba(180,220,170,0.04)', 100); g.fillStyle = 'rgba(200,225,210,0.45)'; A.a.forEach(o => { o.y += o.v * dt; o.x -= o.v * 0.08 * dt; if (o.y > 1) { o.y -= 1; o.x = Math.random() * 1.1; } g.fillRect(Math.round(wrap(o.x) * W), Math.round(o.y * H), 1, 3); }); }
+    if (k === 'sap') { A.a.forEach(o => { o.l += dt; if (o.l > 3) { o.l = 0; const q = waterT[(Math.random() * waterT.length) | 0]; if (q) { o.x = q[0] * T + Math.random() * T; o.y = q[1] * T + Math.random() * T; } } const y = o.y - o.l * o.v, x = o.x + Math.sin(time + o.ph) * 3; if (!vis(x, y, 4)) return; const sx = Math.round(x - camX), sy = Math.round(y - camY), a = 1 - o.l / 3; glow(sx, sy, 3, '#6a9aff', 0.3 * a); g.fillStyle = a > 0.5 ? '#c8e0ff' : '#6a9aff'; g.fillRect(sx, sy, 1, 1); });
+      g.fillStyle = 'rgba(120,100,90,0.6)'; A.b.forEach(o => { o.y += o.v * dt; if (o.y > 1) { o.y = 0; o.x = Math.random(); } g.fillRect(Math.round(o.x * W), Math.round(o.y * H), 1, 1); }); }
+    if (k === 'ginkgo') A.a.forEach(o => { o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + Math.sin(time * 0.7 + o.ph) * 0.02 * dt + o.v * 0.3 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.6 + o.ph) * 7), y = Math.round(o.y * H), t = Math.floor(time * 3 + o.ph) % 3; g.fillStyle = o.s ? '#fff0a0' : t ? '#ffd34a' : '#e8a820'; if (t === 0) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y + 1, 1, 1); } else if (t === 1) { g.fillRect(x, y, 2, 2); } else { g.fillRect(x, y - 1, 1, 3); } });
+    if (k === 'spirit') { A.a.forEach(o => { o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.4 + o.ph) * 0.03) * W), y = Math.round(o.y * H), on = Math.sin(time * 1.7 + o.ph); glow(x, y, 4, '#9affd0', 0.12 * (on + 1)); g.fillStyle = on > 0.4 ? '#ffffff' : '#9affd0'; g.fillRect(x, y, 1, 1); });
+      for (let i = 0; i < 3; i++) { const sx = Math.round(((i * 0.37 + time * 0.004) % 1) * W * 1.4 - W * 0.2); for (let y = 0; y < H; y += 2) { const xx = sx + Math.round(y * 0.35); g.fillStyle = 'rgba(220,255,236,0.035)'; g.fillRect(xx, y, 14, 2); } } }
+  }
+  // 랜드마크에서 계속 나오는 것 (2환): 포자 · 수액 방울 · 은행잎 · 정령 빛 · 여우불 · 수정 반짝임
+  function emitW2(e) {
+    const w = e.w || 10;
+    if (e.k === 'spore' && Math.random() < 0.3) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y, vx: rnd(-4, 4), vy: rnd(-12, -5), life: 2.0, max: 2.0, col: Math.random() < 0.6 ? '#6affe0' : '#c86aff', g: 0 });
+    if (e.k === 'sapdrip' && Math.random() < 0.08) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y, vx: 0, vy: 6, life: 1.6, max: 1.6, col: '#9ac0ff', g: 30 });
+    if (e.k === 'goldleaf' && Math.random() < 0.15) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y + rnd(0, 20), vx: rnd(2, 9), vy: rnd(4, 9), life: 2.6, max: 2.6, col: Math.random() < 0.5 ? '#ffd34a' : '#fff0a0', g: 0 });
+    if (e.k === 'spiritmote' && Math.random() < 0.2) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y + rnd(-10, 10), vx: rnd(-3, 3), vy: rnd(-10, -4), life: 2.4, max: 2.4, col: Math.random() < 0.5 ? '#9affd0' : '#ffffff', g: 0 });
+    if (e.k === 'foxflame') { const sx = Math.round(e.x - camX), sy = Math.round(e.y - camY + Math.sin(time * 2 + e.x) * 2), fl = Math.floor(time * 8 + e.x) % 2; glow(sx, sy, 7, '#8ac8ff', 0.3); g.fillStyle = '#5a9aff'; g.fillRect(sx - 2, sy - 1, 5, 4); g.fillStyle = '#c8e4ff'; g.fillRect(sx - 1, sy - 3 - fl, 3, 5); g.fillStyle = '#ffffff'; g.fillRect(sx, sy, 1, 1); }
+    if (e.k === 'twinkle') { for (let i = 0; i < 4; i++) { const on = Math.sin(time * 3 + i * 1.9 + e.x); if (on < 0.6) continue; const px = Math.round(e.x + Math.cos(i * 1.7) * w - camX), py = Math.round(e.y + Math.sin(i * 2.3) * w * 0.6 - camY); g.fillStyle = '#ffffff'; g.fillRect(px - 1, py, 3, 1); g.fillRect(px, py - 1, 1, 3); } }
+  }
+  // 2환 세계 랜드마크
+  Object.assign(LM, {
+    hollowarch(x, y) {   // 저승꽃 고목 굴: 밑동이 뚫린 천 년 고목 · 굴 안의 빛 · 금줄 · 뿌리 사이 붉은 저승꽃
+      x *= T; y *= T;
+      makeObj(70, 66, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        blobsOn(r, [[cx, 16, 16], [cx - 20, 22, 11], [cx + 20, 21, 11], [cx - 10, 8, 10], [cx + 11, 8, 10], [cx, 3, 6]], ['#203e28', '#36603a', '#122818'], '#0a140c');
+        for (let i = 0; i < 12; i++) { const lx = 8 + i * 5, ln = 4 + (i * 7) % 9; for (let j = 0; j < ln; j++) r(lx + (j % 4 === 3 ? 1 : 0), 26 + j, 1, 1, j % 2 ? '#4a6a3a' : '#2e4e2a'); }
+        r(cx - 16, 26, 32, h - 30, '#0f0c18'); r(cx - 15, 27, 30, h - 31, '#3a2818'); r(cx - 15, 27, 5, h - 31, '#5a3e26'); r(cx + 10, 27, 5, h - 31, '#24180e'); for (let yy = 30; yy < h - 6; yy += 5) { r(cx - 12 + (yy % 3), yy, 2, 3, '#24180e'); r(cx + 8 - (yy % 3), yy + 2, 2, 3, '#5a3e26'); }
+        for (let yy = 0; yy < 20; yy++) { const half = Math.round(8 * Math.sqrt(1 - Math.pow((19 - yy) / 20, 2) * 0.2) * Math.min(1, (yy + 4) / 10)); r(cx - half, h - 24 + yy, half * 2, 1, yy < 3 ? '#2a1a10' : '#140a06'); }
+        for (let yy = 8; yy < 20; yy++) { const half = Math.round(5 * Math.min(1, (yy - 6) / 6)); r(cx - half, h - 24 + yy, half * 2, 1, yy % 2 ? '#ff8a5a' : '#ffb07a'); } r(cx - 1, h - 12, 2, 6, '#ffe0c8');
+        [[-30, 4], [-22, 2], [22, 2], [30, 4], [-34, 2], [33, 3]].forEach(([dx, hh]) => { r(cx + dx - 3, h - 4 - hh, 8, 4 + hh, '#0f0c18'); r(cx + dx - 2, h - 3 - hh, 6, 3 + hh, '#3a2818'); r(cx + dx - 2, h - 3 - hh, 6, 1, '#5a3e26'); });
+        r(cx - 16, h - 4, 32, 4, '#2a1c12');
+        for (let xx = cx - 15; xx < cx + 15; xx++) { const yy = 34 + Math.round(Math.sin((xx - cx + 15) / 30 * Math.PI) * 4); r(xx, yy, 1, 1, '#c8a860'); if (xx % 4 === 0) { r(xx, yy + 1, 1, 4, '#f4f0e8'); r(xx + 1, yy + 2, 1, 3, '#f4f0e8'); } }
+        for (let i = 0; i < 14; i++) { const fx = 3 + ((i * 37) % (w - 6)), fy = h - 1 - (i % 3); r(fx, fy - 4, 1, 4, '#2a4a24'); r(fx - 2, fy - 5, 1, 1, '#e0302a'); r(fx + 2, fy - 5, 1, 1, '#e0302a'); r(fx - 1, fy - 4, 3, 1, '#e0302a'); r(fx, fy - 6, 1, 2, '#ff5a4a'); }
+        lanterns.push({ x: cx, y: h - 12, col: '#ff8a5a', r: 16, a: 0.32 });
+      }, x, y); emit.push({ x, y: y - 50, k: 'petal', w: 50 });
+    },
+    giantshroom(x, y) {   // 거대 빛버섯: 늪 섬 위 집채만 한 버섯 · 갓의 빛 점 · 밑동의 작은 버섯들 · 떠오르는 포자
+      x *= T; y *= T;
+      makeObj(60, 66, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(cx - 7, 24, 15, h - 26, '#0f0c18'); r(cx - 6, 24, 13, h - 26, '#d8ccb8'); r(cx - 6, 24, 3, h - 26, '#f4ecdc'); r(cx + 4, 24, 3, h - 26, '#a89a88'); r(cx - 9, h - 6, 19, 6, '#0f0c18'); r(cx - 8, h - 5, 17, 5, '#c8bca8'); for (let yy = 30; yy < h - 6; yy += 6) r(cx - 4, yy, 8, 1, '#b8aa96');
+        r(cx - 8, 30, 17, 3, '#0f0c18'); r(cx - 7, 31, 15, 1, '#e8dcc8'); for (let i = 0; i < 8; i++) r(cx - 7 + i * 2, 32, 1, 2 + (i % 2), '#e8dcc8');
+        const ch = 24; for (let yy = 0; yy < ch; yy++) { const half = Math.round((w / 2 - 1) * Math.sqrt(1 - Math.pow((ch - 1 - yy) / ch, 2))); r(cx - half - 1, yy, half * 2 + 2, 1, '#0f0c18'); r(cx - half, yy, half * 2, 1, yy < 3 ? '#c87ae8' : yy > ch - 5 ? '#4a1a6a' : yy % 7 === 3 ? '#8a3ab8' : '#7a2aa8'); }
+        r(1, ch - 2, w - 2, 3, '#2a1040'); for (let i = 2; i < w - 2; i += 2) r(i, ch, 1, 2 + (i % 3 ? 0 : 1), '#c8a0e0');
+        [[12, 9, 3], [26, 5, 4], [40, 8, 3], [48, 15, 2], [18, 16, 2], [34, 15, 3], [8, 17, 2], [30, 1, 2]].forEach(([sx, sy, sz]) => { disc0(r, sx, sy, sz, '#6affe0'); disc0(r, sx, sy, Math.max(0, sz - 2), '#e8fff8'); r(sx - 1, sy - 1, 1, 1, '#ffffff'); });
+        [[6, 7, '#6affe0'], [14, 5, '#c86aff'], [w - 10, 6, '#6affe0'], [w - 17, 4, '#c86aff']].forEach(([sx, sh, c]) => { r(sx, h - sh, 2, sh, '#d8d0c0'); r(sx - 2, h - sh - 2, 6, 2, '#0f0c18'); r(sx - 1, h - sh - 2, 4, 1, c); r(sx - 2, h - sh - 1, 6, 1, lit(c, 0.6)); });
+        lanterns.push({ x: cx, y: 14, col: '#6affe0', r: 26, a: 0.18 }, { x: cx, y: h - 8, col: '#c86aff', r: 12, a: 0.2 });
+      }, x, y); emit.push({ x, y: y - 46, k: 'spore', w: 50 });
+    },
+    bigweb(x, y) {   // 거대 거미줄: 두 고목 사이를 가로지른 집채만 한 거미줄 · 걸린 고치 · 이슬 · 커다란 거미
+      x *= T; y *= T;
+      makeObj(96, 70, (x2, w, h) => { const r = rectOn(x2);
+        [[4, 0], [w - 12, 1]].forEach(([tx, s]) => { r(tx - 1, 2, 10, h - 2, '#0f0c18'); r(tx, 2, 8, h - 3, '#4a4a50'); r(tx, 2, 2, h - 3, '#6a6a72'); r(tx + 6, 2, 2, h - 3, '#2a2a30'); for (let yy = 6; yy < h - 6; yy += 7) r(tx + 2 + (yy % 3), yy, 3, 1, '#2a2a30'); r(tx - 4, h - 4, 16, 4, '#2a2a30'); r(s ? tx - 8 : tx + 6, 10, 10, 2, '#4a4a50'); });
+        const cx = w / 2, cy = 30, spokes = 14, rings = 9;
+        for (let s = 0; s < spokes; s++) { const a = s / spokes * Math.PI * 2; for (let d = 0; d < 44; d++) { const px = Math.round(cx + Math.cos(a) * d * 1.05), py = Math.round(cy + Math.sin(a) * d * 0.68); if (px > 11 && px < w - 12 && py > 2 && py < h - 4) r(px, py, 1, 1, 'rgba(232,238,246,0.75)'); } }
+        for (let k = 1; k <= rings; k++) { const rad = k * 4.8; for (let s = 0; s < spokes; s++) { const a0 = s / spokes * Math.PI * 2, a1 = (s + 1) / spokes * Math.PI * 2; for (let i = 0; i <= 8; i++) { const t = i / 8, sag = Math.sin(t * Math.PI) * 0.6; const px = Math.round(cx + (Math.cos(a0) * (1 - t) + Math.cos(a1) * t) * (rad - sag) * 1.05), py = Math.round(cy + (Math.sin(a0) * (1 - t) + Math.sin(a1) * t) * (rad - sag) * 0.68 + sag); if (px > 11 && px < w - 12 && py > 2 && py < h - 4) r(px, py, 1, 1, k % 3 ? 'rgba(220,228,240,0.5)' : 'rgba(240,246,255,0.8)'); } } }
+        [[cx - 20, cy + 8], [cx + 16, cy - 10], [cx + 5, cy + 18], [cx - 8, cy - 16], [cx + 28, cy + 6], [cx - 30, cy - 4]].forEach(([dx, dy]) => { r(Math.round(dx), Math.round(dy), 2, 2, '#c8ecff'); r(Math.round(dx), Math.round(dy), 1, 1, '#ffffff'); });
+        r(cx - 26, cy + 4, 1, 6, 'rgba(232,238,246,0.8)'); r(cx - 29, cy + 10, 7, 14, '#0f0c18'); r(cx - 28, cy + 11, 5, 12, '#e8e4dc'); for (let yy = cy + 12; yy < cy + 22; yy += 3) r(cx - 28, yy, 5, 1, '#b8b4ac'); r(cx - 27, cy + 13, 3, 2, '#c8b8a8');
+        const sx = cx + 10, sy = cy - 4; for (const s of [-1, 1]) for (let l = 0; l < 4; l++) { const ly = sy - 3 + l * 3; for (let i = 0; i < 7; i++) r(sx + s * (3 + i), ly + (i < 3 ? -Math.floor(i / 1.5) : i - 4), 1, 1, '#0f0c18'); }
+        disc0(r, sx, sy + 4, 5, '#0f0c18'); disc0(r, sx, sy + 4, 4, '#2a2232'); r(sx - 1, sy + 2, 3, 5, '#c8283a'); r(sx - 2, sy + 5, 5, 1, '#c8283a'); disc0(r, sx, sy - 3, 3, '#0f0c18'); disc0(r, sx, sy - 3, 2, '#3a3040'); [[-2, -4], [-1, -5], [1, -5], [2, -4]].forEach(([ex, ey]) => r(sx + ex, sy + ey, 1, 1, '#ff3a4a'));
+        lanterns.push({ x: sx, y: sy - 4, col: '#ff3a4a', r: 5, a: 0.25 }, { x: cx, y: cy, col: '#c8d8f0', r: 22, a: 0.08 });
+      }, x, y); emit.push({ x, y: y - 40, k: 'twinkle', w: 30 });
+    },
+    bigtrunk(x, y) {   // 거미줄 고목 밑동: 부러진 거대한 줄기 · 뿌리 · 거미줄
+      x *= T; y *= T;
+      makeObj(40, 40, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(cx - 10, 4, 20, h - 6, '#0f0c18'); r(cx - 9, 5, 18, h - 7, '#4a4a50'); r(cx - 9, 5, 4, h - 7, '#6a6a72'); r(cx + 5, 5, 4, h - 7, '#2a2a30'); for (let i = 0; i < 6; i++) { r(cx - 9 + i * 3, 3 - (i % 3), 3, 3, '#4a4a50'); r(cx - 9 + i * 3, 3 - (i % 3), 3, 1, '#7a7a84'); }
+        for (let yy = 10; yy < h - 6; yy += 6) { r(cx - 6 + (yy % 4), yy, 2, 4, '#2a2a30'); r(cx + 2, yy + 3, 1, 3, '#2a2a30'); } [[-18, 6], [-14, 3], [14, 4], [18, 6]].forEach(([dx, hh]) => { r(cx + dx - 2, h - 2 - hh, 6, 2 + hh, '#3a3a40'); r(cx + dx - 2, h - 2 - hh, 6, 1, '#5a5a62'); }); r(cx - 12, h - 3, 24, 3, '#2a2a30');
+        for (let i = 0; i < 12; i++) { r(cx + 9 + Math.round(i * 0.8), 8 + i, 1, 1, 'rgba(230,236,244,0.6)'); r(cx - 10 - Math.round(i * 0.7), 10 + i, 1, 1, 'rgba(230,236,244,0.6)'); }
+      }, x, y);
+    },
+    crystal(x, y) {   // 반딧불 수정 무더기: 물가에 솟은 푸른 · 보랏빛 수정 기둥 · 둘레를 맴도는 빛
+      x *= T; y *= T;
+      makeObj(60, 52, (x2, w, h) => { const r = rectOn(x2);
+        r(4, h - 6, w - 8, 6, '#0f0c18'); r(5, h - 5, w - 10, 5, '#2a2832'); r(5, h - 5, w - 10, 1, '#4a4656');
+        [[10, 18, 5, '#7a6aff'], [18, 30, 6, '#6affe8'], [27, 44, 8, '#6affe8'], [36, 34, 6, '#9a8aff'], [44, 22, 5, '#6affe8'], [50, 14, 4, '#ff8ad8'], [5, 12, 4, '#6affe8'], [23, 20, 4, '#9a8aff']].forEach(([cx, hh, ww, c]) => {
+          for (let yy = 0; yy < hh; yy++) { const half = yy < 4 ? Math.round(ww / 2 * yy / 4) : Math.round(ww / 2); r(cx - half - 1, h - 4 - hh + yy, half * 2 + 3, 1, '#0f0c18'); }
+          for (let yy = 1; yy < hh; yy++) { const half = yy < 4 ? Math.round(ww / 2 * yy / 4) : Math.round(ww / 2); r(cx - half, h - 4 - hh + yy, half * 2 + 1, 1, c); r(cx - half, h - 4 - hh + yy, 1, 1, '#ffffff'); r(cx + half, h - 4 - hh + yy, 1, 1, lit(c, 0.55)); if (yy > 4) r(cx, h - 4 - hh + yy, 1, 1, lit(c, 1.25)); }
+        });
+        lanterns.push({ x: 27, y: h - 26, col: '#6affe8', r: 24, a: 0.24 }, { x: 36, y: h - 20, col: '#9a8aff', r: 12, a: 0.2 });
+      }, x, y); emit.push({ x, y: y - 26, k: 'twinkle', w: 26 }); emit.push({ x, y: y - 20, k: 'orbit', w: 30 });
+    },
+    foxshrine(x, y) {   // 구미호 사당: 붉은 기둥 작은 사당 · 아홉 꼬리 흰 여우 석상 · 금줄 · 여우불
+      x *= T; y *= T;
+      makeObj(80, 66, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(6, h - 34, w - 12, 4, '#3a3a4a'); r(10, h - 54, 4, 22, '#a01a2a'); r(w - 14, h - 54, 4, 22, '#a01a2a'); r(10, h - 54, 1, 22, '#d04050'); r(w - 14, h - 54, 1, 22, '#d04050'); r(14, h - 52, w - 28, 18, '#1a1020'); r(16, h - 50, w - 32, 14, '#2a1a2a'); r(cx - 6, h - 48, 12, 12, '#ffcf6a'); r(cx, h - 48, 1, 12, '#b07a2a');
+        roofOn(r, cx, h - 66, 12, 30, w - 4, ['#0e0a14', '#241a2e', '#32243e']); r(0, h - 56, 6, 2, '#0e0a14'); r(w - 6, h - 56, 6, 2, '#0e0a14'); r(1, h - 58, 3, 2, '#32243e'); r(w - 4, h - 58, 3, 2, '#32243e');
+        for (let xx = 8; xx < w - 8; xx++) { const yy = h - 52 + Math.round(Math.sin((xx - 8) / (w - 16) * Math.PI) * 3); r(xx, yy, 1, 1, '#c8a860'); if (xx % 6 === 0) { r(xx, yy + 1, 1, 4, '#f4f0e8'); r(xx + 1, yy + 2, 1, 3, '#f4f0e8'); } }
+        r(cx - 12, h - 8, 24, 8, '#0f0c18'); r(cx - 11, h - 7, 22, 7, '#6a6a7a'); r(cx - 11, h - 7, 22, 1, '#9a9aaa'); r(cx - 9, h - 10, 18, 3, '#5a5a6a');
+        for (let t = 0; t < 9; t++) { const a = Math.PI * (0.15 + 0.7 * t / 8), ln = 15; for (let i = 0; i < ln; i++) { const px = Math.round(cx + 4 + Math.cos(a + Math.PI) * -i * 0.9 * (t < 4.5 ? 1 : 1)), py = Math.round(h - 18 - Math.sin(a) * i * 1.1); const ww = i > ln - 4 ? 3 : 2; r(px - 1, py - 1, ww + 2, 3, '#0f0c18'); } }
+        for (let t = 0; t < 9; t++) { const a = Math.PI * (0.15 + 0.7 * t / 8), ln = 15; for (let i = 0; i < ln; i++) { const px = Math.round(cx + 4 + Math.cos(a + Math.PI) * -i * 0.9), py = Math.round(h - 18 - Math.sin(a) * i * 1.1); r(px, py, i > ln - 4 ? 3 : 2, 1, i > ln - 3 ? '#ffffff' : t % 2 ? '#e8e8f0' : '#d8d8e4'); } }
+        r(cx - 6, h - 24, 12, 14, '#0f0c18'); r(cx - 5, h - 23, 10, 13, '#f4f4f8'); r(cx - 5, h - 23, 2, 13, '#ffffff'); r(cx - 4, h - 32, 10, 10, '#0f0c18'); r(cx - 3, h - 31, 8, 8, '#f4f4f8'); r(cx - 4, h - 35, 3, 4, '#0f0c18'); r(cx + 3, h - 35, 3, 4, '#0f0c18'); r(cx - 3, h - 34, 1, 3, '#f4f4f8'); r(cx + 4, h - 34, 1, 3, '#f4f4f8');
+        r(cx - 2, h - 28, 1, 1, '#c8283a'); r(cx + 2, h - 28, 1, 1, '#c8283a'); r(cx - 2, h - 27, 1, 1, '#1a1024'); r(cx + 2, h - 27, 1, 1, '#1a1024'); r(cx - 1, h - 25, 3, 1, '#c8283a'); r(cx - 5, h - 20, 10, 2, '#c8283a'); r(cx, h - 18, 1, 2, '#ffd34a');
+        [[4, h - 30], [w - 8, h - 30]].forEach(([lx, ly]) => { r(lx + 1, ly, 1, 30, '#3a2414'); r(lx - 1, ly - 2, 5, 7, '#0f0c18'); r(lx, ly - 1, 3, 5, '#f4ece4'); r(lx, ly + 1, 3, 1, '#c8283a'); lanterns.push({ x: lx + 1, y: ly + 1, col: '#ffb0a0', r: 9, a: 0.3 }); });
+        lanterns.push({ x: cx, y: h - 42, col: '#ffcf6a', r: 10, a: 0.2 }, { x: cx, y: h - 24, col: '#c8e4ff', r: 14, a: 0.2 });
+      }, x, y); emit.push({ x: x - 22, y: y - 46, k: 'foxflame' }); emit.push({ x: x + 24, y: y - 50, k: 'foxflame' });
+    },
+    ruinbuddha(x, y) {   // 이끼 낀 석불: 무너진 절 마당의 거대한 좌불 · 이끼 · 금 간 광배 · 어깨에서 자란 나무
+      x *= T; y *= T;
+      makeObj(64, 66, (x2, w, h) => { const r = rectOn(x2), cx = w / 2, S = '#7a7a6c', s = '#5a5a4e', L = '#9a9a8a', M = '#4a7a2a', m = '#6a9a3a';
+        disc0(r, cx, 26, 22, '#0f0c18'); disc0(r, cx, 26, 21, '#5e5e52'); disc0(r, cx, 26, 17, '#6a6a5c'); for (let a = 0; a < 24; a++) { const an = a / 24 * Math.PI * 2; r(Math.round(cx + Math.cos(an) * 19), Math.round(26 + Math.sin(an) * 19), 1, 1, '#8a8a7a'); } r(cx + 10, 10, 2, 12, '#2a2a24'); r(cx + 11, 18, 3, 1, '#2a2a24');
+        r(4, h - 8, w - 8, 8, '#0f0c18'); r(5, h - 7, w - 10, 7, s); r(5, h - 7, w - 10, 1, L); for (let i = 7; i < w - 7; i += 6) r(i, h - 5, 4, 2, '#4a4a40');
+        r(cx - 22, h - 20, 44, 13, '#0f0c18'); r(cx - 21, h - 19, 42, 12, S); r(cx - 21, h - 19, 42, 2, L); r(cx - 4, h - 17, 8, 6, s);
+        r(cx - 14, h - 44, 28, 26, '#0f0c18'); r(cx - 13, h - 43, 26, 25, S); r(cx - 13, h - 43, 4, 25, L); r(cx + 9, h - 43, 4, 25, s); r(cx - 6, h - 40, 12, 1, s); r(cx - 7, h - 34, 1, 14, s); r(cx + 6, h - 34, 1, 14, s);
+        r(cx - 6, h - 26, 12, 6, '#0f0c18'); r(cx - 5, h - 25, 10, 4, L); r(cx - 3, h - 25, 6, 2, S);
+        disc0(r, cx, h - 51, 9, '#0f0c18'); disc0(r, cx, h - 51, 8, S); r(cx - 6, h - 58, 12, 4, s); for (let i = -5; i <= 5; i += 2) r(cx + i, h - 59, 1, 1, '#5a5a4e'); disc0(r, cx, h - 61, 3, s);
+        r(cx - 4, h - 52, 3, 1, '#3a3a34'); r(cx + 2, h - 52, 3, 1, '#3a3a34'); r(cx - 1, h - 49, 2, 2, s); r(cx - 2, h - 46, 4, 1, '#4a4a40'); r(cx - 9, h - 52, 2, 6, S); r(cx + 8, h - 52, 2, 6, S); r(cx, h - 55, 1, 1, '#c8a040');
+        [[cx - 8, h - 58, 6, 3], [cx - 13, h - 43, 5, 8], [cx + 7, h - 30, 6, 6], [cx - 21, h - 19, 8, 3], [cx + 12, h - 19, 9, 4], [5, h - 7, 10, 2], [w - 18, h - 7, 12, 2], [cx - 2, h - 25, 4, 2]].forEach(([mx, my, mw, mh]) => { r(mx, my, mw, mh, M); r(mx, my, mw, 1, m); for (let i = 0; i < mw; i += 3) r(mx + i, my + mh, 1, 2, M); });
+        r(cx + 12, h - 46, 2, 8, '#4a3a28'); blobsOn(r, [[cx + 16, h - 50, 5], [cx + 21, h - 47, 3]], ['#3a6a2a', '#5a8a3a', '#24461c'], '#101e0c');
+        r(cx - 3, h - 34, 1, 12, '#2a2a24'); r(cx - 2, h - 28, 2, 1, '#2a2a24');
+      }, x, y); emit.push({ x, y: y - 64, k: 'incense', w: 4 });
+    },
+    ruinpagoda(x, y) {   // 쓰러진 석탑: 옥개석이 흩어진 삼층 석탑 · 이끼
+      x *= T; y *= T;
+      makeObj(48, 34, (x2, w, h) => { const r = rectOn(x2);
+        r(2, h - 10, 16, 10, '#0f0c18'); r(3, h - 9, 14, 9, '#6a6a5e'); r(3, h - 9, 14, 1, '#8a8a7c'); r(3, h - 15, 14, 6, '#5a5a50'); r(2, h - 16, 16, 2, '#7a7a6c'); r(4, h - 18, 12, 2, '#6a6a5e');
+        [[20, h - 8, 14, 7, -1], [32, h - 5, 12, 5, 1], [14, h - 26, 10, 5, 0]].forEach(([bx, by, bw, bh, tilt]) => { r(bx - 1, by - 1, bw + 2, bh + 2, '#0f0c18'); r(bx, by, bw, bh, '#6a6a5e'); r(bx, by, bw, 1, '#8a8a7c'); r(bx + (tilt > 0 ? bw - 3 : 0), by - 2, 3, 2, '#7a7a6c'); });
+        r(26, h - 16, 18, 4, '#0f0c18'); r(27, h - 15, 16, 2, '#7a7a6c'); r(30, h - 18, 10, 2, '#5a5a50');
+        [[3, h - 16, 6], [20, h - 8, 5], [27, h - 16, 7], [33, h - 5, 4], [14, h - 26, 4]].forEach(([mx, my, mw]) => { r(mx, my, mw, 1, '#5a8a3a'); r(mx + 1, my + 1, mw - 2, 1, '#4a7a2a'); });
+      }, x, y);
+    },
+    heartroot(x, y) {   // 세계수 뿌리 심장: 골짜기를 가로지른 거대한 뿌리 매듭 · 가운데서 뛰는 푸른 빛 · 흘러내리는 수액
+      x *= T; y *= T;
+      makeObj(110, 62, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        const root = (pts, wd, c1, c2) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let k = 0; k <= n; k++) { const px = lerp(ax, bx, k / n), py = lerp(ay, by, k / n); r(Math.round(px - wd / 2) - 1, Math.round(py - wd / 2) - 1, wd + 2, wd + 2, '#0f0c18'); } } for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay)); for (let k = 0; k <= n; k++) { const px = lerp(ax, bx, k / n), py = lerp(ay, by, k / n); r(Math.round(px - wd / 2), Math.round(py - wd / 2), wd, wd, (k + i * 3) % 9 < 2 ? c2 : c1); r(Math.round(px - wd / 2), Math.round(py - wd / 2), wd, 1, lit(c1, 1.3)); } } };
+        root([[0, 30], [20, 26], [38, 32], [cx, 30]], 7, '#4a3a3a', '#5a4848'); root([[w, 28], [w - 22, 24], [w - 38, 34], [cx, 30]], 7, '#4a3a3a', '#5a4848');
+        root([[4, 52], [24, 44], [40, 40], [cx - 6, 34]], 5, '#3e3030', '#4e3e3e'); root([[w - 4, 50], [w - 26, 46], [w - 40, 38], [cx + 6, 34]], 5, '#3e3030', '#4e3e3e');
+        root([[cx - 10, 4], [cx - 14, 14], [cx - 8, 26]], 5, '#4a3a3a', '#5a4848'); root([[cx + 12, 2], [cx + 14, 14], [cx + 8, 26]], 5, '#4a3a3a', '#5a4848');
+        disc0(r, cx, 32, 12, '#0f0c18'); disc0(r, cx, 32, 11, '#2a3a8a'); disc0(r, cx, 32, 8, '#3a6aff'); disc0(r, cx, 32, 5, '#9ac0ff'); disc0(r, cx - 2, 30, 2, '#ffffff');
+        for (let a = 0; a < 10; a++) { const an = a / 10 * Math.PI * 2; for (let d = 12; d < 22; d++) if ((d + a) % 3) r(Math.round(cx + Math.cos(an) * d * 1.4), Math.round(32 + Math.sin(an) * d * 0.7), 1, 1, '#6a9aff'); }
+        for (let i = 0; i < 9; i++) { const hx = 14 + i * 10 + (i % 2) * 3, ln = 6 + (i * 5) % 12; for (let j = 0; j < ln; j++) r(hx + (j % 5 === 4 ? 1 : 0), 34 + j, 1, 1, j === ln - 1 ? '#9ac0ff' : '#3e3030'); }
+        lanterns.push({ x: cx, y: 32, col: '#6a9aff', r: 30, a: 0.26 }, { x: cx, y: 32, col: '#c8e0ff', r: 10, a: 0.35 });
+      }, x, y + 1.4 * T); emit.push({ x, y: y - 10, k: 'sapdrip', w: 70 }); emit.push({ x, y: y - 10, k: 'orbit', w: 26 });
+    },
+    oldginkgo(x, y) {   // 천 년 은행나무: 황금 잎 · 금줄 두른 굵은 줄기 · 밑동 돌제단 · 흩날리는 잎
+      x *= T; y *= T;
+      makeObj(90, 90, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(cx - 12, 38, 24, h - 42, '#0f0c18'); r(cx - 11, 38, 22, h - 42, '#6a5a44'); r(cx - 11, 38, 5, h - 42, '#8a7a5a'); r(cx + 6, 38, 5, h - 42, '#4a3e2c'); for (let yy = 44; yy < h - 6; yy += 6) { r(cx - 6 + (yy % 4), yy, 2, 4, '#4a3e2c'); r(cx + 2, yy + 3, 2, 3, '#4a3e2c'); }
+        [[-20, 5], [-15, 3], [15, 3], [20, 5], [-26, 2], [25, 2]].forEach(([dx, hh]) => { r(cx + dx - 3, h - 4 - hh, 8, 4 + hh, '#0f0c18'); r(cx + dx - 2, h - 3 - hh, 6, 3 + hh, '#6a5a44'); r(cx + dx - 2, h - 3 - hh, 6, 1, '#8a7a5a'); });
+        [[-11, 30, -26, 22], [11, 30, 26, 22], [-4, 30, -10, 12], [5, 30, 12, 12]].forEach(([ax, ay, bx, by]) => { const n = Math.hypot(bx - ax, by - ay) | 0; for (let k = 0; k <= n; k++) r(Math.round(cx + lerp(ax, bx, k / n)) - 1, Math.round(lerp(ay, by, k / n)) + 8, 4, 3, '#5a4a36'); });
+        blobsOn(r, [[cx, 22, 20], [cx - 26, 30, 13], [cx + 26, 30, 13], [cx - 16, 12, 12], [cx + 17, 12, 12], [cx, 5, 8], [cx - 34, 38, 7], [cx + 34, 38, 7]], ['#e8b020', '#ffe070', '#b07a10'], '#4a2e08');
+        const rq = seeded(77); for (let i = 0; i < 60; i++) { const lx = 4 + (rq() * (w - 8) | 0), ly = 2 + (rq() * 42 | 0); r(lx, ly, 2, 1, rq() < 0.5 ? '#fff0a0' : '#c88a10'); }
+        for (let xx = cx - 11; xx < cx + 11; xx++) { const yy = 56 + Math.round(Math.sin((xx - cx + 11) / 22 * Math.PI) * 3); r(xx, yy, 1, 2, '#c8a860'); if (xx % 4 === 0) { r(xx, yy + 2, 1, 4, '#f4f0e8'); r(xx + 1, yy + 3, 1, 3, '#f4f0e8'); } }
+        r(cx - 10, h - 8, 20, 8, '#0f0c18'); r(cx - 9, h - 7, 18, 7, '#8a7a5a'); r(cx - 9, h - 7, 18, 1, '#b8a880'); r(cx - 3, h - 11, 6, 4, '#5a4e3a'); [[cx - 6, h - 9], [cx + 4, h - 9]].forEach(([px, py]) => { r(px, py, 2, 2, '#ffd34a'); });
+        lanterns.push({ x: cx, y: 22, col: '#ffd34a', r: 30, a: 0.14 });
+      }, x, y); emit.push({ x, y: y - 64, k: 'goldleaf', w: 70 });
+    },
+    spirittree(x, y) {   // 고목 정령: 성역 한가운데 흰 껍질 신목 · 감은 눈의 얼굴 · 금줄 · 빛나는 잎과 오르는 정령 빛
+      x *= T; y *= T;
+      makeObj(96, 96, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
+        r(cx - 13, 40, 26, h - 44, '#0f0c18'); r(cx - 12, 40, 24, h - 44, '#d8dcd0'); r(cx - 12, 40, 5, h - 44, '#f4f8f0'); r(cx + 7, 40, 5, h - 44, '#a8b0a4'); for (let yy = 44; yy < h - 6; yy += 7) { r(cx - 8 + (yy % 5), yy, 4, 1, '#6a6e64'); r(cx + 3, yy + 3, 3, 1, '#6a6e64'); }
+        r(cx - 8, 61, 6, 1, '#2a2e26'); r(cx + 2, 61, 6, 1, '#2a2e26'); r(cx - 9, 60, 1, 1, '#2a2e26'); r(cx - 2, 60, 1, 1, '#2a2e26'); r(cx + 2, 60, 1, 1, '#2a2e26'); r(cx + 8, 60, 1, 1, '#2a2e26'); r(cx - 8, 58, 6, 1, '#a8b0a4'); r(cx + 2, 58, 6, 1, '#a8b0a4'); r(cx - 1, 63, 2, 4, '#a8b0a4'); r(cx - 4, 70, 8, 1, '#2a2e26'); r(cx - 5, 69, 1, 1, '#2a2e26'); r(cx + 4, 69, 1, 1, '#2a2e26'); r(cx - 3, 71, 6, 1, '#7a7e74'); r(cx - 11, 64, 3, 2, '#e0c8c0'); r(cx + 8, 64, 3, 2, '#e0c8c0');
+        [[-22, 6], [-16, 3], [16, 3], [22, 6], [-28, 2], [27, 2]].forEach(([dx, hh]) => { r(cx + dx - 3, h - 4 - hh, 8, 4 + hh, '#0f0c18'); r(cx + dx - 2, h - 3 - hh, 6, 3 + hh, '#c8ccc0'); r(cx + dx - 2, h - 3 - hh, 6, 1, '#f4f8f0'); });
+        blobsOn(r, [[cx, 24, 22], [cx - 28, 32, 13], [cx + 28, 32, 13], [cx - 17, 12, 13], [cx + 18, 12, 13], [cx, 5, 9], [cx - 38, 40, 6], [cx + 38, 40, 6]], ['#2e7a5a', '#5ab88a', '#1a4e3a'], '#0a1e16');
+        const rq = seeded(91); for (let i = 0; i < 40; i++) { const lx = 6 + (rq() * (w - 12) | 0), ly = 4 + (rq() * 40 | 0); r(lx, ly, 1, 1, rq() < 0.4 ? '#ffffff' : '#9affd0'); }
+        for (let xx = cx - 13; xx < cx + 13; xx++) { const yy = 50 + Math.round(Math.sin((xx - cx + 13) / 26 * Math.PI) * 3); r(xx, yy, 1, 2, '#c8a860'); if (xx % 4 === 1) { r(xx, yy + 2, 1, 5, '#ffffff'); r(xx + 1, yy + 3, 1, 4, '#ffffff'); } }
+        lanterns.push({ x: cx, y: 24, col: '#9affd0', r: 34, a: 0.16 }, { x: cx, y: 62, col: '#e0fff0', r: 12, a: 0.2 });
+      }, x, y); emit.push({ x, y: y - 60, k: 'spiritmote', w: 70 });
+    },
+  });
   // 지역 사람 그림: 사람 모양은 Tiny 도트, 두루미 · 허수아비는 따로 그림
   const rnCache = {};
   function rnImg(who, fr) {
     if (who === 'gull' || who === 'snowman' || who === 'toad') { const f = fr % 2, k = who + f; return rnCache[k] || (rnCache[k] = outline(rnImgW1(who, f), '#0f0c18')); }
+    if (RN_W2[who]) { const f = fr % 2, k = who + f; return rnCache[k] || (rnCache[k] = outline(rnImgW2(who, f), '#0f0c18')); }
     if (who !== 'crane' && who !== 'scarecrow') return SP.npct(who, fr);
     const f = fr % 2, k = who + f; if (rnCache[k]) return rnCache[k];
     const c = document.createElement('canvas'); c.width = 18; c.height = 26; const r = rectOn(c.getContext('2d'));
@@ -1396,6 +1923,7 @@ const Scene = (() => {
     if (k === 'ash') for (let i = 0; i < 46; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.025 + rr() * 0.03, red: rr() < 0.3 });
     if (k === 'motes') for (let i = 0; i < 34; i++) amb.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.02 + rr() * 0.03, petal: rr() < 0.45 });
     ambInitW1(k, rr);
+    ambInitW2(k, rr);
   }
   const wrap = v => ((v % 1) + 1) % 1;
   function dither(x, y, w, h, col, a) { const C = hex(col); g.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${a})`; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
@@ -1412,6 +1940,7 @@ const Scene = (() => {
       if (e.k === 'leafdrop' && Math.random() < 0.08) parts.push({ x: e.x + rnd(-w / 2, w / 2), y: e.y + rnd(0, 20), vx: rnd(4, 10), vy: rnd(4, 10), life: 2.6, max: 2.6, col: Math.random() < 0.5 ? '#6aa86a' : Math.random() < 0.5 ? '#e04040' : '#f0c040', g: 0 });
       if (e.k === 'tear' && Math.random() < 0.05) parts.push({ x: e.x, y: e.y, vx: 0, vy: 8, life: 2.2, max: 2.2, col: '#a8d8ff', g: 6 });
       emitW1(e);
+      emitW2(e);
       if (e.k === 'shine') { const q = time * 1.2; for (let i = 0; i < 3; i++) { const a = q + i * 2.1, px = Math.round(e.x + Math.cos(a) * 16 - camX), py = Math.round(e.y + Math.sin(a) * 16 - camY), on = Math.sin(time * 4 + i * 2) > 0.3; if (on) { g.fillStyle = '#ffffff'; g.fillRect(px, py - 1, 1, 3); g.fillRect(px - 1, py, 3, 1); } } }
     }
     if (k === 'wisp') A.a.forEach(o => { const x = o.x + Math.sin(time * 0.6 + o.ph) * 10, y = o.y + Math.sin(time * 1.3 + o.ph * 2) * 4; if (!vis(x, y, 8)) return; const sx = Math.round(x - camX), sy = Math.round(y - camY), fl = Math.floor(time * 8 + o.ph) % 2;
@@ -1431,6 +1960,7 @@ const Scene = (() => {
       for (let i = 0; i < 2 && waterT.length; i++) if (Math.random() < 0.15) { const q = waterT[(Math.random() * waterT.length) | 0]; chFx.push({ k: 'pop', x: q[0] * T + rnd(2, T - 2), y: q[1] * T + rnd(2, T - 2), t: 0, life: 0.3, col: '#ffd040', sz: 0.35 }); } }
     if (k === 'motes') A.a.forEach(o => { if (o.petal) { o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + o.v * 0.4 * dt); } else o.y = wrap(o.y - o.v * dt); const x = Math.round(o.x * W + Math.sin(time * 1.5 + o.ph) * 5), y = Math.round(o.y * H); if (o.petal) { g.fillStyle = Math.floor(time * 3 + o.ph) % 2 ? '#c8a0ff' : '#e8c8ff'; g.fillRect(x, y, 2, 1); g.fillRect(x + 1, y + 1, 1, 1); } else { const on = Math.sin(time * 3 + o.ph); glow(x, y, 3, '#ffd34a', 0.18 * (on + 1)); g.fillStyle = on > 0.5 ? '#fff4c0' : '#ffd34a'; g.fillRect(x, y, 1, 1); } });
     ambDrawW1(k, A, dt);
+    ambDrawW2(k, A, dt);
   }
   // 화면 가장자리 어둠 (지역 색): 크기 · 색이 바뀔 때만 다시 만듦
   function vignette() {
@@ -1453,6 +1983,8 @@ const Scene = (() => {
     const [tvx, tvy] = at(...p.tavern);
     if (st.tavern === 'reed') makeObj(64, 46, (x2, w, h) => reedHouse(x2, w, h), tvx, tvy, 'tavern');
     else if (st.tavern === 'hall') makeObj(64, 46, (x2, w, h) => hallHouse(x2, w, h, st, '#e04040'), tvx, tvy, 'tavern');
+    else if (st.tavern === 'log') makeObj(64, 46, (x2, w, h) => logHouse(x2, w, h), tvx, tvy, 'tavern');
+    else if (st.tavern === 'mush') makeObj(64, 46, (x2, w, h) => mushHouse(x2, w, h), tvx, tvy, 'tavern');
     else if (st.tavern === 'stone') makeObj(64, 46, (x2, w, h) => { stoneHouse(x2, w, h, '#ff7a3a'); const r = rectOn(x2); r(58, 12, 1, 30, '#3a2414'); r(52, 12, 6, 8, '#e04040'); r(53, 13, 4, 1, '#fff'); }, tvx, tvy, 'tavern');
     else makeObj(64, 46, (x2) => { thatched(x2, 4, 44, 56, false); const r = rectOn(x2); r(58, 10, 1, 34, '#3a2414'); r(52, 10, 6, 8, '#e04040'); r(53, 11, 4, 1, '#fff'); }, tvx, tvy, 'tavern');
     const [bdx, bdy] = at(...p.board); makeObj(20, 24, (x2) => { const r = rectOn(x2); r(1, 4, 2, 20, '#5a3a22'); r(17, 4, 2, 20, '#5a3a22'); r(0, 2, 20, 2, '#3a2414'); r(2, 5, 16, 11, '#7a5232'); r(3, 6, 5, 4, '#efe6d8'); r(9, 7, 6, 3, '#efe6d8'); r(4, 11, 6, 3, '#efe6d8'); r(12, 11, 3, 3, '#ffd34a'); }, bdx, bdy, 'board');
@@ -1463,7 +1995,7 @@ const Scene = (() => {
     lanterns.push({ x: shx + 6, y: shy - 9, col: '#ffd34a', r: 6, a: 0.3 });
     const [slx, sly] = at(...p.stele); makeObj(12, 26, (x2) => { const r = rectOn(x2); r(0, 22, 12, 4, '#4a4a56'); r(3, 4, 6, 18, '#6a6a78'); r(4, 4, 1, 18, '#8a8a98'); r(2, 2, 8, 2, '#5a5a66'); r(5, 8, 2, 2, '#7fd0ff'); r(5, 12, 2, 1, '#7fd0ff'); r(5, 15, 2, 1, '#7fd0ff'); }, slx, sly, 'stele');
     lanterns.push({ x: slx, y: sly - 14, col: '#7fd0ff', r: 8, a: 0.25 });
-    const [gtx, gty] = at(...p.gate); makeObj(40, 40, (x2, w, h) => st.gate === 'sotdae' ? sotdaeGate(x2, w, h) : gateArt(x2, st.gate), gtx, gty, 'gate');
+    const [gtx, gty] = at(...p.gate); makeObj(40, 40, (x2, w, h) => st.gate === 'sotdae' ? sotdaeGate(x2, w, h) : st.gate === 'root' ? rootGate(x2, w, h) : gateArt(x2, st.gate), gtx, gty, 'gate');
     lanterns.push({ x: gtx - 14, y: gty - 30, col: '#ff8a6a', r: 7, a: 0.25 }, { x: gtx + 14, y: gty - 30, col: '#ff8a6a', r: 7, a: 0.25 });
     const mgx = MW - 54, mgy = p.mt * T; makeObj(30, 40, (x2) => { const r = rectOn(x2); for (let i = 0; i < 5; i++) { r(6 + i * 2, 34 - i * 6, 20 - i * 2, 4, '#7a7468'); r(6 + i * 2, 34 - i * 6, 20 - i * 2, 1, '#a8a294'); }
       x2.drawImage(SP.jangseung(), 0, 14); r(22, 4, 8, 3, '#3a2414'); r(25, 7, 2, 12, '#5a3a22'); r(23, 5, 6, 1, '#e0b040'); }, mgx, mgy, 'mtgate');
@@ -1534,6 +2066,7 @@ const Scene = (() => {
     }
     // 큰 랜드마크 · 지역 사람 (말 걸기만, 보상 없음)
     if (L.w1) buildW1(k, L, prop);
+    if (L.w2) buildW2(k, L, prop);
     (L.lm || []).forEach(([t, x, y, f], j) => { const b = objs.length; LM[t](x, y, f); if (j === 0 && L.lmName) for (let k = b; k < objs.length; k++) objs[k].lmk = L.key; });   // 첫 랜드마크: 누르면 지역 도감에 오름
     (L.npcs || []).forEach(([who, x, y, f, name, line], i) => NPCS.push({ id: 'rn' + i, rn: { who, name, line, k: i, key: L.key }, x: x * T, y: y * T, face: f || 1 }));
     // 가장자리 나무 (풀밭에만 · 건물 · NPC · 꽃밭을 피해서)
@@ -1552,6 +2085,10 @@ const Scene = (() => {
         if (kd === 'rock') makeObj(14, 12, (x2, w, h) => rockObj(x2, w, h, C), x, y);
         else if (kd === 'reed') makeObj(12, 12, (x2, w, h) => reeds(x2, w, h, sd), x, y);
         else if (kd === 'dreed') makeObj(12, 12, (x2, w, h) => deadReeds(x2, w, h, sd), x, y);
+        else if (kd === 'fern') makeObj(12, 10, (x2, w, h) => fern(x2, w, h, sd, [L.gc[2], tc]), x, y);
+        else if (kd === 'lily') makeObj(14, 12, (x2, w, h) => lilyClump(x2, w, h, sd), x, y);
+        else if (kd === 'gshroom') makeObj(12, 10, (x2, w, h) => glowShrooms(x2, w, h, sd, L.w2 && L.key === 'w2roots' ? '#6a9aff' : '#6affe0'), x, y);
+        else if (kd === 'leaves') makeObj(22, 8, (x2, w, h) => leafPile(x2, w, h, sd), x, y);
         else if (kd === 'skull') makeObj(11, 9, (x2) => skulls(x2), x, y);
         else if (kd === 'bone') makeObj(12, 5, (x2) => { const r = rectOn(x2); r(2, 2, 8, 1, '#d8ccb8'); r(0, 1, 3, 3, '#e8dcc8'); r(9, 1, 3, 3, '#e8dcc8'); r(3, 4, 7, 1, '#2a1214'); }, x, y);
         else if (kd === 'flower') makeObj(10, 7, (x2) => { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 4; i++) { const fx = 1 + (rq() * 7 | 0), fy = 1 + (rq() * 3 | 0); r(fx, fy + 1, 1, 3, tc); r(fx - 1, fy, 3, 1, L.pr ? (i % 2 ? '#e8e0f0' : '#c8a8e0') : '#e8e0f0'); r(fx, fy, 1, 1, '#ffe08a'); } }, x, y);
@@ -1632,6 +2169,26 @@ const Scene = (() => {
         f ? '...KRKRRKRK...' : '....KRRRRK....', f ? '....K..K..K...' : '...K..KK..K...'] },
   );
   WR2_NAME.push('그슨대', '야광귀', '뱃사공 망령', '연꽃귀', '망량', '얼음각시', '익사 장수', '거울귀');
+  // 2환 세계 원귀 8종 (숲 · 나무 · 짐승 요괴): 16 목두기 · 17 버섯귀 · 18 거미각시 · 19 불가살이 · 20 구미호 · 21 장산범 · 22 이매 · 23 나무귀신
+  WR2.push(
+    { pal: { W: '#8a5a32', w: '#5a3a1e', E: '#ff6a3a', R: '#d8d0c0', r: '#a89a88', m: '#2a1408', L: '#e0302a', G: '#2a5a2a' },
+      rows: f => ['......LL......', '.....KKKK.....', '....KwWWwK....', '...KWWwWWWK...', '..KWwWWWWwWK..', '..KWKKWWKKWK..', f ? '..KWKEWWKEWK..' : '..KWKEWWEKWK..', '..KWWWWwWWWK..', '..KWwKKKKwWK..', '...KWmmmmWK...', '....KKWWKK....', '...KRRRRRRK...', '..KRRrRRrRRK..', '.KRKRRRRRRKRK.', 'KwKRRrRRrRRKwK', '.K.KRRRRRRK.K.', '...KRrRRrRK...', '....KRRRRK....', f ? '....KRK.KRK...' : '...KRK..KRK...', f ? '.....K...K....' : '....K....K....'] },
+    { pal: { C: '#8a3ac8', c: '#5a1a8a', D: '#6affe0', S: '#e8e0d0', s: '#b8a890', E: '#1a1024', m: '#4a2a5a', g: '#6affe0' },
+      rows: f => ['.....KKKKKK.....', '...KKCCDCCCKK...', '..KCCCCCCCDCCK..', '.KCDCCCcCCCCCCK.', 'KCCCCCCCCDCCCcCK', 'KcCCDCCcCCCCDCcK', 'KKcccccccccccKKK', '...KSSSSSSSSK...', f ? '...KSESSSSESK...' : '...KSESSSSESK...', '...KSSSmmSSSK...', '....KSSSSSSK....', '...KKSSSSSSKK...', '..KSKSSssSSKSK..', '..KsKSSSSSSKsK..', '...K.KSSSSK.K...', '....KSSsSSK.....', f ? '...g.KSSSK..g...' : '..g..KSSSK...g..', f ? '.....KK.KK......' : '....KK..KK......'] },
+    { pal: { A: '#0a0810', a: '#2a2234', S: '#f4ecee', s: '#d0c0c8', E: '#ff3a4a', P: '#3a3040', p: '#5a4a60', R: '#c8283a', m: '#8a1a2a' },
+      rows: f => ['.....KKKKKK.....', '....KAAAAAAK....', '...KAAAAAAAAK...', '...KASSSSSSAK...', '..KAASESSESAAK..', '..KAASSSmSSAAK..', '..KAAKSSSSKAAK..', '...KAAKKKKAAK...', f ? 'K.K.KPPRRPPK.K.K' : '.K.KKPPRRPPKK.K.', f ? '.K.KPPPRRPPPK.K.' : 'K.K.PPPRRPPP.K.K', 'KK.KPpPPPPpPK.KK', f ? '.KKPPPpRRpPPPKK.' : 'K.KPPPpRRpPPPK.K', 'K.KPPPPPPPPPPK.K', f ? '.K.KPpPPPPpPK.K.' : 'K..KPpPPPPpPK..K', '...KPPPPPPPPK...', '....KPPPPPPK....', f ? '...K.KPPPPK.K...' : '..K..KPPPPK..K..', f ? '..K...KKKK...K..' : '.K....KKKK....K.'] },
+    { pal: { I: '#4a4a56', i: '#6a6a7a', J: '#2a2a34', E: '#ff8a2a', e: '#ffe040', N: '#c8c8d8', T: '#e8e0c8', m: '#ff5a1a' },
+      rows: f => ['..N...N.N...N...', '...KN.KNK.NK....', '..KIIKIIIKIIK...', '.KIiIIiIIiIIIK..', '.KIIKKIIIIKKIIK.', f ? '.KIKeEKIIKEeKIK.' : '.KIKEeKIIKeEKIK.', '.KIIIIIJJIIIIIK.', '.KIIIKmmmmKIIIK.', '..KTIKKKKKKITK..', '.KIIIIIiIIIIIIK.', 'KIiIIJIIIIJIIiIK', 'KIIIJIIiIIIJIIIK', 'KIiIIIIIIIIIIiIK', '.KIIIJIIIIJIIIK.', '..KIIIIiiIIIIK..', f ? '..KIIK.KK.KIIK..' : '..KIIK....KIIK..', f ? '..KJJK....KJJK..' : '.KJJK......KJJK.', f ? '..KKKK....KKKK..' : '.KKKK......KKKK.'] },
+    { pal: { W: '#f4f4f8', w: '#c8c8d8', E: '#c8283a', R: '#e8302a', B: '#8ac8ff', S: '#f4ecee', m: '#c8283a', H: '#1a1424' },
+      rows: f => [f ? 'W.W.W..W.W.W....' : '.W.W.W..W.W.W...', f ? 'WWKWWK.KWWKWW...' : 'WKWWKW.WKWWKW...', '.WKWWKWKWWKW....', '..WWKWKWKWW.....', '....KK..KK......', '...KWK..KWK.....', '...KWWKKWWK.....', '..KWWWWWWWWK....', '..KWERWWREWK....', '..KWWWWWWWWK....', '...KWWmmWWK.....', '....KWWWWK......', '...KRRRRRRK.....', '..KRRBRRBRRK....', '.KWKRRRRRRKWK...', '.KWKRRRRRRKWK...', '..K.KRRRRK.K....', f ? '...KRK..KRK.....' : '....KRKKRK......', f ? '...KK....KK.....' : '....KK..KK......'] },
+    { pal: { W: '#f0f0ec', w: '#c8c8c0', E: '#ffe040', e: '#ff3a2a', m: '#3a0a0a', T: '#f4f0e0', A: '#9a9a90' },
+      rows: f => ['....K.KK.K......', '...KWKWWKWK.....', '..KWWWWWWWWK....', '.KWWwWWWWwWWK...', 'KWWWWWWWWWWWWK..', f ? 'KWWKKWWWWKKWWK..' : 'KWWKEWWWWEKWWK..', 'KWwWWWWWWWWwWK..', 'KWWWKmTmTKWWWK..', '.KWWWKKKKWWWWWK.', 'KWWwWWWWWWWwWWWK', 'KWWWWwWWWwWWWWWK', 'KwWWWWWwWWWWWwWK', '.KWWwWWWWWWwWWK.', 'KWWWWWwWWWWWWWWK', f ? '.KWWK.KWWK.KWK..' : '.KWK.KWWK.KWWK..', f ? '..KAK..KAK.KAK..' : '..KAK.KAK..KAK..', f ? '..KK...KK..KK...' : '..KK..KK...KK...'] },
+    { pal: { G: '#4a8a3a', g: '#2a5a2a', L: '#7ac85a', B: '#8a6a3a', b: '#5a4024', E: '#ffe040', S: '#b8c890', m: '#1a2a10', H: '#c8b898' },
+      rows: f => ['..H.H....H.H....', '...HH....HH.....', '..H.KHKKHK.H....', '....KBBBBK......', '...KGGLGGGK.....', '..KGSSSSSSGK....', f ? '..KSEKSSKESK....' : '..KSESSSSESK....', '..KSSSmmSSSK....', '...KSSSSSSK.....', '..KGGLGGLGGK....', '.KGgGGGGGGgGK...', 'KBKGgLGGLgGKBK..', 'KBKGGGGgGGGKBK..', '.K.KgGGGGgK.K...', '...KGGLGGGK.....', '...KGgGGgGK.....', f ? '...KBK..KBK.....' : '....KBKKBK......', f ? '...KK....KK.....' : '....KK..KK......'] },
+    { pal: { B: '#5a4230', b: '#3a2a1c', L: '#7a5a3e', E: '#c8ff6a', G: '#2e6a2e', g: '#4a8a3a', m: '#0f0c18', R: '#4a3020' },
+      rows: f => ['...KGGK.KGGK....', '..KGgGGKGgGGK...', '.KGgGGGGGGgGK...', f ? 'KB.KGGgGGGK..BK.' : '.KB.KGGgGGK.BK..', f ? '.KBKKBBBBKKBK...' : 'KBK.KBBBBK..KBK.', '..KBBLBBBBBK....', '..KBmmBBmmBK....', f ? '..KBmEBBEmBK....' : '..KBmEBBmEBK....', '..KBBBbBBBBK....', '..KBBmmmmBBK....', '..KBLmBBmBBK....', '...KBBBBBbK.....', '...KBLBBBBK.....', '...KBBBbBBK.....', '..KBBLBBBBBK....', '.KRBBBBbBBBRK...', f ? 'KR.KRK.KRK.RK...' : 'K.RKR.K.RKR.K...', f ? 'K..K...K...K....' : '..K..K...K..K...'] },
+  );
+  WR2_NAME.push('목두기', '버섯귀', '거미각시', '불가살이', '구미호', '장산범', '이매', '나무귀신');
   function wr2Img(v, f) {
     const W2 = WR2[v], c = bake(W2.rows(f), Object.assign({ K: '#0f0c18' }, W2.pal));
     if (W2.club) { const x = c.getContext('2d'); W2.club(f).forEach(([cx, cy, w, h, ch]) => { x.fillStyle = '#0f0c18'; x.fillRect(cx - 1, cy - 1, w + 2, h + 2); }); W2.club(f).forEach(([cx, cy, w, h, ch]) => { x.fillStyle = ch === 'O' ? '#8a6a3a' : '#5a3a1a'; x.fillRect(cx, cy, w, h); if (ch === 'O') { x.fillStyle = '#c8c8c8'; for (let yy = cy + 1; yy < cy + h; yy += 2) x.fillRect(cx + ((yy / 2) % 2 ? 0 : w - 1), yy, 1, 1); } }); }
@@ -1641,7 +2198,7 @@ const Scene = (() => {
   const wrCache = {};
   function wrImg(fr) { const L = lay && lay.wr; if (!L) return SP.wraitht(fr);
     if (lay.wv != null) { const f = fr % 2, k = 'v' + lay.wv + f; return wrCache[k] || (wrCache[k] = wr2Img(lay.wv, f)); } const f = fr % 2, k = 'w' + lay.key + f; return wrCache[k] || (wrCache[k] = bake(WR_ROWS[L.v](f), Object.assign({ Y: '#e8d8b0', H: '#1a1420', h: '#3a3044', G: '#2a2234', o: '#ff5a1a', F: '#ff6a1a', f: '#ffb03a', y: '#fff0a0', d: '#5ac8ff', W: '#f0f2f8', m: '#b02030' }, L))); }
-  function prImg(fr, gold) { const L = lay.pr, f = fr % 2, k = 'p' + lay.key + f + (gold ? 'g' : ''); return wrCache[k] || (wrCache[k] = bake((lay.prKind === 'boat' ? PR_ROWS_W1 : PR_ROWS)(f), gold ? { K: '#3a2408', T: '#fff0b0', R: '#c8901a', B: '#fff4c8', Y: '#ffd34a', m: '#a0401a', x: '#c8901a' } : { T: L.T, R: L.R, B: L.B, Y: lay.prKind === 'boat' ? L.lamp : '#e8d8b0', m: '#c02a3a', x: lit(L.T, 0.7) })); }
+  function prImg(fr, gold) { const L = lay.pr, f = fr % 2, k = 'p' + lay.key + f + (gold ? 'g' : ''); return wrCache[k] || (wrCache[k] = bake((lay.prKind === 'boat' ? PR_ROWS_W1 : lay.prKind === 'fox' ? PR_ROWS_W2 : PR_ROWS)(f), gold ? { K: '#3a2408', T: '#fff0b0', R: '#c8901a', B: '#fff4c8', Y: '#ffd34a', m: '#a0401a', x: '#c8901a' } : { T: L.T, R: L.R, B: L.B, Y: lay.prKind === 'boat' ? L.lamp : '#e8d8b0', T: lay.prKind === 'fox' ? '#f4f4f8' : L.T, m: '#c02a3a', x: lit(L.T, 0.7) })); }
   // 백귀야행: 행렬 귀신 그리기 (맨 앞 귀신은 등롱을 든다)
   // 백귀야행 가마: 도깨비 넷이 메고 가는 붉은 가마 (기와 지붕 · 발 · 금 장식)
   function gamaImg(fr, gold, L) {
@@ -1658,8 +2215,8 @@ const Scene = (() => {
   }
   function drawPrGhost(gh, bx, by, fa) {
     const L = lay.pr, fl = gh.v < 0;
-    if (gh.kind === 'wr' || gh.kind === 'gama' || gh.kind === 'boat') {
-      const im = gh.kind === 'wr' ? wrImg(Math.floor(gh.t * 3)) : gh.kind === 'boat' ? boatImg(Math.floor(gh.t * 3), gh.gold, L) : gamaImg(Math.floor(gh.t * 4), gh.gold, L);
+    if (gh.kind === 'wr' || gh.kind === 'gama' || gh.kind === 'boat' || gh.kind === 'foxgama') {
+      const im = gh.kind === 'wr' ? wrImg(Math.floor(gh.t * 3)) : gh.kind === 'boat' ? boatImg(Math.floor(gh.t * 3), gh.gold, L) : gh.kind === 'foxgama' ? foxGamaImg(Math.floor(gh.t * 4), gh.gold, L) : gamaImg(Math.floor(gh.t * 4), gh.gold, L);
       glow(bx, by - 8, gh.kind !== 'wr' ? 13 : 9, gh.gold ? '#ffd34a' : L.lamp, (gh.gold ? 0.45 : 0.26) * fa); g.globalAlpha = 0.95 * fa;
       g.drawImage(fl ? flipOf(im) : im, Math.round(bx - im.width / 2), by - im.height - 1); g.globalAlpha = 1;
       if (gh.gold && gh.kind === 'wr') { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * fa; g.drawImage(fl ? flipOf(im) : im, Math.round(bx - im.width / 2), by - im.height - 1); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
@@ -1674,8 +2231,29 @@ const Scene = (() => {
     if (gh.gold) { g.fillStyle = '#ffd34a'; g.fillRect(bx - 1, by - im.height - 6, 3, 1); g.fillRect(bx, by - im.height - 7, 1, 3); }
   }
   function prSky() {   // 백귀야행 하늘: 천천히 떠오르는 풍등
-    const L = lay.pr; if (lay.prKind === 'boat') return prSkyLotus(L); for (let i = 0; i < 7; i++) { const k = ((time * (0.05 + (i % 3) * 0.015)) + i / 7) % 1, x = Math.round((i * 61 + Math.sin(time * 0.6 + i) * 6) % W), y = Math.round(H + 8 - k * (H + 20)); glow(x + 1, y + 2, 6, L.lamp, 0.22); g.fillStyle = '#1a0e10'; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = L.lamp; g.fillRect(x, y, 3, 4); g.fillStyle = '#fff4d0'; g.fillRect(x + 1, y + 1, 1, 1); }
-  }  // 1환 백귀야행 '등불 배 행렬': 삿갓 쓴 망령 뱃사공이 등롱을 들고 앞장 · 원귀 · 등불 배 · 원귀
+    const L = lay.pr; if (lay.prKind === 'boat') return prSkyLotus(L); if (lay.prKind === 'fox') return prSkyFox(L); for (let i = 0; i < 7; i++) { const k = ((time * (0.05 + (i % 3) * 0.015)) + i / 7) % 1, x = Math.round((i * 61 + Math.sin(time * 0.6 + i) * 6) % W), y = Math.round(H + 8 - k * (H + 20)); glow(x + 1, y + 2, 6, L.lamp, 0.22); g.fillStyle = '#1a0e10'; g.fillRect(x - 1, y - 1, 5, 6); g.fillStyle = L.lamp; g.fillRect(x, y, 3, 4); g.fillStyle = '#fff4d0'; g.fillRect(x + 1, y + 1, 1, 1); }
+  }
+  // 2환 백귀야행 '여우 혼례 행렬': 흰 여우탈 쓴 등롱잡이가 앞장 · 원귀 · 여우 넷이 멘 꽃가마 · 원귀 / 하늘엔 여우비와 여우불
+  const PR_ROWS_W2 = f => ['.K.......K..', '.KTK...KTK..', '.KTTKKKTTK..', '.KTTTTTTTK..', '.KTmTTTmTK..', '.KTKTTTKTK..', '..KTTxTTK...', '...KTmTK....', '..KRRRRRRK..', '.KRRBBBBRRK.', '.KRRRRRRRRK.', 'KRRRRRRRRRRK', f ? '..KRK..KRK..' : '...KRKKRK...', f ? '..KK....KK..' : '...KK..KK...'];
+  function foxGamaImg(fr, gold, L) {
+    const k = 'fgama' + lay.key + (fr % 2) + (gold ? 'g' : ''); if (wrCache[k]) return wrCache[k];
+    const c = document.createElement('canvas'); c.width = 40; c.height = 32; const r = rectOn(c.getContext('2d')), f = fr % 2;
+    const body = gold ? '#c8901a' : '#f4ecee', trim = gold ? '#fff0b0' : '#c8283a', roof = gold ? '#a87a20' : '#a01a2a';
+    [[3, 0], [9, 1], [28, 1], [34, 0]].forEach(([bx, o], i) => { const up = (i + f) % 2;   // 메는 여우 (흰 털 · 붉은 눈매 · 꼬리)
+      r(bx - 1, 16, 6, 9, '#0f0c18'); r(bx, 17, 4, 7, '#f4f4f8'); r(bx, 17, 1, 1, '#0f0c18'); r(bx + 3, 17, 1, 1, '#0f0c18'); r(bx, 15, 1, 2, '#0f0c18'); r(bx + 3, 15, 1, 2, '#0f0c18'); r(bx + 1, 19, 1, 1, '#c8283a'); r(bx + 2, 19, 1, 1, '#c8283a');
+      r(bx, 22, 4, 2, trim); r(bx, 25 - up, 1, 3 + up, '#0f0c18'); r(bx + 3, 24 + up, 1, 4 - up, '#0f0c18'); r(bx + (i < 2 ? -2 : 4), 22 - up, 2, 2, '#ffffff'); });
+    r(0, 17, 40, 2, '#3a2414'); r(0, 17, 40, 1, '#6a4a2a');
+    r(11, 6, 18, 13, '#0f0c18'); r(12, 7, 16, 11, body); r(12, 7, 16, 1, trim); r(12, 16, 16, 1, trim); r(15, 9, 10, 7, '#fff4f0'); for (let y = 9; y < 16; y += 2) r(15, y, 10, 1, '#f0d0d8');
+    r(18, 10, 4, 5, '#0f0c18'); r(19, 11, 2, 4, '#c8283a'); r(19, 10, 2, 1, '#f4f4f8');   // 발 너머 신부 그림자 (붉은 원삼 · 흰 너울)
+    for (let i = 0; i < 6; i++) r(9 + i - (i < 2 ? 1 : 0), 5 - i, 22 - i * 2 + (i < 2 ? 2 : 0), 1, i ? roof : '#0f0c18'); r(9, 6, 22, 1, '#0f0c18'); r(19, 0, 2, 2, gold ? '#fff0b0' : '#ffd34a');
+    r(8, 7, 1, 4, '#3a2414'); r(7, 11, 3, 4, '#0f0c18'); r(8, 12, 1, 2, gold ? '#ffd34a' : '#8ac8ff'); r(31, 7, 1, 4, '#3a2414'); r(30, 11, 3, 4, '#0f0c18'); r(31, 12, 1, 2, gold ? '#ffd34a' : '#8ac8ff');
+    return (wrCache[k] = c);
+  }
+  function prSkyFox(L) {   // 여우비: 볕 사이로 가늘게 내리는 비 · 천천히 오르는 푸른 여우불
+    g.fillStyle = 'rgba(220,235,255,0.35)'; for (let i = 0; i < 40; i++) { const x = Math.round(((i * 53.7 + time * 20) % (W + 20)) - 10), y = Math.round(((i * 97.3 + time * 140) % (H + 20)) - 10); g.fillRect(x, y, 1, 3); }
+    for (let i = 0; i < 6; i++) { const k = ((time * (0.04 + (i % 3) * 0.012)) + i / 6) % 1, x = Math.round((i * 71 + Math.sin(time * 0.7 + i) * 10) % W), y = Math.round(H + 8 - k * (H + 20)), fl = Math.floor(time * 7 + i) % 2; glow(x, y, 7, '#8ac8ff', 0.22); g.fillStyle = '#5a9aff'; g.fillRect(x - 2, y - 1, 5, 4); g.fillStyle = '#c8e4ff'; g.fillRect(x - 1, y - 3 - fl, 3, 5); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); }
+  }
+  // 1환 백귀야행 '등불 배 행렬': 삿갓 쓴 망령 뱃사공이 등롱을 들고 앞장 · 원귀 · 등불 배 · 원귀
   const PR_ROWS_W1 = f => ['.....KK.....', '....KTTK....', '...KTTxTK...', '.KKTTTTTxKK.', 'KTTTTTTTTTxK', '.KKKKKKKKKK.', '..KBBBBBBK..', '..KBYBBYBK..', '..KKBBBBKK..', '..KRRRRRRK..', '.KRRBBBBRRK.', 'KRRRRRRRRRRK', f ? '..KRK..KRK..' : '...KRKKRK...', f ? '..KK....KK..' : '...KK..KK...'];
   // 등불 배: 지붕 덮인 작은 배 · 처마 끝 등롱 둘 · 안에 앉은 망자 · 뒤에서 노 젓는 사공 · 물 위에 비친 빛
   function boatImg(fr, gold, L) {
@@ -2039,7 +2617,7 @@ const Scene = (() => {
       }
     }
     souls = souls.filter(s => s.st !== 'done');
-    if (cfg.parade && lay && lay.pr) { if (Math.random() < dt * 0.65) { const d = Math.random() < 0.5 ? 1 : -1, v = d * rnd(16, 24), y0 = rnd(48, MH - 20), x0 = rnd(30, MW - 30); const gama = lay.wv != null; for (let k = 0; k < 4; k++) ghosts.push({ x: x0 - d * k * (gama ? (lay.prKind === 'boat' ? 22 : 18) : 15), y: y0 + (k % 2) * 2, t: k * 0.05, v, gold: Math.random() < 0.1, pr: 1, lamp: k === 0, kind: gama ? (lay.prKind === 'boat' ? ['lamp', 'wr', 'boat', 'wr'] : ['lamp', 'wr', 'gama', 'wr'])[k] : null }); /* 4마리씩 줄지어 (나오는 수는 같음): 등롱잡이 · 원귀 · 가마 · 원귀 */ } if (Math.random() < 0.4) { const c = lay.pr.fx; parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-4, 4), vy: rnd(4, 10), life: 1.6, max: 1.6, col: c[Math.random() < 0.6 ? 0 : 1], g: 0 }); } }
+    if (cfg.parade && lay && lay.pr) { if (Math.random() < dt * 0.65) { const d = Math.random() < 0.5 ? 1 : -1, v = d * rnd(16, 24), y0 = rnd(48, MH - 20), x0 = rnd(30, MW - 30); const gama = lay.wv != null; for (let k = 0; k < 4; k++) ghosts.push({ x: x0 - d * k * (gama ? (lay.prKind === 'boat' ? 22 : lay.prKind === 'fox' ? 21 : 18) : 15), y: y0 + (k % 2) * 2, t: k * 0.05, v, gold: Math.random() < 0.1, pr: 1, lamp: k === 0, kind: gama ? (lay.prKind === 'boat' ? ['lamp', 'wr', 'boat', 'wr'] : lay.prKind === 'fox' ? ['lamp', 'wr', 'foxgama', 'wr'] : ['lamp', 'wr', 'gama', 'wr'])[k] : null }); /* 4마리씩 줄지어 (나오는 수는 같음): 등롱잡이 · 원귀 · 가마 · 원귀 */ } if (Math.random() < 0.4) { const c = lay.pr.fx; parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-4, 4), vy: rnd(4, 10), life: 1.6, max: 1.6, col: c[Math.random() < 0.6 ? 0 : 1], g: 0 }); } }
     else if (cfg.parade) { if (Math.random() < dt * 2.6) { const fromL = Math.random() < 0.5; ghosts.push({ x: rnd(10, MW - 10), y: rnd(48, MH - 20), t: 0, v: (fromL ? 1 : -1) * rnd(16, 26), gold: Math.random() < 0.1 }); /* 맵 전체 아무 곳에서 나타남 (나오는 수는 같음) */ } if (Math.random() < 0.5) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(4, 10), vy: -rnd(0, 4), life: 1.2, max: 1.2, col: Math.random() < 0.5 ? '#6fb0ff' : '#ff6a8a', g: 0 }); }
     ghosts.forEach(gh => { gh.t += dt; gh.x += (gh.v || 16) * dt; }); ghosts = ghosts.filter(gh => !gh.dead && gh.x > -30 && gh.x < MW + 30 && gh.t < 30); if (!cfg.parade && ghosts.length) ghosts = [];
     if (R().id === 'hell' && Math.random() < 0.3) parts.push({ x: camX + rnd(0, W), y: camY + rnd(0, H), vx: rnd(-3, 3), vy: -rnd(6, 14), life: 1.6, max: 1.6, col: Math.random() < 0.5 ? '#ff7a20' : '#ffd040', g: 0 });

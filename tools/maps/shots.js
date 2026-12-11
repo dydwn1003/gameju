@@ -49,7 +49,7 @@ const LANG_PICK = RB ? [[8, 0], [1, 1], [4, 1]] : [[6, 0], [2, 1], [5, 1]];
   if (want('p')) for (const [i, n] of [[1, '1'], [6, '2']]) { await go(i); await page.evaluate(() => Scene.config({ parade: true })); for (let k = 0; k < 60; k++) { await page.waitForTimeout(250); const n = await page.evaluate(() => Scene.ghostsOnScreen().filter(q => q.x > 40 && q.x < 365 && q.y > 260 && q.y < 640).length); if (k > 12 && n >= 7) break; } await shot('parade' + n + '.png'); await page.evaluate(() => Scene.config({ parade: false })); await page.waitForTimeout(500); }
   // 4) 지역 사람 가까이 + 말 건 창
   if (want('npc')) for (const [i, k] of NPC_PICK) {
-    const n = await page.evaluate(([i, k, rb]) => { const L = WORLDS[rb][i].npcs[k]; return [L[1] * 16, L[2] * 16]; }, [i, k, RB]);
+    const n = await page.evaluate(([i, k, rb]) => { const N = WORLDS[rb][i].npcs, L = N[Math.min(k, N.length - 1)]; return [L[1] * 16, L[2] * 16]; }, [i, k, RB]);
     await go(i, [n[0] + 26, n[1] + 22]); await page.waitForTimeout(600);
     const c = await toScreen(n[0], n[1] - 8);
     await shot(`npc_r${i + 1}.png`, { x: Math.max(0, Math.min(405 - 300, c.x - 150)), y: Math.max(0, c.y - 200), width: 300, height: 300 });
@@ -58,9 +58,9 @@ const LANG_PICK = RB ? [[8, 0], [1, 1], [4, 1]] : [[6, 0], [2, 1], [5, 1]];
   // 5) 원귀 8종 한 장 (크게 · 이름)
   if (want('w')) {
     const d = await page.evaluate((rb) => { const Z = 6, cw = 150, ch = 210, c = document.createElement('canvas'); c.width = cw * 4 + 40; c.height = ch * 2 + 110; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-      x.fillStyle = '#14101c'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#ffd34a'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText(rb ? '삼도천 원귀 8종' : '지역별 원귀 8종', c.width / 2, 46);
-      const RN = rb ? ['갈대 강어귀', '노을 징검다리', '안개 선착장 · 피안교', '연등 수상마을', '달빛 폭포골', '얼음 여울', '핏빛 늪', '거울 호수'] : ['도깨비 저잣거리', '구름재 고갯길', '대숲 연못', '삼도천 나루', '억새 들판', '귀문관', '화탕지옥', '염라궁'];
-      for (let v = 0; v < 8; v++) { const vv = v + (rb ? 8 : 0), im = Scene._wr(vv, 0), cx = 20 + (v % 4) * cw + cw / 2, cy = 70 + Math.floor(v / 4) * ch; x.fillStyle = '#211a2c'; x.fillRect(cx - cw / 2 + 6, cy, cw - 12, ch - 12); x.drawImage(im, Math.round(cx - im.width * Z / 2), cy + 12, im.width * Z, im.height * Z); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText(Scene._wrName[vv], cx, cy + ch - 46); x.fillStyle = '#a89ac0'; x.font = '15px sans-serif'; x.fillText(RN[v], cx, cy + ch - 24); }
+      x.fillStyle = '#14101c'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#ffd34a'; x.font = 'bold 30px sans-serif'; x.textAlign = 'center'; x.fillText(rb >= 2 ? '황천 숲 원귀 8종' : rb ? '삼도천 원귀 8종' : '지역별 원귀 8종', c.width / 2, 46);
+      const RN = rb >= 2 ? ['저승꽃 숲길', '버섯 늪', '거미줄 고목숲', '반딧불 동굴', '구미호 사당 · 정령 성역', '이끼 폐사찰', '뿌리 지하계곡', '황금 은행숲'] : rb ? ['갈대 강어귀', '노을 징검다리', '안개 선착장 · 피안교', '연등 수상마을', '달빛 폭포골', '얼음 여울', '핏빛 늪', '거울 호수'] : ['도깨비 저잣거리', '구름재 고갯길', '대숲 연못', '삼도천 나루', '억새 들판', '귀문관', '화탕지옥', '염라궁'];
+      for (let v = 0; v < 8; v++) { const vv = v + Math.min(rb, 2) * 8, im = Scene._wr(vv, 0), cx = 20 + (v % 4) * cw + cw / 2, cy = 70 + Math.floor(v / 4) * ch; x.fillStyle = '#211a2c'; x.fillRect(cx - cw / 2 + 6, cy, cw - 12, ch - 12); x.drawImage(im, Math.round(cx - im.width * Z / 2), cy + 12, im.width * Z, im.height * Z); x.fillStyle = '#fff'; x.font = 'bold 22px sans-serif'; x.fillText(Scene._wrName[vv], cx, cy + ch - 46); x.fillStyle = '#a89ac0'; x.font = '15px sans-serif'; x.fillText(RN[v], cx, cy + ch - 24); }
       return c.toDataURL(); }, RB);
     fs.writeFileSync(path.join(OUT, 'wraiths.png'), Buffer.from(d.split(',')[1], 'base64')); console.log('shot wraiths.png');
   }
