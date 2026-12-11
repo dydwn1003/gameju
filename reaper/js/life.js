@@ -343,7 +343,7 @@ const Life = (() => {
   const rqReady = () => { try { const q = rqNow(), d = rqDef(q); return !!(q && d && !q.claimed && q.have >= d.need); } catch (e) { return false; } };
   function rqClaim() {
     const s = S(), q = rqNow(), d = rqDef(q); if (!q || !d || q.claimed || q.have < d.need) return null;
-    q.claimed = true; const jade = BAL.rqJade || 0, souls = Game.incomePerSec(true) * 3600 * (BAL.rqHrs || 0);
+    q.claimed = true; const wm = typeof Ret !== 'undefined' ? Ret.wkMul(q.w) : 1, jade = Math.round((BAL.rqJade || 0) * wm), souls = Game.incomePerSec(true) * 3600 * (BAL.rqHrs || 0) * wm; if (typeof Ret !== 'undefined') Ret.rqDone(q.key);
     s.jade += jade; if (souls > 0) Game.gain(souls); Game.save(); return { jade, souls };
   }
 

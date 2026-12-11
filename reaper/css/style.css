@@ -2114,3 +2114,60 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .dxft { font-size: 11px; margin-top: 6px; }
 .dxc b, .dxc small { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; text-overflow: clip; }
 .dxtbl b { overflow-wrap: anywhere; }
+
+/* ===== 오래 즐기는 장치 (맵 대개편 · retain.js) ===== */
+.rbn { position: absolute; left: 50%; top: 27%; transform: translateX(-50%); z-index: 55; pointer-events: none; text-align: center; white-space: nowrap; animation: rbnIn 0.45s ease-out both; }
+.rbn.out { animation: rbnOut 0.4s ease-in both; }
+.rbn b { display: block; color: #fff6dc; text-shadow: 0 2px 0 #0f0c18, 2px 0 0 #0f0c18, -2px 0 0 #0f0c18, 0 -2px 0 #0f0c18, 0 0 14px rgba(255, 210, 110, 0.55); }
+.rbn small { display: block; font-size: 11px; color: var(--gold); letter-spacing: 2px; text-shadow: 0 1px 0 #0f0c18, 1px 0 0 #0f0c18, -1px 0 0 #0f0c18; margin-bottom: 2px; }
+.rbn.big b, .rbn.world b { font-size: 26px; }
+.rbn.big i, .rbn.world i { display: block; height: 3px; margin: 6px auto 0; width: 0; background: linear-gradient(90deg, transparent, var(--gold), transparent); animation: rbnLine 0.9s 0.25s ease-out forwards; }
+.rbn.small { top: 20%; } .rbn.small b { font-size: 14px; padding: 4px 12px; border-radius: 999px; background: rgba(15, 12, 24, 0.7); text-shadow: none; border: 1.5px solid var(--edge); }
+.rbn.lm, .rbn.boss { top: 20%; } .rbn.lm b, .rbn.boss b { font-size: 17px; }
+.rbn.boss small { color: #ff9aaa; } .rbn.boss b { color: #ffe08a; }
+.rbn.world b { color: #ffe08a; }
+@keyframes rbnIn { from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes rbnOut { to { opacity: 0; transform: translate(-50%, -6px); } }
+@keyframes rbnLine { to { width: 86%; } }
+.sbtn.goal small { color: var(--gold); }
+.gl-tabs { display: flex; gap: 6px; margin: 6px 0 10px; }
+.gl-tab { position: relative; flex: 1; padding: 7px 4px; border-radius: 10px; border: 1.5px solid var(--edge); background: rgba(0, 0, 0, 0.25); color: var(--mute); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gl-tab.on { color: #2a1606; background: linear-gradient(180deg, #ffe08a, var(--gold)); border-color: var(--gold2); }
+.gl-tab:active { transform: translateY(1px); }
+.gl-tab .dot { position: absolute; top: -3px; right: -3px; }
+.gl-body { max-height: 56vh; overflow-y: auto; padding: 2px; }
+.gl-row.ok { opacity: 0.6; }
+.gl-ck { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--edge); background: rgba(0, 0, 0, 0.35); display: grid; place-items: center; }
+.gl-ck i { width: 8px; height: 5px; border-left: 2.5px solid #6fe0a0; border-bottom: 2.5px solid #6fe0a0; transform: rotate(-45deg) translate(1px, -1px); }
+.gl-row .btn, .gl-reg .btn { flex: none; padding: 5px 8px 6px; font-size: 11px; white-space: nowrap; }
+.gl-box { display: flex; align-items: center; gap: 10px; padding: 10px; margin: 4px 0 8px; text-align: left; }
+.gl-box > img { width: 44px; flex: none; }
+.gl-box > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gl-box b { font-size: 13px; color: #ffe08a; } .gl-box small { font-size: 11px; color: var(--mute); line-height: 1.5; }
+.gl-box .btn { flex: none; font-size: 12px; }
+.gl-box.ready { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 14px rgba(255, 210, 110, 0.3); }
+.gl-box.got { opacity: 0.6; }
+.gl-card { padding: 9px 10px; margin-bottom: 8px; text-align: left; display: flex; flex-direction: column; gap: 3px; }
+.gl-card b { font-size: 12px; color: #ffe08a; } .gl-card small { font-size: 11px; line-height: 1.5; } .gl-card small.mute { color: var(--mute); font-size: 10px; }
+.gl-card.wk b { color: #9ad8ff; }
+.gl-card .ric { width: 13px; vertical-align: -2px; }
+.gl-sec { margin: 12px 2px 6px; font-size: 12px; font-weight: 700; color: var(--gold); text-align: left; } .gl-sec small { font-weight: 400; font-size: 10px; margin-left: 4px; }
+.gl-tt { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gl-ttb { padding: 7px 4px; border-radius: 10px; border: 1.5px solid var(--edge); background: rgba(0, 0, 0, 0.25); color: #f1ecf8; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; gap: 2px; align-items: center; }
+.gl-ttb small { font-weight: 400; font-size: 9px; color: var(--mute); }
+.gl-ttb.on { border-color: var(--gold); color: #ffe08a; box-shadow: 0 0 0 1px var(--gold); }
+.gl-ttb.lock { opacity: 0.45; cursor: default; }
+.gl-ttb:not(.lock):active { transform: translateY(1px); }
+.gl-p { font-size: 11px; margin: 0 0 8px; text-align: left; }
+.gl-reg { align-items: flex-start; }
+.gl-reg.here { border-color: var(--gold); }
+.gl-reg.lock { opacity: 0.45; }
+.gl-star { flex: none; width: 18px; margin-top: 1px; filter: grayscale(1) brightness(0.5); }
+.gl-star.on { filter: none; }
+.gl-ach { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.gl-ach span { font-size: 9px; padding: 1px 5px; border-radius: 6px; background: rgba(0, 0, 0, 0.35); color: var(--mute); }
+.gl-ach span.ok { background: rgba(80, 200, 140, 0.2); color: #9af0c0; }
+.rk-t.ret-tt { color: #9ad8ff; }
+/* 대개편이 켜졌을 때만: 옆 버튼 · 묶음 버튼 누름 반응을 또렷하게 */
+body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transform: translateY(2px) scale(0.96); filter: brightness(1.15); }
+.rbn.over { position: fixed; top: max(8px, env(safe-area-inset-top)); z-index: 65; } .rbn.over b { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: rgba(15, 12, 24, 0.85); text-shadow: none; border: 1.5px solid var(--gold); } .rbn.over small { display: none; }

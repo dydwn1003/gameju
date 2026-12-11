@@ -58,7 +58,7 @@ const Rx = (() => {
   // ---------- 지역 이벤트 ----------
   const evLeft = () => (on() ? Math.max(0, (BAL.revDay || 0) - st().ev) : 0);
   const evDef = w => RX_EV[Math.max(0, Math.min(RX_EV.length - 1, w | 0))];
-  function evClaim() { if (!evLeft()) return null; st().ev++; return pay(BAL.revJade || 0, 0, BAL.revHrs || 0); }
+  function evClaim() { if (!evLeft()) return null; st().ev++; const rn = typeof regionNow === 'function' ? regionNow() : null, m = rn && typeof Ret !== 'undefined' ? Ret.wkMul(rn.w) : 1; return pay(Math.round((BAL.revJade || 0) * m), 0, (BAL.revHrs || 0) * m); }
   // ---------- 특산물 ----------
   const spHave = key => (on() ? st().sp[key] || 0 : 0);
   const spCap = () => Math.max(need(), BAL.rspCap || 5);
