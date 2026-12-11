@@ -1377,7 +1377,7 @@ const Scene = (() => {
       rect(4, 22, 16, 1, 'rgba(0,0,0,0)');
     }, x, y);
   }
-  function build() { buildMap(); navBuild(); rxHideCalc(); }
+  function build() { buildMap(); navBuild(); rxHideCalc(); mapFxBuild(); }
   function buildMap() {
     if (lay) { buildNew(); return; }
     gdn = [17, 19];
@@ -3624,6 +3624,94 @@ const Scene = (() => {
     ambDrawW4(k, A, dt);
     ambDrawW5(k, A, dt);
   }
+  // ===== 맵 디테일 (BAL.mapsOn · 새 지역만 · 0환 이승 마을 제외) =====
+  // 빈 곳 채우기: 풀밭 칸 가운데 건물 · 소품 · 사람 · 시설 · 길에서 가장 먼 곳부터 지역 소품을 놓음 (휑한 곳이 3칸 안쪽이 될 때까지)
+  function gapFill(L, p, busy) {
+    const kinds = L.fill ? L.fill[1] : ['grass', 'rock', 'grass', 'flower'], rf = seeded(907 + region * 13), C = L.rock || ['#4a4450', '#2a2630', '#6a6472'], tc = L.gc ? L.gc[3] : '#6a8a5a';
+    const pts = []; objs.forEach(o => { if (o.img.height >= 4) pts.push([o.x + o.img.width / 2, o.base - Math.min(10, o.img.height / 3)]); }); NPCS.forEach(n => pts.push([n.x, n.y])); POIS.forEach(q => { pts.push([q.x + q.w / 2, q.y + q.h / 2], [q.x, q.y + q.h], [q.x + q.w, q.y + q.h]); });
+    pts.push([p.spawn[0] * T, p.spawn[1] * T]); const gx0 = gdn[0] * T, gy0 = gdn[1] * T;
+    // 땅 무늬가 있는 칸(길 · 물 · 바위 · 돌바닥)은 이미 볼거리 → 그 둘레도 빈 곳이 아님
+    const edgeD = new Float32Array(TW * TH).fill(99); for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (tiles[y][x] !== 0) edgeD[y * TW + x] = 0;
+    for (let it = 0; it < 2; it++) for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const i = y * TW + x; let d = edgeD[i]; if (x) d = Math.min(d, edgeD[i - 1] + 1); if (y) d = Math.min(d, edgeD[i - TW] + 1); if (it) { if (x < TW - 1) d = Math.min(d, edgeD[i + 1] + 1); if (y < TH - 1) d = Math.min(d, edgeD[i + TW] + 1); } edgeD[i] = d; }
+    for (let y = TH - 1; y >= 0; y--) for (let x = TW - 1; x >= 0; x--) { const i = y * TW + x; let d = edgeD[i]; if (x < TW - 1) d = Math.min(d, edgeD[i + 1] + 1); if (y < TH - 1) d = Math.min(d, edgeD[i + TW] + 1); edgeD[i] = d; }
+    const cand = []; for (let ty = 3; ty < TH - 2; ty++) for (let tx = 1; tx < TW - 1; tx++) { if (tiles[ty][tx] !== 0) continue; const x = tx * T + 4 + ((tx * 7 + ty * 3) % 9), y = ty * T + 6 + ((tx * 5 + ty * 11) % 7);
+      if (busy(x, y) || [[-10, 0], [10, 0], [0, -10], [0, 8]].some(([dx, dy]) => tileAt(x + dx, y + dy) !== 0) || (x > gx0 - 16 && x < gx0 + 7 * T + 16 && y > gy0 - 16 && y < gy0 + 6 * T + 16)) continue; cand.push([x, y, edgeD[ty * TW + tx]]); }
+    const dmin = (x, y) => { let m = 1e9; for (const q of pts) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < m) m = d; } return m; };
+    for (let n = 0; n < 18 && cand.length; n++) {
+      let bi = -1, bs = 0; cand.forEach((c, i) => { const s = Math.min(dmin(c[0], c[1]), (c[2] + 1.2) * T); if (s > bs) { bs = s; bi = i; } });
+      if (bi < 0 || bs < 2.9 * T) break; const [x, y, ed] = cand.splice(bi, 1)[0], sd = 1300 + n * 17 + region;
+      // 넓은 풀밭 한가운데(길에서 3칸 넘게)는 나무 · 덤불 같은 큰 것, 아니면 지역 소품 2~3개를 한 무더기로
+      if (ed >= 3 && L.tree && !xmas && n % 3 === 0) { const to = treeObj(x, y, L.tree); if (to) to.gap = 1; pts.push([x, y]); continue; }
+      const grp = [[0, 0], [rf() < 0.5 ? -9 : 9, 3 + ((rf() * 3) | 0)], [(rf() - 0.5) * 12, -6]].slice(0, 2 + (rf() < 0.5 ? 1 : 0));
+      grp.forEach(([dx, dy], j) => { const qx = x + dx, qy = y + dy; if (tileAt(qx, qy) !== 0 || busy(qx, qy)) return; const kd = j ? (rf() < 0.6 ? 'grass' : kinds[(rf() * kinds.length) | 0]) : kinds[(n + (rf() * 2 | 0)) % kinds.length];
+        fillDeco(kd, qx, qy, sd + j, L, C, tc); });
+      pts.push([x, y]);
+    }
+  }
+  function fillDeco(kd, x, y, sd, L, C, tc) {
+    if (kd === 'rock') return makeObj(14, 12, (x2, w, h) => rockObj(x2, w, h, C), x, y);
+    if (kd === 'reed') return makeObj(12, 12, (x2, w, h) => reeds(x2, w, h, sd), x, y);
+    if (kd === 'dreed') return makeObj(12, 12, (x2, w, h) => deadReeds(x2, w, h, sd), x, y);
+    if (kd === 'fern') return makeObj(12, 10, (x2, w, h) => fern(x2, w, h, sd, [L.gc[2], tc]), x, y);
+    if (kd === 'lily') return makeObj(14, 12, (x2, w, h) => lilyClump(x2, w, h, sd), x, y);
+    if (kd === 'gshroom') return makeObj(12, 10, (x2, w, h) => glowShrooms(x2, w, h, sd, L.w2 && L.key === 'w2roots' ? '#6a9aff' : '#6affe0'), x, y);
+    if (kd === 'leaves') return makeObj(22, 8, (x2, w, h) => leafPile(x2, w, h, sd), x, y);
+    if (kd === 'skull') return makeObj(11, 9, (x2) => skulls(x2), x, y);
+    if (kd === 'bone') return makeObj(12, 5, (x2) => { const r = rectOn(x2); r(2, 2, 8, 1, '#d8ccb8'); r(0, 1, 3, 3, '#e8dcc8'); r(9, 1, 3, 3, '#e8dcc8'); r(3, 4, 7, 1, '#2a1214'); }, x, y);
+    if (kd === 'flower') return makeObj(10, 7, (x2) => { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 4; i++) { const fx = 1 + (rq() * 7 | 0), fy = 1 + (rq() * 3 | 0); r(fx, fy + 1, 1, 3, tc); r(fx - 1, fy, 3, 1, L.pr ? (i % 2 ? '#e8e0f0' : '#c8a8e0') : '#e8e0f0'); r(fx, fy, 1, 1, '#ffe08a'); } }, x, y);
+    return makeObj(10, 8, (x2, w, h) => { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < w; i++) { const hh = 2 + Math.round(rq() * (h - 3)); r(i, h - hh, 1, hh, i % 3 ? tc : C[1]); } }, x, y);
+  }
+  const mapFxOn = () => mapsNow() && !!lay && !!lay.key;
+  const worldN = () => !lay ? -1 : lay.w5 ? 5 : lay.w4 ? 4 : lay.w3 ? 3 : lay.w2 ? 2 : lay.w1 ? 1 : 0;
+  let shoreE = [], fxLo = 0, fxDt = 1 / 60, fxLast = 0, fxChk = 0, wfx = null, fxForce = null;
+  // 지역을 만든 뒤 한 번: 소품 발밑 그림자를 땅 그림에 구워 넣고(그리는 비용 없음), 물가 선 · 분위기 입자를 준비
+  function mapFxBuild() {
+    shoreE = []; wfx = null; if (!mapFxOn() || !groundC) return;
+    const x2 = groundC.getContext('2d');
+    for (const o of objs) { const w = o.img.width, h = o.img.height; if (h < 10 || w < 6 || o.walk) continue; const cx = o.x + w / 2, cy = o.base - 1, rx = Math.min(30, w * 0.42 + 2), ry = Math.max(2, Math.min(5, rx * 0.28));
+      for (let yy = -ry; yy <= ry; yy++) { const ww = rx * Math.sqrt(Math.max(0, 1 - (yy * yy) / (ry * ry))); if (ww < 1) continue; x2.fillStyle = Math.abs(yy) > ry * 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(0,0,0,0.18)'; x2.fillRect(Math.round(cx - ww), Math.round(cy + yy), Math.round(ww * 2), 1); } }
+    const land = t => t !== 2 && t !== 3 && t !== 9, tt = (x, y) => x < 0 || y < 0 || x >= TW || y >= TH ? 9 : tiles[y][x];
+    for (const [x, y] of waterT) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { if (!land(tt(x + dx, y + dy))) continue;
+      const a0 = land(tt(x - Math.abs(dy), y - Math.abs(dx))) ? 6 : 0, a1 = land(tt(x + Math.abs(dy), y + Math.abs(dx))) ? 6 : 0;   // 둥글게 깎인 모서리는 짧게
+      shoreE.push({ x: x * T, y: y * T, dx, dy, a0, a1, ph: ((x * 13 + y * 7) % 17) / 2.7 }); }
+    const W2 = lay.water || ['#0a1a2a', '#16304a', '#c8e0ff'], lava = (() => { const c = hex(W2[1]); return c[0] > c[2] * 1.8 && c[0] > 120; })();
+    wfx = { n: worldN(), foam: W2[2], lava, a: [], hot: lava || worldN() === 4 };
+    const rr = seeded(77 + region), n = wfx.n;
+    if (n === 2) for (let i = 0; i < 16; i++) wfx.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.025 + rr() * 0.02, c: rr() < 0.5 ? (lay.gc ? lay.gc[3] : '#8aa860') : rr() < 0.5 ? '#c89a3a' : '#a8502a' });
+    if (n === 4) for (let i = 0; i < 26; i++) wfx.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.04 + rr() * 0.05 });
+    if (n === 1 || n === 5) for (let i = 0; i < 4; i++) wfx.a.push({ x: rr(), y: 0.2 + i * 0.22 + rr() * 0.08, v: 0.004 + rr() * 0.004, s: 0.7 + rr() * 0.5 });
+  }
+  // 물가 거품 (땅 위 · 사람 아래): 물 쪽으로 밀려왔다 빠지는 흰 선 · 용암은 주황 불꽃 선
+  function shoreDraw() {
+    if (!wfx || !shoreE.length) return; const C = hex(wfx.foam), lo = fxLo;
+    for (const e of shoreE) { const cx = e.x + T / 2, cy = e.y + T / 2; if (!vis(cx, cy, 20)) continue;
+      const s = Math.sin(time * (wfx.lava ? 1.1 : 1.6) + e.ph), off = 1 + Math.round((s + 1) * (lo ? 0.8 : 1.3)), a = (wfx.lava ? 0.55 : 0.5) + s * 0.18;
+      g.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${a.toFixed(2)})`;
+      const len = T - e.a0 - e.a1, sh = Math.floor(time * 2 + e.ph) % 4;
+      if (e.dy) { const y = Math.round((e.dy < 0 ? e.y + off : e.y + T - 1 - off) - camY), x0 = Math.round(e.x + e.a0 - camX); if (lo) g.fillRect(x0, y, len, 1); else { g.fillRect(x0, y, Math.max(1, len - 5 - sh), 1); g.fillRect(x0 + len - 3 + (sh & 1), y, 3 - (sh & 1), 1); if (s > 0.4) g.fillRect(x0 + 3 + sh, y + (e.dy < 0 ? 1 : -1), 2, 1); } }
+      else { const x = Math.round((e.dx < 0 ? e.x + off : e.x + T - 1 - off) - camX), y0 = Math.round(e.y + e.a0 - camY); if (lo) g.fillRect(x, y0, 1, len); else { g.fillRect(x, y0, 1, Math.max(1, len - 5 - sh)); g.fillRect(x, y0 + len - 3 + (sh & 1), 1, 3 - (sh & 1)); if (s > 0.4) g.fillRect(x + (e.dx < 0 ? 1 : -1), y0 + 3 + sh, 1, 2); } } }
+    // 물보라 · 불똥: 보이는 물가에서 가끔 튐 (바다 · 삼도천 · 용암)
+    if (!lo && (wfx.n === 5 || wfx.n === 1 || wfx.lava) && Math.random() < (wfx.n === 5 ? 0.35 : 0.15) && parts.length < 220) { const e = shoreE[(Math.random() * shoreE.length) | 0], cx = e.x + T / 2 + rnd(-5, 5), cy = e.y + T / 2 + rnd(-5, 5);
+      if (vis(cx, cy, 0)) for (let k = 0; k < 3; k++) parts.push({ x: cx, y: cy, vx: rnd(-10, 10) - e.dx * 6, vy: -rnd(10, wfx.lava ? 30 : 20), life: rnd(0.35, 0.6), max: 0.6, col: wfx.lava ? (k ? '#ffb040' : '#ffe07a') : (k ? wfx.foam : '#ffffff'), g: wfx.lava ? 10 : 70 }); }
+  }
+  // 물 반짝임 (물이 있는 모든 새 지역): 물 칸 위 작은 별빛이 반짝였다 사라짐
+  function glintDraw() {
+    if (!wfx || !waterT.length || wfx.lava) return; const n = (wfx.n === 1 || wfx.n === 5 ? 30 : 16) >> fxLo, L = waterT.length;
+    for (let i = 0; i < n; i++) { const cyc = Math.floor(time * 0.55 + i * 0.37), q = waterT[(i * 131 + cyc * 977) % L], ph = (time * 0.55 + i * 0.37) % 1, x = q[0] * T + ((i * 5 + cyc * 3) % 13) + 1, y = q[1] * T + ((i * 7 + cyc * 5) % 13) + 1;
+      if (!vis(x, y, 4) || tileAt(x, y) !== 2) continue; const a = Math.sin(ph * Math.PI); if (a < 0.2) continue; const sx = Math.round(x - camX), sy = Math.round(y - camY);
+      g.fillStyle = a > 0.8 ? '#ffffff' : wfx.foam; g.globalAlpha = a; g.fillRect(sx, sy, 1, 1); if (a > 0.7) { g.fillRect(sx - 1, sy, 3, 1); if (a > 0.9) g.fillRect(sx, sy - 1, 1, 3); } g.globalAlpha = 1; }
+  }
+  // 세계 분위기 (지역 날씨 위에 얹음): 1환 삼도천 · 5환 바다 물안개 / 2환 황천 숲 낙엽 / 3환 염라전 촛불 깜빡임 / 4환 나락 불티 · 열기
+  function worldFxDraw(dt) {
+    if (!wfx) return; const n = wfx.n, lo = fxLo;
+    if ((n === 1 || n === 5) && lay.amb !== 'mist') wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.x = wrap(o.x + o.v * dt); for (let j = 0; j < 2; j++) { const cx = (o.x + j) * W * 1.3 - W * 0.65, cy = o.y * H + Math.sin(time * 0.3 + i) * 6; for (let yy = -6; yy <= 6; yy += 1) { const ww = 80 * o.s * Math.sqrt(1 - (yy * yy) / 36); g.fillStyle = n === 5 ? 'rgba(220,245,255,0.035)' : 'rgba(200,220,235,0.04)'; g.fillRect(Math.round(cx - ww), Math.round(cy + yy), Math.round(ww * 2), 1); } } });
+    if (n === 2) wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + Math.sin(time * 0.8 + o.ph) * 0.012 * dt + 0.004 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.7 + o.ph) * 5), y = Math.round(o.y * H), t = Math.floor(time * 2.5 + o.ph) % 3; g.fillStyle = o.c; if (t === 0) g.fillRect(x, y, 2, 1); else if (t === 1) { g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 1, 1, 1); } else g.fillRect(x, y, 1, 2); });
+    if (n === 3) for (const l of lanterns) { if (!vis(l.x, l.y)) continue; const f = Math.sin(time * 9.3 + l.x * 0.7) * 0.5 + Math.sin(time * 15.1 + l.y) * 0.3 + Math.sin(time * 3.1 + l.x) * 0.2; if (f < 0.1) continue; glow(l.x - camX, l.y - camY, Math.round(l.r * 1.4), l.col, l.a * 0.35 * f); }
+    if (n === 4) { wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.9 + o.ph) * 0.015) * W), y = Math.round(o.y * H), on = Math.sin(time * 7 + o.ph); g.globalAlpha = Math.min(1, o.y * 1.6); glow(x, y, 4, '#ff6a1a', 0.2); g.fillStyle = on > 0 ? '#ffb040' : '#ff5a1a'; g.fillRect(x, y, 1, on > 0.6 ? 2 : 1); g.globalAlpha = 1; });
+      if (!lo) for (let i = 0; i < 4; i++) { const y = Math.round(H - 10 - i * 9 - ((time * 12 + i * 9) % 9)), a = 0.05 - i * 0.01; g.fillStyle = `rgba(255,110,40,${a})`; for (let x = 0; x < W; x += 8) g.fillRect(x, y + Math.round(Math.sin(time * 3 + x * 0.09 + i) * 1.5), 8, 1); } }
+  }
+  // 저사양: 프레임이 길면 효과를 줄임 (2초마다 판단 · 오르내림 간격을 둠)
+  function fxPerf() { const now = performance.now(), d = fxLast ? Math.min(0.2, (now - fxLast) / 1000) : 1 / 60; fxLast = now; fxDt = fxDt * 0.95 + d * 0.05; if (fxForce != null) { fxLo = fxForce; return; } if (now > fxChk) { fxChk = now + 2000; if (!fxLo && fxDt > 1 / 36) fxLo = 1; else if (fxLo && fxDt < 1 / 50) fxLo = 0; } }
   // 화면 가장자리 어둠 (지역 색): 크기 · 색이 바뀔 때만 다시 만듦
   function vignette() {
     if (!lay || !lay.vig) return; const key = W + 'x' + H + lay.vig;
@@ -3766,8 +3854,9 @@ const Scene = (() => {
     // 빈 풀밭 채우기 (1환 지도 · 보상 없는 장식만 · 나무 배치 뒤라 나무 · 보상은 그대로)
     if (L.fill) { const [cnt, kinds] = L.fill, rf = seeded(301 + region * 7), C = L.rock || ['#4a4450', '#2a2630', '#6a6472'], tc = L.gc ? L.gc[3] : '#6a8a5a';
       const open = (x, y) => [[0, 0], [-10, 0], [10, 0], [0, -10], [0, 8]].every(([dx, dy]) => tileAt(x + dx, y + dy) === 0);
+      const crowd = (x, y) => objs.reduce((n, o) => n + (Math.abs(o.x + o.img.width / 2 - x) < 14 + o.img.width / 2 && Math.abs(o.base - y) < 12 ? 1 : 0), 0) + (POIS.some(q => x > q.x - 8 && x < q.x + q.w + 8 && y > q.y - 8 && y < q.y + q.h + 14) ? 9 : 0);
       for (let n = 0, m = 0; n < 400 && m < cnt; n++) { const x = (1.2 + rf() * 23.6) * T, y = (3.4 + rf() * 25.4) * T, kd = kinds[(rf() * kinds.length) | 0], sd = 400 + n;
-        if (busy(x, y) || !open(x, y) || Math.hypot(x - p.spawn[0] * T, y - p.spawn[1] * T) < 2 * T) continue; m++;
+        if (busy(x, y) || !open(x, y) || Math.hypot(x - p.spawn[0] * T, y - p.spawn[1] * T) < 2 * T || (mapsNow() && crowd(x, y) >= 2)) continue; m++;
         if (kd === 'rock') makeObj(14, 12, (x2, w, h) => rockObj(x2, w, h, C), x, y);
         else if (kd === 'reed') makeObj(12, 12, (x2, w, h) => reeds(x2, w, h, sd), x, y);
         else if (kd === 'dreed') makeObj(12, 12, (x2, w, h) => deadReeds(x2, w, h, sd), x, y);
@@ -3781,6 +3870,7 @@ const Scene = (() => {
         else makeObj(10, 8, (x2, w, h) => { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < w; i++) { const hh = 2 + Math.round(rq() * (h - 3)); r(i, h - hh, 1, hh, i % 3 ? tc : C[1]); } }, x, y);
       }
     }
+    if (mapsNow() && L.gc) gapFill(L, p, busy);   // 맵 디테일: 아직 휑한 풀밭에 지역 소품 더
     if (!walkable(reaper.x, reaper.y) || tileAt(reaper.x, reaper.y) === 4) { reaper.x = p.spawn[0] * T; reaper.y = p.spawn[1] * T; reaper.manual = null; reaper.target = null; }
     ambInit();
     minions.forEach(u => { if (!walkable(u.x, u.y)) { u.x = reaper.x + rnd(-10, 10); u.y = reaper.y + rnd(4, 10); } });
@@ -5186,6 +5276,7 @@ const Scene = (() => {
     g.fillStyle = 'rgba(190,210,255,0.55)';
     for (let i = 0; i < 18; i++) { const x = (i * 53 + time * 6) % MW, y = (i * 97) % MH; if (tileAt(x, y) === 2 && vis(x, y)) g.fillRect(Math.round(x - camX), Math.round(y - camY), 3, 1); }
     if (lay && lay.ripple && waterT.length) { g.fillStyle = lay.id === 'hell' ? 'rgba(255,200,90,0.5)' : 'rgba(200,235,255,0.4)'; for (let i = 0; i < Math.min(48, waterT.length); i++) { const q = waterT[(i * 37) % waterT.length], x = q[0] * T + ((time * (5 + (i % 3) * 3) + i * 7) % T), y = q[1] * T + (i * 5) % T; if (vis(x, y) && tileAt(x + 3, y) === 2) g.fillRect(Math.round(x - camX), Math.round(y - camY), 2 + (i % 3), 1); } }
+    if (wfx) { fxPerf(); glintDraw(); shoreDraw(); }   // 맵 디테일: 물 반짝임 · 물가 거품
     // 꽃밭 식물
     if (typeof Life !== 'undefined' && Game.S && Game.S.garden) PLOTS.forEach((p, i) => {
       if (!vis(p.x, p.y)) return;
@@ -5273,6 +5364,7 @@ const Scene = (() => {
     if (!flies.length) for (let i = 0; i < 24; i++) flies.push({ x: rnd(0, MW), y: rnd(0, MH), ph: rnd(0, 6), sp: rnd(0.3, 0.8) });
     for (const f of flies) { f.x += Math.sin(time * f.sp + f.ph) * 0.12; f.y += Math.cos(time * f.sp * 1.3 + f.ph) * 0.08; if (!vis(f.x, f.y, 2)) continue; const k = Math.sin(time * 2.2 + f.ph * 3); if (k > 0.1) { g.fillStyle = k > 0.7 ? '#fffbb0' : '#c8e870'; g.fillRect(Math.round(f.x - camX), Math.round(f.y - camY), 1, 1); } }
     if (lay) ambDraw();
+    if (wfx) worldFxDraw(Math.min(0.1, fxDt));   // 세계 분위기
     for (const p of parts) { if (!vis(p.x, p.y, 2)) continue; g.globalAlpha = Math.min(1, p.life / p.max * 1.5); g.fillStyle = p.col; g.fillRect(Math.round(p.x - camX), Math.round(p.y - camY), 1, 1); }
     rxFloat();
     g.globalAlpha = 1;
@@ -5429,6 +5521,7 @@ const Scene = (() => {
     rxEvDone() { if (rxE) { burst(rxE.x, rxE.y - 8, '#ffe08a', 26, 42); burst(rxE.x, rxE.y - 8, '#ffffff', 10, 30); rxE = null; rxTe = rnd(150, 300); } },
     wrName: v => WR2_NAME[v] || '',
     setRegion(i) { const n = Math.max(0, Math.min(REGIONS.length - 1, i)), L = layFor(n); if (n !== region || L !== lay || !groundC) { region = n; lay = L; build(); } },
+    fxLow(v) { fxForce = v == null ? null : v ? 1 : 0; },   // 맵 디테일 효과: null 자동 · 1 낮음 · 0 높음 (시험 패널)
     setKind(k) { kind = k; }, setRank(r) { rank = r; }, setRoomRank(r) { roomRk = r; }, setReborn(n) { rbTier = n || 0; const L = layFor(region); if (L !== lay) { lay = L; if (groundC) build(); } }, setMapRb(n) { mapRb = n == null ? null : n | 0; const L = layFor(region); if (L !== lay) { lay = L; if (groundC) build(); } }, rbDraw(ctx, x, y, h, t, tm, layer) { // 다른 캔버스(윤회 미리보기)에 윤회 이펙트 그리기. layer: 'under' 캐릭터 뒤 · 'over' 앞
       const sv = [g, camX, camY, rbTier, time]; g = ctx; camX = 0; camY = 0; rbTier = t; time = tm;
       try { if (layer === 'under') rbUnder({ x, y }, h); else { const k = Math.min(t, 5); if (k) rbOrbs(x, y, h, k, false);
