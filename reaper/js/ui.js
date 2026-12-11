@@ -852,6 +852,9 @@ const UI = (() => {
       if (S().rank <= 1 && !busy) { S().notified = S().rank; Sound.play('promote'); got(`레벨 <b>${Game.nextRank().lv}</b> 달성!<br><b>${RANKS[S().rank + 1].name}</b>(으)로 승진하면 혼 수확이 크게 늘어요`, { art: canPromoArt(), title: '승진할 수 있어요!', actions: [{ label: '승진하러 가기', cls: 'red', fn: () => goTab('rank') }] }); canPromoGo(); }
       else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
     }
+    { const w = Game.wpCheck(); if (w) { wpQ = w; if (tab === 'shop') render(); } }   // 새 세계 도착 패키지 (BAL.mapsOn): 환생으로 새 세계에 처음 오면 24시간 · 다른 창이 없을 때 띄움
+    if (wpQ && !lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !document.querySelector('.tk-bg')) { const w = wpQ; wpQ = 0; wPackBox(w); }
+    { let end = 0; document.querySelectorAll('[data-wpl]').forEach(el => { const l = Game.wpLeft(+el.dataset.wpl); el.textContent = fmtHms(l); if (l <= 0) end = 1; }); if (end && tab === 'shop') render(); }
     { const t = Game.lvpCheck(); if (t) lvpQ = t; }   // 레벨업 한정 패키지: 다른 창이 없을 때 띄움 (못 띄우면 위쪽 칩으로 다시 열 수 있음)
     if (lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !document.querySelector('.tk-bg')) { const t = lvpQ; lvpQ = 0; lvPackBox(t); }
     if (roomGuideDue() && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
@@ -903,6 +906,7 @@ const UI = (() => {
   const dot = (t, on) => $(`#tabs [data-tab="${t}"] .dot`).classList.toggle('on', on);
   const fmtDays = t => t >= 86400 ? `${Math.floor(t / 86400)}일 ${Math.floor(t % 86400 / 3600)}시간` : fmtTime(t);
   const fmtClock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const fmtHms = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };   // 시:분:초 (새 세계 도착 패키지 24시간)
   // 캔 꽃 그림이 통통 튀어 오르며 사라짐 (+개수)
   function floatImg(x, y, src, label) {
     const box = $('#floats'), e = document.createElement('div'); e.className = 'fl-img'; e.innerHTML = `<img class="px" src="${src}" alt=""><b>${label}</b>`;
@@ -1052,7 +1056,8 @@ const UI = (() => {
   }
   function renderShop(P) {
     const s = S();
-    let h = `<div class="sec">무료 보상</div><div class="grid2">
+    const WP = Game.wpActive();   // 새 세계 도착 패키지: 열려 있으면 상점 맨 위 (남은 시간)
+    let h = (WP.length ? `<div class="sec">새 세계 도착 패키지</div><div class="grid2">${WP.map(w => { const P = SHOP_IAP.find(p => p.wPack === w); return P ? `<div class="card pbox"><span class="tag">${P.tag}</span><img class="px" src="${IC(P.icon, 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc}</div><div class="ds" style="color:var(--gold)">남은 시간 <b data-wpl="${w}">${fmtHms(Game.wpLeft(w))}</b></div><button class="btn red" data-iap="${P.id}">${priceOf(P.id)}</button></div>` : ''; }).join('')}</div>` : '') + `<div class="sec">무료 보상</div><div class="grid2">
       <div class="card pbox"><img class="px" src="${IC('luck', 3)}"><div class="nm">2배 부적 ${BAL.AD_BOOST_MIN}분</div><div class="ds">광고를 보면 ${BAL.AD_BOOST_MIN}분 동안 혼 수확 · 화력 2배 · 하루 ${AD_LIMIT.boost}번</div>
         <button class="btn" data-act="boostAd" ${Game.adLeft('boost') > 0 ? '' : 'disabled'}>광고 보기<em>${Game.adLeft('boost')}/${AD_LIMIT.boost}</em></button></div>
       <div class="card pbox"><img class="px" src="${IC('jade', 4)}"><div class="nm">옥 ${BAL.FREE_JADE}개</div><div class="ds">매일 무료 ${AD_LIMIT.jfree}번 · 광고 ${AD_LIMIT.jade}번 · 자정에 다시 채워져요</div>
@@ -1061,7 +1066,7 @@ const UI = (() => {
     h += JADE_SHOP.map(J => `<div class="card pbox"><img class="px" src="${IC(J.hours ? (J.hours > 1 ? 'tscroll2' : 'tscroll') : J.boost ? 'luck' : 'minion', 3)}"><div class="nm">${J.name}</div><div class="ds">${J.desc}${J.minion ? ` · ${Game.minions()}/${Game.minionCap()}명` : ''}${J.hours ? `<br><b style="color:var(--soul)">+${fmt(Game.incomePerSec(true) * 3600 * J.hours)}</b>` : ''}</div>
       ${J.day ? `<div class="ds" style="color:var(--gold)">오늘 ${Game.jadeLeft(J.id)}/${J.day}회 남음</div>` : ''}${Game.jadeMaxed(J.id) ? (Game.minionCapCost() ? `<div class="ds" style="color:var(--gold)">정원이 가득 찼어요</div><button class="btn jade" data-mcap="1"><img class="px" src="${IC('jade', 2)}">정원 +5 · ${Game.minionCapCost()}</button>` : '<div class="ds" style="color:var(--gold)">졸개가 최대예요 (40명)</div>') : ''}${J.minion && Game.jadeMaxed(J.id) && Game.minionCapCost() ? '' : `<button class="btn jade" data-jade="${J.id}" ${Game.jadeCost(J.id) == null || Game.jadeMaxed(J.id) ? 'disabled' : s.jade >= Game.jadeCost(J.id) ? '' : 'data-short="jade"'}>${Game.jadeMaxed(J.id) ? '최대' : Game.jadeCost(J.id) == null ? '내일 다시' : `<img class="px" src="${IC('jade', 2)}">${Game.jadeCost(J.id)}`}</button>`}</div>`).join('');
     h += `</div><div class="sec">패키지</div><div class="grid2">`;
-    h += SHOP_IAP.filter(P => !P.lvPack && (!P.fev || FishEv.on())).sort((a, b) => !!b.pass - !!a.pass).map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px${P.rankReq ? ' rpimg' : ''}" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
+    h += SHOP_IAP.filter(P => !P.lvPack && !P.wPack && (!P.fev || FishEv.on())).sort((a, b) => !!b.pass - !!a.pass).map(P => { const left = Game.iapLeft(P.id), own = left <= 0, sl = P.seal ? Game.sealLeft() : 0; return `<div class="card pbox ${own ? 'owned' : ''}">${P.tag ? `<span class="tag">${P.tag}</span>` : ''}<img class="px${P.rankReq ? ' rpimg' : ''}" src="${IC(P.icon, P.icon === 'jade' ? 4 : 3)}"><div class="nm">${P.name}</div><div class="ds">${P.desc || '보석함에 바로 지급'}</div>
       ${P.daily ? `<div class="ds" style="color:var(--gold)">하루 ${P.daily}번 · 오늘 ${Math.max(0, left)}번 남음</div>` : ''}${sl > 0 ? `<div class="ds" style="color:var(--jade)">효과 남은 기간 ${fmtDays(sl)}</div>` : ''}
       ${P.seal ? `<div class="ds" style="color:var(--mute)">최대 ${Game.SEAL_MAX}개(${Game.SEAL_MAX * 7}일)까지 쌓여요 · 지금 ${Game.sealCount()}개</div>` : ''}
       <button class="btn red" data-iap="${P.id}" ${own ? 'disabled' : ''}>${own ? (P.pass ? (Game.passPaid() ? '이번 달 구매 완료' : '다음 달에 열려요') : P.rankReq && Game.rankPackBought(P) ? '구매 완료' : P.rankReq && !Game.rankPackOpen(P) ? `${RANKS[P.rankReq].name} 승진 후 구매` : P.seal ? `최대 ${Game.SEAL_MAX}개 활성화 중` : P.month ? '구매 완료' : P.daily ? '내일 다시' : '구매 완료') : priceOf(P.id)}</button></div>`; }).join('');
@@ -2116,7 +2121,7 @@ const UI = (() => {
     const bars = (val, gst, max, cls) => `<div class="ds-bars">${days.map(x => { const v = val(x), g = gst ? gst(x) : 0; return `<div class="ds-c" title="${x.d}"><i class="${cls}" style="height:${Math.round(v / max * 100)}%"><s style="height:${v ? Math.round(g / v * 100) : 0}%"></s></i><small>${v || ''}</small></div>`; }).join('')}</div><div class="ds-x">${days.map((x, i) => `<span>${i % 2 === days.length % 2 ? x.d.slice(3) : ''}</span>`).join('')}</div>`;
     const list = (obj, unit) => { const e = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); const m = Math.max(1, ...e.map(x => x[1])); return e.length ? e.map(([k, v]) => `<div class="ds-row"><span>${esc(k)}</span><i style="width:${Math.round(v / m * 100)}%"></i><b>${n(v)}${unit || ''}</b></div>`).join('') : '<p class="mute">아직 없어요</p>'; };
     const F = d.funnel || {}, fl = [['저장 있음', F.save], ['캐릭터 만듦', F.kind], ['튜토리얼 끝', F.tut], ['닉네임', F.nick], ['집무실 안내', F.office], ['선임 차사 이상', F.r3], ['염라대왕 · 윤회', F.r8]];
-    const PN = { jade_100: '옥 100', jade_550: '옥 550', jade_1200: '옥 1,200', starter_pack: '신입 패키지', promo_pack: '승진 응원', yeomra_seal_7d: '염라의 인장', remove_ads: '광고 제거', monthly_pass: '월급 봉투', season_pass: '시즌 패스', rank_pack_4: '차사장 패키지', rank4_pack: '차사장 패키지', rank_pack_5: '판관 패키지', rank5_pack: '판관 패키지', rank_pack_6: '명부 판관 패키지', rank6_pack: '명부 판관 패키지', rank_pack_7: '시왕 패키지', rank7_pack: '시왕 패키지', lvpack_1: '레벨업 축하', lvpack_2: '레벨업 특별', lvpack_3: '레벨업 황금' };
+    const PN = { jade_100: '옥 100', jade_550: '옥 550', jade_1200: '옥 1,200', starter_pack: '신입 패키지', promo_pack: '승진 응원', yeomra_seal_7d: '염라의 인장', remove_ads: '광고 제거', monthly_pass: '월급 봉투', season_pass: '시즌 패스', rank_pack_4: '차사장 패키지', rank4_pack: '차사장 패키지', rank_pack_5: '판관 패키지', rank5_pack: '판관 패키지', rank_pack_6: '명부 판관 패키지', rank6_pack: '명부 판관 패키지', rank_pack_7: '시왕 패키지', rank7_pack: '시왕 패키지', lvpack_1: '레벨업 축하', lvpack_2: '레벨업 특별', lvpack_3: '레벨업 황금', world_pack_1: '삼도천 도착', world_pack_2: '황천 숲 도착', world_pack_3: '염라전 도착', world_pack_4: '나락 도착', world_pack_5: '윤회의 바다 도착' };
     const RT = d.ret || {}, P = d.pay || {}, SF = d.safe || {};
     const RG = d.rng || {}, TD = d.today || '', NW = d.now || {};
     el.innerHTML = `<p class="ds-at"><b>${esc(d.at)}</b> 기준 (한국 시간) · 숫자는 모두 게스트 포함 · 계정 숫자는 운영자 · 정지 계정 제외</p>
@@ -2545,12 +2550,12 @@ const UI = (() => {
   let shopCat = 'all';
   function decoShop() {
     const s = S(), cats = [['all', '전체'], ['set', '세트'], ['floor', '바닥'], ['wall', '벽'], ['seat', '앉기'], ['chair', '의자'], ['premium', '귀한 것'], ['ex', '한정']];
-    const how = d => d.fish ? '물고기 도감 20종 완성' : d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
+    const how = d => d.wp ? `${['', '삼도천', '황천 숲', '염라전', '나락', '윤회의 바다'][d.wp]} 도착 패키지` : d.fish ? '물고기 도감 20종 완성' : d.nb ? '신입 7일 수련' : d.mug ? `무간지옥 ${d.mug}층` : d.hell ? '팔열지옥 상인 교환' : d.rb != null ? `${d.rb}환 달성` : d.rank != null ? (d.rank ? `${RANKS[d.rank].name} 승진` : '첫 출근 선물') : d.story != null ? `이야기 ${d.story + 1}장` : '의뢰 보상';
     const card = d => { const n = Decor.owned(d.id), ex = Decor.isEx(d); return `<div class="ds-card ${d.premium ? 'cash' : ''} ${ex ? 'ex' : ''}"><img class="px" src="${decoThumb(d.id, 3)}"><b>${d.name}</b><small>품격 +${d.pt}${d.seat ? ' · 앉기' : ''}${d.wall ? ' · 벽' : ''}</small><p>${d.desc}</p>${n ? `<em>보유 ${n}</em>` : ''}
       ${ex ? `<button class="btn dark" disabled>${n ? '획득 완료' : '🔒 ' + how(d)}</button>` : d.cash ? (s.rank >= d.rankReq ? `<button class="btn red" data-dcash="${d.id}">${priceOf('decor:' + d.id)}</button>` : `<button class="btn dark" disabled>🔒 ${RANKS[d.rankReq].name} 이상</button>`) : d.free ? '<button class="btn dark" disabled>무료 지급</button>' : `<button class="btn jade" data-dbuy="${d.id}" ${s.jade >= d.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${d.price}</button>`}</div>`; };
     const pack = P => { const got = Decor.packBought(P.id); return `<div class="ds-pack ${got ? 'got' : ''}"><div class="ds-pi">${P.items.map(id => `<img class="px" src="${decoThumb(id, 2)}">`).join('')}</div><div class="ds-pt"><b>${P.name}</b><small>${P.items.map(id => Decor.D(id).name).join(' · ')}</small><small><s>옥 ${P.full}</s> → <b class="sale">30% 할인</b></small></div>${got ? '<button class="btn dark" disabled>구매 완료</button>' : `<button class="btn jade" data-dpack="${P.id}" ${s.jade >= P.price ? '' : 'data-short="jade"'}><img class="px" src="${IC('jade', 2)}">${P.price}</button>`}</div>`; };
-    const list = shopCat === 'set' ? '' : DECOR.filter(d => !d.ev || evSeen(d.ev) || Decor.owned(d.id) > 0).filter(d => shopCat === 'all' || (shopCat === 'floor' && !d.wall) || (shopCat === 'wall' && d.wall) || (shopCat === 'seat' && d.seat) || (shopCat === 'premium' && d.premium) || (shopCat === 'ex' && Decor.isEx(d)) || (shopCat === 'chair' && d.chair)).sort((a, b) => (a.free ? 0 : a.price || (a.cash ? 50000 + a.rankReq * 10 : 99999 + (a.rank || 0) * 10 + (a.story != null ? 100 + a.story : 0))) - (b.free ? 0 : b.price || (b.cash ? 50000 + b.rankReq * 10 : 99999 + (b.rank || 0) * 10 + (b.story != null ? 100 + b.story : 0))));
-    const box = modal(`<h2>🏮 소품 상점 <small style="font-size:11px;color:var(--mute)">${DECOR.filter(d => Decor.owned(d.id)).length}/${DECOR.filter(d => !d.ev || evSeen(d.ev) || Decor.owned(d.id) > 0).length}종 보유</small></h2><p class="mute">옥으로 사요. 놓은 소품의 품격만큼 수확량이 올라요 (최대 +${Math.round(BAL.DECOR_MAX * 100)}%) · 보유 옥 <b style="color:var(--jade)">${fmt(s.jade)}</b></p>
+    const list = shopCat === 'set' ? '' : DECOR.filter(d => (!d.ev || evSeen(d.ev) || Decor.owned(d.id) > 0) && (!d.wp || BAL.mapsOn || Decor.owned(d.id) > 0)).filter(d => shopCat === 'all' || (shopCat === 'floor' && !d.wall) || (shopCat === 'wall' && d.wall) || (shopCat === 'seat' && d.seat) || (shopCat === 'premium' && d.premium) || (shopCat === 'ex' && Decor.isEx(d)) || (shopCat === 'chair' && d.chair)).sort((a, b) => (a.free ? 0 : a.price || (a.cash ? 50000 + a.rankReq * 10 : 99999 + (a.rank || 0) * 10 + (a.story != null ? 100 + a.story : 0))) - (b.free ? 0 : b.price || (b.cash ? 50000 + b.rankReq * 10 : 99999 + (b.rank || 0) * 10 + (b.story != null ? 100 + b.story : 0))));
+    const box = modal(`<h2>🏮 소품 상점 <small style="font-size:11px;color:var(--mute)">${DECOR.filter(d => Decor.owned(d.id)).length}/${DECOR.filter(d => (!d.ev || evSeen(d.ev) || Decor.owned(d.id) > 0) && (!d.wp || BAL.mapsOn || Decor.owned(d.id) > 0)).length}종 보유</small></h2><p class="mute">옥으로 사요. 놓은 소품의 품격만큼 수확량이 올라요 (최대 +${Math.round(BAL.DECOR_MAX * 100)}%) · 보유 옥 <b style="color:var(--jade)">${fmt(s.jade)}</b></p>
       <div class="ds-cats">${cats.map(([k, n]) => `<button data-dcat="${k}" class="${shopCat === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="ds-scroll">${shopCat === 'all' || shopCat === 'set' ? `<div class="ds-packs">${DECOR_PACKS.map(pack).join('')}</div>` : ''}${list ? `<div class="ds-grid">${list.map(card).join('')}</div>` : ''}</div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
@@ -3026,7 +3031,7 @@ const UI = (() => {
   function grantPaid(gid, key) {
     const s = S(); if (key) { s.txDone = s.txDone || []; if (s.txDone.includes(key)) return; s.txDone.push(key); if (s.txDone.length > 300) s.txDone = s.txDone.slice(-300); }
     if (gid.startsWith('decor:')) { const d = Decor.D(gid.slice(6)); if (d && Decor.buyCash(d.id, true)) { Sound.play('promote'); got(`${d.name} 구입! 책상 뒤에 놓아 보세요`, { emo: '🏮' }); decoBar(); } }
-    else { const P = SHOP_IAP.find(p => p.id === gid), s0 = { souls: s.souls, jade: s.jade, tk: s.tickets || 0 }; if (P && Game.iap(gid, true)) { Sound.play('promote'); got(paidList(P, s0), { title: `${P.name} 지급 완료!`, ...(P.icon && /^(rp\d|lvp|spass|mpass|minion|luck|scroll|ledger|ybait|fpass)$/.test(P.icon) ? { ic: P.icon } : { emo: '🎁' }), then: P.pass ? () => passBox() : P.fpass ? () => fpassBox() : null }); if (P.month) setTimeout(() => monthClaim(true), 4000); if (P.fev) FishEv.paid().then(() => { fpassHud(); if ($('#modal.on .fev-k')) evModal(true); else if ($('#modal.on .fp-k')) fpassBox(true); }); } }
+    else { const P = SHOP_IAP.find(p => p.id === gid), s0 = { souls: s.souls, jade: s.jade, tk: s.tickets || 0 }; if (P && Game.iap(gid, true)) { Sound.play('promote'); got(paidList(P, s0), { title: `${P.name} 지급 완료!`, ...(P.icon && /^(rp\d|lvp|wpack|spass|mpass|minion|luck|scroll|ledger|ybait|fpass)$/.test(P.icon) ? { ic: P.icon } : { emo: '🎁' }), then: P.pass ? () => passBox() : P.fpass ? () => fpassBox() : null }); if (P.month) setTimeout(() => monthClaim(true), 4000); if (P.fev) FishEv.paid().then(() => { fpassHud(); if ($('#modal.on .fev-k')) evModal(true); else if ($('#modal.on .fp-k')) fpassBox(true); }); } }
     Game.save(); if (S().kind) Cloud.pushSave(S(), true); render();
   }
   // 결제로 받은 것: 산 순간 실제로 늘어난 양 (혼은 그때 수확량 기준이라 직접 보여 줌)
@@ -3044,6 +3049,7 @@ const UI = (() => {
     if (P.pass) rows.push(row(RIC('spass', 2), '이번 달 시즌 패스 유료 보상 열림'));
     if (P.bait) rows.push(row(RIC('ybait', 2), `금빛 미끼 +${P.bait}개`));
     if (P.fpass) rows.push(row(RIC('fpass', 2), `낚시왕 월정액 ${P.fpass}일 (매일 금빛 미끼 ${P.dBait} · 현상금 옥 1.5배)`));
+    if (P.decor && Decor.D(P.decor)) rows.push(row(`<img class="px ric" src="${decoThumb(P.decor, 2)}" alt="">`, `${Decor.D(P.decor).name} 소품`));
     return `<span class="pg-list">${rows.join('')}</span>`;
   }
   async function pay(gid) {
@@ -3054,6 +3060,7 @@ const UI = (() => {
   function iapBox(id) {
     const P = SHOP_IAP.find(p => p.id === id);
     if (P.pass) { passBox(); return; }
+    if (P.wPack) { wPackBox(P.wPack); return; }
     if (P.month && Game.iapLeft(id) > 0) { monthBox(); return; }
     if (P.fev) { buyConfirm(id); return; }
     if (P.month && Game.iapLeft(id) <= 0) { modal(`<h2>${P.name}</h2><p>월급 봉투는 남은 기간이 ${Game.MONTH_RE}일 이하일 때 다시 살 수 있어요.</p><p class="mute">다시 사면 남은 기간 뒤에 30일이 이어서 붙어요.</p><div class="acts"><button class="btn dark" data-act="close">확인</button></div>`); return; }
@@ -3907,7 +3914,7 @@ const UI = (() => {
     box.querySelector('#rv-no').onclick = () => { closeModal(); Sound.play('open'); };
   }
   // 새 장소 안내: 차사장이 되면 뒷산 · 지옥 (0환 첫 승진 · 이미 차사장 이상이면 한 번), 시왕이 되면 정자 신선
-  let promoAt = 0, lvpQ = 0;
+  let promoAt = 0, lvpQ = 0, wpQ = 0;
   // 새 장소 안내는 평생 한 번: 뜨면 저장(rmGuide) + 기기(localStorage)에 모두 기록 → 정자 신선 안내도 따로 안 뜸
   const RG_KEY = 'reaper_rmguide', rgSeen = () => { try { return localStorage.getItem(RG_KEY) === '1'; } catch (e) { return false; } };
   const roomGuideDue = () => { const s = S(), g = s.rmGuide || {}; if (g.rooms || g.riddle || rgSeen()) return false; return s.kind && s.tut === 'done' && ((Game.roomRank() >= 4 && !g.rooms) || (Game.roomRank() >= 7 && !g.riddle)); };
@@ -3979,6 +3986,23 @@ const UI = (() => {
       <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(P.id)}</button></div>${payNote()}`);
     box.classList.add('rp-box');
     const iv = setInterval(() => { const el = box.querySelector('#lvp-left'); if (!el || !box.isConnected || !$('#modal').classList.contains('on')) return clearInterval(iv); const l = Game.lvpLeft(t); el.textContent = fmtClock(l); if (l <= 0) { clearInterval(iv); closeModal(); toast('레벨업 한정 패키지 판매가 끝났어요', 2600); } }, 1000);
+    box.querySelector('#rp-buy').onclick = () => { clearInterval(iv); closeModal(); pay(P.id); };
+  }
+  // 새 세계 도착 패키지 팝업 (BAL.mapsOn · 새 세계에 처음 온 뒤 24시간만 · 상점 맨 위에서도 열림)
+  const WP_NAME = ['', '삼도천', '황천 숲', '염라전', '나락', '윤회의 바다'];
+  function wPackBox(w) {
+    const P = SHOP_IAP.find(p => p.wPack === w); if (!P || !Game.wpActive().includes(w)) return; const d = Decor.D(P.decor);
+    const box = modal(`<div class="rp-head"><div class="rp-rays"></div><span class="rp-tag">${P.tag}</span><img class="px rp-ic lvp-ic" src="${IC('wpack', 5)}"><small>새 세계 ${WP_NAME[w]}에 도착했어요!</small><h2>${P.name}</h2></div>
+      <div class="lvp-time">남은 시간 <b id="lvp-left">${fmtHms(Game.wpLeft(w))}</b></div>
+      <div class="rp-items">
+        <div class="rp-it"><img class="px" src="${IC('jade', 3)}"><b>옥 ${fmt(P.jade)}</b></div>
+        <div class="rp-it"><img class="px" src="${ticketIc(3)}"><b>소환권 ${P.tickets}장</b></div>
+        ${d ? `<div class="rp-it wide"><img class="px" src="${decoThumb(d.id, 3)}"><b>${d.name}</b><small>이 패키지에서만 받는 소품 (품격 없음)</small></div>` : ''}
+      </div>
+      <p class="rp-note">이 세계에 처음 온 지금부터 24시간 동안만 살 수 있어요. 세계마다 한 번만 열려요. 창을 닫아도 상점 맨 위에서 다시 열 수 있어요.</p>
+      <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(P.id)}</button></div>${payNote()}`);
+    box.classList.add('rp-box');
+    const iv = setInterval(() => { const el = box.querySelector('#lvp-left'); if (!el || !box.isConnected || !$('#modal').classList.contains('on')) return clearInterval(iv); const l = Game.wpLeft(w); el.textContent = fmtHms(l); if (l <= 0) { clearInterval(iv); closeModal(); toast('새 세계 도착 패키지 판매가 끝났어요', 2600); } }, 1000);
     box.querySelector('#rp-buy').onclick = () => { clearInterval(iv); closeModal(); pay(P.id); };
   }
   function rankPackBox(id) {

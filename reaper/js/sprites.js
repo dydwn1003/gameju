@@ -215,6 +215,8 @@ const SP = (() => {
   UI_IC.seal = ['....KKKK....', '...K5yy5K...', '...K5555K...', '....K44K....', '..KKK44KKK..', '.K55555555K.', '.K5y555554K.', '.K44444444K.', '.KBoBBBBoBK.', '.KBBWBBWBBK.', '.KccccccccK.', '..KKKKKKKK..'];
   UI_IC.noads = ['...K.....K....', '....K...K.....', '.....K.K......', 'KKKKKKKKKKK...', 'KjEEEEEEEjK...', 'KjEyEEyyEjK...', 'KjyEyEyEyjK...', 'KjyyyEyEyKKKK.', 'KjyEyEyyKeeeeK', 'KjEEEEEEKZZZZK', 'KKKKKKKKKeeeeK', '...KjjjK.KKKK.'];   // 광고 제거: 'AD' 화면 + 금지 표시
   UI_IC.lvp = ['....KK....', '...K55K...', '..K5yy5K..', '.K5yyyy5K.', 'K55yyyy55K', 'KKK5yy5KKK', '..K5yy5K..', '..K5yy5K..', '..K5445K..', '..KKKKKK..'];
+  // 새 세계 도착 패키지: 붉은 세계 문 안에 푸른 소용돌이
+  UI_IC.wpack = ['KKKKKKKKKKKK', 'KBBBBBBBBBBK', 'KKKKKKKKKKKK', '.KcK5555KcK.', '.KBKQzzQKBK.', '.KBKzQQzKBK.', '.KBKQzWQKBK.', '.KBKzQQzKBK.', '.KBKQzzQKBK.', '.KBKqQQqKBK.', 'KKBKKKKKKBKK', 'KccK....KccK'];
   UI_IC.lock = ['...KKKK...', '..KiKKiK..', '..Ki..iK..', '..Ki..iK..', '.KKKKKKKK.', '.K555555K.', '.K54KK45K.', '.K554455K.', '.K555555K.', '.KKKKKKKK.'];
   // 업화석: 검보랏빛 흑요석에 붉은 업화가 갈라져 빛남
   UI_IC.hstone = ['....KKKK....', '...KllLLK...', '..KlwLLLLK..', '.KllLoBLLLK.', 'KlLLLBoLLLLK', 'KlLLBoyBLLRK', 'KLLLLBoBLLRK', 'KLLLBoLLLLRK', '.KLLoBLLLRK.', '..KLLLLLRK..', '...KLLRRK...', '....KKKK....'];

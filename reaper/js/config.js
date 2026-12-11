@@ -56,5 +56,6 @@ const APP = {
     rank7: { id: 'rank7_pack', type: 'consumable' },
     fbait10: { id: 'fish_bait_10', type: 'consumable' }, fbait33: { id: 'fish_bait_33', type: 'consumable' }, fbait75: { id: 'fish_bait_75', type: 'consumable' }, fpass: { id: 'fish_king_pass', type: 'consumable' },   // 낚시 경쟁 (금빛 미끼 · 낚시왕 월정액)
     lvp1: { id: 'lvpack_1', type: 'consumable' }, lvp2: { id: 'lvpack_2', type: 'consumable' }, lvp3: { id: 'lvpack_3', type: 'consumable' },   // 구글 rank_pack_7 은 스토어에서 상품을 못 불러와서 새 ID
+    wp1: { id: 'world_pack_1', type: 'consumable' }, wp2: { id: 'world_pack_2', type: 'consumable' }, wp3: { id: 'world_pack_3', type: 'consumable' }, wp4: { id: 'world_pack_4', type: 'consumable' }, wp5: { id: 'world_pack_5', type: 'consumable' },   // 새 세계 도착 패키지 (BAL.mapsOn · 세계마다 계정당 한 번 · 24시간)
   },
 };

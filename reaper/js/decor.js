@@ -166,6 +166,30 @@ const DECOR = (() => {
       r(4, 1, 2, 2, '#ffd04a'); r(4, 0, 1, 1, '#fff0a0'); r(4, 3, 2, 3, '#e8dcc8');
       box(r, 2, 6, 6, 5, '#e8dcc8', '#ffffff', '#c8bca8'); r(3, 8, 1, 1, '#1a0a0a'); r(6, 8, 1, 1, '#1a0a0a'); r(4, 10, 2, 1, '#8a7a68');
       r(4, 11, 2, 4, '#3a1a18'); box(r, 2, 15, 6, 2, '#3a1a18', '#5a2a24'); }) },
+    // ---------- 새 세계 도착 패키지 소품 (wp: 세계 · 품격 0 · 현금 패키지로만 · BAL.mapsOn) ----------
+    { id: 'wp_boat', name: '삼도천 등불 배', fw: 2, fh: 1, pt: 0, wp: 1, glow: '#ffcf6a', desc: '삼도천을 건너는 망자를 비추던 작은 등불 배', draw: () => mk(22, 16, r => {
+      r(10, 1, 1, 9, '#5a3a22'); r(11, 2, 3, 1, '#5a3a22'); r(13, 3, 1, 1, O); box(r, 12, 4, 3, 4, '#c83a3a', '#e05a5a', '#a02a2a'); r(13, 5, 1, 2, '#ffe08a');
+      r(1, 9, 20, 1, O); r(0, 10, 22, 1, O); r(1, 10, 20, 1, '#9a6a3a'); r(1, 11, 20, 3, O); r(2, 11, 18, 2, '#7a4a2a'); r(3, 13, 16, 1, '#5a3424'); r(2, 11, 18, 1, '#b07a44');
+      r(0, 9, 2, 1, '#9a6a3a'); r(20, 9, 2, 1, '#9a6a3a'); r(5, 8, 3, 1, '#e8d8a8'); r(6, 7, 1, 1, '#e8d8a8');
+      r(0, 14, 22, 1, '#3a6ab0'); r(3, 15, 5, 1, '#6a9ad8'); r(13, 15, 6, 1, '#6a9ad8'); }) },
+    { id: 'wp_foxlamp', name: '황천 숲 여우불 등롱', fw: 1, fh: 1, pt: 0, wp: 2, glow: '#8ad8ff', desc: '구미호가 숲길에 걸어 둔 푸른 여우불 등롱', draw: () => mk(12, 20, r => {
+      r(2, 0, 1, 2, '#c83a3a'); r(9, 0, 1, 2, '#c83a3a'); r(1, 2, 10, 1, O); r(1, 2, 10, 1, '#7a2a2a'); r(3, 1, 6, 1, '#a02a2a');
+      box(r, 2, 4, 8, 8, '#3a2a30', '#5a4048', '#2a1a20'); r(3, 5, 6, 6, '#1a2a48'); r(5, 6, 2, 4, '#8ad8ff'); r(4, 8, 4, 2, '#5ab0e8'); r(5, 6, 1, 1, '#ffffff'); r(6, 9, 1, 1, '#e8f8ff');
+      r(1, 12, 10, 1, O); r(1, 12, 10, 1, '#7a2a2a'); r(5, 13, 2, 4, '#5a3a22'); box(r, 2, 17, 8, 2, '#6a6a5a', '#8a8a78', '#4a4a3e');
+      r(0, 6, 1, 1, '#8ad8ff'); r(11, 9, 1, 1, '#5ab0e8'); }) },
+    { id: 'wp_mirror', name: '염라전 업경대 미니', fw: 1, fh: 1, pt: 0, wp: 3, glow: '#bfe8ff', desc: '망자의 지난 업을 비추는 업경대를 작게 본뜬 것', draw: () => mk(14, 20, r => {
+      for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y); if (d <= 5.6) r(7 + x, 6 + y, 1, 1, d > 4.6 ? O : d > 3.8 ? '#c89a30' : '#9ad0e8'); }
+      r(5, 4, 2, 1, '#e8f8ff'); r(4, 5, 1, 2, '#e8f8ff'); r(8, 7, 2, 1, '#6aa0c0'); r(6, 0, 2, 1, '#e0b040'); r(1, 6, 1, 1, '#e0b040'); r(12, 6, 1, 1, '#e0b040');
+      r(6, 12, 2, 3, O); r(6, 12, 2, 3, '#b08a2a'); box(r, 3, 15, 8, 3, '#7a3a2a', '#9a5a3a', '#5a2a1a'); r(4, 16, 1, 1, '#e0b040'); r(9, 16, 1, 1, '#e0b040'); r(6, 16, 2, 1, '#ffd34a'); }) },
+    { id: 'wp_brazier', name: '나락 화로', fw: 1, fh: 1, pt: 0, wp: 4, glow: '#ff6a2a', smoke: 1, desc: '나락의 불씨가 꺼지지 않는 무쇠 화로', draw: () => mk(14, 18, r => {
+      r(5, 1, 2, 2, '#ffd04a'); r(8, 2, 2, 2, '#ff9a2a'); r(3, 3, 8, 2, '#ff6a1a'); r(5, 3, 3, 2, '#ffd04a'); r(4, 5, 6, 1, '#ff9a2a'); r(6, 0, 1, 1, '#fff0a0');
+      r(0, 6, 14, 1, O); box(r, 1, 7, 12, 5, '#3a3a42', '#5a5a64', '#22222a'); r(3, 9, 2, 1, '#ff6a1a'); r(6, 9, 2, 1, '#ff9a2a'); r(9, 9, 2, 1, '#ff6a1a'); r(0, 6, 14, 1, '#5a5a64');
+      r(2, 12, 2, 4, O); r(10, 12, 2, 4, O); r(2, 12, 1, 4, '#4a4a52'); r(10, 12, 1, 4, '#4a4a52'); r(6, 12, 2, 3, O); r(1, 16, 4, 1, '#2a2a30'); r(9, 16, 4, 1, '#2a2a30'); }) },
+    { id: 'wp_shell', name: '윤회의 바다 소라 등대', fw: 1, fh: 1, pt: 0, wp: 5, glow: '#fff0a0', desc: '윤회의 바다 뱃길을 밝히는 소라 껍데기 등대', draw: () => mk(12, 22, r => {
+      r(5, 0, 2, 1, '#fff8d0'); r(4, 1, 4, 3, O); r(5, 1, 2, 2, '#ffe88a'); r(5, 1, 1, 1, '#ffffff'); r(3, 4, 6, 1, O); r(3, 4, 6, 1, '#c8586a');
+      r(3, 5, 6, 3, O); r(4, 5, 4, 2, '#f4d8c8'); r(2, 8, 8, 4, O); r(3, 8, 6, 3, '#f0c8b0'); r(1, 12, 10, 5, O); r(2, 12, 8, 4, '#e8b49a');
+      r(4, 6, 3, 1, '#d88a8a'); r(3, 9, 5, 1, '#d88a8a'); r(2, 13, 7, 1, '#d88a8a'); r(3, 15, 6, 1, '#c87a7a'); r(5, 10, 1, 1, '#ffffff'); r(4, 14, 1, 1, '#ffffff');
+      box(r, 1, 18, 10, 3, '#e8d8a8', '#f8ecc8', '#c8b888'); r(3, 19, 1, 1, '#6a9ad8'); r(7, 19, 2, 1, '#c8586a'); }) },
   ];
   list.forEach(d => { d.img = null; });
   return list;
@@ -187,7 +211,7 @@ const Decor = (() => {
   const REMOVED = { throne: 1500, yongsang: 1100 }; // 삭제된 소품: 갖고 있던 만큼 옥으로 돌려줌
   function ensure() { const s = S(); if (!s.decor) s.decor = { own: {}, placed: [], gift: 0 };
     if (!s.decor.clean2) { Object.keys(s.decor.own).forEach(id => { if (!D(id)) { if (REMOVED[id]) s.jade += REMOVED[id] * s.decor.own[id]; delete s.decor.own[id]; } }); s.decor.placed = s.decor.placed.filter(p => D(p.id)); s.decor.clean2 = 1; } if (!s.decor.gift) { DECOR.filter(d => d.free).forEach(d => (s.decor.own[d.id] = (s.decor.own[d.id] || 0) + 1)); s.decor.gift = 1; } return s.decor; }
-  const isEx = d => d.rank != null || d.story != null || !!d.quest || d.rb != null || !!d.ev || !!d.hell || !!d.mug || !!d.nb || !!d.fish; // 승진·이야기·의뢰·윤회·이벤트로만 얻는 소품
+  const isEx = d => d.rank != null || d.story != null || !!d.quest || d.rb != null || !!d.ev || !!d.hell || !!d.mug || !!d.nb || !!d.fish || !!d.wp; // 승진·이야기·의뢰·윤회·이벤트로만 얻는 소품
   // 유료 특제 의자 (테스트 결제): 그 직급에 오르면 살 수 있다
   // paid: 결제된 것은 계급과 상관없이 지급
   function buyCash(id, paid) { const d = D(id), s = S(); if (!d || !d.cash || (!paid && s.rank < (d.rankReq || 0))) return false; ensure().own[id] = owned(id) + 1; Game.save(); return true; }

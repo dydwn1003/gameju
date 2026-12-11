@@ -5,7 +5,7 @@ with adm as (select user_id from admins where user_id not in (select user_id fro
         union select user_id from bans),
 price(pid, won) as (values ('jade_100',1200),('jade_550',5900),('jade_1200',12000),('starter_pack',1200),('promo_pack',3300),('yeomra_seal_7d',9900),('remove_ads',6900),('monthly_pass',5900),
   ('rank_pack_4',3900),('rank4_pack',3900),('rank_pack_5',5900),('rank5_pack',5900),('rank_pack_6',7900),('rank6_pack',7900),('rank_pack_7',9900),('rank7_pack',9900),
-  ('season_pass',14900),('lvpack_1',2900),('lvpack_2',4900),('lvpack_3',7900),
+  ('season_pass',14900),('lvpack_1',2900),('lvpack_2',4900),('lvpack_3',7900),('world_pack_1',3900),('world_pack_2',4900),('world_pack_3',5900),('world_pack_4',7900),('world_pack_5',9900),
   ('chair_cc0',1200),('chair_cc1',1900),('chair_cc2',2500),('chair_cc3',3300),('chair_cc4',3900),('chair_cc5',4900),('chair_cc6',5900),('chair_cc7',7900),('chair_cc8',9900)),
 r as (select r.store, r.product, p.won,
         case when exists (select 1 from iap_refunds f where f.store = r.store and f.tx_id = r.tx_id) then '환불'
