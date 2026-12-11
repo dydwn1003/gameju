@@ -3675,21 +3675,23 @@ const Scene = (() => {
       const a0 = land(tt(x - Math.abs(dy), y - Math.abs(dx))) ? 6 : 0, a1 = land(tt(x + Math.abs(dy), y + Math.abs(dx))) ? 6 : 0;   // 둥글게 깎인 모서리는 짧게
       shoreE.push({ x: x * T, y: y * T, dx, dy, a0, a1, ph: ((x * 13 + y * 7) % 17) / 2.7 }); }
     const W2 = lay.water || ['#0a1a2a', '#16304a', '#c8e0ff'], lava = (() => { const c = hex(W2[1]); return c[0] > c[2] * 1.8 && c[0] > 120; })();
-    wfx = { n: worldN(), foam: W2[2], lava, a: [], hot: lava || worldN() === 4 };
+    const k = lay.key;   // 지역 날씨와 겹치거나 어울리지 않는 곳은 뺌 (동굴 · 바닷속 · 별하늘 · 얼음 · 독기 지옥 등)
+    wfx = { n: worldN(), foam: W2[2], lava, a: [], mist: /^(w1delta|w1stones|w1pier|w1lantern|w1falls|w1ice|w1mirror|w1shore|w5beach|w5whale|w5rainbow|w5peach|w5gate)$/.test(k) && !/fog/.test(lay.amb), leaf: /^(w2web|w2fox|w2temple|w2roots|w2sanct)$/.test(k), ember: /^(w4blade|w4saw|w4forge|w4feast)$/.test(k) };
     const rr = seeded(77 + region), n = wfx.n;
-    if (n === 2) for (let i = 0; i < 16; i++) wfx.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.025 + rr() * 0.02, c: rr() < 0.5 ? (lay.gc ? lay.gc[3] : '#8aa860') : rr() < 0.5 ? '#c89a3a' : '#a8502a' });
-    if (n === 4) for (let i = 0; i < 26; i++) wfx.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.04 + rr() * 0.05 });
-    if (n === 1 || n === 5) for (let i = 0; i < 4; i++) wfx.a.push({ x: rr(), y: 0.2 + i * 0.22 + rr() * 0.08, v: 0.004 + rr() * 0.004, s: 0.7 + rr() * 0.5 });
+    if (wfx.leaf) for (let i = 0; i < 16; i++) wfx.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.025 + rr() * 0.02, c: rr() < 0.5 ? (lay.gc ? lay.gc[3] : '#8aa860') : rr() < 0.5 ? '#c89a3a' : '#a8502a' });
+    if (wfx.ember) for (let i = 0; i < 26; i++) wfx.a.push({ x: rr(), y: rr(), ph: rr() * 6, v: 0.04 + rr() * 0.05 });
+    if (wfx.mist) for (let i = 0; i < 4; i++) wfx.a.push({ x: rr(), y: 0.2 + i * 0.22 + rr() * 0.08, v: 0.004 + rr() * 0.004, s: 0.7 + rr() * 0.5 });
   }
   // 물가 거품 (땅 위 · 사람 아래): 물 쪽으로 밀려왔다 빠지는 흰 선 · 용암은 주황 불꽃 선
   function shoreDraw() {
-    if (!wfx || !shoreE.length) return; const C = hex(wfx.foam), lo = fxLo;
-    for (const e of shoreE) { const cx = e.x + T / 2, cy = e.y + T / 2; if (!vis(cx, cy, 20)) continue;
+    if (!wfx || !shoreE.length) return; const lo = fxLo, x0v = camX - T - 4, x1v = camX + W + 4, y0v = camY - T - 4, y1v = camY + H + 4; g.fillStyle = wfx.foam;
+    for (const e of shoreE) { if (e.x < x0v || e.x > x1v || e.y < y0v || e.y > y1v) continue;
       const s = Math.sin(time * (wfx.lava ? 1.1 : 1.6) + e.ph), off = 1 + Math.round((s + 1) * (lo ? 0.8 : 1.3)), a = (wfx.lava ? 0.55 : 0.5) + s * 0.18;
-      g.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${a.toFixed(2)})`;
+      g.globalAlpha = a;
       const len = T - e.a0 - e.a1, sh = Math.floor(time * 2 + e.ph) % 4;
       if (e.dy) { const y = Math.round((e.dy < 0 ? e.y + off : e.y + T - 1 - off) - camY), x0 = Math.round(e.x + e.a0 - camX); if (lo) g.fillRect(x0, y, len, 1); else { g.fillRect(x0, y, Math.max(1, len - 5 - sh), 1); g.fillRect(x0 + len - 3 + (sh & 1), y, 3 - (sh & 1), 1); if (s > 0.4) g.fillRect(x0 + 3 + sh, y + (e.dy < 0 ? 1 : -1), 2, 1); } }
       else { const x = Math.round((e.dx < 0 ? e.x + off : e.x + T - 1 - off) - camX), y0 = Math.round(e.y + e.a0 - camY); if (lo) g.fillRect(x, y0, 1, len); else { g.fillRect(x, y0, 1, Math.max(1, len - 5 - sh)); g.fillRect(x, y0 + len - 3 + (sh & 1), 1, 3 - (sh & 1)); if (s > 0.4) g.fillRect(x + (e.dx < 0 ? 1 : -1), y0 + 3 + sh, 1, 2); } } }
+    g.globalAlpha = 1;
     // 물보라 · 불똥: 보이는 물가에서 가끔 튐 (바다 · 삼도천 · 용암)
     if (!lo && (wfx.n === 5 || wfx.n === 1 || wfx.lava) && Math.random() < (wfx.n === 5 ? 0.35 : 0.15) && parts.length < 220) { const e = shoreE[(Math.random() * shoreE.length) | 0], cx = e.x + T / 2 + rnd(-5, 5), cy = e.y + T / 2 + rnd(-5, 5);
       if (vis(cx, cy, 0)) for (let k = 0; k < 3; k++) parts.push({ x: cx, y: cy, vx: rnd(-10, 10) - e.dx * 6, vy: -rnd(10, wfx.lava ? 30 : 20), life: rnd(0.35, 0.6), max: 0.6, col: wfx.lava ? (k ? '#ffb040' : '#ffe07a') : (k ? wfx.foam : '#ffffff'), g: wfx.lava ? 10 : 70 }); }
@@ -3704,10 +3706,10 @@ const Scene = (() => {
   // 세계 분위기 (지역 날씨 위에 얹음): 1환 삼도천 · 5환 바다 물안개 / 2환 황천 숲 낙엽 / 3환 염라전 촛불 깜빡임 / 4환 나락 불티 · 열기
   function worldFxDraw(dt) {
     if (!wfx) return; const n = wfx.n, lo = fxLo;
-    if ((n === 1 || n === 5) && lay.amb !== 'mist') wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.x = wrap(o.x + o.v * dt); for (let j = 0; j < 2; j++) { const cx = (o.x + j) * W * 1.3 - W * 0.65, cy = o.y * H + Math.sin(time * 0.3 + i) * 6; for (let yy = -6; yy <= 6; yy += 1) { const ww = 80 * o.s * Math.sqrt(1 - (yy * yy) / 36); g.fillStyle = n === 5 ? 'rgba(220,245,255,0.035)' : 'rgba(200,220,235,0.04)'; g.fillRect(Math.round(cx - ww), Math.round(cy + yy), Math.round(ww * 2), 1); } } });
-    if (n === 2) wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + Math.sin(time * 0.8 + o.ph) * 0.012 * dt + 0.004 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.7 + o.ph) * 5), y = Math.round(o.y * H), t = Math.floor(time * 2.5 + o.ph) % 3; g.fillStyle = o.c; if (t === 0) g.fillRect(x, y, 2, 1); else if (t === 1) { g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 1, 1, 1); } else g.fillRect(x, y, 1, 2); });
+    if (wfx.mist) wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.x = wrap(o.x + o.v * dt); for (let j = 0; j < 2; j++) { const cx = (o.x + j) * W * 1.3 - W * 0.65, cy = o.y * H + Math.sin(time * 0.3 + i) * 6; for (let yy = -6; yy <= 6; yy += 1) { const ww = 80 * o.s * Math.sqrt(1 - (yy * yy) / 36); g.fillStyle = n === 5 ? 'rgba(220,245,255,0.035)' : 'rgba(200,220,235,0.04)'; g.fillRect(Math.round(cx - ww), Math.round(cy + yy), Math.round(ww * 2), 1); } } });
+    if (wfx.leaf) wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.y = wrap(o.y + o.v * dt); o.x = wrap(o.x + Math.sin(time * 0.8 + o.ph) * 0.012 * dt + 0.004 * dt); const x = Math.round(o.x * W + Math.sin(time * 1.7 + o.ph) * 5), y = Math.round(o.y * H), t = Math.floor(time * 2.5 + o.ph) % 3; g.fillStyle = o.c; if (t === 0) g.fillRect(x, y, 2, 1); else if (t === 1) { g.fillRect(x, y, 1, 1); g.fillRect(x + 1, y + 1, 1, 1); } else g.fillRect(x, y, 1, 2); });
     if (n === 3) for (const l of lanterns) { if (!vis(l.x, l.y)) continue; const f = Math.sin(time * 9.3 + l.x * 0.7) * 0.5 + Math.sin(time * 15.1 + l.y) * 0.3 + Math.sin(time * 3.1 + l.x) * 0.2; if (f < 0.1) continue; glow(l.x - camX, l.y - camY, Math.round(l.r * 1.4), l.col, l.a * 0.35 * f); }
-    if (n === 4) { wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.9 + o.ph) * 0.015) * W), y = Math.round(o.y * H), on = Math.sin(time * 7 + o.ph); g.globalAlpha = Math.min(1, o.y * 1.6); glow(x, y, 4, '#ff6a1a', 0.2); g.fillStyle = on > 0 ? '#ffb040' : '#ff5a1a'; g.fillRect(x, y, 1, on > 0.6 ? 2 : 1); g.globalAlpha = 1; });
+    if (wfx.ember) { wfx.a.forEach((o, i) => { if (lo && i % 2) return; o.y = wrap(o.y - o.v * dt); const x = Math.round(wrap(o.x + Math.sin(time * 0.9 + o.ph) * 0.015) * W), y = Math.round(o.y * H), on = Math.sin(time * 7 + o.ph); g.globalAlpha = Math.min(1, o.y * 1.6); glow(x, y, 4, '#ff6a1a', 0.2); g.fillStyle = on > 0 ? '#ffb040' : '#ff5a1a'; g.fillRect(x, y, 1, on > 0.6 ? 2 : 1); g.globalAlpha = 1; });
       if (!lo) for (let i = 0; i < 4; i++) { const y = Math.round(H - 10 - i * 9 - ((time * 12 + i * 9) % 9)), a = 0.05 - i * 0.01; g.fillStyle = `rgba(255,110,40,${a})`; for (let x = 0; x < W; x += 8) g.fillRect(x, y + Math.round(Math.sin(time * 3 + x * 0.09 + i) * 1.5), 8, 1); } }
   }
   // 저사양: 프레임이 길면 효과를 줄임 (2초마다 판단 · 오르내림 간격을 둠)
@@ -5276,7 +5278,7 @@ const Scene = (() => {
     g.fillStyle = 'rgba(190,210,255,0.55)';
     for (let i = 0; i < 18; i++) { const x = (i * 53 + time * 6) % MW, y = (i * 97) % MH; if (tileAt(x, y) === 2 && vis(x, y)) g.fillRect(Math.round(x - camX), Math.round(y - camY), 3, 1); }
     if (lay && lay.ripple && waterT.length) { g.fillStyle = lay.id === 'hell' ? 'rgba(255,200,90,0.5)' : 'rgba(200,235,255,0.4)'; for (let i = 0; i < Math.min(48, waterT.length); i++) { const q = waterT[(i * 37) % waterT.length], x = q[0] * T + ((time * (5 + (i % 3) * 3) + i * 7) % T), y = q[1] * T + (i * 5) % T; if (vis(x, y) && tileAt(x + 3, y) === 2) g.fillRect(Math.round(x - camX), Math.round(y - camY), 2 + (i % 3), 1); } }
-    if (wfx) { fxPerf(); glintDraw(); shoreDraw(); }   // 맵 디테일: 물 반짝임 · 물가 거품
+    if (wfx && mapsNow()) { fxPerf(); glintDraw(); shoreDraw(); }   // 맵 디테일: 물 반짝임 · 물가 거품
     // 꽃밭 식물
     if (typeof Life !== 'undefined' && Game.S && Game.S.garden) PLOTS.forEach((p, i) => {
       if (!vis(p.x, p.y)) return;
@@ -5364,7 +5366,7 @@ const Scene = (() => {
     if (!flies.length) for (let i = 0; i < 24; i++) flies.push({ x: rnd(0, MW), y: rnd(0, MH), ph: rnd(0, 6), sp: rnd(0.3, 0.8) });
     for (const f of flies) { f.x += Math.sin(time * f.sp + f.ph) * 0.12; f.y += Math.cos(time * f.sp * 1.3 + f.ph) * 0.08; if (!vis(f.x, f.y, 2)) continue; const k = Math.sin(time * 2.2 + f.ph * 3); if (k > 0.1) { g.fillStyle = k > 0.7 ? '#fffbb0' : '#c8e870'; g.fillRect(Math.round(f.x - camX), Math.round(f.y - camY), 1, 1); } }
     if (lay) ambDraw();
-    if (wfx) worldFxDraw(Math.min(0.1, fxDt));   // 세계 분위기
+    if (wfx && mapsNow()) worldFxDraw(Math.min(0.1, fxDt));   // 세계 분위기
     for (const p of parts) { if (!vis(p.x, p.y, 2)) continue; g.globalAlpha = Math.min(1, p.life / p.max * 1.5); g.fillStyle = p.col; g.fillRect(Math.round(p.x - camX), Math.round(p.y - camY), 1, 1); }
     rxFloat();
     g.globalAlpha = 1;
