@@ -2788,7 +2788,7 @@ const UI = (() => {
   function mapRows() {
     const c = Game.mapCur(), at = Game.mapPos(), rows = [];
     if (!mapOpenW) mapOpenW = { [at.w]: 1 };
-    for (let w = c.w; w >= 0; w--) {
+    for (let w = 0; w <= c.w; w++) {   // 위에서 아래로 0환 → 지금 환, 세계 안은 첫 계급 → 마지막 계급
       const regs = REGIONS.map((_, i) => i).filter(i => Game.mapCan(w, i)); if (!regs.length) continue;
       const open = !!mapOpenW[w], hereW = at.w === w;
       rows.push(`<div class="qrow pbox mworld${open ? ' open' : ''}" data-mw="${w}"><div class="info"><b>${WORLD_NAME[w] || ''}</b> <span class="mute">${w}환</span>${hereW ? ' <span class="mute mhere">지금 여기</span>' : ''}</div><span class="mcnt">${regs.length}/${REGIONS.length}</span></div>`);
@@ -2803,11 +2803,19 @@ const UI = (() => {
     box.querySelectorAll('[data-mw]').forEach(r => r.onclick = () => { const w = +r.dataset.mw; mapOpenW[w] = mapOpenW[w] ? 0 : 1; Sound.play('tap');
       const t = document.createElement('div'); t.innerHTML = mapRows(); const nl = t.querySelector('.mlist'), ol = box.querySelector('.mlist'); if (nl && ol) ol.replaceWith(nl); mapGoBind(box, done); });
   }
+  // 처음 열 때 지금 있는 세계 줄이 보이게 (아래로 갈수록 높은 환이라 스크롤을 내려 줌)
+  function mapScrollHere(root) {
+    const at = Game.mapPos(), hw = root.querySelector(`.mworld[data-mw="${at.w}"]`); if (!hw) return;
+    let sc = hw.parentElement; while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+    if (!sc || sc === document.body) return;
+    sc.scrollTop += hw.getBoundingClientRect().top - sc.getBoundingClientRect().top - 44;
+  }
   function mapModal() {
     if (!BAL.mapsOn || typeof WORLDS === 'undefined') return;
     mapOpenW = null;
     const box = modal(`${mapRows()}<div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     mapGoBind(box, closeModal);
+    mapScrollHere(box);
   }
   // 지역 이름표를 누르면 바로 밑에 펼쳐지는 목록 (같은 목록 줄 · 화면 밖으로 안 나가고 길면 스크롤)
   const mapDropOk = () => !visiting && !parade && !document.body.classList.contains('parading') && !document.body.classList.contains('ui-off') && !document.body.classList.contains('in-office-t') && typeof WORLDS !== 'undefined';
@@ -2818,7 +2826,7 @@ const UI = (() => {
     const d = document.createElement('div'); d.id = 'rgdrop'; d.className = 'mbox pbox rgdrop';
     d.style.cssText = `left:${Math.round(Math.max(8, Math.min(r.left, vw - w - 8)))}px;top:${top}px;width:${w}px;max-height:${Math.max(160, vh - top - 12)}px`;
     mapOpenW = null; d.innerHTML = mapRows(); document.body.appendChild(d); e.classList.add('open');
-    mapGoBind(d, mapDropClose);
+    mapGoBind(d, mapDropClose); mapScrollHere(d);
   }
   function rdexClaimGo(w, i, again) { const r = Life.rdexClaim(w, i); if (r) { Sound.play('promote'); got(`${WORLDS[w][i].name} 도감 완성! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again }); } else again(); }
   function rdexRegion(w, i) {

@@ -857,7 +857,7 @@ Object.assign(REGION_X, {
   w5gate: { soul: 'wheel', sname: '윤회 혼', rq: ['wraith', 2, 1, '「윤회귀 두 마리가 수레바퀴를 거꾸로 돌리려 해요! 두 마리만 막아 주세요. 그래야 저도 다음 생으로 가요.」'], lmName: '윤회의 수레바퀴', lmLore: '모든 혼이 마지막에 닿는 거대한 수레바퀴예요. 한 바퀴 돌 때마다 혼 하나가 빛이 되어 새 생으로 떠나요. 저승사자의 긴 여정도 여기서 끝나요.' },
 });
 WORLDS.forEach(W => W.forEach(L => { if (L && REGION_X[L.key]) Object.assign(L, REGION_X[L.key]); }));
-const WORLD_NAME = ['이승에서 저승으로', '삼도천', '황천 숲', '염라전', '나락', '윤회의 바다'];   // 지역 도감에서 세계(환) 이름
+const WORLD_NAME = ['저승 입문 길', '삼도천', '황천 숲', '염라전', '나락', '윤회의 바다'];   // 지역 도감에서 세계(환) 이름
 const worldOf = rb => Math.min(Math.max(0, rb | 0), WORLDS.length - 1);
 // 지금 서 있는 지역 (대개편이 꺼져 있거나 원래 지역이면 null)
 function regionNow() {

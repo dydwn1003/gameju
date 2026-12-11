@@ -20,7 +20,7 @@ T = {
  '랜드마크': ('ランドマーク', '地标', 'Landmark'),
  '지역 사람': ('地域の人', '当地居民', 'Local'),
  '지역 사람에게 말을 걸고, 원귀를 퇴치하고, 큰 랜드마크를 누르면 지역 도감에 올라요. 한 지역을 다 모으면 옥 {0}과 혼 {1}치를 한 번 받아요.': ('地域の人に話しかけ、怨鬼を退治し、大きなランドマークをタップすると地域図鑑に載ります。ひとつの地域を全部集めると玉 {0}と魂{1}分を一度もらえます。', '与当地居民交谈、击退怨鬼、点击大型地标即可登记到地区图鉴。集齐一个地区可领取一次玉 {0}和{1}的魂。', 'Talk to locals, defeat wraiths and tap big landmarks to fill the Local Codex. Complete a region once for Jade {0} and {1} of souls.'),
- '이승에서 저승으로': ('この世からあの世へ', '从阳间到阴间', 'Into the Underworld'),
+ '저승 입문 길': ('冥途の入口道', '冥途入门路', 'Path into the Underworld'),
  # 혼 이름
  '도깨비불 혼': ('鬼火の魂', '鬼火魂', 'Goblin-fire souls'),
  '구름 혼': ('雲の魂', '云魂', 'Cloud souls'),
