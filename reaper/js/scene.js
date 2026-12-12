@@ -3125,11 +3125,26 @@ const Scene = (() => {
       x *= T; y *= T;
       makeObj(52, 72, (x2, w, h) => { const r = rectOn(x2), cx = w / 2;
         for (let i = 0; i < 7; i++) { const px = cx - 18 + i * 6; r(px - 1, h - 12, 7, 8, '#1a1a0a'); r(px, h - 11, 5, 6, i % 2 ? '#ff9ac0' : '#ffb8d4'); r(px + 1, h - 11, 2, 2, '#fff0f4'); } r(cx - 20, h - 5, 40, 5, '#5a5040'); r(cx - 20, h - 5, 40, 1, '#a8a084');
-        r(cx - 11, 30, 22, h - 42, '#2a1a06'); r(cx - 10, 31, 20, h - 43, '#a8401e'); r(cx - 10, 31, 6, h - 43, '#c8602e'); r(cx + 6, 31, 4, h - 43, '#7a2a14'); for (let yy = 36; yy < h - 14; yy += 6) { r(cx - 8, yy, 6, 1, '#e0a040'); r(cx + 2, yy + 2, 6, 1, '#e0a040'); }   // 가사 주름
-        r(cx - 10, 30, 20, 3, '#c8a040'); r(cx - 10, 30, 20, 1, '#ffd34a');
-        disc0(r, cx, 21, 8, '#2a1a06'); disc0(r, cx, 21, 7, '#e0b050'); r(cx - 6, 16, 12, 2, '#f4d890'); r(cx - 4, 21, 3, 1, '#7a5014'); r(cx + 1, 21, 3, 1, '#7a5014'); r(cx - 1, 24, 2, 1, '#b07a24'); r(cx - 1, 18, 2, 2, '#fff4c8'); r(cx - 8, 21, 2, 4, '#c8903a'); r(cx + 6, 21, 2, 4, '#c8903a');
-        disc0(r, cx - 4, 42, 4, '#2a1a06'); disc0(r, cx - 4, 42, 3, '#e0b050'); disc0(r, cx - 4, 39, 3, '#1a1a0a'); disc0(r, cx - 4, 39, 2, '#ffe08a'); r(cx - 5, 38, 1, 1, '#ffffff');   // 여의주
-        r(cx + 12, 8, 2, h - 14, '#1a1a0a'); r(cx + 12, 9, 1, h - 16, '#c8a040'); for (let i = 0; i < 3; i++) { disc0(r, cx + 10, 6 + i * 3, 2, '#c8a040'); disc0(r, cx + 15, 6 + i * 3, 2, '#c8a040'); } r(cx + 11, 0, 4, 5, '#ffd34a'); r(cx + 12, 1, 2, 2, '#fff4c8'); disc0(r, cx + 11, 34, 3, '#e0b050');
+        // 몸: 어깨가 둥글고 아래로 퍼지는 가사 (왼쪽 밝게 · 오른쪽 어둡게) · 옷자락 주름 · 왼 어깨에서 내려오는 금빛 띠
+        for (let yy = 30; yy < h - 11; yy++) { const k2 = (yy - 30) / (h - 41), hw = Math.round((yy < 33 ? 7 + (yy - 30) : 10) + k2 * 4);
+          r(cx - hw - 1, yy, hw * 2 + 2, 1, '#2a1a06'); r(cx - hw, yy, hw * 2, 1, '#a8401e'); r(cx - hw, yy, Math.max(2, Math.round(hw * 0.55)), 1, '#c8602e'); r(cx - hw, yy, 1, 1, '#e08a4a'); r(cx + hw - 4, yy, 4, 1, '#7a2a14'); }
+        r(cx - 8, 29, 16, 1, '#2a1a06'); r(cx - 15, h - 11, 30, 1, '#2a1a06');
+        for (let yy = 46; yy < h - 12; yy++) { [-9, -3, 4, 9].forEach((dx, q) => { if ((yy + q * 3) % 11 < 8) r(cx + dx, yy, 1, 1, q < 2 ? '#8a3216' : '#5a1c0c'); }); }   // 옷자락 세로 주름
+        for (let d = 0; d < 20; d++) { const px = cx - 8 + d, py = 31 + Math.round(d * 0.75); r(px, py, 2, 3, '#c8a040'); r(px, py, 2, 1, '#ffd34a'); }   // 금빛 띠
+        r(cx - 14, h - 14, 28, 2, '#c8a040'); r(cx - 14, h - 14, 28, 1, '#ffd34a');   // 옷단
+        r(cx - 3, 27, 6, 3, '#2a1a06'); r(cx - 2, 27, 4, 3, '#c8903a');   // 목
+        // 머리: 민머리 · 긴 귀 · 감은 눈 · 이마 백호 · 옅은 미소
+        disc0(r, cx, 20, 8, '#2a1a06'); disc0(r, cx, 20, 7, '#e0b050'); r(cx - 5, 14, 8, 2, '#f4d890'); r(cx - 6, 16, 3, 3, '#f4d890'); r(cx + 4, 21, 3, 5, '#c8903a');
+        r(cx - 9, 19, 2, 7, '#2a1a06'); r(cx - 8, 20, 1, 5, '#c8903a'); r(cx + 8, 19, 2, 7, '#2a1a06'); r(cx + 8, 20, 1, 5, '#c8903a');
+        r(cx - 5, 21, 3, 1, '#7a5014'); r(cx - 6, 20, 1, 1, '#7a5014'); r(cx + 2, 21, 3, 1, '#7a5014'); r(cx + 5, 20, 1, 1, '#7a5014'); r(cx - 1, 17, 2, 2, '#fff4c8'); r(cx - 2, 24, 4, 1, '#b07a24'); r(cx - 3, 23, 1, 1, '#b07a24'); r(cx + 2, 23, 1, 1, '#b07a24');
+        // 왼손: 가슴 앞에 받쳐 든 여의주 · 소매
+        r(cx - 12, 36, 9, 8, '#2a1a06'); r(cx - 11, 37, 7, 6, '#c8602e'); r(cx - 11, 37, 7, 1, '#e08a4a'); r(cx - 7, 44, 6, 3, '#2a1a06'); r(cx - 6, 44, 4, 2, '#e0b050');
+        disc0(r, cx - 4, 40, 4, '#1a1a0a'); disc0(r, cx - 4, 40, 3, '#ffe08a'); r(cx - 6, 38, 2, 2, '#ffffff'); r(cx - 2, 42, 2, 1, '#e0a040');
+        // 오른손: 석장을 쥔 손 · 소매 · 석장(머리 장식 · 고리 여섯)
+        r(cx + 5, 34, 9, 9, '#2a1a06'); r(cx + 6, 35, 7, 7, '#a8401e'); r(cx + 6, 35, 7, 1, '#c8602e'); r(cx + 10, 37, 3, 5, '#7a2a14');
+        r(cx + 12, 9, 3, h - 15, '#1a1a0a'); r(cx + 13, 10, 1, h - 17, '#e0b050'); r(cx + 10, 33, 6, 4, '#2a1a06'); r(cx + 11, 34, 4, 2, '#e0b050');
+        r(cx + 10, 1, 7, 9, '#1a1a0a'); r(cx + 11, 2, 5, 7, '#ffd34a'); r(cx + 12, 3, 3, 5, '#1a1a0a'); r(cx + 13, 0, 1, 2, '#ffd34a'); r(cx + 12, 3, 1, 1, '#fff4c8');
+        for (let i = 0; i < 3; i++) { [[cx + 9, 1], [cx + 16, 1]].forEach(([px]) => { r(px - 1, 9 + i * 4, 3, 4, '#1a1a0a'); r(px, 10 + i * 4, 1, 2, '#ffd34a'); }); }
         lanterns.push({ x: cx, y: 22, col: '#ffe08a', r: 30, a: 0.16 });
       }, x, y); emit.push({ x, y: y - 50, k: 'w4halo', w: 13 });
     },
@@ -3426,7 +3441,7 @@ const Scene = (() => {
         g.fillStyle = '#14142a'; g.fillRect(px - 1, py, 3, 2); g.fillRect(px + d * 2, py, 1, 1); g.fillStyle = '#4a6ae8'; g.fillRect(px - 3, py - fl, 2, 1); g.fillRect(px + 2, py - fl, 2, 1); g.fillStyle = '#ffffff'; g.fillRect(px, py + 1, 1, 1); g.fillStyle = '#14142a'; g.fillRect(px - d * 2, py + 1, 2, 1); } }
     if (e.k === 'w5wheel') { const sx = Math.round(e.x - camX), sy = Math.round(e.y - camY), a0 = time * 0.35, R0 = w;   // 윤회의 수레바퀴: 금빛 바퀴가 천천히 돎 · 바퀴살 여덟 · 둘레 혼구슬
       glow(sx, sy, R0 + 10, '#ffe8a0', 0.16 + Math.sin(time * 1.1) * 0.04);
-      for (let a = 0; a < 96; a++) { const an = a / 96 * Math.PI * 2; for (const [rad, c] of [[R0 + 1, '#5a4010'], [R0, '#ffd34a'], [R0 - 1, '#c8a030'], [R0 - 2, '#5a4010']]) { g.fillStyle = c; g.fillRect(Math.round(sx + Math.cos(an) * rad), Math.round(sy + Math.sin(an) * rad), 1, 1); } }
+      for (let a = 0; a < 192; a++) { const an = a / 192 * Math.PI * 2; for (const [rad, c] of [[R0 + 1, '#5a4010'], [R0, '#ffd34a'], [R0 - 1, '#c8a030'], [R0 - 2, '#5a4010']]) { g.fillStyle = c; g.fillRect(Math.round(sx + Math.cos(an) * rad), Math.round(sy + Math.sin(an) * rad), 1, 1); } }
       for (let i = 0; i < 8; i++) { const an = a0 + i / 8 * Math.PI * 2; for (let d = 5; d < R0 - 2; d++) { g.fillStyle = d % 3 ? '#e8c050' : '#fff0b0'; g.fillRect(Math.round(sx + Math.cos(an) * d), Math.round(sy + Math.sin(an) * d), 1, 1); } const ox = Math.round(sx + Math.cos(an) * (R0 + 4)), oy = Math.round(sy + Math.sin(an) * (R0 + 4)); glow(ox, oy, 3, '#ffffff', 0.3); g.fillStyle = i % 2 ? '#ffffff' : '#c8e8ff'; g.fillRect(ox - 1, oy - 1, 3, 3); }
       g.fillStyle = '#5a4010'; g.fillRect(sx - 5, sy - 5, 11, 11); g.fillStyle = '#ffd34a'; g.fillRect(sx - 4, sy - 4, 9, 9); g.fillStyle = '#fff4c8'; g.fillRect(sx - 2, sy - 2, 5, 5); g.fillStyle = '#ffb0d0'; g.fillRect(sx - 1, sy - 1, 3, 3);
       if (Math.random() < 0.12) parts.push({ x: e.x + rnd(-R0, R0), y: e.y + rnd(-R0, R0), vx: 0, vy: rnd(-12, -5), life: 1.8, max: 1.8, col: Math.random() < 0.5 ? '#ffffff' : '#ffe08a', g: 0 }); }
@@ -3475,11 +3490,12 @@ const Scene = (() => {
     },
     whale(x, y) {   // 물 뿜는 고래: 물 위로 솟은 커다란 등 · 등에 작은 섬과 야자수 · 눈 · 지느러미 · 숨구멍 (물기둥은 emit)
       x *= T; y *= T;
-      makeObj(92, 48, (x2, w, h) => { const r = rectOn(x2);
+      makeObj(92, 60, (x2, w, h) => { const r = rectOn(x2);
         for (let xx = 0; xx < 80; xx++) { const k2 = xx / 79, top = Math.round(h - 10 - Math.sin(Math.pow(k2, 0.8) * Math.PI) * 22 - (k2 > 0.7 ? (k2 - 0.7) * 10 : 0)); r(6 + xx, top - 1, 1, 1, '#0a1a2e'); r(6 + xx, top, 1, h - 8 - top, '#3a5a8a'); r(6 + xx, top, 1, 3, '#6a8ab8'); if (xx % 9 === 4) r(6 + xx, top + 6, 1, 4, '#2a4a7a'); }
         for (let xx = 30; xx < 78; xx++) r(6 + xx, h - 12, 1, 4, xx % 3 ? '#c8d8e8' : '#a8b8c8');   // 배 줄무늬
         r(73, h - 20, 3, 3, '#0a1a2e'); r(74, h - 20, 1, 1, '#ffffff'); r(66, h - 13, 10, 1, '#1a2a4a');
-        r(0, h - 26, 8, 4, '#0a1a2e'); r(1, h - 25, 6, 2, '#3a5a8a'); r(2, h - 30, 4, 5, '#3a5a8a'); r(-1, h - 32, 4, 3, '#3a5a8a'); r(4, h - 32, 4, 3, '#3a5a8a');   // 꼬리
+        r(0, h - 26, 8, 4, '#0a1a2e'); r(1, h - 25, 6, 2, '#3a5a8a'); r(2, h - 30, 4, 5, '#3a5a8a'); r(0, h - 32, 3, 3, '#3a5a8a'); r(5, h - 32, 3, 3, '#3a5a8a'); r(0, h - 33, 3, 1, '#0a1a2e'); r(5, h - 33, 3, 1, '#0a1a2e'); r(1, h - 32, 1, 1, '#6a8ab8'); r(6, h - 32, 1, 1, '#6a8ab8');   // 꼬리
+        { const st = [[2, 22, 5], [3, 19, 6], [5, 16, 7], [7, 13, 8]]; st.forEach(([px, dy, ww]) => r(px - 1, h - dy - 1, ww + 2, 6, '#0a1a2e')); st.forEach(([px, dy, ww]) => r(px, h - dy, ww, 5, '#3a5a8a')); st.forEach(([px, dy, ww]) => r(px, h - dy, 2, 1, '#6a8ab8')); }   // 꼬리 자루: 꼬리와 몸통을 이음 (떨어져 보이던 것)
         r(50, h - 8, 12, 4, '#2a4a7a'); r(51, h - 8, 10, 1, '#5a7aa8');
         r(28, h - 36, 26, 5, '#2a5a2a'); r(30, h - 37, 22, 2, '#5aa86a'); for (let i = 0; i < 6; i++) r(30 + i * 4, h - 38, 2, 1, '#8ad89a');   // 등 위 작은 섬
         for (let yy = 0; yy < 14; yy++) r(38 + Math.round(yy * 0.2), h - 38 - yy, 2, 1, '#a87a4a'); [[-7, 2], [-5, -2], [0, -4], [5, -2], [7, 2]].forEach(([dx, dy]) => { for (let s = 0; s < 6; s++) r(41 + Math.round(dx * s / 6), h - 52 + Math.round(dy * s / 6) + 2, 2, 1, '#3a9a4a'); });
@@ -5497,7 +5513,15 @@ const Scene = (() => {
         const sv = [lay, objs, lanterns, emit]; lay = Object.assign({}, REGIONS[i], L0); objs = []; lanterns = []; emit = [];
         try { const [t, x, y, f] = L0.lm[0]; LM[t](x, y, f);
           if (objs.length) { const x0 = Math.min(...objs.map(o => o.x)), y0 = Math.min(...objs.map(o => o.y)), x1 = Math.max(...objs.map(o => o.x + o.img.width)), y1 = Math.max(...objs.map(o => o.y + o.img.height));
-            c = document.createElement('canvas'); c.width = Math.ceil(x1 - x0); c.height = Math.ceil(y1 - y0); const x2 = c.getContext('2d'); objs.forEach(o => x2.drawImage(o.img, Math.round(o.x - x0), Math.round(o.y - y0))); }
+            // 움직이는 부분(수레바퀴 · 촉수 · 까치 등 emit 으로 그리는 것)도 한 장면으로 같이 그림 → 도감 그림이 빈 틀로 보이지 않게 (한 번만 만들어 캐시)
+            const em = emit.filter(e => /^w\d/.test(e.k || '')), P = em.length ? 40 : 0;
+            const big = document.createElement('canvas'); big.width = Math.ceil(x1 - x0) + P * 2; big.height = Math.ceil(y1 - y0) + P * 2; const x2 = big.getContext('2d');
+            objs.forEach(o => x2.drawImage(o.img, Math.round(o.x - x0) + P, Math.round(o.y - y0) + P));
+            if (em.length) { const sv2 = [g, camX, camY, time, parts]; try { g = x2; camX = x0 - P; camY = y0 - P; time = 0.4; parts = []; em.forEach(e => { emitW1(e); emitW2(e); emitW3(e); emitW4(e); emitW5(e); }); } catch (e2) {} finally { [g, camX, camY, time, parts] = sv2; } }
+            c = big;
+            if (P) { const d = x2.getImageData(0, 0, big.width, big.height).data; let ax = big.width, ay = big.height, bx = 0, by = 0;
+              for (let yy = 0; yy < big.height; yy++) for (let xx = 0; xx < big.width; xx++) if (d[(yy * big.width + xx) * 4 + 3] > 60) { if (xx < ax) ax = xx; if (xx > bx) bx = xx; if (yy < ay) ay = yy; if (yy > by) by = yy; }
+              if (bx >= ax) { c = document.createElement('canvas'); c.width = bx - ax + 1; c.height = by - ay + 1; c.getContext('2d').drawImage(big, -ax, -ay); } } }
         } catch (e) { c = null; } finally { [lay, objs, lanterns, emit] = sv; }
       }
       return c ? (wrCache[ck] = c) : null;

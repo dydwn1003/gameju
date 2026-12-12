@@ -30,7 +30,7 @@ const overflow = p => p.evaluate(() => { const m = document.querySelector('#moda
   await talk(p, g.key, g.to); await p.waitForTimeout(300); ok(/잘 받았/.test(await modalTxt(p)), '받을 사람에게 전함'); await snap(p, 'nq_3_deliver'); await closeAll(p);
   ok(await p.evaluate(g => Life.nqState(g.key, g.k).st === 'ready' && Life.nqMark(g.key, g.k) === 3, g), '전한 뒤 보상 받기(?)');
   // 게시판 목록
-  await p.evaluate(() => Scene._t().hooks.poi('board')); await p.waitForTimeout(400); ok(/이웃의 부탁/.test(await modalTxt(p)), '게시판에 이웃의 부탁'); await snap(p, 'nq_4_board');
+  await p.evaluate(() => Scene._t().hooks.poi('board')); await p.waitForTimeout(400); ok(/이웃의 하루 부탁/.test(await modalTxt(p)), '게시판에 이웃의 하루 부탁'); await snap(p, 'nq_4_board');
   ok((await overflow(p)).length === 0, '게시판 넘침 없음 (ko)'); await closeAll(p);
   await talk(p, g.key, g.k); await p.waitForTimeout(300);
   // 두 번 빨리 누르기
