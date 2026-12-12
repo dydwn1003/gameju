@@ -8,7 +8,10 @@ const [FILE, OUT, LANG = 'ko', MAPS = '1'] = process.argv.slice(2);
 (async () => {
   const { b, page: p, errs } = await open(FILE, { hash: '#reset', maps: +MAPS, lang: LANG, wait: 3000 });
   const log = (...a) => console.log(...a);
-  let n = 0; const snap = async t => { n++; await shot(p, OUT, String(n).padStart(2, '0') + '_' + t); };
+  // 한국어가 아니면 캡처할 때마다 화면에 남은 한글(번역 빠짐)과 칸 밖으로 넘친 글자를 찍는다
+  const hang = new Set(), ovf = new Set();
+  const scan = async tag => { if (LANG === 'ko') return; const r = await p.evaluate(() => { const h = [], o = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) { const t = x.textContent.trim(); if (!t) continue; const e = x.parentElement; if (!e || e.closest('#tp,#tp-tg,script,style')) continue; let a = e, hid = false; while (a) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) { hid = true; break; } a = a.parentElement; } const rc = e.getBoundingClientRect(); if (hid || !rc.width || rc.bottom < 0 || rc.top > innerHeight) continue; if (/[가-힣]/.test(t) && !/저승이/.test(t)) h.push(t.slice(0, 60)); if (e.matches('button, .btn, .qrow b, h2, .tut-box p') && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible') o.push(t.slice(0, 40)); } const m = document.querySelector('#modal.on'); if (m) { const x = m.querySelector('.m-x'); const hh = m.querySelector('h2'); if (x && hh && hh.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(hh); const a = rg.getBoundingClientRect(), c = x.getBoundingClientRect(); if (c.width && a.right > c.left + 1 && a.left < c.right && a.bottom > c.top && a.top < c.bottom) o.push('TITLE×: ' + hh.textContent.trim().slice(0, 30)); } } return { h, o }; }); r.h.forEach(t => { if (!hang.has(t)) { hang.add(t); log('  HANGUL', tag, t); } }); r.o.forEach(t => { if (!ovf.has(t)) { ovf.add(t); log('  OVERFLOW', tag, t); } }); };
+  let n = 0; const snap = async t => { n++; await scan(t); await shot(p, OUT, String(n).padStart(2, '0') + '_' + t); };
   await p.evaluate(() => { window.__toasts = []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => x.classList && x.classList.contains('toast') && window.__toasts.push(x.textContent.trim().slice(0, 90))))).observe(document.getElementById('toasts'), { childList: true }); });
   const toasts = async tag => { const t = await p.evaluate(() => { const a = window.__toasts || []; window.__toasts = []; return a; }); t.forEach(x => log('  TOAST', tag, x)); };
   const vis = () => p.evaluate(() => { const o = []; const m = document.querySelector('#modal.on'); if (m) o.push('modal:' + (m.querySelector('h2,.ttl,b') || m).textContent.trim().slice(0, 24)); const pr = document.querySelector('#promo.on'); if (pr) o.push('promo:' + pr.textContent.trim().replace(/\s+/g, ' ').slice(0, 24)); if (document.querySelector('.tk-bg')) o.push('talk'); if (document.getElementById('tut')) o.push('tut'); if (document.getElementById('mtip')) o.push('mtip'); return o; });
@@ -36,7 +39,7 @@ const [FILE, OUT, LANG = 'ko', MAPS = '1'] = process.argv.slice(2);
   for (let step = 0; step < 10; step++) {
     const st = await p.evaluate(() => ({ tut: Game.S.tut, has: !!document.getElementById('tut') }));
     if (!st.has || st.tut === 'done') break;
-    if (await p.evaluate(() => !!document.querySelector('#promo.on'))) { await snap('tut_promo'); await p.evaluate(() => { const b = [...document.querySelectorAll('#promo.on button')].find(b => /확인|OK|닫기/.test(b.textContent)) || document.querySelector('#promo.on'); b && b.click(); }); await p.waitForTimeout(700); continue; }
+    if (await p.evaluate(() => !!document.querySelector('#promo.on'))) { await snap('tut_promo'); await p.evaluate(() => { const b = [...document.querySelectorAll('#promo.on button')].find(b => /확인|OK|닫기|確認|确认|閉じる|关闭/.test(b.textContent)) || document.querySelector('#promo.on'); b && b.click(); }); await p.waitForTimeout(700); continue; }
     await tutChk('tut' + st.tut); await snap('tut' + (st.tut + 1));
     if (st.tut === 4) await p.click('#tut-ok'); else { const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return [s.left + s.width / 2, s.top + s.height / 2]; }); await p.mouse.click(r[0], r[1]); }
     await p.waitForTimeout(st.tut === 3 ? 1500 : 1200);
@@ -93,6 +96,7 @@ const [FILE, OUT, LANG = 'ko', MAPS = '1'] = process.argv.slice(2);
   if (+MAPS) { await p.evaluate(() => { const e = document.getElementById('btn-goal'); e && e.click(); }); await p.waitForTimeout(700); await snap('goal'); await drain('goal', 3, false); }
   await p.evaluate(() => document.querySelector('#tabs button[data-tab="shop"]').click()); await p.waitForTimeout(1200); await snap('shop_first'); await drain('shop', 5); await snap('shop');
   await toasts('end');
+  log('HANGUL-count', hang.size, 'OVERFLOW-count', ovf.size);
   log('ERRORS', errs.length, errs.slice(0, 6));
   await b.close();
 })();

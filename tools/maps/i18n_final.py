@@ -21,6 +21,8 @@ T = {
  '오른쪽 목표 버튼에서 오늘 할 일을 볼 수 있어요': ('右の目標ボタンで今日やることを確認できます', '点击右侧的目标按钮可查看今天要做的事', "Check today's tasks with the Goals button on the right"),
  '새로운 저승 지도': ('新しい冥界の地図', '全新的冥界地图', 'A New Underworld Map'),
  '돌아온 걸 환영해요!': ('おかえりなさい!', '欢迎回来!', 'Welcome back!'),
+ # 3차 점검
+ '저승꽃 씨앗 주머니': (None, None, 'spider lily seed pouch'),
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}

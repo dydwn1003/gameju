@@ -2172,3 +2172,5 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 /* 대개편이 켜졌을 때만: 옆 버튼 · 묶음 버튼 누름 반응을 또렷하게 */
 body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transform: translateY(2px) scale(0.96); filter: brightness(1.15); }
 .rbn.over { position: fixed; top: max(8px, env(safe-area-inset-top)); z-index: 65; } .rbn.over b { font-size: 13px; padding: 4px 12px; border-radius: 999px; background: rgba(15, 12, 24, 0.85); text-shadow: none; border: 1.5px solid var(--gold); } .rbn.over small { display: none; }
+/* 신입 7일 수련 제목: 영어 등 긴 제목이 닫기(×) 버튼 밑으로 들어가지 않게 */
+#modal h2.nb-h { padding: 0 24px; }

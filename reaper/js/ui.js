@@ -530,7 +530,7 @@ const UI = (() => {
     const v = Game.collect(s.tier, who);
     if (who === 'tap') tutEv('tap');
     Life.qEvent('soul'); if (who === 'tap') Life.qEvent('tap');
-    if (s.sp >= 0) { const first = Life.catchSpecial(s.sp); if (!first && BAL.mapsOn && (who !== 'tap' || $('#modal').classList.contains('on') || sheetOpen() || $('#rgdrop'))) { if (x != null) float(x, y, `✨ ${I18N.on ? I18N.t(SPECIALS[s.sp].name) : SPECIALS[s.sp].name}`, 't2'); } else toast(first ? `📖 도감 등록! ${SPECIALS[s.sp].name}을 거뒀다 (혼 수확 +2%)` : `✨ ${SPECIALS[s.sp].name}을 거뒀다`, 3000); }
+    if (s.sp >= 0) { const first = Life.catchSpecial(s.sp); if (!first && BAL.mapsOn && (who !== 'tap' || $('#modal').classList.contains('on') || sheetOpen() || $('#rgdrop'))) { if (x != null) float(x, y, `✨ ${I18N.on ? I18N.t(SPECIALS[s.sp].name) : SPECIALS[s.sp].name}`, 't2'); } else toastCalm(first ? `📖 도감 등록! ${SPECIALS[s.sp].name}을 거뒀다 (혼 수확 +2%)` : `✨ ${SPECIALS[s.sp].name}을 거뒀다`, 3000); }
     else if (BAL.mapsOn && !parade && !visiting) { const rn = regionNow(); if (rn && rn.L.soul && Life.rsdMark(rn.key)) { Sound.play('collect', 2); rbanner('lm', rn.L.sname, `혼령 도감 등록 · 혼 수확 +${+(BAL.rsdB * 100).toFixed(1)}%`); } }   // 지역 혼령: 그 지역에서 처음 거두면
     let shown = v;
     if (parade) { parade.gained += v; if (who === 'tap') { parade.combo++; parade.comboT = 1.6; parade.max = Math.max(parade.max, parade.combo); const bonus = v * Math.min(4, parade.combo * 0.1); Game.gain(bonus); parade.gained += bonus; shown += bonus; } }
@@ -3435,7 +3435,7 @@ const UI = (() => {
     previews.push({ c, kind: S().kind || 'm', rank: Math.min(S().rank + 1, RANKS.length - 1), pose: 'reap', dc: 1, keep: 1 });
   }
   function got(html, opt = {}) {
-    if (opt.soft && ($('#modal').classList.contains('on') || document.querySelector('.tk-bg') || document.getElementById('tut') || parade)) return toast(html, 3000, opt.actions);
+    if (opt.soft && ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || document.querySelector('.tk-bg') || document.getElementById('tut') || parade)) return toast(html, 3000, opt.actions);
     const box = modal(`<div class="got"><div class="got-ic">${opt.art ? opt.art : opt.ic ? `<img class="px" src="${IC(opt.ic, 5)}">` : (opt.src ? `<img class="px" src="${opt.src}">` : (opt.emo || '🎁'))}</div><h2>${opt.title || '획득!'}</h2><p class="got-t">${html}</p></div><div class="acts">${(opt.actions || []).map((a, i) => `<button class="btn ${a.cls || 'jade'}" data-ga="${i}">${a.label}</button>`).join('')}<button class="btn red" id="got-ok">확인</button></div>`);
     (opt.actions || []).forEach((a, i) => { box.querySelector(`[data-ga="${i}"]`).onclick = () => { closeModal(); a.fn(); }; });
     box.querySelector('#got-ok').onclick = () => { closeModal(); if (opt.then) opt.then(); };
@@ -3449,6 +3449,12 @@ const UI = (() => {
     gotList.push([html, opt]); if (gotT) return;
     const tick = () => { gotT = 0; if (!gotList.length) return; if (popBusy()) { gotT = setTimeout(tick, 1200); return; } const [h, o] = gotList.shift(); got(h, o); if (gotList.length) gotT = setTimeout(tick, 1200); };
     gotT = setTimeout(tick, 300);
+  }
+  // 대개편: 창 · 연출이 떠 있으면 닫힌 뒤에 띄움 (창 제목 · 패키지 위를 토스트가 덮지 않게 · 20초 넘게 기다리면 그냥 띄움)
+  function toastCalm(html, ms, t0) {
+    t0 = t0 || Date.now();
+    if (BAL.mapsOn && Date.now() - t0 < 20000 && ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || $('#rgdrop'))) { setTimeout(() => toastCalm(html, ms, t0), 800); return; }
+    toast(html, ms);
   }
   function toast(html, ms = 2200, actions) {
     const box = $('#toasts'); while (box.children.length > 3) box.firstChild.remove();
@@ -3720,7 +3726,7 @@ const UI = (() => {
     const tab = d => { const open = d < day, done = Game.nbDayDone(d), any = open && D[d].some((_, i) => Game.nbCan(d, i)); return `<button class="nb-t ${d === cur ? 'on' : ''} ${done ? 'done' : ''} ${open ? '' : 'lock'}" data-nbd="${d}">${done ? '✓' : open ? d + 1 : '🔒'}<small>${d + 1}일</small>${any ? '<i class="dot on"></i>' : ''}</button>`; };
     const last = cur === D.length - 1, gift = `${RIC('tk')}소환권 ${last ? BAL.nbTk7 : BAL.nbTk}${last ? ' · 소품 「새싹 화분」' : ''}`;
     const body = cur < day ? D[cur].map((_, i) => row(cur, i)).join('') : `<p class="nb-lock">🔒 ${cur + 1}일째에 열려요 (앞으로 ${cur + 1 - day}일)</p>`;
-    const box = modal(`<h2><img class="px nb-ic" src="${IC('sprout', 2)}" alt=""> 신입 차사 7일 수련</h2><p class="mute">하루에 ${D[0].length}개씩 열려요 · 할 일마다 옥과 혼 · 남은 기간 ${left}일 · 전체 ${Object.keys(Game.nbSt().got).length}/${Game.nbTotal()}</p><div class="nb-tabs">${D.map((_, d) => tab(d)).join('')}</div>
+    const box = modal(`<h2 class="nb-h"><img class="px nb-ic" src="${IC('sprout', 2)}" alt=""> 신입 차사 7일 수련</h2><p class="mute">하루에 ${D[0].length}개씩 열려요 · 할 일마다 옥과 혼 · 남은 기간 ${left}일 · 전체 ${Object.keys(Game.nbSt().got).length}/${Game.nbTotal()}</p><div class="nb-tabs">${D.map((_, d) => tab(d)).join('')}</div>
       <div class="nb-list">${body}</div><p class="nb-gift">${cur + 1}일째 ${D[cur].length}개를 모두 받으면 <b>${gift}</b>${Game.nbDayDone(cur) ? ' <em>받음</em>' : ''}</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-nbd]').forEach(b => b.onclick = () => { Sound.play('tap'); nbModal(+b.dataset.nbd); });
     box.querySelectorAll('[data-nb]').forEach(b => b.onclick = () => { const [d, i] = b.dataset.nb.split('-').map(Number), rw = Game.nbClaim(d, i); if (!rw) return; Sound.play('collect', 2);
