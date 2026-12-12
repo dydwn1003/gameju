@@ -3,11 +3,11 @@
 -- 먼저 실행돼 있어야 하는 것: monthly_pass.sql(iap_receipts · iap_refunds), push.sql(push_cfg · 우편 알림), anticheat_relax.sql
 --
 -- 하는 일
---  1) 전설 출몰: 매일 한국 시간 22:00~22:30. 미끼 1개 = 1번 던지기 (하루 낚시 5번과 따로) · 한 번 출몰에 최대 50번
+--  1) 전설 출몰: 매일 한국 시간 18:00~23:00 (5시간). 미끼 1개 = 1번 던지기 (하루 낚시 5번과 따로) · 한 번 출몰에 최대 100번
 --     · 혼불 미끼(무료): 하루 5개 · 광고 +1 (하루 3번) · 원귀/백귀야행/저승탑에서 가끔 +1 (하루 3개까지) · 남은 혼불은 15개까지 이월
 --     · 금빛 미끼(유료): 결제 기록(iap_receipts)으로 서버가 셈 · 남은 것은 기한 없이 이월
 --     · 무엇이 잡힐지(이무기 · 등급 · 크기)는 서버가 정함 (fish_ev_cast)
---  2) 오늘의 낚시왕: 그날 출몰 중 가장 큰 한 마리로 순위 (이무기 > 다른 물고기) · 22:31 자동 정산 → 우편 · 1위에게 24시간 버프와 칭호
+--  2) 오늘의 낚시왕: 그날 출몰 중 가장 큰 한 마리로 순위 (이무기 > 다른 물고기) · 23:01 자동 정산 → 우편 · 1위에게 24시간 버프와 칭호
 --  3) 현상수배: 매주 월요일 0시 자동으로 A · S · SS 한 종씩 (지난주와 겹치지 않음) · 그 물고기 상위 10% 크기 · 수배서마다 선착순 10명
 --  4) 낚시왕 월정액: 바로 금빛 미끼 10개 + 30일 동안 매일 5개(접속해서 받기) + 현상금 옥 1.5배
 --  5) 모든 보상(옥 · 소환권 · 혼)은 우편으로 → 저장 검사(check_save)가 새로 받은 우편 옥 · 소환권을 허용량에 더함 (anticheat_relax.sql 그대로 호환)
@@ -19,6 +19,7 @@
 --  · 오늘 순위 보기:          select * from fish_rank_today;
 --  · 정산 다시 돌리기(안 됐을 때만): select fish_settle();   (같은 날은 두 번 정산되지 않음)
 --  · 출몰 알림(푸시) 끄기:    insert into push_cfg (k, v) values ('fish_push', 'off') on conflict (k) do update set v = 'off';
+--  ※ 이미 운영 중인 서버에서 출몰 시간만 18:00~23:00 으로 바꿀 때는 이 파일이 아니라 fishing_event_18to23.sql 을 실행 (이 파일을 다시 돌리면 뒤에 고친 함수가 예전 것으로 돌아감)
 
 -- ---------- 물고기 표 (게임 fish.js 와 같게) ----------
 create or replace function public.fish_def() returns table (id text, g text, t text, c0 numeric, c1 numeric)
@@ -77,9 +78,9 @@ end $$;
 create or replace function public.fish_kday() returns date language sql stable as $$ select (now() at time zone 'Asia/Seoul')::date $$;
 create or replace function public.fish_week() returns bigint language sql stable as $$
   select floor((extract(epoch from now()) * 1000 + 9 * 3600000 + 3 * 86400000) / (7 * 86400000))::bigint $$;
--- 출몰 중인지: 22:00:00 ~ 22:29:59 (한국 시간)
+-- 출몰 중인지: 18:00:00 ~ 22:59:59 (한국 시간) — 앱의 BAL.fishEvStart(1080) · fishEvLen(300) 과 같아야 함
 create or replace function public.fish_live() returns boolean language sql stable as $$
-  select extract(hour from now() at time zone 'Asia/Seoul') = 22 and extract(minute from now() at time zone 'Asia/Seoul') < 30 $$;
+  select extract(hour from now() at time zone 'Asia/Seoul') between 18 and 22 $$;
 create or replace function public.fish_on() returns boolean language sql stable security definer set search_path = public as $$
   select coalesce((select (data ->> 'fishEvOn')::numeric from docs where path = 'config/balance' and jsonb_typeof(data -> 'fishEvOn') = 'number'), 0) > 0 $$;
 create or replace function public.fish_nick(p uuid) returns text language sql stable security definer set search_path = public as $$
@@ -221,7 +222,7 @@ begin
   select count(*) into used from fish_catch c where c.user_id = v_uid and c.day = d;
   select jsonb_build_object('kind', c.kind, 'fish', c.fish, 'g', c.g, 'cm', c.cm, 'score', c.score) into bj from fish_catch c where c.user_id = v_uid and c.day = d order by c.score desc, c.at limit 1;
   return jsonb_build_object('ok', true, 'now', floor(extract(epoch from now()) * 1000), 'day', d, 'live', fish_live(),
-    'h', b.h, 'y', fish_y_left(v_uid, p_dev), 'used', used, 'cap', 50,
+    'h', b.h, 'y', fish_y_left(v_uid, p_dev), 'used', used, 'cap', 100,
     'adLeft', greatest(0, 3 - case when b.ad_day = d then b.ad_n else 0 end), 'dropLeft', greatest(0, 3 - case when b.drop_day = d then b.drop_n else 0 end),
     'best', bj,
     'king', case when k.user_id is null then null else jsonb_build_object('id', k.user_id, 'nick', k.nick, 'until', floor(extract(epoch from k.until) * 1000), 'me', k.user_id = v_uid) end,
@@ -247,7 +248,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('fishcast' || v_uid::text));   -- 같은 사람이 동시에 여러 번 던져도 하나씩
   b := fish_bait_row(v_uid);
   select count(*) into used from fish_catch c where c.user_id = v_uid and c.day = d;
-  if used >= 50 then return jsonb_build_object('ok', false, 'why', 'cap'); end if;
+  if used >= 100 then return jsonb_build_object('ok', false, 'why', 'cap'); end if;
   if p_bait = 'h' then
     if b.h <= 0 then return jsonb_build_object('ok', false, 'why', 'empty'); end if;
     update fish_bait set h = h - 1, updated_at = now() where user_id = v_uid;
@@ -264,7 +265,7 @@ begin
     if p_bait = 'y' then w_c := 30; w_b := 26; w_a := 23; w_s := 15; w_ss := 6; else w_c := 50; w_b := 28; w_a := 14; w_s := 6.5; w_ss := 1.5; end if;
     w_s := w_s * km; w_ss := w_ss * km; tot := w_c + w_b + w_a + w_s + w_ss; r := random() * tot;
     gr := case when r < w_c then 'C' when r < w_c + w_b then 'B' when r < w_c + w_b + w_a then 'A' when r < w_c + w_b + w_a + w_s then 'S' else 'SS' end;
-    select z.id, z.c0, z.c1 into f_id, f_c0, f_c1 from fish_def() z where z.g = gr and z.t <> 'd' order by random() limit 1;   -- 출몰은 밤(22시) → 낮 물고기는 안 나옴
+    select z.id, z.c0, z.c1 into f_id, f_c0, f_c1 from fish_def() z where z.g = gr and z.t <> 'd' order by random() limit 1;   -- 출몰은 저녁~밤(18~23시) → 낮 물고기는 안 나옴
     v_kind := 'f'; v_fish := f_id; v_cm := round(f_c0 + (f_c1 - f_c0) * q);
     v_sc := (case gr when 'C' then 1 when 'B' then 2 when 'A' then 3 when 'S' then 4 else 5 end) * 1000 + round(q * 999);
   end if;
@@ -352,14 +353,14 @@ $$;
 revoke all on function public.fish_feed() from public;
 grant execute on function public.fish_feed() to anon, authenticated;
 
--- ---------- 정산 (매일 22:31 자동) ----------
+-- ---------- 정산 (매일 23:01 자동) ----------
 -- 1위 옥 200 · 소환권 20 · 혼 2시간 + 칭호/버프 24시간 · 2~3위 옥 150 · 소환권 5 · 4~10위 옥 50 · 소환권 3 · 참여 소환권 1
 create or replace function public.fish_settle(p_day date default null) returns text
 language plpgsql security definer set search_path = public as $$
 declare d date := coalesce(p_day, fish_kday()); r record; v_at bigint; uids jsonb; n_mail int := 0; i int := 0; nick1 text;
 begin
   if exists (select 1 from fish_settled where day = d) then return '이미 정산한 날이에요: ' || d; end if;
-  if p_day is null and fish_live() then return '아직 출몰 중이에요 (22:30 뒤에 정산)'; end if;
+  if p_day is null and fish_live() then return '아직 출몰 중이에요 (23:00 뒤에 정산)'; end if;
   for r in
     with b as (
       select distinct on (c.user_id) c.user_id, c.kind, c.fish, c.cm, c.score, c.at from fish_catch c
@@ -383,7 +384,7 @@ begin
   if uids is not null then
     v_at := floor(extract(epoch from clock_timestamp()) * 1000)::bigint;
     insert into docs (path, col, doc_id, owner, data) values ('mail/mfp' || v_at, 'mail', 'mfp' || v_at, null, jsonb_build_object(
-      'at', v_at, 'title', '🎣 전설 출몰 참여 선물', 'body', '오늘 밤 전설 출몰에 함께해 주셔서 고마워요! 내일 22시에 또 만나요.',
+      'at', v_at, 'title', '🎣 전설 출몰 참여 선물', 'body', '오늘 밤 전설 출몰에 함께해 주셔서 고마워요! 내일 18시에 또 만나요.',
       'tickets', 1, 'until', v_at + 7 * 86400000::bigint, 'to', 'user', 'uids', uids));
     n_mail := n_mail + 1;
   end if;
@@ -392,7 +393,7 @@ begin
 end $$;
 revoke all on function public.fish_settle(date) from public, anon, authenticated;
 
--- 출몰 시작 알림 (21:59): send-push 의 notice 로 모든 기기에 (send-push 를 이번 버전으로 다시 배포해야 동작)
+-- 출몰 시작 알림 (17:59): send-push 의 notice 로 모든 기기에 (send-push 를 이번 버전으로 다시 배포해야 동작)
 create or replace function public.fish_push() returns text
 language plpgsql security definer set search_path = public as $$
 declare v_url text; v_hook text;
@@ -418,9 +419,9 @@ revoke all on public.fish_rank_today from anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname in ('fish-settle', 'fish-push');
-    perform cron.schedule('fish-settle', '31 13 * * *', $c$select public.fish_settle()$c$);   -- UTC 13:31 = 한국 22:31
-    perform cron.schedule('fish-push', '59 12 * * *', $c$select public.fish_push()$c$);       -- UTC 12:59 = 한국 21:59
+    perform cron.schedule('fish-settle', '1 14 * * *', $c$select public.fish_settle()$c$);   -- UTC 14:01 = 한국 23:01
+    perform cron.schedule('fish-push', '59 8 * * *', $c$select public.fish_push()$c$);        -- UTC 08:59 = 한국 17:59
   end if;
 end $$;
 
-select case when exists (select 1 from pg_extension where extname = 'pg_cron') then '완료 · 자동 정산(22:31) · 출몰 알림(21:59) 예약됨' else '완료 · pg_cron 이 꺼져 있어 자동 정산이 예약되지 않았어요 (Database → Extensions 에서 pg_cron 켜고 다시 Run)' end as 결과;
+select case when exists (select 1 from pg_extension where extname = 'pg_cron') then '완료 · 자동 정산(23:01) · 출몰 알림(17:59) 예약됨' else '완료 · pg_cron 이 꺼져 있어 자동 정산이 예약되지 않았어요 (Database → Extensions 에서 pg_cron 켜고 다시 Run)' end as 결과;

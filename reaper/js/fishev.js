@@ -1,22 +1,26 @@
-// ===== 낚시 경쟁: 전설 출몰 (매일 한국 시간 22:00~22:30) · 오늘의 낚시왕 · 현상수배 =====
-// - 출몰 중에는 미끼 1개 = 1번 던지기 (하루 낚시 횟수와 따로) · 한 번 출몰에 최대 50번
+// ===== 낚시 경쟁: 전설 출몰 (매일 한국 시간 18:00~23:00 · BAL.fishEvStart 부터 fishEvLen 분) · 오늘의 낚시왕 · 현상수배 =====
+// - 출몰 중에는 미끼 1개 = 1번 던지기 (하루 낚시 횟수와 따로) · 한 번 출몰에 최대 100번 (서버가 알려 준 cap 을 따름)
 // - 무엇이 잡힐지(이무기 · 등급 · 크기)와 미끼 개수 · 순위 · 현상금 선착순은 모두 서버(docs/fishing_event.sql)가 정하고 확인
 // - BAL.fishEvOn 이 0 이면 아무것도 보이지 않음 (서버 select set_balance('{"fishEvOn": 1}') 로 켬)
 // - 시험 페이지는 window.FISH_MOCK(함수 이름, 인자) 로 서버를 흉내 냄 (앱에는 없음)
 const FishEv = (() => {
-  const KST = 9 * 3600e3, START = 22 * 60, LEN = 30;
+  const KST = 9 * 3600e3;
+  // 출몰 시간: 한국 시간 자정부터 몇 분째에 시작해 몇 분 동안 (서버 fish_live 와 같아야 함 · 자정을 넘기지 않게)
+  const START = () => (BAL.fishEvStart != null ? +BAL.fishEvStart : 1080), LEN = () => (BAL.fishEvLen != null ? +BAL.fishEvLen : 300);
+  const hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m) % 60).padStart(2, '0');
+  const timeTxt = () => hm(START()) + '~' + hm(START() + LEN()), startTxt = () => hm(START()), endTxt = () => hm(START() + LEN()), settleTxt = () => hm(START() + LEN() + 1);
   const S = () => Game.S;
   const kmin = (t = Date.now()) => { const d = new Date(t + KST); return d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60; };
   const day = (t = Date.now()) => new Date(t + KST).toISOString().slice(0, 10);
   const on = () => !!BAL.fishEvOn;
-  const live = () => on() && kmin() >= START && kmin() < START + LEN;
-  const secLeft = () => (live() ? Math.max(0, Math.round((START + LEN - kmin()) * 60)) : 0);
-  const secToStart = () => { const m = kmin(); return Math.max(0, Math.round((m < START ? START - m : 1440 - m + START) * 60)); };
-  const rankDay = () => (kmin() >= START ? day() : day(Date.now() - 864e5));   // 22시 전에는 어제 결과
+  const live = () => on() && kmin() >= START() && kmin() < START() + LEN();
+  const secLeft = () => (live() ? Math.max(0, Math.round((START() + LEN() - kmin()) * 60)) : 0);
+  const secToStart = () => { const m = kmin(); return Math.max(0, Math.round((m < START() ? START() - m : 1440 - m + START()) * 60)); };
+  const rankDay = () => (kmin() >= START() ? day() : day(Date.now() - 864e5));   // 출몰 시작 전에는 어제 결과
   const week = () => Math.floor((Date.now() + KST + 3 * 864e5) / (7 * 864e5));
   const weekLeft = () => { const W = 7 * 864e5; return (W - ((Date.now() + KST + 3 * 864e5) % W)) / 1000; };
   // 확률표 (서버와 같음) — 화면 안내용
-  const RATE = { h: { im: 1.5, C: 50, B: 28, A: 14, S: 6.5, SS: 1.5 }, y: { im: 4.5, C: 30, B: 26, A: 23, S: 15, SS: 6 }, tr: 7, cap: 50, free: 5, ad: 3, drop: 3, keep: 15, kingMul: 1.5 };
+  const RATE = { h: { im: 1.5, C: 50, B: 28, A: 14, S: 6.5, SS: 1.5 }, y: { im: 4.5, C: 30, B: 26, A: 23, S: 15, SS: 6 }, tr: 7, cap: 100, free: 5, ad: 3, drop: 3, keep: 15, kingMul: 1.5 };
   const ready = () => on() && (!!window.FISH_MOCK || (typeof Cloud !== 'undefined' && Cloud.ready() && Cloud.signedIn()));
   const call = async (fn, args) => { try { if (window.FISH_MOCK) return await window.FISH_MOCK(fn, args || {}); if (!Cloud.ready() || !Cloud.signedIn()) return null; return await Cloud.rpcRows(fn, args || {}); } catch (e) { return null; } };
   const dev = () => (typeof Stats !== 'undefined' ? Stats.devId() : '');
@@ -33,6 +37,7 @@ const FishEv = (() => {
     try { return await loading; } finally { loading = null; }
   }
   const stNow = () => st;
+  const cap = () => (st && +st.cap > 0 ? +st.cap : RATE.cap);   // 하루 최대 던지기: 서버가 알려 준 값 (없으면 기본)
   // 낚시왕 월정액: 혜택 메뉴에서 하루 한 번 직접 받기 (금빛 미끼 5개) · 하루 한 번 · 기간은 서버가 결제 기록으로 확인
   let passBusy = false;
   async function passClaim() {
@@ -104,6 +109,6 @@ const FishEv = (() => {
   const recText = x => (!x ? '' : x.kind === 'im' || x.fk === 'im' ? `이무기 ${((x.cm != null ? x.cm : x.fcm) / 100).toFixed(1)}m` : (x.kind || x.fk) === 't' ? '보물' : `${(Fish.F(x.fish || x.ff) || {}).name || ''} ${x.cm != null ? x.cm : x.fcm}cm`);
   // 결제 직후: 서버가 결제 기록을 받은 뒤 미끼를 다시 셈
   async function paid() { stAt = 0; for (let i = 0; i < 3; i++) { const y0 = st ? st.y : -1; await refresh(true); if (st && st.y !== y0) return st; await new Promise(r => setTimeout(r, 1500)); } return st; }
-  return { on, live, ready, secLeft, secToStart, rankDay, day, week, weekLeft, RATE, refresh, st: stNow, cast, adBait, drop, top, pollFeed, feed: () => feed, setNews: f => (onNews = f), passClaim, passOn, passDays, passGot, passCan, passBoard,
+  return { on, live, ready, timeTxt, startTxt, endTxt, settleTxt, cap, secLeft, secToStart, rankDay, day, week, weekLeft, RATE, refresh, st: stNow, cast, adBait, drop, top, pollFeed, feed: () => feed, setNews: f => (onNews = f), passClaim, passOn, passDays, passGot, passCan, passBoard,
     kingMe, kingLeft, kingMul, kingId, bounty, slotOf, myWin, bountyCheck, recText, paid, myId, fev };
 })();

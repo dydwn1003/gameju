@@ -9,7 +9,7 @@ var KST=9*3600e3,now=function(){return Date.now();};
 var kday=function(t){return new Date((t||now())+KST).toISOString().slice(0,10);};
 var kmin=function(){var d=new Date(now()+KST);return d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;};
 var week=function(){return Math.floor((now()+KST+3*864e5)/(7*864e5));};
-var live=function(){var m=kmin();return m>=1320&&m<1350;};
+var live=function(){var m=kmin();return m>=1080&&m<1380;};
 var on=function(){return !!BAL.fishEvOn;};
 var DEF=function(id){var f=Fish.F(id);return f?{id:f.id,g:f.g,t:f.t||'',c0:f.cm[0],c1:f.cm[1]}:null;};
 var ORD={A:['ssogari','jangeo','bingeo','bogeo','bidan'],S:['euneo','geumbung','cheolgap'],SS:['imugi','goldking']};
@@ -39,10 +39,10 @@ function ranked(d){var by={};M.catches.forEach(function(c){if(c.day!==d)return;v
 function prof(uid){if(uid==='me'){var s=Game.S;return {nick:s.name,kind:s.kind,rank:s.rank,rb:s.reborn||0,lv:Game.level(),pet:s.petEq||'',ps:1,dc:''};}var f=M.fakes.find(function(x){return x.id===uid;})||{};return {nick:f.nick,kind:f.kind,rank:f.rank,rb:f.rb,lv:f.lv,pet:'',ps:1,dc:''};}
 var API={
  fish_ev_state:function(){if(!on())return {ok:false,off:true};var b=brow(),d=kday(),k=king(),pu=passUntil(),bb=best('me',d);
-  return {ok:true,now:now(),day:d,live:live(),h:b.h,y:yLeft(),used:M.catches.filter(function(c){return c.uid==='me'&&c.day===d;}).length,cap:50,adLeft:Math.max(0,3-(b.ad_day===d?b.ad_n:0)),dropLeft:Math.max(0,3-(b.drop_day===d?b.drop_n:0)),
+  return {ok:true,now:now(),day:d,live:live(),h:b.h,y:yLeft(),used:M.catches.filter(function(c){return c.uid==='me'&&c.day===d;}).length,cap:100,adLeft:Math.max(0,3-(b.ad_day===d?b.ad_n:0)),dropLeft:Math.max(0,3-(b.drop_day===d?b.drop_n:0)),
    best:bb?{kind:bb.kind,fish:bb.fish,g:bb.g,cm:bb.cm,score:bb.score}:null,king:k?{id:k.uid,nick:k.nick,until:k.until,me:k.uid==='me'}:null,pass:pu||0,passGot:M.passClaims.indexOf(d)>=0,passLog:M.passClaims.filter(function(x){return x>kday(now()-70*864e5);}).sort(),b:binfo('me')};},
  fish_ev_cast:function(a){if(!on())return {ok:false,why:'off'};if(!live())return {ok:false,why:'time'};var d=kday(),b=brow(),used=M.catches.filter(function(c){return c.uid==='me'&&c.day===d;}).length;
-  if(used>=50)return {ok:false,why:'cap'};if(a.p_bait==='h'){if(b.h<=0)return {ok:false,why:'empty'};b.h--;}else if(a.p_bait==='y'){if(yLeft()<=0)return {ok:false,why:'empty'};}else return {ok:false,why:'bait'};
+  if(used>=100)return {ok:false,why:'cap'};if(a.p_bait==='h'){if(b.h<=0)return {ok:false,why:'empty'};b.h--;}else if(a.p_bait==='y'){if(yLeft()<=0)return {ok:false,why:'empty'};}else return {ok:false,why:'bait'};
   var k=king(),km=k&&k.uid==='me'?1.5:1,r=roll('me',a.p_bait,km);M.catches.push({uid:'me',day:d,bait:a.p_bait,kind:r.kind,fish:r.fish,g:r.g,cm:r.cm,q:r.q,score:r.score,at:now()});
   var bt=r.kind==='f'?btake('me',r.fish,r.cm):null,bb=best('me',d);sv();
   return Object.assign({ok:true,best:bb.score,h:b.h,y:yLeft(),used:used+1,king:km>1,bounty:bt},r);},
@@ -60,7 +60,7 @@ window.FEVM={
  settle:function(d){d=d||kday();if(M.settled[d])return '이미 정산한 날이에요: '+d;var L=ranked(d).slice(0,10),n=0;
   L.forEach(function(c,i){var p=i+1;if(c.uid==='me'){mail({title:p===1?'🎣 오늘의 낚시왕 1위!':'🎣 오늘의 낚시왕 '+p+'위',body:(c.kind==='im'?'이무기 '+(c.cm/100).toFixed(1)+'m':c.cm+'cm')+' 기록으로 '+p+'위!'+(p===1?' 24시간 동안 S · SS 물고기 확률 1.5배와 칭호 「오늘의 낚시왕」을 드려요.':''),jade:p===1?200:p<=3?150:50,tickets:p===1?20:p<=3?5:3,hours:p===1?2:0});n++;}
    if(p===1)M.kings.push({day:d,uid:c.uid,nick:nick(c.uid),score:c.score,until:now()+864e5});});
-  if(M.catches.some(function(c){return c.day===d&&c.uid==='me';})){mail({title:'🎣 전설 출몰 참여 선물',body:'오늘 밤 전설 출몰에 함께해 주셔서 고마워요! 내일 22시에 또 만나요.',tickets:1});n++;}
+  if(M.catches.some(function(c){return c.day===d&&c.uid==='me';})){mail({title:'🎣 전설 출몰 참여 선물',body:'오늘 밤 전설 출몰에 함께해 주셔서 고마워요! 내일 18시에 또 만나요.',tickets:1});n++;}
   M.settled[d]=1;sv();var k=M.kings.filter(function(x){return x.day===d;})[0];return d+' 정산 · 내 우편 '+n+'통 · 1위 '+(k?k.nick:'-');},
  fakes:function(){var N=['달빛차사','삼도천지기','혼불사냥꾼','검은갓','명부서기','저승배달부','망각의강','붉은연등','야행차사'];var d=kday();
   if(!M.fakes.length)M.fakes=N.map(function(n,i){return {id:'f'+i,nick:n,kind:i%2?'f':'m',rank:2+i%5,rb:i%4,lv:30+i*7};});

@@ -109,8 +109,17 @@ T = {
  '남은 퀘스트가 없어요. 모두 끝냈어요!': ('残りのクエストはありません。すべてクリアしました!', '没有剩余任务。全部完成了!', 'No quests left. All done!'),
  '부탁을 받았어요 · 퀘스트 목록에 추가': ('お願いを受けました · クエスト一覧に追加', '已接受请求 · 已加入任务列表', 'Favor accepted · Added to Quest Log'),
  '부탁받은 일을 이 지역에서 마저 해 보세요': ('頼まれたことをこの地域で続けましょう', '请在这个地区继续完成受托之事', 'Finish what you were asked to do in this region'),
- # 낚시 버튼
+ # 낚시 버튼 · 전설 출몰 시간(18:00~23:00 · 시간은 {0} 자리에 그대로 들어감)
  '낚시': ('釣り', '钓鱼', 'Fishing'),
+ '전설 출몰 시간이 아니에요 (매일 {0})': ('伝説出現の時間ではありません (毎日 {0})', '现在不是传说现身时间 (每天 {0})', "Legend Rising isn't on now (daily {0})"),
+ '전설 출몰(매일 {0})에서 쓰는 미끼예요 · 계정에 저장되고 기한이 없어요': ('伝説出現(毎日 {0})で使う餌です · アカウントに保存され期限なし', '用于传说现身(每天 {0})的鱼饵 · 保存在账号中，无期限', 'Bait for Legend Rising (daily {0}) · Saved to your account, never expires'),
+ '🐉 전설 출몰이 시작됐어요! {0}까지 이무기를 낚아 보세요': ('🐉 伝説出現が始まりました!{0}までにイムギを釣ろう', '🐉 传说现身开始了!{0}前来钓螭龙吧', '🐉 Legend Rising has begun! Catch the Imugi before {0}'),
+ '매일 밤 {0} 전설 출몰에서 써요': ('毎晩{0}の伝説出現で使います', '在每晚{0}的传说现身中使用', 'Use it at Legend Rising, every night {0}'),
+ '매일 {0} 정산': ('毎日{0}集計', '每天{0}结算', 'Settled daily at {0}'),
+ '아직 기록이 없어요. {0} 전설 출몰에서 첫 기록을 세워 보세요!': ('まだ記録がありません。{0}の伝説出現で最初の記録を!', '还没有记录。在 {0} 的传说现身中创下首个记录吧!', 'No records yet. Set the first one in Legend Rising ({0})!'),
+ '어제 밤 기록이 없어요. 오늘 {0} 전설 출몰에 도전해 보세요!': ('昨夜の記録はありません。今日{0}の伝説出現に挑戦しよう!', '昨晚没有记录。今天{0}来挑战传说现身吧!', 'No records last night. Try Legend Rising today at {0}!'),
+ '"해가 지면 삼도천이 붉게 끓어오르지. 그때 오게."': ('「日が沈むと三途の川が赤く沸き立つ。その時に来なさい。」', '"太阳落山后三途川会翻起红浪，那时再来吧。"', '"When the sun sets, the river boils red. Come back then."'),
+ '오늘 밤 전설 출몰에 함께해 주셔서 고마워요! 내일 18시에 또 만나요.': ('今夜の伝説出現に参加してくれてありがとう!明日18時にまた会いましょう。', '感谢参加今晚的传说现身!明天18点再见。', "Thanks for joining tonight's Legend Rising! See you tomorrow at 18:00."),
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}

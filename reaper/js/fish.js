@@ -32,7 +32,7 @@ const Fish = (() => {
     { id: 'pouch', name: '떠내려온 혼 주머니', g: 'T', tmin: 30, tjade: 0, sh: 'pouch', c: ['#8a5a32', '#c8945a', '#5a3a1e', '#9fd6ff'], desc: '누가 흘렸을까요? 혼이 가득 들어 있어요' },
     { id: 'box', name: '낡은 옥 상자', g: 'T', tmin: 10, tjade: 3, sh: 'box', c: ['#6a4a2a', '#a07a4a', '#3a2414', '#5ec46a'], desc: '물이끼 낀 상자 안에 옥이 반짝여요' },
   ];
-  // 전설 출몰(22시)에서만: 다 자란 이무기 (도감에는 안 들어감 · 크기는 m)
+  // 전설 출몰에서만: 다 자란 이무기 (도감에는 안 들어감 · 크기는 m)
   const BIG = { id: 'imugi_big', name: '이무기', g: 'L', cm: [800, 2000], c: ['#1f6a4a', '#a8f0c0', '#0f3a2a', '#ff3a3a'], sh: 'dragon', desc: '천 년 수련을 마치고 용이 되기 직전의 거대한 이무기' };
   const G = { C: { p: 50, min: 5, jade: 0, zone: 0.4, sp: 0.9 }, B: { p: 28, min: 10, jade: 0, zone: 0.32, sp: 1.1 }, A: { p: 14, min: 20, jade: 2, zone: 0.25, sp: 1.3 }, S: { p: 6.5, min: 40, jade: 5, zone: 0.19, sp: 1.55 }, SS: { p: 1.5, min: 90, jade: 15, zone: 0.14, sp: 1.8 }, T: { p: 0, min: 0, jade: 0, zone: 0.36, sp: 1 }, L: { p: 0, min: 300, jade: 30, zone: 0.12, sp: 2.0 } };
   const GCOL = { C: '#a9b6cc', B: '#7ee2a0', A: '#6fb0ff', S: '#b46bff', SS: '#ffd34a', T: '#e0b040', L: '#ff5a3a' };

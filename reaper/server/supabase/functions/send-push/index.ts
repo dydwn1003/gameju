@@ -101,10 +101,10 @@ Deno.serve(async (req) => {
     const { data } = await q.limit(20000); toks = data || [];
   } else if (p.notice === 'fishev' && byHook) {   // 전설 출몰 시작 알림 (DB 예약 작업만): 언어별 문구
     const N: Record<string, [string, string]> = {
-      ko: ['🐉 전설 출몰 시작!', '삼도천에 이무기가 나타났어요. 22:30까지 혼불 미끼로 낚아 보세요'],
-      en: ['🐉 Legend Hour!', 'An Imugi stirs in the river. Fish with your Spirit Bait until 22:30'],
-      ja: ['🐉 伝説出現！', '三途の川にイムギが現れました。22:30まで魂火の餌で釣りましょう'],
-      zh: ['🐉 传说出没！', '三途河出现了螭龙。22:30前用魂火鱼饵来钓吧'],
+      ko: ['🐉 전설 출몰 시작!', '삼도천에 이무기가 나타났어요. 23:00까지 혼불 미끼로 낚아 보세요'],
+      en: ['🐉 Legend Hour!', 'An Imugi stirs in the river. Fish with your Spirit Bait until 23:00'],
+      ja: ['🐉 伝説出現！', '三途の川にイムギが現れました。23:00まで魂火の餌で釣りましょう'],
+      zh: ['🐉 传说出没！', '三途河出现了螭龙。23:00前用魂火鱼饵来钓吧'],
     };
     const { data } = await admin.from('push_tokens').select('token, platform, lang').limit(20000);
     const all = (data || []) as (Tok & { lang?: string })[];
