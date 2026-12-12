@@ -1,7 +1,7 @@
 // 지역 사람 부탁 점검 (BAL.mapsOn): node tools/maps/nq.js <시험 페이지 html> [스크린샷 폴더]
 // 받기 → 진행 → 완료 → 보상 팝업 · 다시 받기 막힘(다시 오기 · 지역 오가기 · 새로 켜기 · 환생) · 하루 부탁 한도 · 53명 전부 이야기 부탁 합계 · 4개 언어 글자 넘침
 // window.__TEST=1 · 서버 연결 없음 (tools/qa/lib.js) · 스크린샷에는 시험 패널이 안 나옴
-const { open, closeAll } = require('../qa/lib');
+const { open, closeAll, ready } = require('../qa/lib');
 const fs = require('fs'), path = require('path');
 const file = process.argv[2], dir = process.argv[3];
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
@@ -43,7 +43,8 @@ const overflow = p => p.evaluate(() => { const m = document.querySelector('#moda
   const again = async (why) => { const r = await p.evaluate(g => { const st = Life.nqState(g.key, g.k); return { mode: st.mode, claim: !!Life.nqClaim(g.key, g.k), s: Game.S.nq.s[g.key + ':' + g.k] }; }, g); ok(r.mode === 'day' && !r.claim && r.s === 2, '다시 못 받음: ' + why + (r.mode === 'day' && !r.claim && r.s === 2 ? '' : ' ' + JSON.stringify(r))); };
   await talk(p, g.key, g.k); await p.waitForTimeout(200); ok(!/한 번뿐인/.test(await modalTxt(p)), '다시 말 걸면 하루 부탁'); await closeAll(p); await again('다시 말 걸기');
   await goRegion(p, 0, 3); await goRegion(p, 0, 1); await again('지역 오가기');
-  await p.evaluate(() => Game.save()); await p.reload(); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S, null, { timeout: 30000 }); await p.waitForTimeout(1500);   // 불러오기 화면이 느릴 때가 있어 게임이 켜질 때까지 기다림
+  await p.evaluate(() => Game.save()); await p.waitForTimeout(3000); await p.reload(); await ready(p); await p.waitForTimeout(1500);   // 저장이 디스크에 쓰이기 전에 새로고침하거나, 불러오기 화면 중에 읽으면 예전 상태로 보이던 것 (간헐 실패)
+     // 불러오기 화면이 느릴 때가 있어 게임이 켜질 때까지 기다림
   await p.evaluate(() => { window.__TEST = 1; Winter.active = () => false; }); await closeAll(p);
   await goRegion(p, 0, 1); await again('새로 켜기');
   const rb = await p.evaluate(() => { const S = Game.S, nq = JSON.stringify(S.nq.s); S.reborn = 0; S.rank = RANKS.length - 1; S.souls = 1e300; const done = Game.reborn ? Game.reborn() : false; if (!done) { S.reborn++; S.rank = 0; S.souls = 0; S.upg = {}; S.mapAt = null; } Game.apply(); return { done, same: JSON.stringify(S.nq.s) === nq }; });

@@ -10,7 +10,7 @@ const grab = async f => {
     await p.evaluate(([rb, rank, st]) => { const s = Game.S; s.reborn = rb; s.rank = rank; s.bought = s.bought || {}; if (st) s.bought.starter = 1; else delete s.bought.starter; delete s.stIntro; delete s.stOffer; Game.apply(); Game.save(); }, [rb, rank, st]);
     await p.waitForTimeout(2000); await closeAll(p);
     await p.evaluate(() => document.querySelector('#tabs button[data-tab="shop"]').click()); await p.waitForTimeout(700);
-    out[`${rb}_${rank}_${st}`] = await p.evaluate(() => ({ html: document.getElementById('panel').innerHTML.replace(/\s+/g, ' ').replace(/\d{1,2}:\d{2}(:\d{2})?/g, 'T').replace(/> </g, '><').replace(/(--soul\)">)\+[^<]*/g, '$1+N'), modal: !!document.querySelector('#modal.on'), lamp: Decor.owned('st_lamp') }));
+    out[`${rb}_${rank}_${st}`] = await p.evaluate(() => ({ html: document.getElementById('panel').innerHTML.replace(/\s+/g, ' ').replace(/\d{1,2}:\d{2}(:\d{2})?/g, 'T').replace(/> </g, '><').replace(/grid2 one/g, 'grid2').replace(/(--soul\)">)\+[^<]*/g, '$1+N'), modal: !!document.querySelector('#modal.on'), lamp: Decor.owned('st_lamp') }));
     await p.evaluate(() => document.querySelector('#tabs button[data-tab="grow"]').click()); await p.waitForTimeout(300);
   }
   await b.close(); return { out, errs };
