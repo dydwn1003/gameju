@@ -190,6 +190,12 @@ const DECOR = (() => {
       r(3, 5, 6, 3, O); r(4, 5, 4, 2, '#f4d8c8'); r(2, 8, 8, 4, O); r(3, 8, 6, 3, '#f0c8b0'); r(1, 12, 10, 5, O); r(2, 12, 8, 4, '#e8b49a');
       r(4, 6, 3, 1, '#d88a8a'); r(3, 9, 5, 1, '#d88a8a'); r(2, 13, 7, 1, '#d88a8a'); r(3, 15, 6, 1, '#c87a7a'); r(5, 10, 1, 1, '#ffffff'); r(4, 14, 1, 1, '#ffffff');
       box(r, 1, 18, 10, 3, '#e8d8a8', '#f8ecc8', '#c8b888'); r(3, 19, 1, 1, '#6a9ad8'); r(7, 19, 2, 1, '#c8586a'); }) },
+    // ---------- 신입 차사 패키지 전용 소품 (stp · 품격 0 · BAL.starterOn) ----------
+    { id: 'st_lamp', name: '신입 차사 갓등', fw: 1, fh: 1, pt: 0, stp: 1, glow: '#ffd88a', desc: '첫 근무 날 받은 검은 갓 모양의 작은 등불', draw: () => mk(14, 20, r => {
+      r(1, 3, 12, 1, O); r(0, 4, 14, 1, O); r(1, 4, 12, 1, '#2a2438'); r(4, 0, 6, 1, O); r(4, 1, 6, 2, '#2a2438'); r(5, 1, 3, 1, '#4a4060'); r(3, 3, 8, 1, '#3a3450');
+      r(6, 5, 2, 1, '#8a6a3a'); box(r, 3, 6, 8, 8, '#c83a3a', '#e05a5a', '#9a2a2a'); r(4, 7, 6, 6, '#ffe08a'); r(5, 8, 4, 4, '#fff4c8'); r(6, 9, 2, 2, '#ffffff');
+      r(3, 9, 8, 1, '#9a2a2a'); r(3, 14, 8, 1, O); r(4, 14, 6, 1, '#8a6a3a'); r(6, 15, 2, 3, '#5a3a22'); box(r, 3, 18, 8, 2, '#4a4060', '#6a5a80', '#2a2438');
+      r(1, 8, 1, 1, '#ffd88a'); r(12, 11, 1, 1, '#ffd88a'); }) },
   ];
   list.forEach(d => { d.img = null; });
   return list;
@@ -211,7 +217,7 @@ const Decor = (() => {
   const REMOVED = { throne: 1500, yongsang: 1100 }; // 삭제된 소품: 갖고 있던 만큼 옥으로 돌려줌
   function ensure() { const s = S(); if (!s.decor) s.decor = { own: {}, placed: [], gift: 0 };
     if (!s.decor.clean2) { Object.keys(s.decor.own).forEach(id => { if (!D(id)) { if (REMOVED[id]) s.jade += REMOVED[id] * s.decor.own[id]; delete s.decor.own[id]; } }); s.decor.placed = s.decor.placed.filter(p => D(p.id)); s.decor.clean2 = 1; } if (!s.decor.gift) { DECOR.filter(d => d.free).forEach(d => (s.decor.own[d.id] = (s.decor.own[d.id] || 0) + 1)); s.decor.gift = 1; } return s.decor; }
-  const isEx = d => d.rank != null || d.story != null || !!d.quest || d.rb != null || !!d.ev || !!d.hell || !!d.mug || !!d.nb || !!d.fish || !!d.wp; // 승진·이야기·의뢰·윤회·이벤트로만 얻는 소품
+  const isEx = d => d.rank != null || d.story != null || !!d.quest || d.rb != null || !!d.ev || !!d.hell || !!d.mug || !!d.nb || !!d.fish || !!d.wp || !!d.stp; // 승진·이야기·의뢰·윤회·이벤트로만 얻는 소품
   // 유료 특제 의자 (테스트 결제): 그 직급에 오르면 살 수 있다
   // paid: 결제된 것은 계급과 상관없이 지급
   function buyCash(id, paid) { const d = D(id), s = S(); if (!d || !d.cash || (!paid && s.rank < (d.rankReq || 0))) return false; ensure().own[id] = owned(id) + 1; Game.save(); return true; }

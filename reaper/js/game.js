@@ -506,6 +506,7 @@ const Game = (() => {
     if (P.perm2) S.perm2 = true;
     if (P.noAds) S.noAds = true;
     if (P.decor && typeof Decor !== 'undefined') Decor.grantId(P.decor);   // 세계 소품 (계정당 한 번 · 이미 있으면 그대로)
+    if (id === 'starter' && BAL.starterOn && typeof Decor !== 'undefined' && !Decor.owned('st_lamp')) Decor.grantId('st_lamp');   // 신입 차사 패키지 전용 소품 (BAL.starterOn · 품격 0)
     apply(); save(); return true;
   }
   function jbuyDay() { const d = kstDay(); if (!S.jbuy || S.jbuy.day !== d) S.jbuy = { day: d, n: {} }; return S.jbuy; }

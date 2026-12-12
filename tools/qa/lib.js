@@ -6,12 +6,12 @@ async function open(file, o = {}) {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 780 }, deviceScaleFactor: o.dpr || 1, hasTouch: !!o.touch, isMobile: !!o.touch });
   const maps = o.maps == null ? 1 : o.maps;
-  await ctx.addInitScript(([maps, lang, keep]) => {
+  await ctx.addInitScript(([maps, lang, keep, shop]) => {
     try {
       if (!sessionStorage.getItem('qa0')) { if (!keep) localStorage.clear(); sessionStorage.setItem('qa0', 1); }
-      localStorage.setItem('tmaps', String(maps)); if (lang) localStorage.setItem('reaper_lang', lang);
+      localStorage.setItem('tmaps', String(maps)); if (shop != null) localStorage.setItem('tshop', String(shop)); else localStorage.removeItem('tshop'); if (lang) localStorage.setItem('reaper_lang', lang);
     } catch (e) {}
-  }, [maps, o.lang || '', !!o.keep]);
+  }, [maps, o.lang || '', !!o.keep, o.shop == null ? null : o.shop]);
   const page = await ctx.newPage();
   const errs = [], net = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
