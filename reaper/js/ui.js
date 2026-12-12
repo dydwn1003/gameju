@@ -713,7 +713,7 @@ const UI = (() => {
     if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
   }
   function patCollected(x, y) {
-    const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toast(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');
+    const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toastAuto(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');
     const reward = EvNow().goals.find(g => g.n === n);
     if (!reward) { toast(`<img class="px" src="${patIcon(2)}" style="width:16px;vertical-align:-3px"> ${E.T.soul} ${n}/${E.max}`, 2600); return; }
     got(`<b>${n}/${EvNow().max}</b><br>🎁 보상을 받을 수 있어요!`, { src: patIcon(5), title: `${E.T.soul} +1`, actions: [{ label: '보상 받으러 가기', cls: 'red', fn: winterBox }] });
@@ -870,7 +870,7 @@ const UI = (() => {
     if (Game.canTest() && S().notified !== S().rank) {
       const busy = $('#modal').classList.contains('on') || tutEl || document.querySelector('.tk-bg') || parade;
       if (S().rank <= 1 && !busy) { S().notified = S().rank; Sound.play('promote'); got(`레벨 <b>${Game.nextRank().lv}</b> 달성!<br><b>${RANKS[S().rank + 1].name}</b>(으)로 승진하면 혼 수확이 크게 늘어요`, { art: canPromoArt(), title: '승진할 수 있어요!', actions: [{ label: '승진하러 가기', cls: 'red', fn: () => goTab('rank') }] }); canPromoGo(); }
-      else if (S().rank > 1) { S().notified = S().rank; toast(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
+      else if (S().rank > 1) { S().notified = S().rank; toastAuto(`📜 레벨 ${Game.nextRank().lv} 달성! 승진할 수 있어요 (승진 탭)`, 3500); }
     }
     { const w = Game.wpCheck(); if (w) { wpQ = w; if (tab === 'shop') render(); } }   // 새 세계 도착 패키지 (BAL.mapsOn): 환생으로 새 세계에 처음 오면 24시간 · 다른 창이 없을 때 띄움
     if (wpQ && !lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !document.querySelector('.tk-bg')) { const w = wpQ; wpQ = 0; wPackBox(w); }
@@ -878,7 +878,7 @@ const UI = (() => {
     if (BAL.starterOn && (S().bought || {}).starter && Decor.D('st_lamp') && !Decor.owned('st_lamp') && popFree() && !vipPend() && Date.now() - promoAt > 3000 && !S().stLampTry) { S().stLampTry = 1; const gr = Decor.grantId('st_lamp'); Game.save(); if (gr && Decor.owned('st_lamp')) { Sound.play('promote'); got(`신입 차사 패키지에 전용 소품이 더해졌어요.<br>이미 사 주신 분께도 똑같이 드려요!<br><small>집무실 꾸미기에서 놓을 수 있어요 · 품격 0</small>`, { src: decoThumb('st_lamp', 4), title: `${Decor.D('st_lamp').name} 소품 도착!` }); } }   // 신입 차사 패키지 전용 소품 (BAL.starterOn · 예전에 산 계정도 한 번)
     { const t = Game.lvpCheck(); if (t) lvpQ = t; }   // 레벨업 한정 패키지: 다른 창이 없을 때 띄움 (못 띄우면 위쪽 칩으로 다시 열 수 있음)
     if (lvpQ && !vipPend() && Date.now() - promoAt > 3000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !document.querySelector('.tk-bg')) { const t = lvpQ; lvpQ = 0; lvPackBox(t); }
-    if (roomGuideDue() && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
+    if (roomGuideDue() && (Story.cur().end || Story.cur().intro) && Date.now() - promoAt > 8000 && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !tutEl && !mtEl && !parade && !(Scene.inRoom && Scene.inRoom()) && !(Scene.inOffice && Scene.inOffice())) roomGuide();   // 이미 차사장 이상인 사람도 한 번 안내
     mtCheck();
     dot('shop', Game.adLeft('jfree') > 0 || Game.adLeft('jade') > 0);
     dot('pet', Pets.adLeft() > 0 || S().jade >= PULL_COST[1] || S().tickets > 0);
@@ -3453,6 +3453,7 @@ const UI = (() => {
       if (e.target === m && !noClose && performance.now() - opened > 400) closeModal();
       const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act);
     };
+    if (m.querySelector('.rp-tag')) toastPark();
     { const fb = m.firstChild; fb.classList.add('mopen'); setTimeout(() => fb.classList.remove('mopen'), 250); }   // 창이 나타나는 동안(0.25초) 안 버튼 막기: 빠르게 두 번 누른 두 번째 손가락이 새 창 버튼을 누르지 않게
     return m.firstChild;
   }
@@ -3589,8 +3590,16 @@ const UI = (() => {
   function toastCalm(html, ms, t0) {
     t0 = t0 || Date.now();
     if (BAL.mapsOn && Date.now() - t0 < 20000 && ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || $('#rgdrop'))) { setTimeout(() => toastCalm(html, ms, t0), 800); return; }
+    toastAuto(html, ms);
+  }
+  // 한정 패키지 창(위쪽 '한정' 꼬리표)이 떠 있는 동안: 저절로 뜨는 알림은 창이 닫힌 뒤에 (꼬리표를 가리지 않게 · 20초 넘으면 그냥 띄움)
+  const packUp = () => !!document.querySelector('#modal.on .rp-tag');
+  function toastAuto(html, ms, t0) {
+    t0 = t0 || Date.now();
+    if (packUp() && Date.now() - t0 < 20000) { setTimeout(() => toastAuto(html, ms, t0), 800); return; }
     toast(html, ms);
   }
+  function toastPark() { const box = $('#toasts'); [...box.children].forEach(t => { if (t.querySelector('button') || t.classList.contains('out')) return; const h = t.firstChild ? t.firstChild.innerHTML : ''; t.remove(); if (h) toastAuto(h, 2600); }); }   // 패키지 창이 열릴 때 이미 떠 있던 알림은 닫힌 뒤 다시
   function toast(html, ms = 2200, actions) {
     if (parade) { if (paHold.length < 8) paHold.push(['t', html, ms, actions]); return document.createElement('div'); }   // 백귀야행 동안 토스트(도깨비 상인 등)는 끝난 뒤에 (귀신 누르다 버튼이 눌리지 않게)
     const box = $('#toasts'); while (box.children.length > 3) box.firstChild.remove();
@@ -3902,8 +3911,10 @@ const UI = (() => {
     show();
     o.onclick = () => { i++; if (i >= lines.length) { o.onclick = null; closeOverlay(); done && done(); } else show(); };
   }
+  let siWait = 0;
   function storyIntro() {
     const c = Story.cur(); if (c.end || c.intro) return;
+    if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on')) { if (!siWait) siWait = setTimeout(() => { siWait = 0; storyIntro(); }, 700); return; }   // 다른 창 · 연출이 떠 있으면 닫힌 뒤에 (새 장소 안내 위로 장 제목이 겹치던 문제)
     const o = overlay(`<div class="tk-bg"></div><div class="ch-card"><small>제 ${c.ch + 1}장</small><b>${c.C.title}</b></div>`); Sound.play('promote');
     setTimeout(() => talk(c.C.intro, () => { Story.seenIntro(); if (S().tut === 0) tutStart(); else newQuestToast(); }), 1600);
   }
@@ -4837,5 +4848,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, __ret: k => window.__TEST && retDemo(k), _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _qlist: t => window.__TEST && qlistModal(t), _qlInfo: () => qlInfo(), _fishDone: r => window.__TEST && fishDone(r), _fishArt: (cv, f) => window.__TEST && fishArt(cv, f), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: o => mtReset(o), _promoted: (nr, old) => promoted(nr, old), _tutEnd: () => tutEnd(true), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null, sess: mtSess, day: mtDay().n, boot: mtBoot, calm: mtCalm, at: mtAt, reg0: mtReg0 }), _mtGap: () => { mtAt = 0; mtCalm = Math.min(mtCalm, Date.now() - MT_CALM - 1); mtBoot = Math.min(mtBoot, Date.now() - MT_BOOT - 1); } }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, toastAuto: (h, ms) => window.__TEST && toastAuto(h, ms), __ret: k => window.__TEST && retDemo(k), _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _qlist: t => window.__TEST && qlistModal(t), _qlInfo: () => qlInfo(), _fishDone: r => window.__TEST && fishDone(r), _fishArt: (cv, f) => window.__TEST && fishArt(cv, f), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: o => mtReset(o), _promoted: (nr, old) => promoted(nr, old), _tutEnd: () => tutEnd(true), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null, sess: mtSess, day: mtDay().n, boot: mtBoot, calm: mtCalm, at: mtAt, reg0: mtReg0 }), _mtGap: () => { mtAt = 0; mtCalm = Math.min(mtCalm, Date.now() - MT_CALM - 1); mtBoot = Math.min(mtBoot, Date.now() - MT_BOOT - 1); } }; // _cloudSync: 저장 맞추기 시험용
 })();
