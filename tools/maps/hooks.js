@@ -10,4 +10,5 @@
       try { for (let i = 0; i < (sec || 0) * 30; i++) { update(1 / 30); camX = 0; camY = 0; } render(); } finally { [g, W, H, camX, camY, follow, shake] = sv; }
       return c;
     },
+    _souls: () => souls, _cam: () => ({ camX, camY, W, H, MW, MH }), _cfg: () => cfg,   // 혼 수확 측정 (tools/qa/soul_rate.js)
     _step(n, dt) { for (let i = 0; i < n; i++) update(dt || 1 / 30); },   // 시간을 빨리 돌림 (길 찾기 점검 nav2.js)

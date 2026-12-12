@@ -24,6 +24,30 @@ T = {
  # 3차 점검
  '저승꽃 씨앗 주머니': (None, None, 'spider lily seed pouch'),
  '{0} 별 {1}/{2} · 모두 모으면 칭호 「{3}」': ('{0} 星 {1}/{2} · すべて集めると称号「{3}」', '{0} 星星 {1}/{2} · 全部集齐可获得称号「{3}」', '{0} stars {1}/{2} · Collect them all for the title "{3}"'),   # 0환은 8곳이라 9곳 숫자를 뺌
+ # 4차 (목표 창 정리 · 새 기능 안내 · 문구 고침)
+ '연속 출석 {0}일 · 다음 보상까지 {1}일': ('連続出席 {0}日 · 次の報酬まで {1}日', '连续签到 {0}天 · 距下次奖励 {1}天', 'Streak {0} days · {1} days to next reward'),
+ '연속 출석 {0}일': ('連続出席 {0}日', '连续签到 {0}天', 'Streak {0} days'),
+ '다음 목표 · ': ('次の目標 · ', '下一个目标 · ', 'Next goal · '),
+ '{0} 지역 별 {1}/{2}': ('{0} 地域の星 {1}/{2}', '{0} 地区星星 {1}/{2}', '{0} region stars {1}/{2}'),
+ '{0} 별 {1}/{2}': ('{0} 星 {1}/{2}', '{0} 星星 {1}/{2}', '{0} stars {1}/{2}'),
+ '다음 승진 {0} · Lv.{1}/{2}': ('次の昇進 {0} · Lv.{1}/{2}', '下次晋升 {0} · Lv.{1}/{2}', 'Next promotion {0} · Lv.{1}/{2}'),
+ '이번 주 테마 · {0} 지역 보상 {1}배': ('今週のテーマ · {0} 地域報酬 {1}倍', '本周主题 · {0} 地区奖励 {1}倍', "This week's theme · {0} region rewards ×{1}"),
+ '이번 주 테마 · {0} 지역 보상 {1}배 ({2}환부터)': ('今週のテーマ · {0} 地域報酬 {1}倍 ({2}転生から)', '本周主题 · {0} 地区奖励 {1}倍 (转生{2}次起)', "This week's theme · {0} region rewards ×{1} (from rebirth {2})"),
+ '수집': ('コレクション', '收集', 'Collection'),
+ '세계의 별을 모두 모으면 · 능력치 없음': ('その世界の星をすべて集めると · 能力値なし', '集齐该世界的所有星星 · 无属性加成', 'Collect every star in a world · No stat bonus'),
+ '지역 사람과 도감': ('地域の住人と図鑑', '地区居民与图鉴', 'Locals & Codex'),
+ '지나온 지역 다시 가기': ('通ってきた地域に戻る', '重返走过的地区', 'Revisit Past Regions'),
+ '지역마다 모습 · 길 · 배경음악이 달라졌어요': ('地域ごとに景色 · 道 · BGMが変わりました', '每个地区的样貌 · 道路 · 背景音乐都不一样了', 'Every region now has its own look, paths and music'),
+ '벽과 물은 돌아서 걸어가요': ('壁や水は回り道して歩きます', '遇到墙和水要绕路走', 'Walk around walls and water'),
+ '부탁을 들어주고 지역 도감을 채우면 보상을 받아요': ('頼みを聞いて地域図鑑を埋めると報酬がもらえます', '帮忙并填满地区图鉴即可获得奖励', 'Help them out and fill the Regional Codex for rewards'),
+ '오른쪽 목표 버튼에서 오늘 할 일 3가지를 봐요': ('右の目標ボタンで今日やること3つを確認できます', '点击右侧目标按钮查看今天的3件事', "See today's 3 tasks with the Goals button on the right"),
+ '다 하면 보너스 상자 · 빨간 점은 받을 보상이 있다는 뜻이에요': ('全部終わるとボーナス箱 · 赤い点は受け取れる報酬がある印です', '全部完成可开奖励箱 · 红点表示有可领取的奖励', 'Finish them for a bonus chest · A red dot means a reward is waiting'),
+ '남은 도감 · 의뢰를 마저 해 보세요': ('残りの図鑑 · 依頼も済ませましょう', '把剩下的图鉴 · 委托也完成吧', 'Finish the remaining codex and requests'),
+ '새 기능 안내': ('新機能ガイド', '新功能介绍', "What's New"),
+ '다시 보기': ('もう一度見る', '再看一次', 'View again'),
+ '하루 빠져도 이어져요 · 이틀 이상 빠지면 절반으로 줄어요': ('1日休んでも続きます · 2日以上休むと半分になります', '断签1天也能延续 · 断签2天以上减半', 'Missing a day keeps your streak · Missing 2+ days halves it'),
+ '머리 위에 느낌표가 뜬 지역 사람은 부탁이 있어요. 사람마다 이야기 부탁은 한 번, 그 뒤로는 일일 부탁을 하루 {0}번까지 들어줄 수 있어요.': ('頭の上にびっくりマークが出ている人はお願いがあります。一人につき物語のお願いは一度、その後は日々のお願いを一日{0}回まで聞けます。', '头上有感叹号的地区居民有请求。每人的故事请求只有一次，之后每天最多能完成{0}次日常请求。', 'Locals with a ! over their head have a request. Each has one story request, then you can do up to {0} daily requests a day.'),
+ '이틀 이상 빠지면 절반으로 줄어요': ('2日以上休むと半分になります', '断签2天以上减半', 'Missing 2+ days halves it'),
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}

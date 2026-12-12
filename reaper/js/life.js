@@ -348,7 +348,8 @@ const Life = (() => {
   }
 
   // ---------- 지역 도감 (BAL.mapsOn): 원귀(퇴치) · 지역 사람(말 걸기) · 랜드마크(누르기) — 지역마다 다 모으면 한 번 보상 ----------
-  function rdex() { const s = S(); s.rdex = s.rdex || { s: {}, c: {} }; s.rdex.s = s.rdex.s || {}; s.rdex.c = s.rdex.c || {}; return s.rdex; }
+  const ob = v => v && typeof v === 'object' && !Array.isArray(v);   // 깨진 저장(형식이 다른 칸)은 새로 만듦
+  function rdex() { const s = S(); if (!ob(s.rdex)) s.rdex = { s: {}, c: {} }; if (!ob(s.rdex.s)) s.rdex.s = {}; if (!ob(s.rdex.c)) s.rdex.c = {}; return s.rdex; }
   function rdexMark(id) { if (!id) return false; const d = rdex(); if (d.s[id]) return false; d.s[id] = 1; Game.save(); return true; }
   const rdexHas = id => !!rdex().s[id];
   const rdexCount = L => { const list = regionDexList(L); return [list.filter(e => rdexHas(e.id)).length, list.length]; };
@@ -365,7 +366,7 @@ const Life = (() => {
   // S.nq = { s: { id: 1 받음 · 2 끝 }, p: { id: 진행 }, d: { day, k: { id: 진행 · 'c' 받음 } } } · id = 지역 key + ':' + 사람 번호 → 다시 와도 · 다시 켜도 · 환생해도 한 번
   // 지역 의뢰(rq) · 지역 도감(rdex)과 따로 셈 (같은 행동이 셋 다 오를 수는 있어도 보상은 각자 한 번)
   const nqOn = () => typeof BAL !== 'undefined' && !!BAL.mapsOn && typeof WORLDS !== 'undefined';
-  function nq() { const s = S(); s.nq = s.nq || {}; const n = s.nq; n.s = n.s || {}; n.p = n.p || {}; const day = typeof Ret !== 'undefined' ? Ret.day() : kstDay(); if (!n.d || n.d.day !== day) n.d = { day, k: {} }; n.d.k = n.d.k || {}; return n; }
+  function nq() { const s = S(); if (!ob(s.nq)) s.nq = {}; const n = s.nq; if (!ob(n.s)) n.s = {}; if (!ob(n.p)) n.p = {}; const day = typeof Ret !== 'undefined' ? Ret.day() : kstDay(); if (!ob(n.d) || n.d.day !== day) n.d = { day, k: {} }; if (!ob(n.d.k)) n.d.k = {}; return n; }
   function nqFind(key) { for (const W of WORLDS) for (const L of W) if (L && L.key === key) return L; return null; }
   const NQ_DAILY = [['soul', 100], ['tap', 10], ['wraith', 1]];
   function nqDaily(id) { let h = 7; for (const c of kstDay() + id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [t, n] = NQ_DAILY[h % 3]; return { t, n }; }

@@ -40,7 +40,7 @@ const Rx = (() => {
   const on = () => typeof BAL !== 'undefined' && !!BAL.mapsOn && typeof WORLDS !== 'undefined' && typeof Game !== 'undefined' && !!Game.S;
   const need = () => Math.max(1, BAL.chNeed || 3);
   function st() {
-    const s = Game.S; s.rx = s.rx || {}; const r = s.rx; r.h = r.h || {}; r.sp = r.sp || {}; r.spd = r.spd || {}; r.ch = r.ch || {}; r.cd = r.cd || {};
+    const s = Game.S, ob = v => v && typeof v === 'object' && !Array.isArray(v); if (!ob(s.rx)) s.rx = {}; const r = s.rx; ['h', 'sp', 'spd', 'ch', 'cd'].forEach(k => { if (!ob(r[k])) r[k] = {}; });   // 깨진 저장(형식이 다른 칸)은 새로 만듦
     const d = typeof Ret !== 'undefined' ? Ret.day() : kstDay(); if (r.day !== d) { r.day = d; r.ev = 0; r.spn = 0; }
     return r;
   }

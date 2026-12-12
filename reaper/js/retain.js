@@ -8,30 +8,33 @@ const RET_TITLE = ['입문 길잡이', '삼도천 뱃사공', '황천 숲지기'
 const Ret = (() => {
   const on = () => typeof BAL !== 'undefined' && !!BAL.mapsOn && typeof WORLDS !== 'undefined' && typeof Game !== 'undefined' && !!Game.S;
   // 기기 시계 되돌리기 막기: 지금까지 본 가장 늦은 시각(r.tm)을 기준 날로 씀 → 시계를 앞으로 돌려 받은 뒤 되돌려도 같은 날로 남음
-  function hw() { const s = Game.S; s.ret = s.ret || {}; const n = Date.now(); if (!(s.ret.tm >= n)) s.ret.tm = n; return s.ret.tm; }
+  // 단, 저장된 시각이 지금보다 이틀 넘게 앞서면(시계를 실수로 크게 앞당겼던 경우 · 깨진 값) 지금으로 되돌려 일일 보상이 오래 막히지 않게
+  function hw() { const s = Game.S; if (!s.ret || typeof s.ret !== 'object' || Array.isArray(s.ret)) s.ret = {}; const n = Date.now(), t = +s.ret.tm; if (!(t >= n) || !isFinite(t) || t - n > 48 * 3600e3) s.ret.tm = n; return s.ret.tm; }
   const day = () => kstDay(hw());
   const dayOr = () => (on() ? day() : kstDay());   // 지역 의뢰 · 지역 콘텐츠 하루 기준 (대개편 꺼짐이면 예전 그대로)
   const dayN = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
   function st() {
-    const s = Game.S; s.ret = s.ret || {}; const r = s.ret;
-    r.at = r.at || { n: 0, d: '', g: {} }; r.at.g = r.at.g || {}; r.seen = r.seen || {}; r.nk = r.nk || {}; r.ach = r.ach || {}; r.tt = r.tt || {}; r.rqd = r.rqd || {}; r.wf = r.wf || {};
-    const d = day(); if (!r.nw || r.nw.d !== d) r.nw = { d, n: 0 }; if (!r.dw || r.dw.d !== d) r.dw = { d, n: 0 };
-    if (r.title == null) r.title = -1;
+    hw(); const r = Game.S.ret, ob = v => v && typeof v === 'object' && !Array.isArray(v);   // 깨진 저장(형식이 다른 칸)은 새로 만듦
+    if (!ob(r.at)) r.at = { n: 0, d: '', g: {} }; if (!ob(r.at.g)) r.at.g = {}; r.at.n = +r.at.n || 0; if (typeof r.at.d !== 'string') r.at.d = '';
+    ['seen', 'nk', 'ach', 'tt', 'rqd', 'wf'].forEach(k => { if (!ob(r[k])) r[k] = {}; });
+    const d = day(); if (!ob(r.nw) || r.nw.d !== d) r.nw = { d, n: 0 }; if (!ob(r.dw) || r.dw.d !== d) r.dw = { d, n: 0 };
+    if (typeof r.title !== 'number') r.title = -1;
     return r;
   }
   const hrsSouls = h => (h > 0 ? Game.incomePerSec(true) * 3600 * h : 0);
   function pay(jade, tk, hrs) { const s = Game.S, souls = hrsSouls(hrs); if (jade) s.jade += jade; if (tk) s.tickets = (s.tickets || 0) + tk; if (souls > 0) Game.gain(souls); Game.save(); return { jade: jade || 0, tk: tk || 0, souls }; }
 
   // ---------- 오늘의 목표 ----------
-  // [아이디, 이름, 지금, 목표]
+  // [아이디, 이름, 지금, 목표] · 핵심 3가지만: 출석 · 일일 의뢰 · (지역 의뢰 → 없으면 지역 사람 부탁 → 없으면 원귀 3마리)
   function goals() {
     if (!on()) return [];
     const s = Game.S, r = st(), out = [];
     out.push(['att', '출석하기', Game.attendState().can ? 0 : 1, 1]);
-    const ql = (s.quest && s.quest.day === day() && s.quest.list) || []; out.push(['quest', '일일 의뢰 끝내기', ql.filter(q => q.claimed).length, Math.max(1, ql.length || 4)]);
+    const ql = (s.quest && s.quest.day === kstDay() && Array.isArray(s.quest.list) && s.quest.list) || []; out.push(['quest', '일일 의뢰 끝내기', ql.filter(q => q.claimed).length, Math.max(1, ql.length || 4)]);   // 일일 의뢰는 1.1.1 기준(실제 날짜)과 같게
+    const nt = Life.nqToday();
     if (typeof regionNow === 'function' && regionNow()) { const q = s.rq && s.rq.day === day() ? s.rq : null; out.push(['rq', '지역 의뢰 끝내기', q && q.claimed ? 1 : 0, 1]); }
-    const nt = Life.nqToday(); if (nt[1]) out.push(['nq', '지역 사람 부탁 들어주기', Math.min(1, nt[0]), 1]);
-    out.push(['wr', '원귀 물리치기', Math.min(3, r.dw.n), 3]);
+    else if (nt[1]) out.push(['nq', '지역 사람 부탁 들어주기', Math.min(1, nt[0]), 1]);
+    else out.push(['wr', '원귀 물리치기', Math.min(3, r.dw.n), 3]);
     return out;
   }
   const goalsDone = () => { const g = goals(); return g.length > 0 && g.every(x => x[2] >= x[3]); };
@@ -40,7 +43,7 @@ const Ret = (() => {
   function tgClaim() { if (!tgReady()) return null; st().tg = day(); return pay(BAL.tgJade || 0, BAL.tgTk || 0, BAL.tgHrs || 0); }
   function wraithKill() { if (!on()) return; st().dw.n++; }
 
-  // ---------- 연속 출석 (출석부와 따로 셈 · 하루 빠져도 이어짐, 이틀 넘게 빠지면 절반) ----------
+  // ---------- 연속 출석 (출석부와 따로 셈 · 하루 빠져도 이어짐, 이틀 이상 빠지면 절반) ----------
   const AT_MS = [7, 14, 28];
   const atRw = m => (m === 28 ? [BAL.at28Jade, BAL.at28Tk, BAL.at28Hrs] : m === 14 ? [BAL.at14Jade, BAL.at14Tk, 0] : [BAL.at7Jade, BAL.at7Tk, 0]).map(v => v || 0);
   // 28일마다 한 바퀴: 7 · 14 · 28 → 35 · 42 · 56 …
@@ -133,6 +136,9 @@ const Ret = (() => {
     return null;
   }
   // 받을 것이 있는지 (버튼 빨간 점)
-  const dot = () => on() && (tgReady() || achReady().length > 0);
-  return { on, day: dayOr, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot };
+  // 받을 것이 있는지 (목표 버튼 · 탭 빨간 점): 상자 · 지역 별 · 받을 수 있는 지역 의뢰 · 지역 사람 부탁 · 오늘 출석
+  const dotDay = () => on() && (tgReady() || Game.attendState().can || Life.rqReady() || Life.nqReady());
+  const dotStar = () => on() && achReady().length > 0;
+  const dot = () => dotDay() || dotStar();
+  return { on, day: dayOr, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot, dotDay, dotStar };
 })();

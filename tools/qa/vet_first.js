@@ -10,7 +10,7 @@ const [FILE, OUT, LANG = 'ko'] = process.argv.slice(2); const K = 'jeoseung_v1';
     let ctx = await b.newContext({ viewport: { width: 390, height: 780 } });
     await ctx.addInitScript(([lang]) => { if (sessionStorage.getItem('v0')) return; sessionStorage.setItem('v0', 1); localStorage.clear(); localStorage.setItem('tmaps', '0'); localStorage.setItem('reaper_lang', lang); }, [LANG]);
     let p = await ctx.newPage(); await p.goto('file://' + path.resolve(FILE) + '#vet'); await p.waitForTimeout(3000);
-    await p.evaluate(([rb, rk]) => { const S = Game.S; S.reborn = rb; S.rank = rk; S.tut = 'done'; S.otut = 'done'; delete S.mapHi; delete S.ret; S.last = Date.now() - 2 * 3600e3; S.awayAt = S.last; Game.save(); }, [rb, rk]);
+    await p.evaluate(([rb, rk]) => { const S = Game.S; S.reborn = rb; S.rank = rk; S.tut = 'done'; S.otut = 'done'; delete S.mapHi; delete S.newsG; delete S.ret; S.last = Date.now() - 2 * 3600e3; S.awayAt = S.last; Game.save(); }, [rb, rk]);
     await p.waitForTimeout(600); const save = await p.evaluate(k => localStorage.getItem(k), K); await ctx.close();
     // 2) 새 코드(대개편 켬)로 첫 접속
     ctx = await b.newContext({ viewport: { width: 390, height: 780 } });

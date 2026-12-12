@@ -59,10 +59,12 @@ const I18N = (() => {
   // 정규식이 처음 고른 자리가 틀렸을 때). 모든 칸이 번역돼야 인정 · 짧은 이름(닉네임)은 두 번째 시도에서만 그대로 둠
   function split(P, s, depth) {
     const memo = new Map(), tr = x => { if (!H.test(x)) return x; if (!memo.has(x)) { const r = core(x.trim(), depth + 1); memo.set(x, done(r) ? x.replace(x.trim(), r) : null); } return memo.get(x); };
-    const parts = P.parts, vals = {};
+    const parts = P.parts, vals = {}; let steps = 0;   // 시도 횟수 상한 · 실패한 (칸, 위치) 기억: 칸이 많은 틀에 긴 문장이 들어와도 오래 멈추지 않게
     for (const loose of [false, true]) {
+      const bad = new Set();
       const go = (pi, pos) => {
         if (pi === parts.length) return pos === s.length;
+        if (++steps > 3000) return false; const bk = pi * 100003 + pos; if (bad.has(bk)) return false;
         const pt = parts[pi];
         if (pt === '{~}') { for (const j of ['을', '를', '이', '가', '']) if (s.startsWith(j, pos) && go(pi + 1, pos + j.length)) return true; return false; }
         const m = /^\{(\d+)\}$/.exec(pt);
@@ -74,7 +76,7 @@ const I18N = (() => {
           let r = tr(cap); if (r == null && loose && nameLike(cap)) r = cap; if (r == null) continue;
           vals[m[1]] = r; if (go(pi + 1, e)) return true;
         }
-        return false;
+        bad.add(bk); return false;
       };
       if (go(0, 0)) return vals;
     }

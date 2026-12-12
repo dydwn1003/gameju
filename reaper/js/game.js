@@ -414,6 +414,10 @@ const Game = (() => {
     return Math.min(1, lim / mine);
   }
   function mapCap() { const p = mapPos(); return p.visit ? mapCapAt(p.w, p.i) : 1; }
+  // 지역 길 보정: 걷기 어려운 지역 배수 · 지나온 지역에선 (그 지역 보정 × 상한) 이 내 자리 수확(내 자리 보정)을 넘지 않게
+  const regM = (w, i) => { const m = mapsOnNow() && BAL.regMulOn && BAL.regMul ? +BAL.regMul[w + '-' + Math.min(i, 8)] : 0; return m > 0 && isFinite(m) ? Math.min(2, m) : 1; };
+  function walkMul() { const p = mapPos(), c = mapCur(); return p.visit ? Math.min(regM(p.w, p.i) * mapCapAt(p.w, p.i), regM(c.w, c.i)) : regM(c.w, c.i); }
+  function walkMulAt(w, i) { const c = mapCur(); return w === c.w && i === c.i ? 1 : Math.min(1, regM(w, i) * mapCapAt(w, i) / regM(c.w, c.i)); }   // 목록 표시용: 내 자리 수확 대비 (100% 이하)
   // ---------- 획득 ----------
   function gain(n) { if (n > 0 && n < 1) n = 1; S.souls += n; S.total += n; } // 0.몇 보상은 최소 1
   function roll() { const sp = Life.rollSpecial(RANKS[S.rank].region, le('luck')); return sp >= 0 ? { tier: 2, sp } : { tier: rollTier(), sp: -1 }; }
@@ -421,7 +425,7 @@ const Game = (() => {
     let v = value() * TIER_MULT[tier];
     if (who === 'minion') v *= minionPick(); else v *= mainBoost(); // 저승사자 본인 (터치 포함)
     if (who === 'tap') { v = tapValue() * TIER_MULT[tier]; S.stats.tap++; }
-    v *= mapCap();   // 지나온 지역에 가 있으면 그 지역 계급 · 환의 수확량까지만
+    v *= who === 'tap' ? mapCap() : walkMul();   // 지나온 지역에 가 있으면 그 지역 계급 · 환의 수확량까지만 · 걸어서 거두는 혼은 지역 길 보정
     v = Math.max(1, v); // 처음에도 혼 1개는 최소 1 (가치가 1보다 작을 때 '+0' 으로 보이지 않게)
     gain(v); return v;
   }
@@ -596,7 +600,9 @@ const Game = (() => {
   // 처음 확인할 때 이미 와 있는 세계는 열지 않음 (업데이트 · mapsOn 켜기 전에 지난 세계)
   const wpOn = () => !!(typeof BAL !== 'undefined' && BAL.mapsOn);
   function wpSt() {
-    if (!S.wPack) { S.wPack = { seen: {}, at: {}, got: {} }; for (let w = 1; w <= Math.min(W_PACK_N, S.reborn || 0); w++) S.wPack.seen[w] = 1; }
+    const ob = v => v && typeof v === 'object' && !Array.isArray(v);
+    if (!ob(S.wPack)) { S.wPack = { seen: {}, at: {}, got: {} }; for (let w = 1; w <= Math.min(W_PACK_N, S.reborn || 0); w++) S.wPack.seen[w] = 1; }
+    ['seen', 'at', 'got'].forEach(k => { if (!ob(S.wPack[k])) S.wPack[k] = {}; });   // 깨진 저장(형식이 다른 칸)은 새로 만듦
     return S.wPack;
   }
   function wpCheck() {   // 환생으로 새 세계에 들어왔으면 24시간 판매를 열고 그 세계를 돌려줌
@@ -664,7 +670,7 @@ const Game = (() => {
     return { ok: true, season: passSeason(), paid: p.paid, jade, tk, nf, np, f: p.f.concat(nf), p: p.p.concat(np) }; }
 
   return {
-    mapCan, mapPos, mapGo, mapCap, mapCapAt, mapCur,
+    mapCan, mapPos, mapGo, mapCap, mapCapAt, mapCur, walkMul, walkMulAt,
     rankLv, festLeft, festStart, d2Ready, d2Claim, fun, FUN,
     get S() { return S; }, lv, load, save, apply, reset, replace,
     value, valueBase, incomePerSec, walk, spawn, reap, minions, mWalk, mReap, avgTier, offHours, tierProbs, tapDmg, wraithDps, drillMul, boosting,
