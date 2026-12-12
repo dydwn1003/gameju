@@ -2402,7 +2402,7 @@ const UI = (() => {
     const wk = by === 'wc' || by === 'ww' || by === 'wt', fk = by === 'fk', online = fk ? FishEv.ready() : Board.online();
     if (Board.online() && !S().nickSet) { nickModal(() => rankModal(by)); return; }
     const s = S(), mine = mineProf();
-    const box = (swap ? modalSwap : modal)(`<h2>🏆 저승 명예의 전당</h2><div class="subtabs rk-tabs rk-tabs4 ${RK_TABS.length > 5 ? 'rk-tabs6' : ''}">${RK_TABS.map(([k, n]) => `<button data-rkby="${k}" class="${by === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="mute">${rkDesc(by)}</p>${wk ? `<div class="rk-week"><span>매주 월요일 0시 순위 초기화</span> · <b>${weekLeftTxt()}</b> <span>남음</span> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${weekRewardTable(by)}</div></div>` : ''}${fk ? `<div class="rk-week"><span>${FishEv.rankDay() === FishEv.day() ? '오늘 밤' : '어제 밤'} 전설 출몰</span> · <b>매일 ${FishEv.settleTxt()} 정산</b> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${fkRewardTable()}</div></div>` : ''}<div class="rklist" id="rk-list"><div class="rkload">순위를 불러오는 중…</div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
+    const box = (swap ? modalSwap : modal)(`<h2>🏆 저승 명예의 전당</h2><div class="subtabs rk-tabs rk-tabs4 ${RK_TABS.length > 5 ? 'rk-tabs6' : ''}">${RK_TABS.map(([k, n]) => `<button data-rkby="${k}" class="${by === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="mute">${rkDesc(by)}</p>${wk ? `<div class="rk-week"><span>매주 월요일 0시 순위 초기화</span> · <b>${weekLeftTxt()}</b> <span>남음</span> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${weekRewardTable(by)}</div></div>` : ''}${fk ? `<div class="rk-week"><span>${FishEv.rankDay() === FishEv.day() ? '오늘 밤' : '어젯밤'} 전설 출몰</span> · <b>매일 ${FishEv.settleTxt()} 정산</b> <button class="btn jade rk-rw-btn" id="rk-rw">🎁 보상 보기</button><div class="rk-rw" id="rk-rw-box" hidden>${fkRewardTable()}</div></div>` : ''}<div class="rklist" id="rk-list"><div class="rkload">순위를 불러오는 중…</div></div><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelectorAll('[data-rkby]').forEach(b => b.onclick = () => { if (b.dataset.rkby === by) return; Sound.play('open'); rankModal(b.dataset.rkby, true); });
     { const rb = box.querySelector('#rk-rw'); if (rb) rb.onclick = () => { const x = box.querySelector('#rk-rw-box'); x.hidden = !x.hidden; Sound.play('open'); }; }
     const L = box.querySelector('#rk-list');
@@ -2410,7 +2410,7 @@ const UI = (() => {
     try {
       const r = fk ? await FishEv.top() : wk ? await Board.weekTop(by) : await Board.top(by); if (!document.body.contains(L)) return;
       if (fk) { const b = FishEv.rankDay() === FishEv.day() && FishEv.st() && FishEv.st().best; Object.assign(mine, b ? { fk: b.kind, ff: b.fish, fg: b.g, fcm: b.cm } : {}); }
-      if (fk && (!r || !r.rows.length)) { L.innerHTML = rankRow(mine, 0, by) + `<div class="rkload">${FishEv.rankDay() === FishEv.day() ? `아직 기록이 없어요. ${FishEv.timeTxt()} 전설 출몰에서 첫 기록을 세워 보세요!` : `어제 밤 기록이 없어요. 오늘 ${FishEv.startTxt()} 전설 출몰에 도전해 보세요!`}</div>`; return; }
+      if (fk && (!r || !r.rows.length)) { L.innerHTML = rankRow(mine, 0, by) + `<div class="rkload">${FishEv.rankDay() === FishEv.day() ? `아직 기록이 없어요. ${FishEv.timeTxt()} 전설 출몰에서 첫 기록을 세워 보세요!` : `어젯밤 기록이 없어요. 오늘 ${FishEv.startTxt()} 전설 출몰에 도전해 보세요!`}</div>`; return; }
       if (!r || !r.rows.length) { L.innerHTML = wk ? rankRow(mine, 0, by) + `<div class="rkload">${by === 'wc' ? '이번 주 아직 기록이 없어요. 백귀야행에서 첫 기록을 세워 보세요!' : by === 'wt' ? '이번 주 아직 기록이 없어요. 저승탑에 도전해 보세요!' : '이번 주 아직 기록이 없어요. 원귀를 직접 터치해서 잡아 보세요!'}</div>` : '<div class="rkload">아직 순위에 오른 차사가 없어요</div>'; return; }
       { const sub = box.querySelector('p.mute'); if (sub && r.total) sub.textContent = `${rkDesc(by)} · 전체 ${r.total}명`; }   // 순위에 오른 전체 인원
       L.innerHTML = r.rows.map((x, i) => rankRow(x, i + 1, by)).join('') + (r.rows.some(x => x.me) ? '' : `<div class="rkgap">⋯</div>${rankRow(mine, r.my, by)}`);
@@ -2938,7 +2938,7 @@ const UI = (() => {
   const chestArt = () => `<img class="px" src="${toURL(Rx.chestImg(true), 5)}" alt="">`, starArt = () => `<img class="px" src="${IC('goal', 6)}" alt="">`;
   const popBox = r => got(retRw(r), { art: chestArt(), title: '오늘의 보너스 상자!', then: () => goalModal('day') });
   const popStarAll = r => got(`지역 별 ${r.n}개 획득!<br>${retRw(r)}${r.titles.length ? `<br>${r.titles.map(t => `칭호 「${t.name}」 획득!`).join('<br>')}<br><small>칭호 효과 · 혼 수입 +${Math.round(Ret.titlePct() * 100)}%</small>` : ''}`, { art: starArt(), title: '수집 보상!', then: () => { if (r.titles.length) worldDone(r.titles[r.titles.length - 1]); else goalModal('star'); } });
-  const popStar = (name, r) => got(`${name} 지역 별 획득!<br>${retRw(r)}`, { art: starArt(), title: '지역 업적 완료!', then: () => { if (r.title) worldDone(r.title); else goalModal('star'); } });
+  const popStar = (name, r) => got(`${name} 지역 별 획득!<br>${retRw(r)}`, { art: starArt(), title: '수집 보상!', then: () => { if (r.title) worldDone(r.title); else goalModal('star'); } });
   const popNw = (name, r) => gotQ(`우두머리 ${name} 퇴치 완료!<br>${retRw(r)}<br><small>오늘 남은 우두머리 ${Ret.nwLeft()}마리</small>`, { ic: 'jade', title: '우두머리 원귀 퇴치!' });
   const popStreak = m => gotQ(`연속 출석 ${m.n}일째 기념 보상이에요!<br>${retRw(m)}`, { ic: 'jade', title: `연속 출석 ${m.m}일 달성!` });
   const popCb = (cb, amt) => gotQ(`${cb.days}일 만이에요! 기다리고 있었어요.<br>${retRw(cb)}${amt > 0 ? `<br><small>자리를 비운 동안 졸개들이 거둔 혼</small> <small>${fmt(amt)}</small>` : ''}<br><small>일일 퀘스트도 확인해 보세요</small>`, { art: chestArt(), title: '돌아온 걸 환영해요!', actions: [{ label: '일일 퀘스트', cls: '', fn: () => goalModal('day') }] });
@@ -3053,7 +3053,7 @@ const UI = (() => {
   }
   function nqHtml() {
     if (!BAL.mapsOn || typeof WORLDS === 'undefined') return ''; const list = Life.nqList(), [a, b] = Life.nqToday();
-    return `<div class="ph" style="margin-top:12px"><h3>이웃의 부탁</h3><span class="sub">오늘 ${a}/${b}</span></div>${list.map(st => nqRow(st, 1)).join('')}<p class="note">머리 위에 느낌표가 뜬 지역 사람은 부탁이 있어요. 사람마다 이야기 부탁은 한 번, 그 뒤로는 일일 부탁을 하루 ${b}번까지 들어줄 수 있어요.</p>`;
+    return `<div class="ph" style="margin-top:12px"><h3>이웃의 하루 부탁</h3><span class="sub">오늘 ${a}/${b}</span></div>${list.map(st => nqRow(st, 1)).join('')}<p class="note">머리 위에 느낌표가 뜬 지역 사람은 부탁이 있어요. 사람마다 이야기 부탁은 한 번, 그 뒤로는 하루 부탁을 매일 ${b}번까지 들어줄 수 있어요.</p>`;
   }
   // 지역 도감: 세계마다 지역 줄 (누르면 그 지역 칸들) · 다 모으면 보상
   function rdexWorlds() { const s = S(); return WORLDS.map((W, w) => w).filter(w => w === 0 || (s.reborn || 0) >= w || WORLDS[w].some(L => L && Life.rdexCount(L)[0] > 0)); }
