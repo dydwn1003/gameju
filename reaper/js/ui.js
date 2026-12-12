@@ -1337,7 +1337,7 @@ const UI = (() => {
       // 앞쪽 갈대 (그림 앞)
       for (const [rx, rh] of reeds) if (rx < 40) { r(rx, H - rh - 4, 1, rh + 4, nt ? '#1a2a1a' : '#3a5a30'); r(rx, H - rh - 6, 1, 2, nt ? '#3a2a1a' : '#6a4a2a'); }
     }
-    return { A, draw, hit(p) { A.p = p; A.jerk = 1; A.leap = 0; splash(10, BX - (BX - 64) * p, BY, null, 44); }, miss() { A.jerk = 0.5; A.p = Math.max(0, A.p - 0.12); splash(4, BX - (BX - 64) * A.p, BY, '#8ab8ff', 26); }, set(st) { A.st = st; A.t = 0; Scene.fishSt && Scene.fishSt(st === 'cast' ? 'wait' : st); if (st === 'bite') splash(6, BX, BY, null, 40); if (st === 'catch') splash(16, BX, BY, null, 60); if (st === 'miss') { splash(5, BX, BY, '#8ab8ff', 30); } } };
+    return { A, draw, hit(p) { A.p = p; A.jerk = 1; A.leap = 0; splash(10, BX - (BX - 64) * p, BY, null, 44); }, miss() { A.jerk = 0.5; A.p = Math.max(0, A.p - 0.12); splash(4, BX - (BX - 64) * A.p, BY, '#8ab8ff', 26); }, set(st) { A.st = st; A.t = 0; if (st === 'catch' || st === 'miss') A.leap = -1; /* 마지막 손맛 성공 직후 끌어올릴 때 '펄쩍' 물고기가 같이 그려져 두 마리로 보이던 것 */ Scene.fishSt && Scene.fishSt(st === 'cast' ? 'wait' : st); if (st === 'bite') splash(6, BX, BY, null, 40); if (st === 'catch') splash(16, BX, BY, null, 60); if (st === 'miss') { splash(5, BX, BY, '#8ab8ff', 30); } } };
   }
   function fishPlay(isAd, ev) {   // ev: 전설 출몰 (서버가 정한 결과) — 줄이 끊어지거나 놓쳐도 미끼 값은 해서 끌어올림 (완벽 보너스만 없음)
     const fish = ev ? Fish.castEv(ev) : Fish.cast(isAd); if (!fish) { ev ? evModal(true) : fishModal(); return; }
@@ -1394,7 +1394,7 @@ const UI = (() => {
     const again = fishAgain(), left = Fish.left();
     let body;
     if (!r) body = `<div class="fs-got miss">💧</div><p>${again ? '아깝구먼! 다시 던져 보게' : '오늘은 여기까지. 내일 또 오게'}</p>`;
-    else { const F = r.fish, tags = [r.first && '<span class="fs-tag new">NEW</span>', r.big && '<span class="fs-tag big">월척!</span>', r.perfect && '<span class="fs-tag pf">완벽</span>', r.rec && '<span class="fs-tag rec">최고 기록</span>'].filter(Boolean).join('');
+    else { const F = r.fish, tags = [r.first && '<span class="fs-tag new">NEW</span>', r.big && '<span class="fs-tag wol">월척!</span>', r.perfect && '<span class="fs-tag pf">완벽</span>', r.rec && '<span class="fs-tag rec">최고 기록</span>'].filter(Boolean).join('');
       body = `<div class="fs-got ${r.big ? 'wb' : ''}" style="--gc:${Fish.GCOL[F.g]}"><img class="px" src="${Fish.url(F.id, 5)}"><div class="fs-g">${r.tr ? '보물' : F.g}</div></div>
         <div class="big" style="font-size:20px;color:${Fish.GCOL[F.g]}">${F.name}</div><div class="fs-tags">${r.tr ? '' : `<span class="fs-cm">${r.cm}cm</span>`}${tags}</div><p class="mute" style="font-size:11px">${F.desc}</p>
         <p>${RIC('soul')}혼 +${fmt(r.souls)}${r.jade ? ` · ${RIC('jade')}옥 +${r.jade}` : ''}</p>
@@ -1480,7 +1480,7 @@ const UI = (() => {
   function evDone(r) {
     const F = r.fish, e = r.ev, st = FishEv.st(), lv = FishEv.live();
     const isBest = st && st.best && e.score >= st.best.score && !r.tr;
-    const tags = [r.legend && '<span class="fs-tag lg">전설</span>', r.first && '<span class="fs-tag new">NEW</span>', r.big && '<span class="fs-tag big">월척!</span>', r.perfect && '<span class="fs-tag pf">완벽</span>', isBest && '<span class="fs-tag rec">오늘 내 최고</span>'].filter(Boolean).join('');
+    const tags = [r.legend && '<span class="fs-tag lg">전설</span>', r.first && '<span class="fs-tag new">NEW</span>', r.big && '<span class="fs-tag wol">월척!</span>', r.perfect && '<span class="fs-tag pf">완벽</span>', isBest && '<span class="fs-tag rec">오늘 내 최고</span>'].filter(Boolean).join('');
     const bt = e.bounty, btMsg = bt && bt.ok ? `<p class="fs-msgot">📜 현상수배 ${bt.slot}급 달성! ${bt.n}번째 · 현상금 옥 ${bt.jade} · 소환권 5장은 우편으로</p>` : bt && bt.full ? '<p class="mute" style="font-size:11px">📜 수배 물고기지만 이번 주 자리가 다 찼어요</p>' : '';
     const box = modal(`<h2>${r.legend ? '전설이다! 이무기!' : r.tr ? '보물이다!' : r.big ? '월척이다!' : '낚았다!'}<i class="fs-k fev-k"></i></h2>
       <div class="fs-got ${r.big || r.legend ? 'wb' : ''} ${r.legend ? 'fev-lg' : ''}" style="--gc:${Fish.GCOL[F.g]}"><img class="px" src="${Fish.url(F.id, r.legend ? 6 : 5)}"><div class="fs-g">${r.legend ? '전설' : r.tr ? '보물' : F.g}</div></div>
@@ -4745,5 +4745,5 @@ const UI = (() => {
       .querySelector('#st-pkg').onclick = () => { closeModal(); iapBox('promo'); };
   }
 
-  return { init, toast, __ret: k => window.__TEST && retDemo(k), _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: o => mtReset(o), _promoted: (nr, old) => promoted(nr, old), _tutEnd: () => tutEnd(true), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null, sess: mtSess, day: mtDay().n, boot: mtBoot, calm: mtCalm, at: mtAt, reg0: mtReg0 }), _mtGap: () => { mtAt = 0; mtCalm = Math.min(mtCalm, Date.now() - MT_CALM - 1); mtBoot = Math.min(mtBoot, Date.now() - MT_BOOT - 1); } }; // _cloudSync: 저장 맞추기 시험용
+  return { init, toast, __ret: k => window.__TEST && retDemo(k), _cloudSync: () => cloudSync(), _room: k => enterRoom(k), _raid: () => raidModal(), _poi: (id, i) => poi(id, i), _iap: id => iapBox(id), _rp: id => rankPackBox(id), _fish: () => fishModal(), _fishDone: r => window.__TEST && fishDone(r), _fishArt: (cv, f) => window.__TEST && fishArt(cv, f), _ev: () => evModal(), _bounty: () => bountyModal(), _rank: by => rankModal(by), _dex: () => fishDex(), _fest: () => festEndBox(), _festStart: () => festStartBox(), _nb: () => nbModal(), _tw: t => towerAsk(t), _buy: id => buyConfirm(id), _fpass: () => fpassBox(), _drop: src => fevDrop(src), _mtReset: o => mtReset(o), _promoted: (nr, old) => promoted(nr, old), _tutEnd: () => tutEnd(true), _toneL: (...a) => toneL(...a), _mtTexts: () => MTIP.map(T => T.text.replace(/<[^>]+>/g, '')), _mt: () => ({ seen: Object.assign({}, S().mtip || {}), on: mtCur ? mtCur.k : null, sess: mtSess, day: mtDay().n, boot: mtBoot, calm: mtCalm, at: mtAt, reg0: mtReg0 }), _mtGap: () => { mtAt = 0; mtCalm = Math.min(mtCalm, Date.now() - MT_CALM - 1); mtBoot = Math.min(mtBoot, Date.now() - MT_BOOT - 1); } }; // _cloudSync: 저장 맞추기 시험용
 })();

@@ -1980,11 +1980,11 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .fs-shadow.on { opacity: 1; animation: fsSw 0.6s ease-in-out infinite alternate; }
 @keyframes fsSw { to { margin-left: -12px; } }
 .fs-zone i { position: absolute; left: 32%; right: 32%; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.55); }
-.fs-tags { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 2px 0 4px; }
-.fs-cm { font-size: 12px; color: var(--text); }
-.fs-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; color: #fff; }
+.fs-tags { display: flex; gap: 4px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 2px 0 4px; }   /* align-items: 줄 높이에 맞춰 꼬리표가 아래로 늘어나지 않게 */
+.fs-cm { font-size: 12px; line-height: 16px; color: var(--text); }
+.fs-tag { display: inline-flex; align-items: center; box-sizing: border-box; height: 16px; font-size: 10px; line-height: 1; padding: 0 5px; border-radius: 4px; color: #fff; white-space: nowrap; flex: none; }   /* 모든 꼬리표 같은 높이 */
 .fs-tag.new { background: #ff4a6a; }
-.fs-tag.big { background: #e0901a; }
+.fs-tag.wol { background: #e0901a; }   /* 월척 (예전 이름 big 은 공용 .big 큰 글씨와 겹쳐 혼자 커지고 옆 꼬리표를 늘렸음) */
 .fs-tag.pf { background: #c8a020; color: #1a1020; }
 .fs-tag.rec { background: #3a8ad0; }
 .fs-msgot { margin: 3px 0; font-size: 11px; color: var(--gold); }
