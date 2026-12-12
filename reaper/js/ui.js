@@ -3334,7 +3334,7 @@ const UI = (() => {
       if (e.target === m && !noClose && performance.now() - opened > 400) closeModal();
       const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act);
     };
-    { const fb = m.firstChild; fb.style.pointerEvents = 'none'; setTimeout(() => { if (fb.isConnected) fb.style.pointerEvents = ''; }, 250); }   // 창이 나타나는 동안(0.25초) 안 버튼 막기: 빠르게 두 번 누른 두 번째 손가락이 새 창 버튼을 누르지 않게
+    { const fb = m.firstChild; fb.classList.add('mopen'); setTimeout(() => fb.classList.remove('mopen'), 250); }   // 창이 나타나는 동안(0.25초) 안 버튼 막기: 빠르게 두 번 누른 두 번째 손가락이 새 창 버튼을 누르지 않게
     return m.firstChild;
   }
   // 이미 열린 창의 내용만 바꾸기: 새 창을 띄우지 않아 '두 번 뜨는' 연출이 없어요

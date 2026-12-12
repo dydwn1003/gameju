@@ -48,6 +48,8 @@ T = {
  '하루 빠져도 이어져요 · 이틀 이상 빠지면 절반으로 줄어요': ('1日休んでも続きます · 2日以上休むと半分になります', '断签1天也能延续 · 断签2天以上减半', 'Missing a day keeps your streak · Missing 2+ days halves it'),
  '머리 위에 느낌표가 뜬 지역 사람은 부탁이 있어요. 사람마다 이야기 부탁은 한 번, 그 뒤로는 일일 부탁을 하루 {0}번까지 들어줄 수 있어요.': ('頭の上にびっくりマークが出ている人はお願いがあります。一人につき物語のお願いは一度、その後は日々のお願いを一日{0}回まで聞けます。', '头上有感叹号的地区居民有请求。每人的故事请求只有一次，之后每天最多能完成{0}次日常请求。', 'Locals with a ! over their head have a request. Each has one story request, then you can do up to {0} daily requests a day.'),
  '이틀 이상 빠지면 절반으로 줄어요': ('2日以上休むと半分になります', '断签2天以上减半', 'Missing 2+ days halves it'),
+ '다음': ('次へ', '下一步', 'Next'),
+ '이전': ('前へ', '上一步', 'Back'),
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}
