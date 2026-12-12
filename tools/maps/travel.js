@@ -53,6 +53,7 @@ async function run(lang, maps) {
     if (out && rb === 3 && lang === 'ko') { await closeAll(p); await shot(p, out, 'visit_field_ko'); }
     // 저장 · 다시 열기
     await p.evaluate(() => Game.save()); await p.waitForTimeout(3000); await p.reload(); await ready(p); await p.waitForTimeout(1500); await p.evaluate(() => { window.__TEST = 1; }); await closeAll(p); await closeAll(p); await p.waitForTimeout(2500); await closeAll(p);   // 브라우저가 localStorage 를 디스크에 쓰기 전에 새로고침하면 예전 저장을 읽던 것 (시험 도구 문제)
+    await p.waitForFunction(() => { try { return Game.mapPos().visit && Scene._nav() && Scene._nav().region != null; } catch (e) { return false; } }, null, { timeout: 15000 }).catch(() => {});   // 무거울 때 불러오기 · 지역 그리기가 늦게 끝나도 기다림
     const st2 = await p.evaluate(() => ({ mp: Game.mapPos(), region: Scene._nav().region }));
     ok(st2.mp.visit && st2.region === +tgt.split('_')[1], `${rb}환: 다시 열어도 그 지역 (${JSON.stringify(st2.mp)})`);
     // 돌아가기

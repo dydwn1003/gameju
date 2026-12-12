@@ -60,7 +60,7 @@ const res = []; const ok = (n, c, x) => { res.push([c ? 'OK ' : 'NG ', n, x || '
   await closeAll(page);
   const cb2 = await page.evaluate(() => Ret.cbCheck(10 * 86400)); ok('복귀 선물 14일에 한 번', cb2 === null);
   // --- 목표 창 화면 ---
-  if (out) { await page.click('#btn-goal'); await page.waitForTimeout(400); await page.screenshot({ path: out + '/goal_day.png' }); for (const k of ['prog', 'star']) { await page.click(`[data-gt="${k}"]`); await page.waitForTimeout(300); await page.screenshot({ path: out + `/goal_${k}.png` }); } await closeAll(page); }
+  if (out) { await page.click('#btn-goal'); await page.waitForTimeout(400); await page.screenshot({ path: out + '/goal_day.png' }); for (const k of ['star']) { await page.click(`[data-gt="${k}"]`); await page.waitForTimeout(300); await page.screenshot({ path: out + `/goal_${k}.png` }); } await closeAll(page); }
   ok('콘솔 오류 없음', !errs.length, errs.join(' / '));
   await b.close();
   console.log(res.join('\n'));

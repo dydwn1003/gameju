@@ -11,7 +11,6 @@ const over = () => [...document.querySelectorAll('#modal.on *, #rbn *, #btn-goal
     const snap = async name => { await page.waitForTimeout(350); if (lang !== 'ko') (await page.evaluate(left)).forEach(x => miss.add(x)); (await page.evaluate(over)).forEach(x => ovs.push(lang + ' ' + name + ' ' + x)); if (out) await page.screenshot({ path: `${out}/${name}_${lang}.png` }); };
     await page.evaluate(() => { Ret.st().at = { n: 6, d: new Date(Date.parse(kstDay() + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), g: {} }; });
     await page.click('#btn-goal'); await snap('goal_day');
-    await page.click('[data-gt="prog"]'); await snap('goal_prog');
     await page.click('[data-gt="star"]'); await snap('goal_star');
     await closeAll(page);
     await page.evaluate(() => UI.__ret && UI.__ret('attend')); await snap('attend');

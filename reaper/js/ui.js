@@ -575,7 +575,7 @@ const UI = (() => {
   const festEndDue = () => isNewb() && !!S().fest && !S().festSeen && Game.festLeft() <= 0;
   const newbHold = () => isNewb() && !S().festSeen;
   const vipPend = () => !!S().stPend || festEndDue();   // 신입 패키지 · 축제 종료 창이 기다리는 중
-  const popFree = () => !$('#modal').classList.contains('on') && !tutEl && !mtEl && !$('#promo').classList.contains('on') && !document.querySelector('.tk-bg') && !parade;
+  const popFree = () => !$('#modal').classList.contains('on') && !tutEl && !mtEl && !$('#promo').classList.contains('on') && !document.querySelector('.tk-bg') && !parade && !$('#rgdrop');
   function festStartBox() {
     if (!popFree()) { setTimeout(festStartBox, 1500); return; }
     Sound.play('promote');
@@ -1130,7 +1130,7 @@ const UI = (() => {
   function starterIntro() {
     const s = S(); if (!BAL.starterOn || s.stIntro || s.stOffer || Game.iapLeft('starter') <= 0) return;
     s.stIntro = 1; Game.save();
-    setTimeout(() => { if (tab === 'shop' && !$('#modal').classList.contains('on') && !tutEl && !mtEl && !parade) { S().stOffer = 1; Game.save(); starterBox(); } else S().stIntro = 0; }, 400);
+    setTimeout(() => { if (tab === 'shop' && popFree()) { S().stOffer = 1; Game.save(); starterBox(); } else S().stIntro = 0; }, 400);
   }
   function renderShop(P) {
     const s = S();
@@ -3012,7 +3012,7 @@ const UI = (() => {
     if ($('#rgdrop')) { mapDropClose(); return; }
     const e = $('#region'), r = e.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, w = Math.min(340, vw - 16), top = Math.round(r.bottom + 8);
     const d = document.createElement('div'); d.id = 'rgdrop'; d.className = 'mbox pbox rgdrop';
-    d.style.cssText = `left:${Math.round(Math.max(8, Math.min(r.left, vw - w - 8)))}px;top:${top}px;width:${w}px;max-height:${Math.max(160, vh - top - 12)}px`;
+    d.style.cssText = `left:${Math.round(Math.max(8, Math.min(r.left, vw - w - 8)))}px;top:${top}px;width:${w}px;max-height:${Math.max(160, Math.min(vh - 12, ($('#tabs') && $('#tabs').getBoundingClientRect().top > top ? $('#tabs').getBoundingClientRect().top - 8 : vh - 12)) - top)}px`;   // 아래 탭을 덮지 않게
     mapOpenW = null; d.innerHTML = mapRows(); document.body.appendChild(d); e.classList.add('open');
     mapGoBind(d, mapDropClose); mapScrollHere(d);
   }
@@ -3334,6 +3334,7 @@ const UI = (() => {
       if (e.target === m && !noClose && performance.now() - opened > 400) closeModal();
       const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act);
     };
+    { const fb = m.firstChild; fb.style.pointerEvents = 'none'; setTimeout(() => { if (fb.isConnected) fb.style.pointerEvents = ''; }, 250); }   // 창이 나타나는 동안(0.25초) 안 버튼 막기: 빠르게 두 번 누른 두 번째 손가락이 새 창 버튼을 누르지 않게
     return m.firstChild;
   }
   // 이미 열린 창의 내용만 바꾸기: 새 창을 띄우지 않아 '두 번 뜨는' 연출이 없어요
@@ -3935,6 +3936,7 @@ const UI = (() => {
     let r;
     if (st.target === 'soul' || st.target === 'ground') { const c = $('#stage').getBoundingClientRect(); const p = st.target === 'soul' ? Scene.nearestSoul() : Scene.groundSpot(); r = p ? { left: c.left + p.x - 22, top: c.top + p.y - 26, width: 44, height: 44 } : { left: c.left + c.width * 0.25, top: c.top + c.height * 0.55, width: c.width * 0.5, height: c.height * 0.3 }; }
     else { const e = document.querySelector(st.target); if (!e) return; r = e.getBoundingClientRect(); }
+    { const gone = !r.width || !r.height; tutEl.classList.toggle('nt', gone); if (gone) return; }   // 가리킬 버튼이 숨겨지면(방 · 집무실 안 등) 안내를 잠시 숨김 · 다시 보이면 띄움 (구석을 가리키며 화면이 어두워지던 것)
     const sp = tutEl.querySelector('.tut-spot'), hd = tutEl.querySelector('.tut-hand'), bx = tutEl.querySelector('.tut-box');
     sp.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`;
     hd.style.cssText = `left:${r.left + r.width / 2 - 10}px;top:${r.top + r.height - 4}px`;

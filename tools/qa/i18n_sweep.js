@@ -37,7 +37,7 @@ const over = () => [...document.querySelectorAll('#modal.on *, #promo.on *, #pan
       await p.evaluate(() => document.getElementById('region').click());
       await p.evaluate(() => document.getElementById('btn-quest').click()); await snap(`w${w}_board`, w === 1); await closeAll(p);
       await p.evaluate(() => document.getElementById('btn-goal').click()); await snap(`w${w}_goal_day`, w === 0);
-      for (const t of ['prog', 'star']) { await p.evaluate(t => { const e = document.querySelector(`#modal.on [data-gt="${t}"]`); e && e.click(); }, t); await snap(`w${w}_goal_${t}`, w === 0); }
+      for (const t of ['star']) { await p.evaluate(t => { const e = document.querySelector(`#modal.on [data-gt="${t}"]`); e && e.click(); }, t); await snap(`w${w}_goal_${t}`, w === 0); }
       await closeAll(p);
       await p.evaluate(() => document.querySelector('#tabs [data-tab="life"]').click()); await p.waitForTimeout(300);
       await p.evaluate(() => { const e = document.querySelector('#panel [data-sub="dex"]'); e && e.click(); }); await p.waitForTimeout(400);

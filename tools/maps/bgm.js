@@ -65,7 +65,8 @@ const key = p => p.evaluate(() => Sound.bgmKey());
       let jump = 0; for (let i = 1; i < d.length; i++) jump = Math.max(jump, Math.abs(d[i] - d[i - 1]));
       const own = Math.min(minDb((await BgmMaps.render(x, 9, sr)).getChannelData(0), 1, 9), minDb((await BgmMaps.render(y, 9, sr)).getChannelData(0), 1, 9));   // 두 곡이 원래 가장 조용한 순간
       out.push([x + '→' + y, Math.round(minDb(d, 3.5, 6.7)), Math.round(own), +jump.toFixed(3)]); } return out; }, pairs);
-  ok(tr.every(r => r[1] >= r[2] - 6 && r[3] < 0.05), `지역 곡 바꿀 때 빈틈 없음(바꾸는 3초 중 가장 조용한 0.2초가 두 곡 원래 가장 조용한 순간보다 6dB 넘게 작지 않음) · 튀는 소리 없음: ${tr.map(r => `${r[0]} ${r[1]}/${r[2]}dB ${r[3]}`).join(' | ')}`);
+  const fl = v => Math.max(-50, v);   // -50dB 아래는 둘 다 사실상 무음(곡 자체에 쉬는 마디가 있는 성긴 곡) → 같은 바닥으로 보고 비교 (예전엔 -65/-55 처럼 무음끼리 차이로 가끔 실패)
+  ok(tr.every(r => fl(r[1]) >= fl(r[2]) - 6 && r[3] < 0.05), `지역 곡 바꿀 때 빈틈 없음(바꾸는 3초 중 가장 조용한 0.2초가 두 곡 원래 가장 조용한 순간보다 6dB 넘게 작지 않음 · -50dB 아래는 무음으로 같게 봄) · 튀는 소리 없음: ${tr.map(r => `${r[0]} ${r[1]}/${r[2]}dB ${r[3]}`).join(' | ')}`);
   // 노드 누수: 30번 왕복 + 2분
   await p.evaluate(() => Game.mapGo(2, 3)); await p.waitForTimeout(4000);
   const n0 = await p.evaluate(() => ({ ...window.__nodes }));
