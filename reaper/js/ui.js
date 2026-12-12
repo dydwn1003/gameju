@@ -797,7 +797,7 @@ const UI = (() => {
     // 화면이 1분 넘게 멈췄다가 다시 돌면(앱이 뒤에 있다 돌아옴) 그 사이를 자리 비운 시간으로 봄 — 신호가 하나도 안 와도 보상
     const nowT = Date.now(); if (lastTickAt && nowT - lastTickAt > 60e3 && S().kind && !Native.adActive()) { Game.markAway(lastTickAt); setTimeout(checkOffline, 0); } lastTickAt = nowT;
     placeLabels(); tutPlace(); mtPlace(); roomTick(dt);
-    if (Scene.inRoom()) Sound.setBgm(Scene.inRoom()); else if (Scene.inOffice()) Sound.setBgm('office'); else if (!Scene.inArena()) Sound.setBgm('village');   // 장소마다 배경음 (저승탑은 지옥 곡)
+    if (Scene.inRoom()) Sound.setBgm(Scene.inRoom()); else if (Scene.inOffice()) Sound.setBgm('office'); else if (!Scene.inArena()) { const rn = typeof regionNow === 'function' ? regionNow() : null; Sound.setBgm(rn ? 'map:' + rn.key : 'village'); }   // 장소마다 배경음 (저승탑은 지옥 곡 · 맵 대개편이면 지역마다 다른 곡)
     paradeTick(dt); towerTick(dt);
     if (!S().kind) return;
     Winter.tick(dt); NewYear.tick(dt); snowTick(dt); winterAcc += dt; if (winterAcc > 0.5) { winterAcc = 0; winterHud(); tgiftHud(); }

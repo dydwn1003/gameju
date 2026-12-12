@@ -1,6 +1,6 @@
 // ===== 효과음 · 배경음 (WebAudio 합성, 가야금 느낌의 5음계) =====
 const Sound = (() => {
-  let ac = null, master = null, bus = null, on = true, bgmOn = true, bgmT = null, away = false, bgmKey = 'village', beat = 0, bed = null; // away: 앱이 뒤로 감 (홈 버튼 · 다른 앱)
+  let ac = null, master = null, bus = null, on = true, bgmOn = true, bgmT = null, away = false, bgmKey = 'village', beat = 0, bed = null, song = null, pv = null;   // song: 맵 대개편 지역 곡(BgmMaps) · pv: 시험 패널 미리듣기 // away: 앱이 뒤로 감 (홈 버튼 · 다른 앱)
   const PENTA = [261.6, 293.7, 329.6, 392, 440];
   function ctx() {
     if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination); bus = ac.createGain(); bus.gain.value = 1; bus.connect(master); } catch (e) { return null; } }
@@ -76,6 +76,12 @@ const Sound = (() => {
   function bgmStep() {
     if (!on || !bgmOn || away) return;
     const a = ctx(); if (!a || a.state !== 'running') { bgmT = setTimeout(bgmStep, 1000); return; }
+    if (bgmKey.startsWith('map:')) {   // 맵 대개편: 지역마다 다른 곡 (bgm_maps.js) — 미리 0.4초씩 박자에 맞춰 넣어 둠
+      if (bed) bedStop();
+      const k = bgmKey.slice(4); if (!song || song.key !== k || !song.alive()) { if (song) song.stop(1.5); song = BgmMaps.start(a, bus, k); }
+      if (song) song.tick(); bgmT = setTimeout(bgmStep, 120); return;
+    }
+    if (song) { song.stop(1.5); song = null; }
     if (bgmKey === 'mountain' || bgmKey === 'hell') { if (!bed || bed.key !== bgmKey) { bedStop(); bedStart(bgmKey); } } else if (bed) bedStop();
     beat++; const r = Math.random();
     if (bgmKey === 'hell') {   // 북 둥 · 둥둥, 가끔 징, 낮은 단조 음
@@ -100,7 +106,12 @@ const Sound = (() => {
   }
   // 장소 바꾸기: 지금 곡을 0.6초 동안 줄이고 → 새 곡을 1초 동안 키움 (크로스페이드)
   function setBgm(key) {
-    key = ['mountain', 'hell', 'office'].includes(key) ? key : 'village'; if (key === bgmKey) return;
+    const isMap = k => typeof k === 'string' && k.startsWith('map:') && typeof BgmMaps !== 'undefined' && BgmMaps.has(k.slice(4));
+    key = ['mountain', 'hell', 'office'].includes(key) || isMap(key) ? key : 'village'; if (key === bgmKey) return;
+    if (isMap(key) || bgmKey.startsWith('map:')) {   // 지역 곡이 끼면: 지금 곡은 1.5초 동안 줄이고 새 곡은 2초 동안 키움 (전체 소리는 안 줄임)
+      bgmKey = key; beat = 0; if (song) { song.stop(1.5); song = null; } bedStop();
+      if (on && bgmOn && !away && ac) { clearTimeout(bgmT); bgmT = setTimeout(bgmStep, isMap(key) ? 200 : 600); } return;
+    }
     const same = (key === 'office' || key === 'village') && (bgmKey === 'office' || bgmKey === 'village'); bgmKey = key; if (same) return;   // 마을 ↔ 집무실은 같은 곡이라 끊지 않고 이어서 (빠르기 · 음높이만 바뀜)
     beat = 0;
     if (!ac || !bus) return; const t = ac.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t); bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); bus.gain.exponentialRampToValueAtTime(1, t + 1.6);
@@ -113,11 +124,14 @@ const Sound = (() => {
       document.addEventListener('visibilitychange', () => (document.hidden ? this.pause() : this.resume()));
       window.addEventListener('pagehide', () => this.pause());
     },
-    setBgm, bgmKey: () => bgmKey,
+    setBgm(k) { if (!pv) setBgm(k); }, bgmKey: () => bgmKey,
+    // 시험 패널: 지역 곡 미리듣기 (null 이면 원래 장소 곡으로)
+    preview(k) { pv = null; ctx(); setBgm(k ? 'map:' + k : 'village'); pv = k || null; if (on && bgmOn && !bgmT) bgmStep(); },
+    songOn: () => !!(song && song.alive()),
     play(name, arg) { if (on && !away && SFX[name]) SFX[name](arg); },
     // 앱이 뒤로 가면 소리를 완전히 멈추고, 돌아오면 다시 켬
     pause() { away = true; clearTimeout(bgmT); bgmT = null; bedStop(); if (ac && ac.state === 'running') ac.suspend().catch(() => {}); },
     resume() { if (!away) return; away = false; if (ac) { ac.resume().catch(() => {}); if (on && bgmOn) bgmStep(); } },
-    set(sfx, bgm) { on = sfx; bgmOn = bgm; clearTimeout(bgmT); bgmT = null; if (!(on && bgmOn)) bedStop(); if (on && bgmOn && ac) bgmStep(); },
+    set(sfx, bgm) { on = sfx; bgmOn = bgm; clearTimeout(bgmT); bgmT = null; if (!(on && bgmOn)) { bedStop(); if (song) { song.stop(0.5); song = null; } } if (on && bgmOn && ac) bgmStep(); },
   };
 })();
