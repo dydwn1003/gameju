@@ -2180,3 +2180,14 @@ body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transf
 .nw-pg { font-size: 11px; margin: 6px 0 0; text-align: center; }
 #tut.nt { display: none; }
 .mbox.mopen, .mbox.mopen * { pointer-events: none !important; }
+/* 목표 고르는 창 · 수집 (일일 퀘스트 / 수집 나눔) */
+.gl-menu { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; }
+.gl-pick { position: relative; cursor: pointer; }
+.gl-pick > img { width: 30px; flex: none; }
+.gl-pick .info small { display: block; font-size: 11px; margin-top: 2px; }
+.gl-pick > .dot { position: absolute; top: 4px; left: 4px; }
+.gl-pick .btn { flex: none; padding: 5px 10px 6px; font-size: 11px; }
+.gl-reg .bar { margin-top: 4px; }
+.gl-reg .gl-nx { display: block; font-size: 10px; margin-top: 3px; line-height: 1.4; }
+.gl-reg.ok { opacity: 0.6; }
+.gl-ttb small { white-space: nowrap; }

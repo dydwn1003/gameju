@@ -10,8 +10,9 @@ const over = () => [...document.querySelectorAll('#modal.on *, #rbn *, #btn-goal
     const { b, page, errs } = await open(file, { hash: '#vet', lang }); await closeAll(page);
     const snap = async name => { await page.waitForTimeout(350); if (lang !== 'ko') (await page.evaluate(left)).forEach(x => miss.add(x)); (await page.evaluate(over)).forEach(x => ovs.push(lang + ' ' + name + ' ' + x)); if (out) await page.screenshot({ path: `${out}/${name}_${lang}.png` }); };
     await page.evaluate(() => { Ret.st().at = { n: 6, d: new Date(Date.parse(kstDay() + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), g: {} }; });
-    await page.click('#btn-goal'); await snap('goal_day');
-    await page.click('[data-gt="star"]'); await snap('goal_star');
+    await page.click('#btn-goal'); await snap('goal_menu');
+    await page.click('[data-gt="day"]'); await snap('goal_day');
+    await page.click('#gl-back'); await page.click('[data-gt="star"]'); await snap('goal_star');
     await closeAll(page);
     await page.evaluate(() => UI.__ret && UI.__ret('attend')); await snap('attend');
     await page.evaluate(() => { const b = document.getElementById('a-go'); b && b.click(); }); await page.waitForTimeout(300); await snap('attend_got'); await closeAll(page, 1); await page.waitForTimeout(1600); await snap('streak7'); await closeAll(page);

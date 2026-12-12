@@ -75,8 +75,8 @@ const [FILE, OUT, MAPS = '1', LANG = 'ko'] = process.argv.slice(2);
   await drain('reborn', 30); await shot(p, OUT, '03_reborn'); await toasts('reborn'); await scan('field1');
   // 3-2) 목표 창 3탭 · 첫 상점
   if (+MAPS) {
-    await p.evaluate(() => document.getElementById('btn-goal').click()); await p.waitForTimeout(700); await scan('goal'); await shot(p, OUT, '05_goal_day');
-    for (const [i, t] of ['star'].entries()) { await p.evaluate(i => { const b = document.querySelectorAll('#modal.on [data-gt]')[i + 1] || document.querySelectorAll('#modal.on .subtabs button')[i + 1]; b && b.click(); }, i); await p.waitForTimeout(500); await scan('goal-' + t); await shot(p, OUT, '05_goal_' + t); }
+    await p.evaluate(() => document.getElementById('btn-goal').click()); await p.waitForTimeout(700); await scan('goal'); await shot(p, OUT, '05_goal_menu');
+    for (const [i, t] of ['day', 'star'].entries()) { await p.evaluate(t => { const k = document.querySelector('#modal.on #gl-back'); if (k) k.click(); }); await p.waitForTimeout(300); await p.evaluate(t => { const b = document.querySelector(`#modal.on [data-gt="${t}"]`); b && b.click(); }, t); await p.waitForTimeout(500); await scan('goal-' + t); await shot(p, OUT, '05_goal_' + t); }
     await drain('goal-close', 4);
   }
   await p.evaluate(() => document.querySelector('#tabs button[data-tab="shop"]').click()); await p.waitForTimeout(1200);

@@ -1,5 +1,5 @@
 // ===== 오래 즐기는 장치 (맵 대개편 · BAL.mapsOn 일 때만) =====
-// 오늘의 목표(다 하면 보너스 상자 하루 1번) · 연속 출석 7/14/28일 보상 · 지역 업적(지역마다 별 · 계정당 1번) · 세계 칭호(능력치 없음)
+// 일일 퀘스트(다 하면 보너스 상자 하루 1번) · 연속 출석 7/14/28일 보상 · 지역 업적(지역마다 별 · 계정당 1번 · 할 일 중 BAL.raNeed 개만 하면 됨) · 세계 칭호(칭호마다 혼 수입 +BAL.titleBuff, 영구)
 // · 이번 주 테마 세계(지역 의뢰 · 지역 이벤트 보상 ×BAL.wkMul) · 우두머리 원귀(하루 BAL.nwDay 마리) · 복귀 선물 · 지역 첫 방문 기록
 // 기록: Game.S.ret = { tg: 상자 받은 날, at: {n 연속, d 마지막 출석일, g: {n: 1}}, seen: {지역키: 1}, nk: {지역키: 우두머리 퇴치 수}, nw: {d, n}, dw: {d, n},
 //        ach: {지역키: 1 별 보상}, tt: {세계: 1 칭호}, title: 고른 세계(-1 없음), cb: 마지막 복귀 선물 시각, rqd: {지역키: 1 지역 의뢰 끝낸 적}, wf: {세계: 1 완주 연출} }
@@ -24,7 +24,7 @@ const Ret = (() => {
   const hrsSouls = h => (h > 0 ? Game.incomePerSec(true) * 3600 * h : 0);
   function pay(jade, tk, hrs) { const s = Game.S, souls = hrsSouls(hrs); if (jade) s.jade += jade; if (tk) s.tickets = (s.tickets || 0) + tk; if (souls > 0) Game.gain(souls); Game.save(); return { jade: jade || 0, tk: tk || 0, souls }; }
 
-  // ---------- 오늘의 목표 ----------
+  // ---------- 일일 퀘스트 ----------
   // [아이디, 이름, 지금, 목표] · 핵심 3가지만: 출석 · 일일 의뢰 · (지역 의뢰 → 없으면 지역 사람 부탁 → 없으면 원귀 3마리)
   function goals() {
     if (!on()) return [];
@@ -75,11 +75,20 @@ const Ret = (() => {
     if (L.wv != null) out.push(['boss', '우두머리 원귀 물리치기', (r.nk[L.key] || 0) > 0]);
     return out;
   }
-  const achFull = (w, i) => { const a = achList(w, i); return a.length > 0 && a.every(x => x[2]); };
+  // 별 조건: 지역 할 일 가운데 BAL.raNeed 개(기본 3)만 하면 됨 (할 일이 그보다 적은 지역은 전부)
+  const achNeed = a => Math.max(1, Math.min(a.length, BAL.raNeed > 0 ? Math.floor(BAL.raNeed) : a.length));
+  const achFull = (w, i) => { const a = achList(w, i); return a.length > 0 && a.filter(x => x[2]).length >= achNeed(a); };
   const achGot = key => !!(on() && st().ach[key]);
   function achClaim(w, i) {
     if (!on()) return null; const L = WORLDS[w] && WORLDS[w][i]; if (!L || !achFull(w, i)) return null; const r = st(); if (r.ach[L.key]) return null;
     r.ach[L.key] = 1; const out = pay(BAL.raJade || 0, 0, 0); out.title = titleCheck(w); return out;
+  }
+  // 수집 한 번에 받기: 받을 수 있는 별을 모두 받고 옥을 한 번에 지급 (기록을 먼저 남기고 저장 한 번 · 두 번 눌러도 이미 받은 별은 건너뜀)
+  function achClaimAll() {
+    if (!on()) return null; const L = achReady(); if (!L.length) return null; const r = st(), tl = [];
+    L.forEach(x => { r.ach[x.L.key] = 1; });
+    const ws = [...new Set(L.map(x => x.w))]; ws.forEach(w => { const t = titleCheck(w); if (t) tl.push(t); });
+    const out = pay((BAL.raJade || 0) * L.length, 0, 0); out.n = L.length; out.titles = tl; return out;
   }
   // 받을 수 있는 별 (갈 수 있는 지역만)
   function achReady() {
@@ -89,10 +98,14 @@ const Ret = (() => {
   }
   const regs = w => WORLDS[w].map((L, i) => (L ? i : -1)).filter(i => i >= 0);
   const stars = w => regs(w).filter(i => st().ach[WORLDS[w][i].key]).length;
-  // 세계 칭호: 그 세계 지역 별을 모두 받으면 (능력치 없음)
+  // 세계 칭호: 그 세계 지역 별을 모두 받으면 · 가진 칭호마다 혼 수입 +BAL.titleBuff (영구 · 최대 BAL.titleMax · 오프라인 수입도 같이)
   function titleCheck(w) { const r = st(); if (r.tt[w] || stars(w) < regs(w).length) return null; r.tt[w] = 1; if (r.title < 0) r.title = w; Game.save(); return { w, name: RET_TITLE[w] }; }
   const titles = () => (on() ? Object.keys(st().tt).map(Number).sort() : []);
   function titleSet(w) { if (!on()) return false; const r = st(); if (w >= 0 && !r.tt[w]) return false; r.title = w; Game.save(); return true; }
+  // 칭호 효과 (혼 1개 가치에 곱함 · 대개편 꺼짐이면 1 → 1.1.1 그대로)
+  function titleN() { const r = Game.S && Game.S.ret, t = r && r.tt; if (!t || typeof t !== 'object') return 0; let n = 0; for (const k in t) if (t[k] && +k >= 0 && +k < RET_TITLE.length) n++; return n; }
+  const titlePct = () => (on() && BAL.titleOn ? Math.min(BAL.titleMax || 0, titleN() * (BAL.titleBuff || 0)) : 0);
+  const titleMul = () => 1 + titlePct();
   const titleNow = () => { if (!on()) return ''; const t = st().title; return t >= 0 && st().tt[t] ? RET_TITLE[t] : ''; };
 
   // ---------- 이번 주 테마 세계 (모두 같은 세계 · 매주 월요일 다음 세계로) ----------
@@ -140,5 +153,5 @@ const Ret = (() => {
   const dotDay = () => on() && (tgReady() || Game.attendState().can || Life.rqReady() || Life.nqReady());
   const dotStar = () => on() && achReady().length > 0;
   const dot = () => dotDay() || dotStar();
-  return { on, day: dayOr, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot, dotDay, dotStar };
+  return { on, day: dayOr, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achNeed, achFull, achGot, achClaim, achClaimAll, achReady, titleN, titlePct, titleMul, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot, dotDay, dotStar };
 })();

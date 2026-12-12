@@ -600,7 +600,7 @@ const UI = (() => {
   const NEWS = [
     ['gate', '새로운 저승 지도', '지역마다 모습 · 길 · 배경음악이 달라졌어요', '벽과 물은 돌아서 걸어가요'],
     ['call', '지역 사람과 도감', '머리 위에 ! 가 뜬 사람에게 말을 걸어 보세요', '부탁을 들어주고 지역 도감을 채우면 보상을 받아요'],
-    ['goal', '오늘의 목표', '오른쪽 목표 버튼에서 오늘 할 일 3가지를 봐요', '다 하면 보너스 상자 · 빨간 점은 받을 보상이 있다는 뜻이에요'],
+    ['goal', '일일 퀘스트 · 수집', '오른쪽 별 버튼을 누르면 일일 퀘스트와 수집을 골라 볼 수 있어요', '빨간 점은 받을 보상이 있다는 뜻 · 칭호를 모으면 혼 수입이 늘어요'],
     ['step', '지나온 지역 다시 가기', '지역 이름표를 누르면 지나온 지역에 다시 갈 수 있어요', '남은 도감 · 의뢰를 마저 해 보세요'],
   ];
   function newsGuide(i) {
@@ -2061,6 +2061,7 @@ const UI = (() => {
       ${itemsSection()}
       <div class="st-sec">⚡ 수확</div>
       ${row('혼 1개 가치', fmt(Game.value() * Game.avgTier()), `평균 등급 ×${f1(Game.avgTier())}`)}
+      ${Ret.titlePct() > 0 ? row('칭호 효과', `+${Math.round(Ret.titlePct() * 100)}%`, `세계 칭호 ${Ret.titleN()}개 · 혼 수입`) : ''}
       ${row('수확 시간', f1(Game.reap()) + '초', '거두는 데 걸리는 시간')}
       ${row('혼령 나타나는 간격', f1(Game.spawn()) + '초')}
       ${row('함께 거두기', `Lv.${Game.lv('hand')}`, '주변 혼령을 한 번에')}
@@ -2761,7 +2762,7 @@ const UI = (() => {
   function rqBind(box, again) {
     const b = box.querySelector('[data-rq]'); if (!b) return;
     // 한 번 누르면 바로 막음 (빠르게 두 번 누르면 두 번째가 보상 팝업을 의뢰 창으로 덮던 문제)
-    b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again, actions: Ret.on() ? [{ label: '오늘의 목표', cls: '', fn: () => goalModal('day') }] : [] }); } else again(); };
+    b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again, actions: Ret.on() ? [{ label: '일일 퀘스트', cls: '', fn: () => goalModal('day') }] : [] }); } else again(); };
   }
   function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); if (BAL.mapsOn) rbanner('lm', name, /:lm$/.test(id) ? '랜드마크 발견 · 지역 도감 등록' : '지역 도감 등록'); else toast(`지역 도감 등록! ${name}`, 2600); if (!mtSeen().rdex) mtRdex = Date.now(); } }
   // ---------- 오래 즐기는 장치 (맵 대개편 · retain.js) : 지역 이름 연출 · 오늘의 목표 · 연속 출석 · 지역 업적 · 칭호 · 우두머리 원귀 · 복귀 선물 ----------
@@ -2787,51 +2788,77 @@ const UI = (() => {
   }
   const retRw = r => [r.jade ? `${RIC('jade')}옥 +${r.jade}` : '', r.tk ? `${RIC('tk')}소환권 +${r.tk}` : '', r.souls > 0 ? `${RIC('soul')}혼 +${fmt(r.souls)}` : ''].filter(Boolean).join('<br>');
   const GOAL_NAME = { att: '출석하기', quest: '일일 의뢰 끝내기', rq: '지역 의뢰 끝내기', nq: '지역 사람 부탁 들어주기', wr: '원귀 물리치기' };
-  // 오늘의 목표 판 (오늘: 연속 출석 한 줄 · 핵심 할 일 3개 · 보너스 상자 · 다음 목표 한 줄 · 테마 한 줄 / 수집: 지역 별 · 칭호)
+  // 별 버튼 → 고르는 창 (일일 퀘스트 / 수집) → 각 창. goalModal('day'|'star') 은 바로 그 창, 인자 없으면 고르는 창
   function goalModal(tabIn) {
-    if (!Ret.on()) return; let tabN = tabIn === 'star' || tabIn === 'prog' ? 'star' : 'day'; const fold = {};
+    if (!Ret.on()) return;
+    if (tabIn === 'day') return dailyModal();
+    if (tabIn === 'star' || tabIn === 'prog') return collectModal();
+    const row = (k, ic, name, sub, dot) => `<div class="qrow pbox gl-pick" data-gt="${k}"><img class="px" src="${IC(ic, 3)}" alt=""><div class="info"><b>${name}</b><small class="mute">${sub}</small></div>${dot ? '<i class="dot on"></i>' : ''}<button class="btn dark" data-gt2="${k}">보기</button></div>`;
+    const G = Ret.goals(), d = G.filter(g => g[2] >= g[3]).length, rs = Ret.achReady().length;
+    const draw = () => `<h2>목표</h2><div class="gl-win gl-menu">${row('day', 'scroll', '일일 퀘스트', Ret.tgGot() ? '오늘 상자를 받았어요' : `오늘 할 일 ${d}/${G.length}`, Ret.dotDay())}${row('star', 'goal', '수집', rs ? `받을 별 ${rs}개` : `지역 별 · 칭호 효과 +${Math.round(Ret.titlePct() * 100)}%`, Ret.dotStar())}</div><div class="acts"><button class="btn red" data-act="close">닫기</button></div>`;
+    const box = modal(draw());
+    box.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { Sound.play('tap'); const k = b.dataset.gt; closeModal(); setTimeout(() => goalModal(k), 0); });
+  }
+  // 일일 퀘스트: 연속 출석 한 줄 · 핵심 할 일 3개 · 보너스 상자 · 다음 목표 한 줄 · 테마 한 줄
+  function dailyModal() {
+    if (!Ret.on()) return;
     const draw = () => {
       const G = Ret.goals(), done = G.filter(g => g[2] >= g[3]).length, ready = Ret.tgReady(), got_ = Ret.tgGot();
-      const tabs = `<div class="gl-tabs">${[['day', '오늘'], ['star', '수집']].map(([k, n]) => `<button class="gl-tab${tabN === k ? ' on' : ''}" data-gt="${k}">${n}${(k === 'star' ? Ret.dotStar() : Ret.dotDay()) ? '<i class="dot on"></i>' : ''}</button>`).join('')}</div>`;
-      let body = '';
-      if (tabN === 'day') {
-        const ai = Ret.atInfo(), nx = ai && ai.next, rw = nx ? Ret.atRw(nx.m) : null, wk = Ret.wkWorld();
-        const ng = Ret.nextGoals().find(g => !g.done && g.k !== 'dex'), ngTxt = !ng ? '' : ng.k === 'reg' ? `${ng.name} 지역 별 ${ng.have}/${ng.need}` : ng.k === 'world' ? `${ng.name} 별 ${ng.have}/${ng.need}` : `다음 승진 ${ng.name} · Lv.${ng.have}/${ng.need}`;
-        body = (ai ? `<p class="mute gl-p gl-at">연속 출석 ${ai.n}일${nx ? ` · 다음 보상까지 ${nx.at - ai.n}일` : ''}</p>` : '')
-          + G.map(g => `<div class="qrow pbox gl-row${g[2] >= g[3] ? ' ok' : ''}"><span class="gl-ck">${g[2] >= g[3] ? '<i></i>' : ''}</span><div class="info"><b>${GOAL_NAME[g[0]]}</b> <span class="mute">${Math.min(g[2], g[3])}/${g[3]}</span><div class="bar"><i style="width:${Math.min(100, g[2] / g[3] * 100)}%"></i></div></div>${g[2] < g[3] ? `<button class="btn dark" data-gg="${g[0]}">바로 가기</button>` : ''}</div>`).join('')
-          + `<div class="gl-box pbox${ready ? ' ready' : ''}${got_ ? ' got' : ''}"><img class="px" src="${toURL(Rx.chestImg(got_), 4)}" alt=""><div><b>오늘의 보너스 상자</b><small>${done}/${G.length} · ${RIC('jade')}옥 ${BAL.tgJade}${BAL.tgTk ? ` · ${RIC('tk')}소환권 ${BAL.tgTk}` : ''}${BAL.tgHrs ? ` · ${RIC('soul')}혼 ${BAL.tgHrs * 60}분치` : ''}</small></div><button class="btn ${ready ? 'red' : 'dark'}" id="gl-open" ${ready ? '' : 'disabled'}>${got_ ? '받았어요' : '상자 열기'}</button></div>`
-          + (ngTxt ? `<p class="mute gl-p">다음 목표 · <b>${ngTxt}</b></p>` : '')
-          + (wk >= 0 ? `<p class="mute gl-p">이번 주 테마 · ${WORLD_NAME[wk]} 지역 보상 ${BAL.wkMul}배${Ret.wkOpen() ? '' : ` (${wk}환부터)`}</p>` : '');
-      } else {
-        const rn = regionNow(), cw = rn ? rn.w : Math.min(WORLDS.length - 1, S().reborn || 0);
-        const ws = []; for (let w = 0; w < WORLDS.length; w++) if (Ret.regs(w).some(i => Game.mapCan(w, i))) ws.push(w); if (!ws.includes(cw)) ws.unshift(cw);
-        ws.sort((x, y) => (x === cw ? -1 : y === cw ? 1 : x - y));
-        const rows = w => Ret.regs(w).map(i => { const L = WORLDS[w][i], open = Game.mapCan(w, i), A = Ret.achList(w, i), d = A.filter(a => a[2]).length, full = Ret.achFull(w, i), gotS = Ret.achGot(L.key);
-          return `<div class="qrow pbox gl-reg${open ? '' : ' lock'}${rn && rn.w === w && rn.i === i ? ' here' : ''}"><img class="px gl-star${gotS ? ' on' : ''}" src="${IC('goal', 2)}" alt=""><div class="info"><b>${open ? L.name : '???'}</b> <span class="mute">${open ? `${d}/${A.length}` : ''}</span>${open && !gotS ? `<div class="gl-ach">${A.map(a => `<span class="${a[2] ? 'ok' : ''}">${a[1]}</span>`).join('')}</div>` : ''}</div>${open && !gotS ? `<button class="btn jade" data-ach="${w}|${i}" ${full ? '' : 'disabled'}><img class="px" src="${IC('jade', 2)}">${BAL.raJade}</button>` : ''}</div>`; }).join('');
-        body = ws.map(w => { const openW = w === cw ? !fold[w] : !!fold[w], rdy = Ret.achReady().some(x => x.w === w);
-          return `<div class="qrow pbox mworld gl-wh${openW ? ' open' : ''}" data-gw="${w}"><div class="info"><b>${WORLD_NAME[w]}</b> <span class="mute">${w}환</span>${Ret.titles().includes(w) ? ` <span class="mute">「${RET_TITLE[w]}」</span>` : ''}${rdy ? '<i class="dot on"></i>' : ''}</div><span class="mcnt">${Ret.stars(w)}/${Ret.regs(w).length}</span></div>${openW ? rows(w) : ''}`; }).join('')
-          + `<div class="gl-sec">칭호 <small class="mute">세계의 별을 모두 모으면 · 능력치 없음</small></div><div class="gl-tt">${RET_TITLE.map((t, w) => { const has = Ret.titles().includes(w), cur = Ret.titleNow() === t; return `<button class="gl-ttb${has ? '' : ' lock'}${cur ? ' on' : ''}" data-tt="${w}" ${has ? '' : 'disabled'}>${has ? t : '???'}<small>${WORLD_NAME[w]}</small></button>`; }).join('')}</div>`;
-      }
-      return `<h2>오늘의 목표</h2>${tabs}<div class="gl-body">${body}</div><div class="acts"><button class="btn red" data-act="close">닫기</button></div>`;
+      const ai = Ret.atInfo(), nx = ai && ai.next, wk = Ret.wkWorld();
+      const ng = Ret.nextGoals().find(g => !g.done && g.k !== 'dex'), ngTxt = !ng ? '' : ng.k === 'reg' ? `${ng.name} 지역 별 ${ng.have}/${ng.need}` : ng.k === 'world' ? `${ng.name} 별 ${ng.have}/${ng.need}` : `다음 승진 ${ng.name} · Lv.${ng.have}/${ng.need}`;
+      const body = (ai ? `<p class="mute gl-p gl-at">${ai.n ? (nx ? `연속 출석 ${ai.n}일 · 다음 보상까지 ${nx.at - ai.n}일` : `연속 출석 ${ai.n}일`) : '오늘 출석하면 연속 출석이 시작돼요'}</p>` : '')
+        + G.map(g => `<div class="qrow pbox gl-row${g[2] >= g[3] ? ' ok' : ''}"><span class="gl-ck">${g[2] >= g[3] ? '<i></i>' : ''}</span><div class="info"><b>${GOAL_NAME[g[0]]}</b> <span class="mute">${Math.min(g[2], g[3])}/${g[3]}</span><div class="bar"><i style="width:${Math.min(100, g[2] / g[3] * 100)}%"></i></div></div>${g[2] < g[3] ? `<button class="btn dark" data-gg="${g[0]}">바로 가기</button>` : ''}</div>`).join('')
+        + `<div class="gl-box pbox${ready ? ' ready' : ''}${got_ ? ' got' : ''}"><img class="px" src="${toURL(Rx.chestImg(got_), 4)}" alt=""><div><b>오늘의 보너스 상자</b><small>${done}/${G.length} · ${RIC('jade')}옥 ${BAL.tgJade}${BAL.tgTk ? ` · ${RIC('tk')}소환권 ${BAL.tgTk}` : ''}${BAL.tgHrs ? ` · ${RIC('soul')}혼 ${BAL.tgHrs * 60}분치` : ''}</small></div><button class="btn ${ready ? 'red' : 'dark'}" id="gl-open" ${ready ? '' : 'disabled'}>${got_ ? '받았어요' : '상자 열기'}</button></div>`
+        + (ngTxt ? `<p class="mute gl-p">다음 목표 · <b>${ngTxt}</b></p>` : '')
+        + (wk >= 0 ? `<p class="mute gl-p">${Ret.wkOpen() ? `이번 주 테마 · ${WORLD_NAME[wk]} 지역 보상 ${BAL.wkMul}배` : `이번 주 테마 · ${WORLD_NAME[wk]} 지역 보상 ${BAL.wkMul}배 (${wk}환부터)`}</p>` : '');
+      return `<h2>일일 퀘스트</h2><div class="gl-win gl-body">${body}</div><div class="acts"><button class="btn dark" id="gl-back">목표</button><button class="btn red" data-act="close">닫기</button></div>`;
     };
     const bind = box => {
-      box.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { tabN = b.dataset.gt; Sound.play('tap'); bind(modalSwap(draw())); });
       const o = box.querySelector('#gl-open'); if (o) o.onclick = () => { o.onclick = null; o.disabled = true; const r = Ret.tgClaim(); if (!r) return; Sound.play('promote'); render(); popBox(r); };
       box.querySelectorAll('[data-gg]').forEach(b => b.onclick = () => { closeModal(); const k = b.dataset.gg; if (k === 'att') attendModal(); else if (k === 'quest' || k === 'rq') questModal(); else if (k === 'nq') toast('머리 위에 ! 가 뜬 지역 사람에게 말을 걸어 보세요', 2600); else toast('원귀는 1~2분마다 나타나요. 눌러서 물리쳐 보세요', 2600); });
-      box.querySelectorAll('[data-gw]').forEach(b => b.onclick = () => { const w = +b.dataset.gw; fold[w] = !fold[w]; Sound.play('tap'); bind(modalSwap(draw())); });
-      box.querySelectorAll('[data-ach]').forEach(b => b.onclick = () => { b.onclick = null; b.disabled = true; const [w, i] = b.dataset.ach.split('|').map(Number), r = Ret.achClaim(w, i); if (!r) return; Sound.play('promote'); render();
-        popStar(WORLDS[w][i].name, r); });
-      box.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { const w = +b.dataset.tt; if (Ret.titleSet(Ret.titleNow() === RET_TITLE[w] ? -1 : w)) { Sound.play('tap'); bind(modalSwap(draw())); } });
+      const bk = box.querySelector('#gl-back'); if (bk) bk.onclick = () => { Sound.play('tap'); closeModal(); setTimeout(() => goalModal(), 0); };
+    };
+    bind(modal(draw()));
+  }
+  // 수집: 맨 위 '모두 받기' · 칭호 효과 한 줄 · 세계별 지역 별(지금 세계만 펼침) · 지역마다 진행 막대 + 다음 할 일 한 줄 + 가기 · 칭호
+  const ACH_HOW = { dex: '지역 사람 · 원귀 · 랜드마크를 눌러 도감 채우기', soul: '그 지역 혼 거두기', hide: '구석의 반짝이는 곳 찾기', rq: '의뢰판에서 지역 의뢰 끝내기', boss: '금빛 우두머리 원귀 물리치기' };
+  function collectModal() {
+    if (!Ret.on()) return; const fold = {};
+    const draw = () => {
+      const rn = regionNow(), cw = rn ? rn.w : Math.min(WORLDS.length - 1, S().reborn || 0), ready = Ret.achReady(), tp = Math.round(Ret.titlePct() * 100), per = Math.round((BAL.titleBuff || 0) * 100);
+      const ws = []; for (let w = 0; w < WORLDS.length; w++) if (Ret.regs(w).some(i => Game.mapCan(w, i))) ws.push(w); if (!ws.includes(cw)) ws.unshift(cw);
+      ws.sort((x, y) => (x === cw ? -1 : y === cw ? 1 : x - y));
+      const rows = w => Ret.regs(w).map(i => { const L = WORLDS[w][i], open = Game.mapCan(w, i), A = Ret.achList(w, i), d = A.filter(a => a[2]).length, need = Ret.achNeed(A), full = Ret.achFull(w, i), gotS = Ret.achGot(L.key), here = rn && rn.w === w && rn.i === i;
+        const nx = A.find(a => !a[2]), act = !open || gotS ? '' : full ? `<button class="btn jade" data-ach="${w}|${i}"><img class="px" src="${IC('jade', 2)}">${BAL.raJade}</button>` : `<button class="btn dark" data-cgo="${w}|${i}">가기</button>`;
+        return `<div class="qrow pbox gl-reg${open ? '' : ' lock'}${here ? ' here' : ''}${gotS ? ' ok' : ''}"><img class="px gl-star${gotS ? ' on' : ''}" src="${IC('goal', 2)}" alt=""><div class="info"><b>${open ? L.name : '???'}</b> <span class="mute">${!open ? '' : gotS ? '별 받음' : `${Math.min(d, need)}/${need}`}</span>${open && !gotS ? `<div class="bar"><i style="width:${Math.min(100, d / need * 100)}%"></i></div>${full ? '<small class="mute gl-nx">별을 받을 수 있어요!</small>' : nx ? `<small class="mute gl-nx">다음 · ${ACH_HOW[nx[0]]}</small>` : ''}` : ''}</div>${act}</div>`; }).join('');
+      const top = ready.length ? `<div class="gl-box pbox ready gl-all"><img class="px" src="${IC('goal', 4)}" alt=""><div><b>받을 별 ${ready.length}개</b><small>${RIC('jade')}옥 ${ready.length * (BAL.raJade || 0)}</small></div><button class="btn red" id="gl-all">모두 받기</button></div>` : '';
+      const tt = `<div class="gl-sec">칭호 <small class="mute">칭호 효과 · 혼 수입 +${tp}%</small></div><p class="mute gl-p">세계의 지역 별을 모두 모으면 칭호를 받아요 · 칭호마다 혼 수입 +${per}% (계속 적용)</p><div class="gl-tt">${RET_TITLE.map((t, w) => { const has = Ret.titles().includes(w), cur = Ret.titleNow() === t; return `<button class="gl-ttb${has ? '' : ' lock'}${cur ? ' on' : ''}" data-tt="${w}" ${has ? '' : 'disabled'}>${has ? t : '???'}<small>${WORLD_NAME[w]} · +${per}%</small></button>`; }).join('')}</div>`;
+      const body = top + ws.map(w => { const openW = w === cw ? !fold[w] : !!fold[w], rdy = ready.some(x => x.w === w);
+        return `<div class="qrow pbox mworld gl-wh${openW ? ' open' : ''}" data-gw="${w}"><div class="info"><b>${WORLD_NAME[w]}</b> <span class="mute">${w}환</span>${Ret.titles().includes(w) ? ` <span class="mute">「${RET_TITLE[w]}」</span>` : ''}${rdy ? '<i class="dot on"></i>' : ''}</div><span class="mcnt">${Ret.stars(w)}/${Ret.regs(w).length}</span></div>${openW ? rows(w) : ''}`; }).join('') + tt;
+      return `<h2>수집</h2><div class="gl-win gl-body">${body}</div><div class="acts"><button class="btn dark" id="gl-back">목표</button><button class="btn red" data-act="close">닫기</button></div>`;
+    };
+    const re = () => bind(modalSwap(draw()));
+    const bind = box => {
+      box.querySelectorAll('[data-gw]').forEach(b => b.onclick = () => { const w = +b.dataset.gw; fold[w] = !fold[w]; Sound.play('tap'); re(); });
+      box.querySelectorAll('[data-ach]').forEach(b => b.onclick = () => { b.onclick = null; b.disabled = true; const [w, i] = b.dataset.ach.split('|').map(Number), r = Ret.achClaim(w, i); if (!r) return; Sound.play('promote'); render(); popStar(WORLDS[w][i].name, r); });
+      const al = box.querySelector('#gl-all'); if (al) al.onclick = () => { al.onclick = null; al.disabled = true; const r = Ret.achClaimAll(); if (!r) return; Sound.play('promote'); render(); popStarAll(r); };
+      box.querySelectorAll('[data-cgo]').forEach(b => b.onclick = () => { const [w, i] = b.dataset.cgo.split('|').map(Number), rn = regionNow();
+        if (!rn || rn.w !== w || rn.i !== i) { if (!Game.mapGo(w, i)) return; Sound.play('open'); closeModal(); render(); return; }
+        const nx = Ret.achList(w, i).find(a => !a[2]); closeModal(); if (!nx) return;
+        if (nx[0] === 'dex') rdexRegion(w, i); else if (nx[0] === 'rq') questModal(); else toast(ACH_HOW[nx[0]], 2600); });
+      box.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { const w = +b.dataset.tt; if (Ret.titleSet(Ret.titleNow() === RET_TITLE[w] ? -1 : w)) { Sound.play('tap'); re(); } });
+      const bk = box.querySelector('#gl-back'); if (bk) bk.onclick = () => { Sound.play('tap'); closeModal(); setTimeout(() => goalModal(), 0); };
     };
     bind(modal(draw()));
   }
   // 보상 팝업들 (실제 보상 + 시험용 미리보기가 같은 글을 씀)
   const chestArt = () => `<img class="px" src="${toURL(Rx.chestImg(true), 5)}" alt="">`, starArt = () => `<img class="px" src="${IC('goal', 6)}" alt="">`;
   const popBox = r => got(retRw(r), { art: chestArt(), title: '오늘의 보너스 상자!', then: () => goalModal('day') });
+  const popStarAll = r => got(`지역 별 ${r.n}개 획득!<br>${retRw(r)}${r.titles.length ? `<br>${r.titles.map(t => `칭호 「${t.name}」 획득!`).join('<br>')}<br><small>칭호 효과 · 혼 수입 +${Math.round(Ret.titlePct() * 100)}%</small>` : ''}`, { art: starArt(), title: '수집 보상!', then: () => { if (r.titles.length) worldDone(r.titles[r.titles.length - 1]); else goalModal('star'); } });
   const popStar = (name, r) => got(`${name} 지역 별 획득!<br>${retRw(r)}`, { art: starArt(), title: '지역 업적 완료!', then: () => { if (r.title) worldDone(r.title); else goalModal('star'); } });
   const popNw = (name, r) => gotQ(`우두머리 ${name} 퇴치 완료!<br>${retRw(r)}<br><small>오늘 남은 우두머리 ${Ret.nwLeft()}마리</small>`, { ic: 'jade', title: '우두머리 원귀 퇴치!' });
   const popStreak = m => gotQ(`연속 출석 ${m.n}일째 기념 보상이에요!<br>${retRw(m)}`, { ic: 'jade', title: `연속 출석 ${m.m}일 달성!` });
-  const popCb = (cb, amt) => gotQ(`${cb.days}일 만이에요! 기다리고 있었어요.<br>${retRw(cb)}${amt > 0 ? `<br><small>자리를 비운 동안 졸개들이 거둔 혼</small> <small>${fmt(amt)}</small>` : ''}<br><small>오늘의 목표도 확인해 보세요</small>`, { art: chestArt(), title: '돌아온 걸 환영해요!', actions: [{ label: '오늘의 목표', cls: '', fn: () => goalModal('day') }] });
+  const popCb = (cb, amt) => gotQ(`${cb.days}일 만이에요! 기다리고 있었어요.<br>${retRw(cb)}${amt > 0 ? `<br><small>자리를 비운 동안 졸개들이 거둔 혼</small> <small>${fmt(amt)}</small>` : ''}<br><small>일일 퀘스트도 확인해 보세요</small>`, { art: chestArt(), title: '돌아온 걸 환영해요!', actions: [{ label: '일일 퀘스트', cls: '', fn: () => goalModal('day') }] });
   // 시험 페이지용 미리보기 (보상 없음)
   function retDemo(k) {
     if (k === 'news') return newsGuide(0);
@@ -2842,13 +2869,13 @@ const UI = (() => {
     else if (k === 'world') rbanner('world', `${WORLD_NAME[5]} 완주!`, '세계 완주'); else if (k === 'rqdone') rbanner('lm', '지역 의뢰 완료!', '의뢰판에서 보상을 받아요');
   }
   // 세계 완주 연출: 지역 별 9개 → 칭호
-  function worldDone(t) { rbanner('world', `${WORLD_NAME[t.w]} 완주!`, '세계 완주'); setTimeout(() => got(`칭호 「${t.name}」 획득!<br><small>내 정보에서 이름 옆에 보여요</small>`, { art: `<img class="px" src="${IC('goal', 6)}" alt="">`, title: `${WORLD_NAME[t.w]} 완주!` }), 1400); }
+  function worldDone(t) { rbanner('world', `${WORLD_NAME[t.w]} 완주!`, '세계 완주'); setTimeout(() => got(`칭호 「${t.name}」 획득!<br><small>혼 수입 +${Math.round((BAL.titleBuff || 0) * 100)}% (계속 적용) · 지금 칭호 효과 +${Math.round(Ret.titlePct() * 100)}%</small><br><small>내 정보에서 이름 옆에 보여요</small>`, { art: `<img class="px" src="${IC('goal', 6)}" alt="">`, title: `${WORLD_NAME[t.w]} 완주!` }), 1400); }
   let goalWas = null;
   function goalHud() {
     const b = $('#btn-goal'); if (!b) return; const on = Ret.on() && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); /* 처음 10분(입문 축제)엔 튜토리얼 · 축제에 집중하도록 숨김 */ b.style.display = on ? '' : 'none'; document.body.classList.toggle('mx', !!BAL.mapsOn);
-    if (!Ret.on() && $('#modal.on .gl-tabs')) closeModal();   // 게임 중 대개편을 끄면 열려 있던 목표 창도 닫음
+    if (!Ret.on() && $('#modal.on .gl-win')) closeModal();   // 게임 중 대개편을 끄면 열려 있던 목표 창도 닫음
     if (!on) return; const G = Ret.goals(), d = G.filter(g => g[2] >= g[3]).length, t = Ret.tgGot() ? '' : `${d}/${G.length}`, e = $('#goal-t');
-    { const rr = Life.rqReady(), tr = Ret.tgReady(); if (goalWas && popFree()) { if (rr && !goalWas.rr) rbanner('lm', '지역 의뢰 완료!', '의뢰판에서 보상을 받아요'); else if (tr && !goalWas.tr) rbanner('lm', '오늘의 목표 달성!', '목표에서 보너스 상자를 열어요'); } if (!goalWas || popFree()) goalWas = { rr, tr }; }
+    { const rr = Life.rqReady(), tr = Ret.tgReady(); if (goalWas && popFree()) { if (rr && !goalWas.rr) rbanner('lm', '지역 의뢰 완료!', '의뢰판에서 보상을 받아요'); else if (tr && !goalWas.tr) rbanner('lm', '일일 퀘스트 달성!', '별 버튼에서 보너스 상자를 열어요'); } if (!goalWas || popFree()) goalWas = { rr, tr }; }
     if (e.textContent !== t) e.textContent = t; b.querySelector('.dot').classList.toggle('on', Ret.dot());
   }
   function bossBanner() { const rn = regionNow(); if (rn) rbanner('boss', `우두머리 ${Scene.wrName(rn.L.wv)}`, '우두머리 원귀 출현!'); }
