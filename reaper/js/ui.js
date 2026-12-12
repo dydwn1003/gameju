@@ -809,7 +809,7 @@ const UI = (() => {
       if (autoAcc >= 0.5) { autoAcc = 0; hitW(Game.wraithDps() * 0.5); }
     } else if (!test && !tower) {
       nextWraith -= dt;
-      if (nextWraith <= 0) { nextWraith = rnd(70, 110); wTapped = false; const nw = !visiting && Game.festLeft() <= 0 && Ret.nwRoll(); Scene.spawnWraith(Math.max(Game.value() * 50, Game.incomePerSec() * 8) * (nw ? BAL.nwHp || 1 : 1), nw ? 30 : 22); if (nw) { Scene.nameWraith(true); bossBanner(); } }
+      if (nextWraith <= 0) { nextWraith = rnd(70, 110); wTapped = false; const nw = !visiting && !parade && Game.festLeft() <= 0 && Ret.nwRoll(); Scene.spawnWraith(Math.max(Game.value() * 50, Game.incomePerSec() * 8) * (nw ? BAL.nwHp || 1 : 1), nw ? 30 : 22); if (nw) { Scene.nameWraith(true); bossBanner(); } }
     }
   }
   // 승진은 시험 없이: 레벨을 채우면 승진 탭의 '승진하기'로 바로 승진
@@ -2760,6 +2760,7 @@ const UI = (() => {
   let rbnKey = null, rbnT = 0, rbnBigEnd = 0; const rbnBoot = Date.now();
   function rbanner(kind, title, sub) {
     const st = $('#stage'); if (!st) return;
+    if (parade) { paHold.push(['b', kind, title, sub]); return; }   // 백귀야행 동안은 화면 가운데를 가리지 않게 끝난 뒤에
     const big = kind === 'big' || kind === 'world', now = Date.now();
     if (!big && rbnBigEnd > now) { setTimeout(() => rbanner(kind, title, sub), rbnBigEnd - now + 150); return; }   // 지역 이름 · 세계 완주 연출이 떠 있는 동안 작은 연출(지역 혼 등록 등)이 덮지 않게 뒤로
     const old = $('#rbn'); if (old) old.remove(); clearTimeout(rbnT);
@@ -3457,6 +3458,7 @@ const UI = (() => {
     toast(html, ms);
   }
   function toast(html, ms = 2200, actions) {
+    if (parade) { if (paHold.length < 8) paHold.push(['t', html, ms, actions]); return document.createElement('div'); }   // 백귀야행 동안 토스트(도깨비 상인 등)는 끝난 뒤에 (귀신 누르다 버튼이 눌리지 않게)
     const box = $('#toasts'); while (box.children.length > 3) box.firstChild.remove();
     const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>${html}</span>`;
     (actions || []).forEach(a => { const b = document.createElement('button'); b.className = 'btn ' + a.cls; b.textContent = a.label; b.onclick = () => { t.remove(); a.fn(); }; t.appendChild(b); });
@@ -4408,11 +4410,20 @@ const UI = (() => {
     box.querySelector('#pa-jade').onclick = () => { if (Life.skipJade('parade', 0)) { closeModal(); startParade(); } else { Sound.play('no'); toast('옥이 부족해요'); } };
     box.querySelector('#pa-ad').onclick = () => { closeModal(); ad(() => { pr.ad.n++; startParade(); }); };
   }
+  // 백귀야행 동안 미뤄 둔 연출 · 토스트: 끝 창이 닫히면 순서대로 (20초 넘게 기다리면 그냥 띄움)
+  let paHold = [];
+  function paFlush(t0) {
+    if (parade || !paHold.length) return;
+    if (Date.now() - t0 < 20000 && ($('#modal').classList.contains('on') || $('#promo').classList.contains('on'))) { setTimeout(() => paFlush(t0), 600); return; }
+    const it = paHold.shift(); if (it[0] === 't') toast(it[1], it[2], it[3]); else rbanner(it[1], it[2], it[3]);
+    if (paHold.length) setTimeout(() => paFlush(t0), it[0] === 'b' ? 2000 : 500);
+  }
   function startParade(paid) {
     if (parade || test) return;
     parade = { t: 25, combo: 0, comboT: 0, max: 0, gained: 0, ghosts: 0 };
     const pd = paradeDay(); if (paid) pd.buy++; else pd.n++;
     S().parade.next = pd.n >= BAL.PARADE_FREE ? paradeMidnight() : Date.now() + 30 * 60e3; Game.save(); // 오늘 5번을 다 하면 다음 행렬은 내일
+    { const ob = $('#rbn'); if (ob) ob.remove(); }   // 앞서 띄운 연출이 남아 있으면 행렬 시작 때 치움
     Scene.config({ parade: true }); Sound.play('wraith'); setTimeout(() => Sound.play('promote'), 300);
     $('#parade-bar').classList.add('on'); document.body.classList.add('parading');   // 행렬 동안 화면 버튼 숨기기 (귀신 잡기에 집중)
     if (sheetOpen()) closeSheet(); const bn = document.createElement('div'); bn.className = 'pa-banner'; bn.innerHTML = '<b>백 귀 야 행</b><small>맵 곳곳의 귀신을 마구 터치!</small>'; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 2200);
@@ -4435,7 +4446,7 @@ const UI = (() => {
   function endParade() {
     const p = parade; parade = null; Scene.config({ parade: false }); Life.qEvent('parade'); Game.passXp('parade'); fevDrop('p'); $('#parade-bar').classList.remove('on'); $('#parade-bar').innerHTML = ''; document.body.classList.remove('parading');
     const bonus = p.gained * Math.min(1, p.max / 40) * 0.5, jade = p.max >= 60 ? 15 : p.max >= 30 ? 8 : p.max >= 15 ? 3 : 0;
-    Game.gain(bonus); S().jade += jade; const wkBest = Game.weekCombo(p.max); Game.save(); Sound.play('kill'); if (wkBest) Board.push(true);
+    Game.gain(bonus); S().jade += jade; const wkBest = Game.weekCombo(p.max); Game.save(); Sound.play('kill'); if (wkBest) Board.push(true); setTimeout(() => paFlush(Date.now()), 500);
     const box = modal(`<h2>백귀야행 끝!</h2><p>행렬이 지나갔어요.</p>
       <div class="big"><img class="px" src="${IC('soul', 3)}">+${fmt(p.gained + bonus)}</div>
       <p>잡은 귀신 <b style="color:var(--gold)">${p.ghosts}</b> · 최고 콤보 <b style="color:var(--gold)">${p.max}</b> · 콤보 보너스 +${fmt(bonus)}${jade ? ` · 옥 +${jade}` : ''}</p>${wkBest ? `<p class="wk-best">🏆 이번 주 최고 콤보 갱신! <b>${p.max}</b></p>` : ''}
