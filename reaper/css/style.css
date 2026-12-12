@@ -1866,6 +1866,7 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .mgrp.ev { margin-left: 4px; }
 .mgrp.ev > .mg-btn { border-color: rgba(140, 200, 255, 0.55); }
 .mgrp.chal > .mg-btn img { padding: 11px; image-rendering: pixelated; }
+.mgrp.chal.live > .mg-btn img { border-color: #ffe08a; }   /* 전설 출몰 중: 도전 버튼 테두리만 살짝 밝게 */
 /* 묶음 안 이벤트 버튼: 반짝임을 칸 안에 맞춤 */
 .mgrp .mg-pop > .sbtn.winter { overflow: visible; border-color: rgba(190, 230, 255, 0.7); background: linear-gradient(180deg, rgba(60, 100, 170, 0.9), rgba(28, 47, 102, 0.9)); animation: wRow 2.4s ease-in-out infinite; }
 .ev-ny .mgrp .mg-pop > .sbtn.winter { border-color: rgba(255, 211, 74, 0.75); background: linear-gradient(180deg, rgba(176, 32, 46, 0.9), rgba(106, 14, 28, 0.9)); animation-name: nyRow; }

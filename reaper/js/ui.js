@@ -74,7 +74,7 @@ const UI = (() => {
     const b = box.querySelector('#ps-buy'); if (b) b.onclick = () => { closeModal(); confirmBox(`<h2>${P.name}</h2><p>${P.desc}</p><p class="mute">${+p.s.slice(5)}월 시즌 · 남은 기간 ${left}일 · 이번 달 말일에 끝나요</p><div class="big" style="color:var(--gold)">${priceOf('spass')}</div>${payNote()}`, () => pay('spass'), '구매'); };
     if (!synced && !testPay()) passClaim(false, 0);   // 서버에 산 기록 · 받은 단계 맞추기 (다른 기기 · 다시 설치)
   }
-  // ---------- 메뉴 묶음 (드롭다운): 혜택(접속 선물 · 출석 · 월급 봉투 · 시즌 패스 · 겨울 출석) · 도전(백귀야행 · 저승탑) ----------
+  // ---------- 메뉴 묶음 (드롭다운): 혜택(접속 선물 · 출석 · 월급 봉투 · 시즌 패스 · 겨울 출석) · 도전(백귀야행 · 저승탑 · 낚시) ----------
   function mgOpen(g, on = true) { document.querySelectorAll('.mgrp.open').forEach(x => { if (x !== g) x.classList.remove('open'); }); g.classList.toggle('open', on); }
   function menuGroups() {
     if ($('#g-perk')) return;
@@ -89,7 +89,7 @@ const UI = (() => {
     const tg = $('#btn-tgift');
     mk('g-perk', 'perk', `<button class="tgift-b mg-btn"><img class="px" src="${IC('gift', 2)}" alt=""><span>혜택</span><u>▾</u><i class="dot"></i></button>`, ['btn-nb', 'btn-tgift', 'btn-attend', 'btn-quest', 'btn-month', 'btn-fpass', 'btn-pass'], tg.parentNode, tg);
     mk('g-ev', 'perk ev', '<button class="tgift-b mg-btn"><img class="px" alt=""><span>이벤트</span><u>▾</u><i class="dot"></i></button>', ['btn-winter', 'btn-wattend'], $('#g-perk').parentNode, $('#g-perk').nextSibling);
-    mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${IC('chal', 3)}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower'], $('#side'), $('#btn-office'));
+    mk('g-chal', 'chal', `<button class="sbtn mg-btn"><img class="px" src="${IC('chal', 3)}" alt=""><span>도전 ▾</span><i class="dot"></i></button>`, ['btn-parade', 'btn-tower', 'btn-fish'], $('#side'), $('#btn-office'));   // 낚시는 BAL.fishBtn 일 때만 보임 (fishHud)
     document.addEventListener('click', e => { if (!e.target.closest('.mgrp')) document.querySelectorAll('.mgrp.open').forEach(x => x.classList.remove('open')); });
     const dots = () => document.querySelectorAll('.mgrp').forEach(g => { const on = [...g.querySelectorAll('.mg-pop > *')].some(b => b.style.display !== 'none' && !b.hidden && (b.querySelector('.dot.on') || b.classList.contains('on') || b.classList.contains('active'))); g.querySelector('.mg-btn > .dot').classList.toggle('on', on); });
     const evSync = () => { const g = $('#g-ev'), w = $('#btn-winter'); if (!g || !w) return; const on = w.style.display !== 'none' && !w.hidden; g.style.display = on ? '' : 'none'; if (!on) g.classList.remove('open'); const im = g.querySelector('.mg-btn img'), src = $('#winter-ic') && $('#winter-ic').src; if (src && im.src !== src) im.src = src; };
@@ -112,7 +112,8 @@ const UI = (() => {
     if ((m = k.match(/^sp(\d+)/))) { const x = SPECIALS[+m[1]]; return x && [x.name || x[0], x.desc || x[1] || '']; }
     if ((m = k.match(/^br_(.+?)\d+$/))) { const R = RECIPES.find(x => x.id === m[1]); return R && [R.name, R.desc]; }
     if (/^tk\d/.test(k)) return IC_TIPS.tk;
-    const n = k.replace(/\d+[mf]?$/, ''); return IC_TIPS[n] || null;
+    const n = k.replace(/\d+[mf]?$/, ''); if (n === 'chal' && $('#btn-fish') && $('#btn-fish').style.display !== 'none') return ['도전', '백귀야행 · 저승탑 · 낚시'];
+    return IC_TIPS[n] || null;
   }
   let tipEl = null, tipT = 0;
   function showTip(img, t) {
@@ -2952,10 +2953,10 @@ const UI = (() => {
   }
   // 세계 완주 연출: 지역 별 9개 → 칭호
   function worldDone(t) { rbanner('world', `${WORLD_NAME[t.w]} 완주!`, '세계 완주'); setTimeout(() => got(`칭호 「${t.name}」 획득!<br><small>혼 수입 +${Math.round((BAL.titleBuff || 0) * 100)}% (계속 적용) · 지금 칭호 효과 +${Math.round(Ret.titlePct() * 100)}%</small><br><small>내 정보에서 이름 옆에 보여요</small>`, { art: `<img class="px" src="${IC('goal', 6)}" alt="">`, title: `${WORLD_NAME[t.w]} 완주!` }), 1400); }
-  // 낚시 버튼: 튜토리얼 · 입문 축제(처음 10분) 뒤에 보임 · 오늘 던질 횟수가 남았거나 전설 출몰 중이면 빨간 점 (BAL.fishBtn 0 이면 숨김)
+  // 낚시 버튼 (도전 ▾ 묶음 안): 튜토리얼 · 입문 축제(처음 10분) 뒤에 보임 · 오늘 던질 횟수가 남았거나 전설 출몰 중이면 빨간 점 (BAL.fishBtn 0 이면 숨김)
   function fishHud() {
-    const b = $('#btn-fish'); if (!b) return; const on = !!BAL.fishBtn && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); b.style.display = on ? '' : 'none'; if (!on) return;
-    const live = FishEv.on() && FishEv.live(); b.querySelector('.dot').classList.toggle('on', Fish.left() > 0 || live); b.classList.toggle('active', live);
+    const b = $('#btn-fish'); if (!b) return; const on = !!BAL.fishBtn && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); b.style.display = on ? '' : 'none';
+    const g = $('#g-chal'), live = on && FishEv.on() && FishEv.live(); if (g) g.classList.toggle('live', live); if (!on) return; b.querySelector('.dot').classList.toggle('on', Fish.left() > 0 || live); b.classList.toggle('active', live);
   }
   let goalWas = null;
   function goalHud() {
