@@ -41,7 +41,7 @@ const Rx = (() => {
   const need = () => Math.max(1, BAL.chNeed || 3);
   function st() {
     const s = Game.S; s.rx = s.rx || {}; const r = s.rx; r.h = r.h || {}; r.sp = r.sp || {}; r.spd = r.spd || {}; r.ch = r.ch || {}; r.cd = r.cd || {};
-    const d = kstDay(); if (r.day !== d) { r.day = d; r.ev = 0; r.spn = 0; }
+    const d = typeof Ret !== 'undefined' ? Ret.day() : kstDay(); if (r.day !== d) { r.day = d; r.ev = 0; r.spn = 0; }
     return r;
   }
   const soulsH = h => (h > 0 ? Game.incomePerSec(true) * 3600 * h : 0);

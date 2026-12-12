@@ -6,12 +6,17 @@ async function open(file, o = {}) {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 780 }, deviceScaleFactor: o.dpr || 1, hasTouch: !!o.touch, isMobile: !!o.touch });
   const maps = o.maps == null ? 1 : o.maps;
-  await ctx.addInitScript(([maps, lang, keep, shop]) => {
+  // 처음 한 번만 저장 비우기: 표시는 localStorage 에 이번 실행 번호로 (file:// 에서 sessionStorage 가 새로고침 때 가끔 비어
+  // 저장 전체가 지워지던 것 — shop.js '새로고침 뒤에도 1개' 단계 간헐 실패 원인)
+  const run = String(Date.now()) + Math.random();
+  await ctx.addInitScript(([maps, lang, keep, shop, run]) => {
     try {
-      if (!sessionStorage.getItem('qa0')) { if (!keep) localStorage.clear(); sessionStorage.setItem('qa0', 1); }
+      if (localStorage.getItem('qa0') !== run) { if (!keep) localStorage.clear(); localStorage.setItem('qa0', run); }
       localStorage.setItem('tmaps', String(maps)); if (shop != null) localStorage.setItem('tshop', String(shop)); else localStorage.removeItem('tshop'); if (lang) localStorage.setItem('reaper_lang', lang);
     } catch (e) {}
-  }, [maps, o.lang || '', !!o.keep, o.shop == null ? null : o.shop]);
+  }, [maps, o.lang || '', !!o.keep, o.shop == null ? null : o.shop, run]);
+  // 시험 패널 숨김은 새로고침 뒤에도 유지 (travel.js 등에서 새로고침 후 패널이 지역 이름표 클릭을 가로채던 불안정 원인)
+  if (o.hidePanel !== false) await ctx.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#tp,#tp-tg{display:none!important}'; document.head.appendChild(s); }); });
   const page = await ctx.newPage();
   const errs = [], net = [];
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
@@ -46,4 +51,6 @@ const hitTop = (p, sel) => p.evaluate(sel => {
   return t && (t === e || e.contains(t)) ? 'top' : 'covered:' + (t ? (t.id || t.className || t.tagName) : 'null');
 }, sel);
 const shot = async (p, dir, n) => { if (!dir) return; fs.mkdirSync(dir, { recursive: true }); await p.screenshot({ path: path.join(dir, n + '.png') }); };
-module.exports = { open, closeAll, modalOn, hitTop, shot };
+// 새로고침 뒤 저장을 다 불러올 때까지 기다림 (고정 대기만 하면 무거울 때 빈 상태를 읽어 간헐 실패)
+const ready = (p, ms = 20000) => p.waitForFunction(() => { const L = document.getElementById('loading'); return typeof Game !== 'undefined' && Game.S && Game.S.kind && document.getElementById('cv') && (!L || !L.isConnected || getComputedStyle(L).display === 'none' || L.classList.contains('out') || +getComputedStyle(L).opacity === 0); }, null, { timeout: ms, polling: 250 }).catch(() => {});
+module.exports = { open, closeAll, modalOn, hitTop, shot, ready };

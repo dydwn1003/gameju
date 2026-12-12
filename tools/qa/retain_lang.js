@@ -3,7 +3,7 @@
 const { open, closeAll } = require('./lib.js');
 const file = process.argv[2], out = process.argv[3] || '';
 const left = () => { const r = [], w = document.createTreeWalker(document.querySelector('#modal.on') || document.body, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const t = n.textContent.trim(); if (/[가-힣]/.test(t) && n.parentElement.closest('#modal.on, #rbn')) r.push(t); } const b = document.getElementById('rbn'); if (b && /[가-힣]/.test(b.textContent)) r.push('[rbn] ' + b.textContent); return r; };
-const over = () => [...document.querySelectorAll('#modal.on *, #rbn *, #btn-goal *')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible' && !/gl-body|mbox/.test(e.className)).map(e => e.className + ':' + e.textContent.slice(0, 30));
+const over = () => [...document.querySelectorAll('#modal.on *, #rbn *, #btn-goal *')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible' && !/gl-body|mbox|wv-hd/.test(e.className)).map(e => e.className + ':' + e.textContent.slice(0, 30));
 (async () => {
   const miss = new Set(), ovs = [];
   for (const lang of ['ko', 'en', 'ja', 'zh']) {

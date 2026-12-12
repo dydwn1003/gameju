@@ -7,7 +7,10 @@
 const RET_TITLE = ['입문 길잡이', '삼도천 뱃사공', '황천 숲지기', '염라전 판관', '나락 순례자', '윤회의 바다 항해사'];
 const Ret = (() => {
   const on = () => typeof BAL !== 'undefined' && !!BAL.mapsOn && typeof WORLDS !== 'undefined' && typeof Game !== 'undefined' && !!Game.S;
-  const day = () => kstDay();
+  // 기기 시계 되돌리기 막기: 지금까지 본 가장 늦은 시각(r.tm)을 기준 날로 씀 → 시계를 앞으로 돌려 받은 뒤 되돌려도 같은 날로 남음
+  function hw() { const s = Game.S; s.ret = s.ret || {}; const n = Date.now(); if (!(s.ret.tm >= n)) s.ret.tm = n; return s.ret.tm; }
+  const day = () => kstDay(hw());
+  const dayOr = () => (on() ? day() : kstDay());   // 지역 의뢰 · 지역 콘텐츠 하루 기준 (대개편 꺼짐이면 예전 그대로)
   const dayN = d => Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5);
   function st() {
     const s = Game.S; s.ret = s.ret || {}; const r = s.ret;
@@ -109,8 +112,8 @@ const Ret = (() => {
   function cbCheck(awaySec) {
     if (!on() || !Game.S.kind || Game.S.tut !== 'done') return null; const r = st();
     if (awaySec < (BAL.cbDays || 3) * 86400) return null;
-    if (r.cb && Date.now() - r.cb < (BAL.cbCool || 14) * 864e5) return null;
-    r.cb = Date.now(); const out = pay(BAL.cbJade || 0, BAL.cbTk || 0, BAL.cbHrs || 0); out.days = Math.floor(awaySec / 86400); return out;
+    if (r.cb && hw() - r.cb < (BAL.cbCool || 14) * 864e5) return null;
+    r.cb = hw(); const out = pay(BAL.cbJade || 0, BAL.cbTk || 0, BAL.cbHrs || 0); out.days = Math.floor(awaySec / 86400); return out;
   }
 
   // ---------- 진행 목표 (하나 끝나면 다음) ----------
@@ -131,5 +134,5 @@ const Ret = (() => {
   }
   // 받을 것이 있는지 (버튼 빨간 점)
   const dot = () => on() && (tgReady() || achReady().length > 0);
-  return { on, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot };
+  return { on, day: dayOr, st, goals, goalsDone, tgGot, tgReady, tgClaim, wraithKill, attended, atInfo, atNext, atRw, achList, achFull, achGot, achClaim, achReady, stars, regs, titles, titleSet, titleNow, wkWorld, wkOpen, wkMul, nwLeft, nwRoll, nwKill, rqDone, visit, cbCheck, nextGoals, hint, dot };
 })();

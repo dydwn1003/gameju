@@ -1,5 +1,5 @@
 // 지나온 지역 다시 가기 · 지역마다 혼 수확 상한 점검: node tools/maps/travel.js <시험 페이지 html> [스크린샷 폴더]
-const { open, closeAll, hitTop, shot } = require('../qa/lib');
+const { open, closeAll, hitTop, shot, ready } = require('../qa/lib');
 const out = process.argv[3] || '';
 const setUp = (p, rb, rank) => p.evaluate(([rb, rank]) => { const S = Game.S; S.reborn = rb; S.rank = rank; S.mapAt = null; S.tut = 'done'; S.otut = 'done'; Game.apply(); Game.save(); UI.render && UI.render(); }, [rb, rank]);
 async function run(lang, maps) {
@@ -7,7 +7,7 @@ async function run(lang, maps) {
   await p.evaluate(() => { window.__TEST = 1; }); await closeAll(p); const R = [];
   const ok = (c, m) => R.push((c ? 'ok   ' : 'FAIL ') + m);
   if (!maps) {   // 대개편 꺼짐: 1.1.1 그대로
-    await setUp(p, 5, 8); await p.waitForTimeout(400);
+    await setUp(p, 5, 8); await p.waitForTimeout(2500); await closeAll(p); await p.waitForTimeout(300);   // 겨울 이벤트 창이 늦게 떠서 '창 안 뜸' 판정을 흐리던 것
     const st = await p.evaluate(() => ({ go: document.getElementById('region').classList.contains('go'), nav: Scene._nav().nav, cap: Game.mapCap(), can: Game.mapCan(0, 1) }));
     await p.click('#region', { force: true }).catch(() => {}); await p.waitForTimeout(400);
     const m = await p.evaluate(() => document.querySelector('#modal.on') ? 1 : 0);
@@ -17,6 +17,8 @@ async function run(lang, maps) {
   // 0환 · 3환 · 5환
   for (const [rb, rank, rows] of [[0, 3, 4], [3, 5, 33], [5, 8, 54]]) {
     await setUp(p, rb, rank); await p.waitForTimeout(500); await closeAll(p);
+    await p.evaluate(() => { if (document.getElementById('rgdrop')) document.getElementById('region').click(); }); await p.waitForTimeout(300);
+    { const mt = await p.evaluate(() => (document.querySelector('#modal.on h2') || {}).textContent || ''); if (mt) { console.log('     (창이 떠 있어 닫음: ' + mt + ')'); await closeAll(p); await p.waitForTimeout(400); } }   // 앞 단계에서 열어 둔 목록이 남아 있으면 이번 클릭이 닫아 버리던 것 (불안정 원인)
     ok((await hitTop(p, '#region')) === 'top', `${rb}환: 지역 이름 눌림`);
     await p.click('#region'); await p.waitForTimeout(500);
     const wr = await p.evaluate(() => { const at = Game.mapPos(); const rows = [...document.querySelectorAll('#rgdrop [data-mw]')]; return { n: rows.length, open: rows.filter(r => r.classList.contains('open')).map(r => +r.dataset.mw), cnt: rows.map(r => r.querySelector('.mcnt').textContent), shown: document.querySelectorAll('#rgdrop [data-mgo]').length, at: at.w }; });
@@ -50,7 +52,7 @@ async function run(lang, maps) {
     const pr = await p.evaluate(() => { const t = Scene._nav(); const o = t.objs.find(x => x.prop); return o ? Scene._nav() && (UI._propReadyHook ? 0 : 1) : -1; });
     if (out && rb === 3 && lang === 'ko') { await closeAll(p); await shot(p, out, 'visit_field_ko'); }
     // 저장 · 다시 열기
-    await p.evaluate(() => Game.save()); await p.reload(); await p.waitForTimeout(3000); await p.evaluate(() => { window.__TEST = 1; }); await closeAll(p);
+    await p.evaluate(() => Game.save()); await p.waitForTimeout(3000); await p.reload(); await ready(p); await p.waitForTimeout(1500); await p.evaluate(() => { window.__TEST = 1; }); await closeAll(p); await closeAll(p); await p.waitForTimeout(2500); await closeAll(p);   // 브라우저가 localStorage 를 디스크에 쓰기 전에 새로고침하면 예전 저장을 읽던 것 (시험 도구 문제)
     const st2 = await p.evaluate(() => ({ mp: Game.mapPos(), region: Scene._nav().region }));
     ok(st2.mp.visit && st2.region === +tgt.split('_')[1], `${rb}환: 다시 열어도 그 지역 (${JSON.stringify(st2.mp)})`);
     // 돌아가기

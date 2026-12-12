@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const path = require('path');
 const { closeAll } = require('/home/user/gameju/tools/maps/rec_lib.js');
 const grab = async (b, f) => { const ctx = await b.newContext({ viewport: { width: 405, height: 720 } });
-  await ctx.addInitScript(() => { window.__TEST = 1; let s = 7; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; try { localStorage.clear(); } catch (e) {} });
+  await ctx.addInitScript(() => { window.__TEST = 1; let s = 7; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; try { localStorage.clear(); localStorage.setItem('tmaps', '0'); localStorage.setItem('tshop', '0'); } catch (e) {} });   // 처음부터 꺼짐으로 열기 (켜짐으로 열린 뒤 끄면 rq · rdex 기록이 먼저 생겨 DIFF 로 보이던 것)
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.resolve(f) + '#vet'); await p.waitForTimeout(2500);
   await p.evaluate(() => { Winter.active = () => false; Scene.setXmas(false); BAL.mapsOn = 0; }); await closeAll(p, 10);

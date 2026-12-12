@@ -113,7 +113,7 @@ const jade = p => p.evaluate(() => Game.S.jade);
     await q.evaluate(() => { window.__TEST = 1; Winter.active = () => false; BAL.mapsOn = 1; const S = Game.S; S.reborn = 2; S.rank = RANKS.findIndex(r => r.region === 5); S.mapAt = null; S.mtip = { ev: 1, sp: 1, npc: 1, rdex: 1, region: 1, hide: 1 }; Game.apply(); }); await closeAll(q); await q.waitForTimeout(600);
     const btn = await q.evaluate(() => { const e = document.getElementById('region'), r = e.getBoundingClientRect(), cs = getComputedStyle(e); return { w: r.width, h: r.height, x: r.left, r: r.right, bg: cs.backgroundImage.slice(0, 20), cut: e.scrollHeight > e.clientHeight + 2, vw: innerWidth }; });
     ok(btn.bg.startsWith('linear-gradient') && btn.r <= btn.vw && !btn.cut, `${lang} 지역 이름표가 버튼 모양 · 잘림 없음`);
-    if (lang === 'ko' || lang === 'en') await q.screenshot({ path: path.join(dir || '.', `rx_drop_${lang}_0.png`), clip: { x: 0, y: 0, width: 390, height: 140 } }).catch(() => {});
+    if (dir && (lang === 'ko' || lang === 'en')) await q.screenshot({ path: path.join(dir, `rx_drop_${lang}_0.png`), clip: { x: 0, y: 0, width: 390, height: 140 } }).catch(() => {});
     await q.click('#region'); await q.waitForTimeout(300);
     const d = await q.evaluate(() => { const e = document.getElementById('rgdrop'); if (!e) return null; const r = e.getBoundingClientRect(), g = document.getElementById('region').getBoundingClientRect(); return { top: r.top, gb: g.bottom, l: r.left, r: r.right, b: r.bottom, vw: innerWidth, vh: innerHeight, rows: e.querySelectorAll('.qrow').length, sc: e.scrollHeight > e.clientHeight }; });
     ok(d && d.top >= d.gb && d.top - d.gb < 16 && d.l >= 0 && d.r <= d.vw && d.b <= d.vh, `${lang} 누르면 이름표 바로 밑에 목록 (화면 안 · ${d && d.rows}줄${d && d.sc ? ' · 스크롤' : ''})`);

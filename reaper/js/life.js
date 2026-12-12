@@ -329,7 +329,7 @@ const Life = (() => {
   // ---------- 지역 의뢰 (BAL.mapsOn · 하루 1번): 지금 지역의 지역 사람이 주는 부탁 ----------
   // 그날 처음 본 지역의 부탁으로 정해짐. 아직 하나도 안 했으면 승진해서 지역이 바뀌면 새 지역 부탁으로 바뀜. 받으면 그날은 끝.
   function rqNow() {
-    const s = S(), r = typeof regionNow === 'function' ? regionNow() : null, day = kstDay();
+    const s = S(), r = typeof regionNow === 'function' ? regionNow() : null, day = typeof Ret !== 'undefined' ? Ret.day() : kstDay();
     if (!s) return null;
     if (s.rq && s.rq.day === day) {
       if (!s.rq.claimed && !s.rq.have && r && r.L.rq && s.rq.key !== r.key) s.rq = { day, key: r.key, w: r.w, i: r.i, have: 0, claimed: false };
@@ -365,7 +365,7 @@ const Life = (() => {
   // S.nq = { s: { id: 1 받음 · 2 끝 }, p: { id: 진행 }, d: { day, k: { id: 진행 · 'c' 받음 } } } · id = 지역 key + ':' + 사람 번호 → 다시 와도 · 다시 켜도 · 환생해도 한 번
   // 지역 의뢰(rq) · 지역 도감(rdex)과 따로 셈 (같은 행동이 셋 다 오를 수는 있어도 보상은 각자 한 번)
   const nqOn = () => typeof BAL !== 'undefined' && !!BAL.mapsOn && typeof WORLDS !== 'undefined';
-  function nq() { const s = S(); s.nq = s.nq || {}; const n = s.nq; n.s = n.s || {}; n.p = n.p || {}; const day = kstDay(); if (!n.d || n.d.day !== day) n.d = { day, k: {} }; n.d.k = n.d.k || {}; return n; }
+  function nq() { const s = S(); s.nq = s.nq || {}; const n = s.nq; n.s = n.s || {}; n.p = n.p || {}; const day = typeof Ret !== 'undefined' ? Ret.day() : kstDay(); if (!n.d || n.d.day !== day) n.d = { day, k: {} }; n.d.k = n.d.k || {}; return n; }
   function nqFind(key) { for (const W of WORLDS) for (const L of W) if (L && L.key === key) return L; return null; }
   const NQ_DAILY = [['soul', 100], ['tap', 10], ['wraith', 1]];
   function nqDaily(id) { let h = 7; for (const c of kstDay() + id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [t, n] = NQ_DAILY[h % 3]; return { t, n }; }

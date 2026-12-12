@@ -3,7 +3,7 @@
 // - shop 1: 탭 5개 · 상품이 모두 어느 탭엔가 있음 · 처음 상점 열 때 소개 한 번 · 모의 결제 1번 지급(전용 소품 포함) · 다시 못 삼 · 산 뒤 숨김
 //           예전에 산 계정은 전용 소품만 한 번 (다시 켜도 또 안 줌)
 // 사용: node tools/qa/shop.js <시험 html> [shop 0|1] [lang] [스크린샷 폴더]
-const { open, closeAll } = require('./lib');
+const { open, ready, closeAll } = require('./lib');
 const fs = require('fs');
 const [FILE, SHOP = '1', LANG = 'ko', OUT = ''] = process.argv.slice(2);
 (async () => {
@@ -79,7 +79,7 @@ const [FILE, SHOP = '1', LANG = 'ko', OUT = ''] = process.argv.slice(2);
     ok(!(await p.evaluate(() => !!document.querySelector('#modal.on'))) && await p.evaluate(() => Decor.owned('st_lamp')) === 1, 'shop1: 다시 안 줌');
     // 소품 상점에 보이는지 (얻는 법)
     log('pre-reload', JSON.stringify(await p.evaluate(() => [!!localStorage.getItem('jeoseung_v1'), (document.querySelector('#modal.on') || {}).innerText || '', location.hash, sessionStorage.getItem('qa0')])));
-    await p.evaluate(() => Game.save()); await p.waitForTimeout(1200); await p.reload(); await p.waitForTimeout(2500); await closeAll(p);
+    await p.evaluate(() => Game.save()); await p.waitForTimeout(1200); await p.reload(); await ready(p); await p.waitForTimeout(2500); await closeAll(p);   // 무거울 때 저장을 불러오기 전에 읽어 빈 상태로 보이던 것 (간헐 실패 원인)
     { const v = await p.evaluate(() => [Decor.owned('st_lamp'), (localStorage.getItem('jeoseung_v1') || '').includes('st_lamp'), !!Game.S.bought.starter, Game.S.reborn]); ok(v[0] === 1, 'shop1: 새로고침 뒤에도 1개 ' + JSON.stringify(v)); }
   }
   log('ERRORS', errs.length, errs.slice(0, 5));
