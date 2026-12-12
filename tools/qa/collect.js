@@ -1,4 +1,4 @@
-// 별 버튼 → 고르는 창(일일 퀘스트 / 수집) · 수집 쉽게(지역 할 일 BAL.raNeed 개) · 가기 · 모두 받기(한 번만) · 칭호 능력치(혼 수입) 점검
+// 별 버튼 → 고르는 창(일일 퀘스트 / 수집 / 퀘스트 목록) · 수집 쉽게(지역 할 일 BAL.raNeed 개) · 가기 · 모두 받기(한 번만) · 칭호 능력치(혼 수입) 점검
 // node tools/qa/collect.js <시험 페이지> [스크린샷 폴더] [언어]
 const { open, closeAll, reload } = require('./lib.js');
 const file = process.argv[2], out = process.argv[3] || '', lang = process.argv[4] || '';
@@ -12,7 +12,7 @@ const res = []; const ok = (n, c, x) => { res.push([c ? 'OK ' : 'NG ', n, x || '
   // 1) 별 버튼 → 고르는 창
   await ev(() => document.getElementById('btn-goal').click()); await page.waitForTimeout(500);
   const m = await ev(() => ({ h: document.querySelector('#modal.on h2') && document.querySelector('#modal.on h2').textContent, picks: document.querySelectorAll('#modal.on [data-gt]').length, tabs: document.querySelectorAll('#modal.on .gl-tabs').length }));
-  ok('별 버튼 → 고르는 창 (두 줄 · 탭 없음)', m.picks === 2 && m.tabs === 0, JSON.stringify(m)); await shot('01_menu');
+  ok('별 버튼 → 고르는 창 (세 줄 · 탭 없음)', m.picks === 3 && m.tabs === 0, JSON.stringify(m)); await shot('01_menu');
   await ev(() => document.querySelector('#modal.on [data-gt="day"]').click()); await page.waitForTimeout(500);
   const d = await ev(() => ({ h: document.querySelector('#modal.on h2').textContent, rows: document.querySelectorAll('#modal.on .gl-row').length, box: !!document.querySelector('#modal.on #gl-open') }));
   ok('일일 퀘스트 창만 뜸', d.rows >= 3 && d.box && !/수집/.test(d.h), JSON.stringify(d)); await shot('02_daily');

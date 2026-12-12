@@ -2191,3 +2191,12 @@ body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transf
 .gl-reg .gl-nx { display: block; font-size: 10px; margin-top: 3px; line-height: 1.4; }
 .gl-reg.ok { opacity: 0.6; }
 .gl-ttb { min-width: 0; text-align: center; } .gl-ttb small { overflow-wrap: anywhere; }
+/* 퀘스트 목록 (별 버튼 → 퀘스트 목록): 의뢰판 줄 모양 그대로 */
+.ql-tabs { margin: 6px 0 8px; }
+.ql-row .btn { flex: none; }
+.ql-row .info { min-width: 0; }
+.ql-sub { font-size: 10px; margin-top: 3px; line-height: 1.5; }
+.ql-sub img { vertical-align: -2px; }
+.ql-row.ok, .ql-row.ql-next { opacity: 0.6; }
+.ql-help { margin: -2px 0 6px; text-align: left; }
+.ql-body .gl-sec:first-child { margin-top: 2px; }
