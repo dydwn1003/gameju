@@ -530,7 +530,7 @@ const UI = (() => {
     const v = Game.collect(s.tier, who);
     if (who === 'tap') tutEv('tap');
     Life.qEvent('soul'); if (who === 'tap') Life.qEvent('tap');
-    if (s.sp >= 0) { const first = Life.catchSpecial(s.sp); toast(first ? `📖 도감 등록! ${SPECIALS[s.sp].name}을 거뒀다 (혼 수확 +2%)` : `✨ ${SPECIALS[s.sp].name}을 거뒀다`, 3000); }
+    if (s.sp >= 0) { const first = Life.catchSpecial(s.sp); if (!first && BAL.mapsOn && (who !== 'tap' || $('#modal').classList.contains('on') || sheetOpen() || $('#rgdrop'))) { if (x != null) float(x, y, `✨ ${I18N.on ? I18N.t(SPECIALS[s.sp].name) : SPECIALS[s.sp].name}`, 't2'); } else toast(first ? `📖 도감 등록! ${SPECIALS[s.sp].name}을 거뒀다 (혼 수확 +2%)` : `✨ ${SPECIALS[s.sp].name}을 거뒀다`, 3000); }
     else if (BAL.mapsOn && !parade && !visiting) { const rn = regionNow(); if (rn && rn.L.soul && Life.rsdMark(rn.key)) { Sound.play('collect', 2); rbanner('lm', rn.L.sname, `혼령 도감 등록 · 혼 수확 +${+(BAL.rsdB * 100).toFixed(1)}%`); } }   // 지역 혼령: 그 지역에서 처음 거두면
     let shown = v;
     if (parade) { parade.gained += v; if (who === 'tap') { parade.combo++; parade.comboT = 1.6; parade.max = Math.max(parade.max, parade.combo); const bonus = v * Math.min(4, parade.combo * 0.1); Game.gain(bonus); parade.gained += bonus; shown += bonus; } }
@@ -593,7 +593,7 @@ const UI = (() => {
     if (S().stPend) { if (Date.now() - promoAt > 1500) starterTry(); }
     else if (festEndDue()) { if (popFree()) { S().festSeen = 1; Game.fun('festEnd'); Game.save(); festEndBox(); } }
     else if (Game.d2Ready() && popFree()) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { art: festArt('gift'), title: '다시 와 줘서 고마워요!' }); } }
-    else if (BAL.mapsOn && !S().mapHi && !newbHold() && popFree()) { S().mapHi = 1; Game.save(); mapHello(); }
+    else if (BAL.mapsOn && !S().mapHi && !newbHold() && popFree() && !$('#rbn')) { S().mapHi = 1; Game.save(); mapHello(); }
     funAcc += dt; if (funAcc > 20) { funAcc = 0; Stats.fun(); }
   }
   // 맵 대개편이 켜진 뒤 처음 들어온 기존 차사에게 한 번만: 무엇이 바뀌었는지 (새 계정은 튜토리얼로 배우므로 안 띄움)
@@ -699,7 +699,7 @@ const UI = (() => {
     b.querySelector('.dot').classList.toggle('on', EvNow().hasDot());
     if (!Scene.inOffice() && !(Scene.inArena && Scene.inArena())) { if (Scene.patCount() > e.pend) Scene.clearPat(); let k = e.pend - Scene.patCount(); while (k-- > 0) Scene.spawnPat(); } // 맵에 진짜 혼령처럼 나타남 → 저승사자가 거두거나 눌러서 거둠
     const nx = $('#wv-next'); if (nx) nx.textContent = EvNow().room() <= 0 ? (EvNow().done() ? '모두 모았어요' : '맵에 나타났어요!') : mmss(EvNow().nextIn());
-    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
+    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
   }
   function patCollected(x, y) {
     const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toast(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');
@@ -2757,18 +2757,21 @@ const UI = (() => {
   function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); if (BAL.mapsOn) rbanner('lm', name, /:lm$/.test(id) ? '랜드마크 발견 · 지역 도감 등록' : '지역 도감 등록'); else toast(`지역 도감 등록! ${name}`, 2600); if (!mtSeen().rdex) mtRdex = Date.now(); } }
   // ---------- 오래 즐기는 장치 (맵 대개편 · retain.js) : 지역 이름 연출 · 오늘의 목표 · 연속 출석 · 지역 업적 · 칭호 · 우두머리 원귀 · 복귀 선물 ----------
   // 지역 이름 연출: 처음 온 지역은 크게(세계 이름 + 지역 이름), 다시 오면 작게. 화면을 막지 않음(누르기 통과)
-  let rbnKey = null, rbnT = 0;
+  let rbnKey = null, rbnT = 0, rbnBigEnd = 0; const rbnBoot = Date.now();
   function rbanner(kind, title, sub) {
-    const st = $('#stage'); if (!st) return; const old = $('#rbn'); if (old) old.remove(); clearTimeout(rbnT);
+    const st = $('#stage'); if (!st) return;
+    const big = kind === 'big' || kind === 'world', now = Date.now();
+    if (!big && rbnBigEnd > now) { setTimeout(() => rbanner(kind, title, sub), rbnBigEnd - now + 150); return; }   // 지역 이름 · 세계 완주 연출이 떠 있는 동안 작은 연출(지역 혼 등록 등)이 덮지 않게 뒤로
+    const old = $('#rbn'); if (old) old.remove(); clearTimeout(rbnT);
     const d = document.createElement('div'); d.id = 'rbn'; d.className = 'rbn ' + kind + ($('#modal').classList.contains('on') ? ' over' : '');
     d.innerHTML = `${sub ? `<small>${sub}</small>` : ''}<b>${title}</b>${kind === 'big' || kind === 'world' ? '<i></i>' : ''}`;
-    st.appendChild(d); const ms = kind === 'big' ? 2600 : kind === 'world' ? 3200 : 1700;
+    st.appendChild(d); const ms = kind === 'big' ? 2600 : kind === 'world' ? 3200 : 1700; if (big) rbnBigEnd = now + ms + 400;
     if (kind === 'big' || kind === 'world') Sound.play('region'); else if (kind === 'lm' || kind === 'boss') Sound.play('open');
     rbnT = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ms);
   }
   function rbnTick() {
     if (!Ret.on()) { rbnKey = null; return; }
-    const rn = regionNow(); const k = rn ? rn.key : null; if (k === rbnKey) return; if (rn && (parade || tower || Scene.inRoom() || Scene.inOffice() || !popFree())) return;   // 창 · 연출이 끝난 뒤에
+    const rn = regionNow(); const k = rn ? rn.key : null; if (k === rbnKey) return; if (rn && (Date.now() - rbnBoot < 4000 || parade || tower || Scene.inRoom() || Scene.inOffice() || !popFree())) return;   // 켜자마자는 불러오기 화면 · 오프라인 보상 창이 먼저 (그 뒤에 지역 이름)   // 창 · 연출이 끝난 뒤에
     const first = rbnKey === null; rbnKey = k; if (!rn) return;
     const v = Ret.visit(k); if (v === 2) rbanner('big', rn.L.name, WORLD_NAME[rn.w]); else if (!first) rbanner('small', rn.L.name);
   }
@@ -3912,7 +3915,7 @@ const UI = (() => {
     sp.style.cssText = `left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px`;
     hd.style.cssText = `left:${r.left + r.width / 2 - 10}px;top:${r.top + r.height - 4}px`;
     const below = r.top < innerHeight * 0.5;
-    bx.style.cssText = below ? `top:${Math.min(innerHeight - 140, r.top + r.height + 40)}px` : `top:${Math.max(10, r.top - 130)}px`;
+    bx.style.cssText = below ? `top:${Math.min(innerHeight - 140, r.top + r.height + 40)}px` : `top:${Math.max(10, r.top - Math.max(130, (bx.offsetHeight || 0) + 22))}px`;   // 글이 길어 상자가 높아도 가리키는 버튼을 덮지 않게
   }
   function tutEv(ev) {
     if (!tutEl) return;
@@ -3926,7 +3929,7 @@ const UI = (() => {
     S()[TK] = 'done'; if (tutEl) { tutEl.remove(); tutEl = null; }
     if (TK === 'tut' && S().newbie && !S().fest && Game.festStart()) setTimeout(festStartBox, 900);
     if (done && TK === 'tut') { Game.fun('tut'); S().jade += BAL.TUT_JADE; gotQ(`튜토리얼 완료! 옥 +${BAL.TUT_JADE}`, { ic: 'jade' }); }
-    if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }
+    if (done && TK === 'otut') { S().jade += BAL.OTUT_JADE; S().tickets = (S().tickets || 0) + BAL.OTUT_TK; if (BAL.mapsOn) gotQ(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, { ic: 'jade' }); else setTimeout(() => toast(`집무실 안내 완료! 옥 +${BAL.OTUT_JADE} · 소환권 +${BAL.OTUT_TK}<br>승진할수록 집무실이 넓어지고 부하가 늘어나요`, 4000), 600); }   // 대개편: 보상은 보상 팝업으로
     TL = TUT; TK = 'tut'; Game.save();
   }
   // ---------- 지역 안내 (맵 대개편 · 첫 만남 · BAL.mapsOn): 그 상황이 처음 생길 때 한 번씩, 튜토리얼과 같은 안내 상자 ----------
@@ -4160,7 +4163,7 @@ const UI = (() => {
     previews.push({ c: o.querySelector('#pr-mg'), magic: S().rank, anchor: o.querySelector('#pr-new'), keep: 1 }, { c: o.querySelector('#pr-mg0'), magic: O === R ? S().rank : oldRank, keep: 1 }, { c: o.querySelector('#pr-mg1'), magic: S().rank, keep: 1 });
     setTimeout(() => Sound.play('kill'), 1100);
     promoAt = Date.now();
-    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else if (S().rank === 2 && !S().reborn && !S().stOffer && Game.iapLeft('starter') > 0) { S().stPend = 1; Game.save(); setTimeout(starterTry, 500); } else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
+    o.querySelector('#pr-go').onclick = () => { closeOverlay(); Sound.play('open'); if (BAL.mapsOn && newRegion && sheetOpen()) closeSheet();   /* 대개편: 새 지역으로 옮기면 아래 메뉴를 닫아 새 맵 · 지역 이름 연출이 보이게 */ const next = () => { if (rp) setTimeout(() => rankPackBox(rp.id), 500); else if (S().rank === 2 && !S().reborn && !S().stOffer && Game.iapLeft('starter') > 0) { S().stPend = 1; Game.save(); setTimeout(starterTry, 500); } else setTimeout(reviewAsk, 900); }; if (roomGuideDue()) setTimeout(() => roomGuide(next), 400); else next(); };
   }
   // 승진 기념 패키지 팝업 (승진 직후 한 번 · 안 사면 상점에 남아 있음)
   // 레벨업 한정 패키지 팝업 (그 레벨에 처음 오른 뒤 30분만 · 상점 목록엔 없음)

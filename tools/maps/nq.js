@@ -37,7 +37,7 @@ const overflow = p => p.evaluate(() => { const m = document.querySelector('#moda
   await p.evaluate(() => { const b = document.querySelector('#modal.on [data-nqc]'); b.click(); b.click(); }); await p.waitForTimeout(400);
   ok(/부탁 완료/.test(await modalTxt(p)), '보상 팝업'); await snap(p, 'nq_5_reward');
   const j1 = await p.evaluate(() => [Game.S.jade, Game.S.tickets || 0]);
-  ok(j1[0] - j0[0] === 20 && j1[1] - j0[1] === 1, `이야기 보상 옥 +${j1[0] - j0[0]} 소환권 +${j1[1] - j0[1]}`);
+  ok(j1[0] - j0[0] === await p.evaluate(() => BAL.nqJade) && j1[1] - j0[1] === await p.evaluate(() => BAL.nqTk), `이야기 보상 옥 +${j1[0] - j0[0]} 소환권 +${j1[1] - j0[1]}`);
   await closeAll(p);
   // 다시 받기 시도
   const again = async (why) => { const r = await p.evaluate(g => { const st = Life.nqState(g.key, g.k); return { mode: st.mode, claim: !!Life.nqClaim(g.key, g.k), s: Game.S.nq.s[g.key + ':' + g.k] }; }, g); ok(r.mode === 'day' && !r.claim && r.s === 2, '다시 못 받음: ' + why + (r.mode === 'day' && !r.claim && r.s === 2 ? '' : ' ' + JSON.stringify(r))); };
