@@ -4364,7 +4364,7 @@ const UI = (() => {
       <div class="acts"><button class="btn dark" data-act="close">나중에</button><button class="btn red" id="rp-buy">${priceOf(P.id)}</button></div>${payNote()}`);
     box.classList.add('rp-box');
     const iv = setInterval(() => { const el = box.querySelector('#lvp-left'); if (!el || !box.isConnected || !$('#modal').classList.contains('on')) return clearInterval(iv); const l = Game.wpLeft(w); el.textContent = fmtHms(l); if (l <= 0) { clearInterval(iv); closeModal(); toast('새 세계 도착 패키지 판매가 끝났어요', 2600); } }, 1000);
-    box.querySelector('#rp-buy').onclick = () => { clearInterval(iv); closeModal(); pay(P.id); };
+    box.querySelector('#rp-buy').onclick = function () { this.onclick = null; clearInterval(iv); closeModal(); pay(P.id); };   // 같은 순간 여러 번 눌려도 한 번만
   }
   function rankPackBox(id) {
     const P = SHOP_IAP.find(p => p.id === id); if (!P || Game.iapLeft(id) <= 0) return;
