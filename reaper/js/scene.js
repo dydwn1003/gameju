@@ -2136,7 +2136,10 @@ const Scene = (() => {
   function brokenPillar(x2, w, h, sd) { const r = rectOn(x2), hh = 10 + (seeded(sd)() * 12 | 0); r(1, h - 3, w - 2, 3, '#4a4a42'); r(3, h - hh, w - 6, hh - 3, '#6a6a5e'); r(3, h - hh, 1, hh - 3, '#8a8a7c'); r(3, h - hh, w - 6, 1, '#4a7a2a'); r(4, h - hh - 1, 2, 1, '#6a9a3a'); r(w - 6, h - hh + 4, 2, 5, '#4a7a2a'); r(5, h - hh + 2, 1, 3, '#3a3a34'); }
   function leafPile(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 26; i++) { const lx = (rq() * (w - 2)) | 0, ly = h - 1 - ((rq() * rq() * (h - 1)) | 0); r(lx, ly, 2, 1, ['#ffd34a', '#e8a820', '#fff0a0', '#c8861a'][i % 4]); } }
   function menhir(x2, w, h, sd) { const r = rectOn(x2), hh = h - 2 - (seeded(sd)() * 6 | 0); r(1, h - 2, w - 2, 2, '#2a3a30'); r(3, h - hh, w - 6, hh - 2, '#7a8a7a'); r(3, h - hh, 1, hh - 2, '#a8b8a8'); r(w - 4, h - hh + 2, 1, hh - 4, '#4e5a4e'); r(4, h - hh - 1, w - 8, 1, '#7a8a7a'); r(w / 2 - 1, h - hh + 5, 2, 4, '#9affd0'); r(w / 2 - 1, h - hh + 10, 2, 1, '#9affd0'); lanterns.push({ x: w / 2, y: h - hh + 7, col: '#9affd0', r: 6, a: 0.2 }); }
-  function hangRoots(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd); for (let i = 0; i < 6; i++) { let px = 1 + (rq() * (w - 2) | 0); const ln = 6 + (rq() * (h - 6) | 0); for (let j = 0; j < ln; j++) { r(px, j, 1, 1, j % 5 === 4 ? '#6a9aff' : '#4a3a3a'); if (rq() < 0.2) px += rq() < 0.5 ? -1 : 1; } } }
+  function hangRoots(x2, w, h, sd) { const r = rectOn(x2), rq = seeded(sd);   // 늘어진 뿌리: 위는 굵고(밝은 면 · 어두운 테두리) 아래로 가늘어지며 끝에 수액 방울
+    for (let i = 0; i < 4; i++) { let px = 2 + i * 4 - (rq() < 0.5 ? 1 : 0); const ln = 10 + (rq() * (h - 13) | 0), th = Math.round(ln * 0.45);
+      for (let j = 0; j < ln; j++) { if (j < th) { r(px - 1, j, 3, 1, '#1a1216'); r(px, j, 2, 1, '#4a3a3a'); r(px, j, 1, 1, '#6a544a'); } else { r(px, j, 2, 1, '#1a1216'); r(px, j, 1, 1, '#4a3a3a'); } if (j > 3 && j % 4 === 0 && rq() < 0.5) px += rq() < 0.5 ? -1 : 1; px = Math.max(1, Math.min(w - 3, px)); }
+      r(px - 1, ln, 3, 2, '#2a4a9a'); r(px, ln, 1, 2, '#6a9aff'); r(px, ln, 1, 1, '#c8dcff'); } }
   function foxLantern(x2, w, h) { const r = rectOn(x2); r(w / 2 | 0, 6, 1, h - 6, '#3a2414'); r(0, h - 2, w, 2, '#2a1a10'); r(1, 2, w - 2, 8, '#0f0c18'); r(2, 3, w - 4, 6, '#f4ece4'); r(2, 5, w - 4, 1, '#c8283a'); r(3, 6, 1, 1, '#c8283a'); r(w - 4, 6, 1, 1, '#c8283a'); r(2, 2, w - 4, 1, '#2a1a10'); lanterns.push({ x: w / 2, y: 6, col: '#ffb0a0', r: 8, a: 0.28 }); }
   function buildW2(k, L, prop) {
     const P = (x, y) => [x * T, y * T];
@@ -2484,7 +2487,10 @@ const Scene = (() => {
   function rankStone(x2, w, h, sd) { const r = rectOn(x2); r(1, h - 3, w - 2, 3, '#5a5248'); r(3, 4, w - 6, h - 7, '#9a9282'); r(3, 4, 1, h - 7, '#bab2a2'); r(w - 4, 4, 1, h - 7, '#6a6256'); r(3, 2, w - 6, 2, '#b8b0a0'); for (let i = 0; i < 1 + (sd % 3); i++) r(w / 2 - 1, 6 + i * 3, 2, 2, '#4a4238'); }
   function incenseBurner(x2, w, h) { const r = rectOn(x2); r(2, h - 2, w - 4, 2, '#3a2a1a'); r(3, h - 8, w - 6, 6, '#6a5a3a'); r(3, h - 8, w - 6, 1, '#a8905a'); r(2, h - 9, w - 4, 2, '#5a4a2a'); r(4, h - 2, 2, 2, '#4a3a20'); r(w - 6, h - 2, 2, 2, '#4a3a20'); for (let i = 0; i < 3; i++) { r(5 + i * 3, h - 14, 1, 5, '#a85a3a'); r(5 + i * 3, h - 15, 1, 1, '#ff8a3a'); } }
   function cellBars(x2, w, h) { const r = rectOn(x2); r(0, 0, w, h, '#0a0c0c'); r(0, 0, w, 2, '#3a4042'); r(0, h - 2, w, 2, '#262a2c'); for (let x = 2; x < w - 1; x += 4) { r(x, 2, 2, h - 4, '#5a6064'); r(x, 2, 1, h - 4, '#7a8084'); } r(0, Math.round(h * 0.4), w, 2, '#4a5054'); }
-  function chainPost(x2, w, h) { const r = rectOn(x2); r(1, 4, 4, h - 4, '#3a3e42'); r(1, 4, 1, h - 4, '#5a6064'); r(0, 2, 6, 3, '#2a2e32'); for (let i = 0; i < 6; i++) r(6 + i * 2, 6 + Math.round(Math.sin(i / 5 * Math.PI) * 4), 2, 1, i % 2 ? '#7a7e84' : '#5a5e64'); }
+  function chainPost(x2, w, h) { const r = rectOn(x2);   // 사슬 말뚝: 쇠말뚝 · 고리 · 땅까지 늘어진 사슬 · 끝에 족쇄
+    r(0, 3, 6, h - 3, '#101214'); r(1, 4, 4, h - 4, '#3a3e42'); r(1, 4, 1, h - 5, '#5a6064'); r(0, 1, 6, 3, '#101214'); r(1, 2, 4, 1, '#4a5054'); r(5, 5, 2, 3, '#101214'); r(5, 6, 1, 1, '#8a8e94');
+    const n = w - 11; for (let i = 0; i < n; i++) { const cx = 6 + i, cy = Math.min(h - 3, 6 + Math.round(i * 1.6)); r(cx, cy - 1, 2, 3, '#101214'); r(cx, cy, 1, 1, i % 2 ? '#9a9ea4' : '#5a5e64'); }
+    r(w - 6, h - 4, 6, 4, '#101214'); r(w - 5, h - 3, 4, 2, '#5a5e64'); r(w - 5, h - 3, 4, 1, '#9a9ea4'); r(w - 4, h - 2, 2, 1, '#101214'); }
   function scrollCart(x2, w, h) { const r = rectOn(x2); r(1, h - 9, w - 2, 5, '#5a3a22'); r(1, h - 9, w - 2, 1, '#8a5a32'); disc0(r, 5, h - 3, 2, '#2a1a10'); disc0(r, w - 6, h - 3, 2, '#2a1a10'); for (let i = 0; i < 4; i++) { r(3 + i * 4, h - 14 + (i % 2), 3, 5, '#e8dcc0'); r(3 + i * 4, h - 14 + (i % 2), 3, 1, '#a02a2a'); } r(w - 2, h - 13, 1, 5, '#3a2414'); }
   function readDesk(x2, w, h) { const r = rectOn(x2); r(1, 4, w - 2, 4, '#5a3a22'); r(1, 4, w - 2, 1, '#8a5a32'); r(2, 8, 2, 4, '#3a2414'); r(w - 4, 8, 2, 4, '#3a2414'); r(4, 2, 8, 3, '#efe6d8'); r(5, 3, 5, 1, '#3a3040'); r(w - 5, 0, 2, 4, '#efe6d8'); r(w - 5, -1, 2, 1, '#ffd34a'); lanterns.push({ x: w - 4, y: 1, col: '#ffcf6a', r: 7, a: 0.3 }); }
   // 3환 지역 소품 · 꾸밈
@@ -2517,7 +2523,7 @@ const Scene = (() => {
       many([[3.4, 6.6], [21.6, 6.6]], (x, y, i) => makeObj(2 * T, 34, (x2, w, h) => shelfObj(x2, w, h, 211 + i), x, y));
       many([[8.0, 24.4], [17.4, 13.8]], (x, y) => makeObj(22, 16, (x2, w, h) => scrollCart(x2, w, h), x, y));
       many([[5.0, 14.6], [19.6, 21.0], [8.4, 19.6]], (x, y) => makeObj(16, 12, (x2, w, h) => readDesk(x2, w, h), x, y));
-      makeObj(8, 34, (x2, w, h) => { const r = rectOn(x2); r(0, 0, 1, h, '#6a4428'); r(7, 0, 1, h, '#6a4428'); for (let y = 2; y < h; y += 5) r(0, y, 8, 1, '#8a5a32'); }, 20.4 * T, 11.4 * T);   // 사다리
+      makeObj(8, 34, (x2, w, h) => { const r = rectOn(x2); for (let y = 3; y < h - 1; y += 5) { r(1, y, 6, 2, '#2a1a10'); r(1, y, 6, 1, '#a8703e'); } r(0, 0, 2, h, '#2a1a10'); r(6, 0, 2, h, '#2a1a10'); r(0, 1, 1, h - 1, '#8a5a32'); r(6, 1, 1, h - 1, '#6a4428'); }, 20.4 * T, 11.4 * T);   // 사다리
     }
     if (k === 'w3plaque') {
       many([[9.2, 11.0], [15.8, 11.0], [9.2, 15.4], [15.8, 15.4], [9.2, 19.8], [15.8, 19.8], [9.2, 24.2], [15.8, 24.2]], (x, y) => makeObj(10, 36, (x2, w, h) => pillarRed(x2, w, h), x, y));   // 회랑 기둥
@@ -2550,7 +2556,8 @@ const Scene = (() => {
     }
     if (k === 'w3scale') {
       many([[11.0, 7.8], [14.0, 7.8], [11.0, 26.0], [14.0, 26.0], [2.0, 15.4], [23.0, 15.4]], (x, y) => makeObj(12, 26, (x2, w, h) => { const r = rectOn(x2); r(1, h - 4, 10, 4, '#38384a'); r(2, 4, 8, h - 8, '#5a5a6e'); r(2, 4, 1, h - 8, '#80809a'); r(0, 1, 12, 3, '#80809a'); r(4, 8, 4, 4, '#c8c8ff'); r(5, 9, 2, 2, '#ffffff'); lanterns.push({ x: 6, y: 10, col: '#c8c8ff', r: 8, a: 0.25 }); }, x, y));   // 깃털 비석 기둥
-      many([[3.6, 9.0], [21.4, 9.0], [3.6, 24.2], [21.4, 24.2]], (x, y, i) => makeObj(10, 12, (x2) => { const r = rectOn(x2); r(4, 0, 2, 12, '#3a3a4a'); for (let i2 = 0; i2 < 4; i2++) r(1 + (i2 % 2) * 4, 2 + i2 * 2, 4, 1, '#f0f0f8'); }, x, y));
+      many([[3.6, 9.0], [21.4, 9.0], [3.6, 24.2], [21.4, 24.2]], (x, y, i) => makeObj(10, 12, (x2) => { const r = rectOn(x2); r(3, 0, 4, 12, '#14141c'); r(4, 1, 2, 11, '#3a3a4a'); r(4, 1, 1, 10, '#5a5a6e'); r(0, 1, 10, 3, '#14141c'); r(1, 2, 8, 1, '#5a5a6e'); r(2, 10, 6, 2, '#14141c'); r(3, 10, 4, 1, '#3a3a4a');
+        [0, 8].forEach((fx, n) => { r(fx, 4, 2, 4 + n, '#f0f0f8'); r(fx + 1 - n, 5, 1, 3 + n, '#b8b8d0'); r(fx + n, 8 + n, 1, 1, '#f0f0f8'); }); }, x, y));   // 깃털 걸이: 가로대에 흰 깃털 두 장
     }
     if (k === 'w3throne') {
       for (let i = 0; i < 6; i++) { const y = 9.6 + i * 2.2; if (Math.abs(y - 16) < 1.6) continue; [10.6, 14.4].forEach(x => makeObj(10, 14, (x2, w, h) => rankStone(x2, w, h, i), x * T, y * T)); }   // 품계석
@@ -2859,7 +2866,7 @@ const Scene = (() => {
     const many = (list, fn) => list.forEach(([x, y], i) => fn(x * T, y * T, i));
     (L.props || []).forEach(([kind, x, y]) => { const px = x * T, py = y * T; let o;
       if (kind === 'jangseung') o = makeObj(16, 30, (x2) => { const r = rectOn(x2); r(5, 8, 6, 22, '#0f0c12'); r(6, 9, 4, 21, '#5a4a4e'); r(6, 9, 1, 21, '#7a6a6e'); r(3, 26, 10, 4, '#2a1e22'); r(6, 12, 1, 2, '#ff5a3a'); r(9, 12, 1, 2, '#ff5a3a'); r(7, 16, 2, 1, '#1a0a0a');   // 칼날 장승: 칼을 꽂은 돌기둥 · 붉은 눈
-        [[1, 4, -1], [14, 3, 1], [7, 0, 0]].forEach(([bx, by, d]) => { for (let i = 0; i < 9; i++) { r(bx + Math.round(d * i * 0.3) - (d ? 0 : 1), by + i, d ? 1 : 2, 1, i < 2 ? '#ffffff' : '#b8bec8'); } }); r(4, 18, 8, 2, '#8a2a2a'); }, px, py);
+        [[4, 4, -1], [11, 4, 1]].forEach(([bx, by, d]) => { for (let i = 0; i < 9; i++) { const x = bx + d * Math.round((8 - i) * 0.3); r(x - (d < 0 ? 1 : 0), by + i, 2, 1, '#0f0c12'); r(x, by + i, 1, 1, i < 2 ? '#ffffff' : '#b8bec8'); } }); for (let i = 0; i < 9; i++) r(7, i, 2, 1, i < 2 ? '#ffffff' : '#b8bec8'); r(4, 18, 8, 2, '#8a2a2a'); }, px, py);
       else if (kind === 'jars') o = makeObj(26, 18, (x2) => { jars(x2, 4, 17); const r = rectOn(x2); [[4, 9, 6], [11, 11, 6], [16, 10, 6]].forEach(([mx, my, w]) => { r(mx, my, w, 2, '#e8f8ff'); r(mx + 1, my + 2, 1, 2, '#c8ecff'); r(mx + w - 2, my + 2, 1, 3, '#c8ecff'); }); r(0, 16, 26, 2, '#c8dcec'); }, px, py);   // 꽁꽁 언 항아리 · 고드름
       else if (kind === 'cairn') o = makeObj(18, 22, (x2) => { cairn(x2, 9, 21); const r = rectOn(x2); r(5, 3, 8, 6, '#0a140a'); r(6, 4, 6, 4, '#e8e4d0'); r(7, 5, 1, 1, '#0a140a'); r(10, 5, 1, 1, '#0a140a'); r(8, 7, 2, 1, '#aaff4a'); for (let i = 0; i < 5; i++) r(2 + i * 3, 16 - (i % 2), 2, 1, '#3a6a1e'); }, px, py);   // 뱀 머리뼈를 얹은 돌탑 · 이끼
       else if (kind === 'tree') o = xmas ? xmasTree(px, py, true) : makeObj(26, 46, (x2) => { tree(x2, 12, 45); const r = rectOn(x2); for (let i = 0; i < 5; i++) { r(5 + i * 3, 28 + (i % 2), 2, 5, '#c8f0a0'); r(5 + i * 3, 30 + (i % 2), 2, 1, '#3a6a1e'); } }, px, py);   // 해독초 다발을 매단 나무
@@ -2897,7 +2904,8 @@ const Scene = (() => {
     if (k === 'w4echo') {
       many([[3.6, 12.6], [21.6, 17.8], [4.2, 28.0], [17.6, 3.4], [7.8, 3.6], [24.0, 24.4]], (x, y) => treeW4(x, y, 'crystal'));
       many([[2.4, 7.6], [23.0, 9.6], [8.0, 24.4], [17.2, 26.6]], (x, y, i) => makeObj(12, 24, (x2, w, h) => { const r = rectOn(x2); r(2, 2, 8, h - 2, '#120a20'); r(3, 3, 6, h - 4, '#4a3a62'); r(3, 3, 2, h - 4, '#6a5a84'); r(2, 0, 8, 3, '#2a1e3a'); for (let k2 = 0; k2 < 3; k2++) { r(4, 7 + k2 * 5, 4, 1, '#c89aff'); r(5 + (k2 % 2), 8 + k2 * 5, 2, 1, '#c89aff'); } lanterns.push({ x: 6, y: 10, col: '#c89aff', r: 6, a: 0.15 }); }, x, y));   // 소용돌이 새긴 선돌
-      many([[14.6, 13.0], [10.4, 13.0]], (x, y) => makeObj(10, 20, (x2) => { const r = rectOn(x2); r(4, 0, 1, 20, '#3a2a1e'); r(1, 2, 8, 1, '#3a2a1e'); [1, 4, 7].forEach((px, i) => { r(px, 3, 1, 3 + i, '#8a7a9a'); r(px, 6 + i, 1, 2, '#d8d0e8'); }); }, x, y));   // 풍경
+      many([[14.6, 13.0], [10.4, 13.0]], (x, y) => makeObj(10, 20, (x2) => { const r = rectOn(x2); r(3, 0, 4, 20, '#1a1016'); r(4, 1, 2, 19, '#4a3626'); r(4, 1, 1, 18, '#6a5038'); r(0, 1, 10, 3, '#1a1016'); r(1, 2, 8, 1, '#6a5038'); r(2, 18, 6, 2, '#1a1016'); r(3, 18, 4, 1, '#4a3626');
+        [0, 8].forEach((px, i) => { r(px + 1 - i, 4, 1, 2 + i, '#8a7a9a'); r(px, 6 + i, 2, 5, '#b0a4c8'); r(px + 1 - i, 6 + i, 1, 5, '#7a6e94'); r(px + i, 6 + i, 1, 1, '#e8e0f8'); }); }, x, y));   // 풍경
       many([[2.8, 25.6], [24.2, 3.6]], (x, y) => makeObj(11, 9, (x2) => skulls(x2), x, y));
     }
     if (k === 'w4forge') {

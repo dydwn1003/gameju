@@ -836,8 +836,9 @@ const UI = (() => {
       <button class="mh-b pbox" id="mh-gen"><span class="mh-ic">📜</span><b>일반 우편${generalNew ? ' <span class="new-tag">N</span>' : ''}</b><small>운영자가 보낸 선물 · 이벤트 보상</small></button>
       <button class="mh-b pbox" id="mh-kk"><span class="mh-ic">🐦</span><b>까치 우편${n ? ' <span class="new-tag">N</span>' : ''}</b><small>${n ? `편지 ${n}통이 와 있어요` : `다음 편지까지 ${fmtTime(nx)}`} · 4시간마다 1통</small></button></div>
       <div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`);
-    box.querySelector('#mh-gen').onclick = () => { closeModal(); mailModal(); };
-    box.querySelector('#mh-kk').onclick = () => { closeModal(); mailOpen(); };
+    let used = 0;   // 같은 순간 여러 번 눌려도 한 번만 (까치 선물 목록이 '다음 편지' 창으로 덮이던 것)
+    box.querySelector('#mh-gen').onclick = () => { if (used++) return; closeModal(); mailModal(); };
+    box.querySelector('#mh-kk').onclick = () => { if (used++) return; closeModal(); mailOpen(); };
   }
   function hud() {
     if (!S()) return;
