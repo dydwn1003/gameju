@@ -2953,10 +2953,14 @@ const UI = (() => {
   }
   // 세계 완주 연출: 지역 별 9개 → 칭호
   function worldDone(t) { rbanner('world', `${WORLD_NAME[t.w]} 완주!`, '세계 완주'); setTimeout(() => got(`칭호 「${t.name}」 획득!<br><small>혼 수입 +${Math.round((BAL.titleBuff || 0) * 100)}% (계속 적용) · 지금 칭호 효과 +${Math.round(Ret.titlePct() * 100)}%</small><br><small>내 정보에서 이름 옆에 보여요</small>`, { art: `<img class="px" src="${IC('goal', 6)}" alt="">`, title: `${WORLD_NAME[t.w]} 완주!` }), 1400); }
-  // 낚시 버튼 (도전 ▾ 묶음 안): 튜토리얼 · 입문 축제(처음 10분) 뒤에 보임 · 오늘 던질 횟수가 남았거나 전설 출몰 중이면 빨간 점 (BAL.fishBtn 0 이면 숨김)
+  // 낚시 항목 (도전 ▾ 묶음 안): 낚시는 처음부터 할 수 있어서 늘 보임 (BAL.fishBtn 0 이면 숨김) · 안내가 끝난 뒤 오늘 던질 횟수가 남았거나 전설 출몰 중이면 빨간 점
+  // 전설 출몰 중에는 낚시 항목과 닫힌 도전 버튼 아래에 '전설 출몰' 꼬리표 (백귀야행 '진행 중' 꼬리표와 같은 모양) · 끝나면 바로 사라짐
   function fishHud() {
-    const b = $('#btn-fish'); if (!b) return; const on = !!BAL.fishBtn && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); b.style.display = on ? '' : 'none';
-    const g = $('#g-chal'), live = on && FishEv.on() && FishEv.live(); if (g) g.classList.toggle('live', live); if (!on) return; b.querySelector('.dot').classList.toggle('on', Fish.left() > 0 || live); b.classList.toggle('active', live);
+    const b = $('#btn-fish'); if (!b) return; const on = !!BAL.fishBtn; b.style.display = on ? '' : 'none';
+    const g = $('#g-chal'), live = on && FishEv.on() && FishEv.live(), tag = live ? '전설 출몰' : ''; if (g) g.classList.toggle('live', live);
+    let ct = $('#chal-t'); if (g && live && !ct) { ct = document.createElement('small'); ct.id = 'chal-t'; g.querySelector('.mg-btn').insertBefore(ct, g.querySelector('.mg-btn > .dot')); }
+    if (ct && ct.textContent !== tag) ct.textContent = tag; const ft = $('#fish-t'); if (ft && ft.textContent !== tag) ft.textContent = tag;
+    if (!on) return; b.querySelector('.dot').classList.toggle('on', S().tut === 'done' && (Fish.left() > 0 || live)); b.classList.toggle('active', live);
   }
   let goalWas = null;
   function goalHud() {
