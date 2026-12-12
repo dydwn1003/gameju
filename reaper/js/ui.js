@@ -588,11 +588,18 @@ const UI = (() => {
       if (!S().fw && S().tut === 'done' && nextWraith > 8) nextWraith = 8;
     }
     festWas = L;
+    if (BAL.mapsOn && !S().mapHi && (S().tut !== 'done' || newbHold())) S().mapHi = 1;   // 대개편을 켠 채 시작한 새 계정은 튜토리얼로 배우므로 '새로운 저승 지도' 안내를 안 띄움
     // 차례: 신입 차사 패키지 → 축제 종료 창 → 내일 선물
     if (S().stPend) { if (Date.now() - promoAt > 1500) starterTry(); }
     else if (festEndDue()) { if (popFree()) { S().festSeen = 1; Game.fun('festEnd'); Game.save(); festEndBox(); } }
     else if (Game.d2Ready() && popFree()) { const r = Game.d2Claim(); if (r) { Game.fun('d2'); Sound.play('promote'); render(); got(`어제 약속한 선물이에요!<br>${RIC('jade')}옥 +${r.jade} · ${RIC('tk')}소환권 +${r.tickets}`, { art: festArt('gift'), title: '다시 와 줘서 고마워요!' }); } }
+    else if (BAL.mapsOn && !S().mapHi && !newbHold() && popFree()) { S().mapHi = 1; Game.save(); mapHello(); }
     funAcc += dt; if (funAcc > 20) { funAcc = 0; Stats.fun(); }
+  }
+  // 맵 대개편이 켜진 뒤 처음 들어온 기존 차사에게 한 번만: 무엇이 바뀌었는지 (새 계정은 튜토리얼로 배우므로 안 띄움)
+  function mapHello() {
+    Sound.play('promote');
+    got(`저승의 지역들이 새 모습으로 바뀌었어요!<br><small>지역마다 새 사람 · 원귀 · 의뢰 · 도감이 있어요</small><br><small>머리 위에 ! 가 뜬 사람에게 말을 걸어 보세요</small><br><small>지역 이름표를 누르면 지나온 지역에 다시 갈 수 있어요</small><br><small>오른쪽 목표 버튼에서 오늘 할 일을 볼 수 있어요</small>`, { art: `<img class="px" src="${IC('gate', 5)}" alt="">`, title: '새로운 저승 지도' });
   }
   function festEndBox() {
     const a = Game.attendState(), nb = typeof Game.nbOn === 'function' && Game.nbOn();
@@ -802,7 +809,7 @@ const UI = (() => {
       if (autoAcc >= 0.5) { autoAcc = 0; hitW(Game.wraithDps() * 0.5); }
     } else if (!test && !tower) {
       nextWraith -= dt;
-      if (nextWraith <= 0) { nextWraith = rnd(70, 110); wTapped = false; const nw = !visiting && Ret.nwRoll(); Scene.spawnWraith(Math.max(Game.value() * 50, Game.incomePerSec() * 8) * (nw ? BAL.nwHp || 1 : 1), nw ? 30 : 22); if (nw) { Scene.nameWraith(true); bossBanner(); } }
+      if (nextWraith <= 0) { nextWraith = rnd(70, 110); wTapped = false; const nw = !visiting && Game.festLeft() <= 0 && Ret.nwRoll(); Scene.spawnWraith(Math.max(Game.value() * 50, Game.incomePerSec() * 8) * (nw ? BAL.nwHp || 1 : 1), nw ? 30 : 22); if (nw) { Scene.nameWraith(true); bossBanner(); } }
     }
   }
   // 승진은 시험 없이: 레벨을 채우면 승진 탭의 '승진하기'로 바로 승진
@@ -1086,13 +1093,15 @@ const UI = (() => {
     const L = SHOP_IAP.filter(x => !x.lvPack && !x.wPack && fev(x)), left = x => Game.iapLeft(x.id) > 0;
     const grid = (title, list) => list.length ? `<div class="sec">${title}</div><div class="grid2${list.length === 1 ? ' one' : ''}">${list.map(shopCard).join('')}</div>` : '';
     const tabs = [['rec', '추천'], ['lim', '한정'], ['pack', '패키지'], ['jade', '옥'], ['month', '월정액']];
-    const limDot = WP.length || L.some(x => (x.rankReq || x.id === 'starter') && left(x));
+    const limKey = [...WP.map(w => 'w' + w), ...L.filter(x => (x.rankReq || x.id === 'starter') && left(x)).map(x => x.id + '@' + (s.reborn || 0))].join(',');
+    if (shopTab === 'lim' && limKey && s.limSeen !== limKey) { s.limSeen = limKey; Game.save(); }
+    const limDot = !!limKey && (limKey.split(',').some(k => !(s.limSeen || '').split(',').includes(k)));
     let h = `<div class="subtabs shop-tabs">${tabs.map(([k, n]) => `<button data-stab="${k}" class="${shopTab === k ? 'on' : ''}">${n}${k === 'lim' && limDot ? '<i class="dot on"></i>' : ''}</button>`).join('')}</div>`;
     if (shopTab === 'rec') {
       const st = L.find(x => x.id === 'starter' && left(x));
       const rank = L.filter(x => x.rankReq && left(x));
       const rest = L.filter(x => left(x) && x !== st && !rank.includes(x) && shopVal(x)).sort((a, b) => shopVal(b) - shopVal(a)).slice(0, 4);
-      h += shopWp(WP) + (st && BAL.starterOn ? grid('첫 구매 추천', [st]) : '') + grid('지금 살 수 있어요', [...(st && !BAL.starterOn ? [st] : []), ...rank, ...rest]) + shopFree() + '</div>';
+      h += shopWp(WP) + shopFree() + '</div>' + (st && BAL.starterOn ? grid('첫 구매 추천', [st]) : '') + grid('지금 살 수 있어요', [...(st && !BAL.starterOn ? [st] : []), ...rank, ...rest]);
     } else if (shopTab === 'lim') {
       const lim = L.filter(x => x.id === 'starter' || x.rankReq || (x.once && !x.noAds));
       h += shopWp(WP) + grid('한정 패키지', lim);
@@ -2806,7 +2815,7 @@ const UI = (() => {
   const popStar = (name, r) => got(`${name} 지역 별 획득!<br>${retRw(r)}`, { art: starArt(), title: '지역 업적 완료!', then: () => { if (r.title) worldDone(r.title); else goalModal('star'); } });
   const popNw = (name, r) => gotQ(`우두머리 ${name} 퇴치 완료!<br>${retRw(r)}<br><small>오늘 남은 우두머리 ${Ret.nwLeft()}마리</small>`, { ic: 'jade', title: '우두머리 원귀 퇴치!' });
   const popStreak = m => gotQ(`연속 출석 ${m.n}일째 기념 보상이에요!<br>${retRw(m)}`, { ic: 'jade', title: `연속 출석 ${m.m}일 달성!` });
-  const popCb = (cb, amt) => gotQ(`${cb.days}일 만이에요! 기다리고 있었어요.<br>${retRw(cb)}${amt > 0 ? `<br><small>자리를 비운 동안 졸개들이 거둔 혼</small> <small>${fmt(amt)}</small>` : ''}<br><small>오늘의 목표도 확인해 보세요</small>`, { art: chestArt(), title: '다시 와 줘서 고마워요!', actions: [{ label: '오늘의 목표', cls: '', fn: () => goalModal('day') }] });
+  const popCb = (cb, amt) => gotQ(`${cb.days}일 만이에요! 기다리고 있었어요.<br>${retRw(cb)}${amt > 0 ? `<br><small>자리를 비운 동안 졸개들이 거둔 혼</small> <small>${fmt(amt)}</small>` : ''}<br><small>오늘의 목표도 확인해 보세요</small>`, { art: chestArt(), title: '돌아온 걸 환영해요!', actions: [{ label: '오늘의 목표', cls: '', fn: () => goalModal('day') }] });
   // 시험 페이지용 미리보기 (보상 없음)
   function retDemo(k) {
     const r = { jade: 20, tk: 1, souls: 123456 }, rn = regionNow();
@@ -2819,7 +2828,7 @@ const UI = (() => {
   function worldDone(t) { rbanner('world', `${WORLD_NAME[t.w]} 완주!`, '세계 완주'); setTimeout(() => got(`칭호 「${t.name}」 획득!<br><small>내 정보에서 이름 옆에 보여요</small>`, { art: `<img class="px" src="${IC('goal', 6)}" alt="">`, title: `${WORLD_NAME[t.w]} 완주!` }), 1400); }
   let goalWas = null;
   function goalHud() {
-    const b = $('#btn-goal'); if (!b) return; const on = Ret.on() && S().tut === 'done'; b.style.display = on ? '' : 'none'; document.body.classList.toggle('mx', !!BAL.mapsOn);
+    const b = $('#btn-goal'); if (!b) return; const on = Ret.on() && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); /* 처음 10분(입문 축제)엔 튜토리얼 · 축제에 집중하도록 숨김 */ b.style.display = on ? '' : 'none'; document.body.classList.toggle('mx', !!BAL.mapsOn);
     if (!on) return; const G = Ret.goals(), d = G.filter(g => g[2] >= g[3]).length, t = Ret.tgGot() ? '' : `${d}/${G.length}`, e = $('#goal-t');
     { const rr = Life.rqReady(), tr = Ret.tgReady(); if (goalWas && popFree()) { if (rr && !goalWas.rr) rbanner('lm', '지역 의뢰 완료!', '의뢰판에서 보상을 받아요'); else if (tr && !goalWas.tr) rbanner('lm', '오늘의 목표 달성!', '목표에서 보너스 상자를 열어요'); } if (!goalWas || popFree()) goalWas = { rr, tr }; }
     if (e.textContent !== t) e.textContent = t; b.querySelector('.dot').classList.toggle('on', Ret.dot());

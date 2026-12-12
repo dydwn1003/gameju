@@ -14,6 +14,13 @@ T = {
  '지역 도감에 처음 올랐어요! 아래 생활 탭의 도감에서 지역마다 모은 것을 볼 수 있고, 다 모으면 보상도 받아요.': (None, None, "Your first Regional Codex entry! See each region's finds under Life → Codex below. Complete a region for a reward."),
  '지역 도감 수집률': (None, None, 'Regional Codex completion'),
  '오늘 출석하면 연속 출석이 시작돼요': ('今日出席すると連続出席が始まります', '今天签到即可开始连续签到', 'Check in today to start a streak'),
+ '저승의 지역들이 새 모습으로 바뀌었어요!': ('冥界の地域が新しい姿に生まれ変わりました!', '冥界的各个地区焕然一新!', 'The regions of the underworld have a whole new look!'),
+ '지역마다 새 사람 · 원귀 · 의뢰 · 도감이 있어요': ('地域ごとに新しい住人・怨霊・依頼・図鑑があります', '每个地区都有新的居民 · 怨鬼 · 委托 · 图鉴', 'Each region has new locals, wraiths, requests and a codex'),
+ '머리 위에 ! 가 뜬 사람에게 말을 걸어 보세요': ('頭の上に ! が出ている人に話しかけてみましょう', '试着和头顶有 ! 的人说话吧', 'Talk to anyone with a ! above their head'),
+ '지역 이름표를 누르면 지나온 지역에 다시 갈 수 있어요': ('地域名をタップすると、通ってきた地域に戻れます', '点击地区名称即可重返走过的地区', 'Tap the region name to revisit past regions'),
+ '오른쪽 목표 버튼에서 오늘 할 일을 볼 수 있어요': ('右の目標ボタンで今日やることを確認できます', '点击右侧的目标按钮可查看今天要做的事', "Check today's tasks with the Goals button on the right"),
+ '새로운 저승 지도': ('新しい冥界の地図', '全新的冥界地图', 'A New Underworld Map'),
+ '돌아온 걸 환영해요!': ('おかえりなさい!', '欢迎回来!', 'Welcome back!'),
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}

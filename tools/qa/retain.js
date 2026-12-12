@@ -56,7 +56,7 @@ const res = []; const ok = (n, c, x) => { res.push([c ? 'OK ' : 'NG ', n, x || '
   await page.evaluate(() => document.getElementById('o-get') && document.getElementById('o-get').click()); await page.waitForTimeout(1800);
   const t2 = await page.evaluate(() => document.querySelector('#modal.on h2') && document.querySelector('#modal.on h2').textContent);
   if (out) await page.screenshot({ path: out + '/comeback.png' });
-  ok('복귀: 오프라인 창 → 복귀 선물 순서', /다녀오셨어요/.test(t1 || '') && /다시 와 줘서/.test(t2 || ''), `${t1} → ${t2}`);
+  ok('복귀: 오프라인 창 → 복귀 선물 순서', /다녀오셨어요/.test(t1 || '') && /돌아온 걸 환영해요/.test(t2 || ''), `${t1} → ${t2}`);
   await closeAll(page);
   const cb2 = await page.evaluate(() => Ret.cbCheck(10 * 86400)); ok('복귀 선물 14일에 한 번', cb2 === null);
   // --- 목표 창 화면 ---
