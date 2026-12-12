@@ -2190,4 +2190,4 @@ body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transf
 .gl-reg .bar { margin-top: 4px; }
 .gl-reg .gl-nx { display: block; font-size: 10px; margin-top: 3px; line-height: 1.4; }
 .gl-reg.ok { opacity: 0.6; }
-.gl-ttb small { white-space: nowrap; }
+.gl-ttb { min-width: 0; text-align: center; } .gl-ttb small { overflow-wrap: anywhere; }

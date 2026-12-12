@@ -1,10 +1,10 @@
 // 별 버튼 → 고르는 창(일일 퀘스트 / 수집) · 수집 쉽게(지역 할 일 BAL.raNeed 개) · 가기 · 모두 받기(한 번만) · 칭호 능력치(혼 수입) 점검
 // node tools/qa/collect.js <시험 페이지> [스크린샷 폴더] [언어]
-const { open, closeAll } = require('./lib.js');
+const { open, closeAll, reload } = require('./lib.js');
 const file = process.argv[2], out = process.argv[3] || '', lang = process.argv[4] || '';
 const res = []; const ok = (n, c, x) => { res.push([c ? 'OK ' : 'NG ', n, x || ''].join(' ')); };
 (async () => {
-  const { b, page, errs } = await open(file, { hash: '#vet', lang }); await closeAll(page);
+  const { b, page, errs } = await open(file, { hash: '#vet', lang, w: +process.env.W || 390, h: +process.env.H || 780 }); await closeAll(page);
   const ev = (f, a) => page.evaluate(f, a); const shot = async n => { if (out) await page.screenshot({ path: `${out}/${n}${lang ? '_' + lang : ''}.png` }); };
   // 5환 · 모든 세계 열림, 새 기록
   await ev(() => { const s = Game.S; s.reborn = 5; s.rank = 0; s.ret = {}; s.tut = 'done'; s.festUntil = 0; Game.save(); });
@@ -48,7 +48,7 @@ const res = []; const ok = (n, c, x) => { res.push([c ? 'OK ' : 'NG ', n, x || '
   ok('0환 칭호 획득 · 능력치 +2%', after.tt.includes(0) && Math.abs(after.mul - 1.02) < 1e-9 && Math.abs(after.v / before.v - 1.02) < 0.001, JSON.stringify({ tt: after.tt, mul: after.mul, ratio: after.v / before.v }));
   await closeAll(page, 12);
   // 새로고침 뒤에도 다시 못 받음 · 칭호 유지
-  await page.reload(); await page.waitForTimeout(2600); await closeAll(page, 12);
+  await ev(() => Game.save()); await page.waitForTimeout(800); await reload(page); await closeAll(page, 12);
   const rl = await ev(() => ({ ready: Ret.achReady().length, tt: Ret.titles(), mul: Ret.titleMul() }));
   ok('새로고침 뒤 다시 못 받음 · 칭호 유지', rl.ready === 0 && rl.tt.includes(0) && rl.mul > 1, JSON.stringify(rl));
   // 칭호 6개 상한 · 대개편 끄면 1
