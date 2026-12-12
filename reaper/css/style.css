@@ -2203,3 +2203,4 @@ body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transf
 .ql-help { margin: -2px 0 6px; text-align: left; }
 .ql-body .gl-sec:first-child { margin-top: 2px; }
 .qrow [data-qgo], .qrow [data-gg], .gl-row [data-qgo], .gl-row [data-gg] { min-width: 53px; }   /* 이동 버튼 너비를 의뢰판 보상 버튼과 맞춤 */
+html:not([lang=ja]):not([lang=zh]) :is(.gl-box small, .ql-body p, .ql-body small, .gl-row small, .gl-row .mute, #rgdrop p, #rgdrop small) { word-break: keep-all; overflow-wrap: anywhere; }   /* 새 창 안내 글: 낱말 중간에서 줄이 안 바뀌게 (ko · en) */
