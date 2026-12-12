@@ -471,6 +471,7 @@ const UI = (() => {
     document.addEventListener('pointerdown', e => { const d = $('#rgdrop'); if (d && !d.contains(e.target) && !$('#region').contains(e.target)) mapDropClose(); }, true);   // 바깥을 누르면 닫힘
     $('#btn-quest').addEventListener('click', questModal); $('#btn-goal').addEventListener('click', () => { Sound.play('open'); goalModal(); });
     $('#btn-parade').addEventListener('click', paradeAsk);
+    $('#btn-fish').addEventListener('click', () => { Sound.play('open'); fishModal(); });
     // 눈 버튼 도트 아이콘 (눈 / 사선 친 눈)
     const HUDI = {
       mail: [['............', '.KKKKKKKKKK.', '.KWWWWWWWWK.', '.KRWWWWWWRK.', '.KWRWWWWRWK.', '.KWWRRRRWWK.', '.KWWWWWWWWK.', '.KWWWWWWWWK.', '.KKKKKKKKKK.', '............'], { K: '#2a1a14', W: '#f4ecd8', R: '#d8403a' }],
@@ -854,7 +855,7 @@ const UI = (() => {
     $('#btn-boost').classList.toggle('active', b);
     $('#boost-t').textContent = b ? fmtClock((S().boostUntil - Date.now()) / 1000) : '';
     $('#btn-attend .dot').classList.toggle('on', Game.attendState().can);
-    goalHud(); rbnTick();
+    goalHud(); fishHud(); rbnTick();
     // 탭 알림 점
     const can = ids => ids.some(id => { const U = UPGRADES.find(u => u.id === id); return Game.lv(id) < Game.umax(id) && Game.cost(id) <= S().souls; });
     dot('grow', can(['pen', 'step', 'call', 'hand', 'luck', 'ledger']));
@@ -2950,6 +2951,11 @@ const UI = (() => {
   }
   // 세계 완주 연출: 지역 별 9개 → 칭호
   function worldDone(t) { rbanner('world', `${WORLD_NAME[t.w]} 완주!`, '세계 완주'); setTimeout(() => got(`칭호 「${t.name}」 획득!<br><small>혼 수입 +${Math.round((BAL.titleBuff || 0) * 100)}% (계속 적용) · 지금 칭호 효과 +${Math.round(Ret.titlePct() * 100)}%</small><br><small>내 정보에서 이름 옆에 보여요</small>`, { art: `<img class="px" src="${IC('goal', 6)}" alt="">`, title: `${WORLD_NAME[t.w]} 완주!` }), 1400); }
+  // 낚시 버튼: 튜토리얼 · 입문 축제(처음 10분) 뒤에 보임 · 오늘 던질 횟수가 남았거나 전설 출몰 중이면 빨간 점 (BAL.fishBtn 0 이면 숨김)
+  function fishHud() {
+    const b = $('#btn-fish'); if (!b) return; const on = !!BAL.fishBtn && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); b.style.display = on ? '' : 'none'; if (!on) return;
+    const live = FishEv.on() && FishEv.live(); b.querySelector('.dot').classList.toggle('on', Fish.left() > 0 || live); b.classList.toggle('active', live);
+  }
   let goalWas = null;
   function goalHud() {
     const b = $('#btn-goal'); if (!b) return; const on = Ret.on() && S().tut === 'done' && ((S().rank || 0) >= 1 || (S().reborn || 0) > 0 || Game.festLeft() <= 0); /* 처음 10분(입문 축제)엔 튜토리얼 · 축제에 집중하도록 숨김 */ b.style.display = on ? '' : 'none'; document.body.classList.toggle('mx', !!BAL.mapsOn);

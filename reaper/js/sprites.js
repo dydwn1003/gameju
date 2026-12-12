@@ -179,6 +179,7 @@ const SP = (() => {
     luck: ['...KKKK...', '..KbybbK..', '...KBBK...', '..KBBBBK..', '.KBBoBBBK.', 'KBBoyoBBBK', 'KBBBoBBBcK', 'KcBBBBBccK', '.KccccccK.', '..KKKKKK..'],
     minion: ['....KK....', '...KHHK...', '.KKKDDKKK.', 'KGGgGGGGGK', '.KKKKKKKK.', '..KSSSSK..', '..KESSEK..', '..KPSSPK..', '...KKKK...', '..KRRWRK..'],
     drill: ['K.........', 'KBBBo.....', 'KBBBBBo...', 'KBcBBBBB..', 'KBBcBBBo..', 'KBBBBo....', 'K.........', 'K.........', 'K.........', 'K.........'],
+    rod: ['.......KK.', '......KnK.', '.....KnKW.', '....KnK.W.', '...KnK..W.', '..KnK...W.', '.KxK...KRK', 'KxK....KWK', 'KK......K.', '..........'],   // 낚시 버튼 (낚싯대 · 찌)
     goal: ['....KK....', '...K5yK...', '...K55K...', 'KKKK55KKKK', 'K5y555554K', '.K555554K.', '..K5554K..', '.K554K54K.', '.K54K.K4K.', '.KKK...KK.'],   // 오늘의 목표 (별)
     ledger: ['KKKKKKKKK.', 'KcBBBBBBK.', 'KcBTTTTBK.', 'KcBBBBBBK.', 'KcBTTTBBK.', 'KcBBBBBBK.', 'KcByBBBBK.', 'KKKKKKKKK.'],
     gate: ['K.KKKKKK.K', 'KKBBBBBBKK', '.KBKKKKBK.', '.KB....BK.', '.KB....BK.', '.KB....BK.', '.KB....BK.', '.KB....BK.', '.KB....BK.', 'KKKK..KKKK'],

@@ -109,6 +109,8 @@ T = {
  '남은 퀘스트가 없어요. 모두 끝냈어요!': ('残りのクエストはありません。すべてクリアしました!', '没有剩余任务。全部完成了!', 'No quests left. All done!'),
  '부탁을 받았어요 · 퀘스트 목록에 추가': ('お願いを受けました · クエスト一覧に追加', '已接受请求 · 已加入任务列表', 'Favor accepted · Added to Quest Log'),
  '부탁받은 일을 이 지역에서 마저 해 보세요': ('頼まれたことをこの地域で続けましょう', '请在这个地区继续完成受托之事', 'Finish what you were asked to do in this region'),
+ # 낚시 버튼
+ '낚시': ('釣り', '钓鱼', 'Fishing'),
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}
