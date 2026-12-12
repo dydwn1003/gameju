@@ -75,8 +75,8 @@ const overflow = p => p.evaluate(() => { const m = document.querySelector('#moda
   const tot = await p.evaluate(() => { const S = Game.S; S.nq = null; const j0 = S.jade, t0 = S.tickets || 0; let n = 0, twice = 0;
     WORLDS.forEach((W, w) => W.forEach((L, i) => { if (!L) return; const k = L.npcs.findIndex(m => m[6]); if (k < 0) return; n++;
       Life.nqAccept(L.key, k); const q = L.npcs[k][6]; S.nq.p[L.key + ':' + k] = q.t === 'give' || q.t === 'look' ? 1 : q.n; Life.nqClaim(L.key, k); if (Life.nqClaim(L.key, k)) twice++; if (Life.nqAccept(L.key, k) && Life.nqState(L.key, k).mode === 'story') twice++; }));
-    return { n, jade: S.jade - j0, tk: (S.tickets || 0) - t0, twice }; });
-  ok(tot.n === 53 && tot.jade === 53 * 20 && tot.tk === 53 && tot.twice === 0, `53명 이야기 부탁 합계: ${tot.n}명 옥 ${tot.jade} 소환권 ${tot.tk}`);
+    return { n, jade: S.jade - j0, tk: (S.tickets || 0) - t0, twice, bj: BAL.nqJade, bt: BAL.nqTk }; });
+  ok(tot.n === 53 && tot.jade === 53 * tot.bj && tot.tk === 53 * tot.bt && tot.twice === 0, `53명 이야기 부탁 합계: ${tot.n}명 옥 ${tot.jade} 소환권 ${tot.tk}`);
   // 받을 사람이 걸어서 닿는지 (물건 전하기 18곳)
   const reach = await p.evaluate(() => { const out = []; WORLDS.forEach((W, w) => W.forEach((L, i) => { if (!L) return; const k = L.npcs.findIndex(m => m[6]); if (k < 0 || L.npcs[k][6].t !== 'give') return;
     const S = Game.S; S.reborn = w; S.rank = RANKS.findIndex(r => r.region === i); S.mapAt = null; Scene.setReborn(w); Game.apply(); const t = Scene._nav(), T = t.T;

@@ -2798,7 +2798,7 @@ const UI = (() => {
         const rn = regionNow(), w = rn ? rn.w : Math.min(WORLDS.length - 1, S().reborn || 0);
         const rows = Ret.regs(w).map(i => { const L = WORLDS[w][i], open = Game.mapCan(w, i), A = Ret.achList(w, i), d = A.filter(a => a[2]).length, full = Ret.achFull(w, i), gotS = Ret.achGot(L.key);
           return `<div class="qrow pbox gl-reg${open ? '' : ' lock'}${rn && rn.i === i ? ' here' : ''}"><img class="px gl-star${gotS ? ' on' : ''}" src="${IC('goal', 2)}" alt=""><div class="info"><b>${open ? L.name : '???'}</b> <span class="mute">${open ? `${d}/${A.length}` : ''}</span>${open ? `<div class="gl-ach">${A.map(a => `<span class="${a[2] ? 'ok' : ''}">${a[1]}</span>`).join('')}</div>` : ''}</div>${open && !gotS ? `<button class="btn jade" data-ach="${i}" ${full ? '' : 'disabled'}><img class="px" src="${IC('jade', 2)}">${BAL.raJade}</button>` : ''}</div>`; }).join('');
-        body = `<p class="mute gl-p">${WORLD_NAME[w]} 별 ${Ret.stars(w)}/${Ret.regs(w).length} · 9곳을 모두 모으면 칭호 「${RET_TITLE[w]}」</p>` + rows;
+        body = `<p class="mute gl-p">${WORLD_NAME[w]} 별 ${Ret.stars(w)}/${Ret.regs(w).length} · 모두 모으면 칭호 「${RET_TITLE[w]}」</p>` + rows;
       }
       return `<h2>오늘의 목표</h2>${tabs}<div class="gl-body">${body}</div><div class="acts"><button class="btn red" data-act="close">닫기</button></div>`;
     };

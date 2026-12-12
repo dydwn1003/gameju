@@ -23,6 +23,7 @@ T = {
  '돌아온 걸 환영해요!': ('おかえりなさい!', '欢迎回来!', 'Welcome back!'),
  # 3차 점검
  '저승꽃 씨앗 주머니': (None, None, 'spider lily seed pouch'),
+ '{0} 별 {1}/{2} · 모두 모으면 칭호 「{3}」': ('{0} 星 {1}/{2} · すべて集めると称号「{3}」', '{0} 星星 {1}/{2} · 全部集齐可获得称号「{3}」', '{0} stars {1}/{2} · Collect them all for the title "{3}"'),   # 0환은 8곳이라 9곳 숫자를 뺌
 }
 p = sys.argv[1]; s = open(p, encoding='utf-8').read()
 A = {lang: {k: v[li] for k, v in T.items() if v[li] is not None} for li, lang in enumerate(['ja', 'zh', 'en'])}

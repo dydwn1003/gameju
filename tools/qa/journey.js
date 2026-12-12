@@ -91,8 +91,9 @@ const [FILE, OUT, MAPS = '1', LANG = 'ko'] = process.argv.slice(2);
   await drain('day2', 40); await shot(p, OUT, '04_day2'); await toasts('day2');
   // 5) 4일 뒤 복귀 (시계 +4일 더)
   await p.evaluate(() => Game.save && Game.save());
-  await p.addInitScript(() => { const o = Date.now.bind(Date), sh = 4 * 864e5; const n0 = Date.now; Date.now = () => n0() + sh; });
-  await p.reload(); await p.waitForTimeout(3500);
+  // 시험 페이지의 시간 옮기기(fevshift)로 4일 더 (Date 를 겹쳐 바꾸면 시험 페이지 시계와 어긋나 복귀 선물이 안 뜨던 것)
+  await p.evaluate(() => localStorage.setItem('fevshift', String(4 * 864e5)));
+  await p.goto(p.url().replace(/#.*$/, '')); await p.waitForTimeout(3500);
   await drain('day6', 40); await shot(p, OUT, '07_day6'); await toasts('day6');
   log('HANGUL-count', hang.size);
   log('SUMMARY pops', pops.length, 'overlap', overlap);
