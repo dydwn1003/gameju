@@ -43,7 +43,7 @@ const [file, out] = process.argv.slice(2);
   }
   // 2) 열린 뒤: 도전 ▾ 안에 세 항목 · 빨간 점 · 누르면 낚시 창 · 겹침
   for (const maps of [1, 0]) for (const [w, h] of [[360, 640], [390, 780]]) {
-    const { b, page: p, errs } = await open(file, { hash: '#vet', maps, w, h }); await closeAll(p); await p.waitForTimeout(1300); await closeAll(p); await p.waitForTimeout(400);
+    const { b, page: p, errs } = await open(file, { hash: '#vet', maps, w, h }); await toLive(p, 12, 0, 0); await closeAll(p); await p.waitForTimeout(1300); await closeAll(p); await p.waitForTimeout(400);
     let v = await vis(p);
     ok(`maps=${maps} ${w}: 도전 묶음 안 세 항목 (백귀야행 · 저승탑 · 낚시)`, v && v.inPop && v.grp && v.on && v.items.join() === 'btn-parade,btn-tower,btn-fish' && v.txt === '낚시', JSON.stringify(v));
     ok(`maps=${maps} ${w}: 오늘 낚시가 남아 낚시 · 도전 버튼 빨간 점`, v.dot && !v.act && v.gdot && !v.glive, JSON.stringify(v));

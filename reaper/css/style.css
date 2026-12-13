@@ -1867,7 +1867,7 @@ body.parading .mgrp, body.ui-off .mgrp.perk, #stage.in-office .mgrp.perk { displ
 .mgrp.ev > .mg-btn { border-color: rgba(140, 200, 255, 0.55); }
 .mgrp.chal > .mg-btn img { padding: 11px; image-rendering: pixelated; }
 .mgrp.chal.live > .mg-btn img { border-color: #ffe08a; }   /* 전설 출몰 중: 도전 버튼 테두리만 살짝 밝게 */
-#fish-t, #chal-t { white-space: nowrap; } #chal-t { left: auto; right: 0; transform: none; } .mgrp.open #chal-t { display: none; }   /* '전설 출몰' 꼬리표 (백귀야행 '진행 중' 과 같은 모양 · 한 줄 · 도전 버튼 것은 긴 언어에서 화면 밖으로 안 나가게 오른쪽 맞춤) */
+#fish-t, #chal-t { left:50%; right:auto; transform:translateX(-50%); width:max-content; white-space:nowrap; text-align:center; line-height:14px; } .mgrp.open #chal-t { display: none; }   /* '전설 출몰' 꼬리표 (백귀야행 '진행 중' 과 같은 모양 · 한 줄 · 도전 버튼 것은 긴 언어에서 화면 밖으로 안 나가게 오른쪽 맞춤) */
 /* 묶음 안 이벤트 버튼: 반짝임을 칸 안에 맞춤 */
 .mgrp .mg-pop > .sbtn.winter { overflow: visible; border-color: rgba(190, 230, 255, 0.7); background: linear-gradient(180deg, rgba(60, 100, 170, 0.9), rgba(28, 47, 102, 0.9)); animation: wRow 2.4s ease-in-out infinite; }
 .ev-ny .mgrp .mg-pop > .sbtn.winter { border-color: rgba(255, 211, 74, 0.75); background: linear-gradient(180deg, rgba(176, 32, 46, 0.9), rgba(106, 14, 28, 0.9)); animation-name: nyRow; }
@@ -2204,3 +2204,65 @@ body.mx .sbtn:active, body.mx .tgift-b:active, body.mx #btn-goal:active { transf
 .ql-body .gl-sec:first-child { margin-top: 2px; }
 .qrow [data-qgo], .qrow [data-gg], .gl-row [data-qgo], .gl-row [data-gg] { min-width: 53px; }   /* 이동 버튼 너비를 의뢰판 보상 버튼과 맞춤 */
 html:not([lang=ja]):not([lang=zh]) :is(.gl-box small, .ql-body p, .ql-body small, .gl-row small, .gl-row .mute, #rgdrop p, #rgdrop small) { word-break: keep-all; overflow-wrap: anywhere; }   /* 새 창 안내 글: 낱말 중간에서 줄이 안 바뀌게 (ko · en) */
+
+/* 작은 화면에서도 도장과 행동 버튼을 구분할 수 있게 한다. */
+.shift-report { padding:12px; font-size:13px; line-height:1.85; color:#e3dcfd }
+.shift-report b { color:var(--gold) }
+.shift-stamp { display:inline-block; padding:3px 5px; border:2px solid currentColor; color:#ff8990; border-radius:6px; transform:rotate(-9deg); animation:punch-in .32s ease-out }
+@keyframes punch-in { from { opacity:.15; transform:scale(1.7) rotate(-15deg) } }
+@media(prefers-reduced-motion:reduce){.shift-stamp { animation:none }}
+#modal #o-get,#modal #o-ad,#modal #a-go,#modal #fs-go,#modal #go { min-height:44px }
+#modal #fs-go { white-space:normal }
+#modal .fs-top small, #modal .tw-tips li { font-size:12px }
+#rm-out { min-height:40px }
+body:has(#tut.first-shift) #side,body:has(#tut.first-shift) #btn-boost { visibility:hidden }
+#tut .tut-box { line-height:1.6 }
+body.towering #snow,body.parading #snow,body.in-room #g-ev,body.in-room #g-perk,body.in-room #rbn,body.in-room #buffs { display:none!important }
+#tw-skills .tw-buy button { min-height:34px; font-size:11px; padding:4px 7px }
+.map-progress { font-size:11px; color:#90dfc9; margin-top:4px }
+.home-fast { min-height:36px; font-size:12px }
+.mreg [data-mgo] { min-height:38px }
+#modal .fs-top ~ p.mute { font-size:12px!important; line-height:1.55 }
+#rgdrop > .ph { position:sticky; top:-10px; z-index:3; background:#201b39; padding:7px 4px; border-radius:6px }
+body:has(#rgdrop) #toasts { visibility:hidden }
+#modal .acts:has(#o-get) { align-items:stretch }
+#modal .acts #o-ad,#modal .acts #o-get { min-height:48px; height:auto; font-size:14px; margin:0 }
+#rm-help { color:#ffe9b0; font-size:13px; text-align:left; font-weight:bold; min-height:28px; background:transparent; border:0; padding:0 }
+#room-bar small { font-size:11px }
+
+.jr { color:#f7edff; font-size:13px; text-align:center }
+.jr h2 { padding:0 16px; margin-bottom:14px }
+.jr p,.jr .jr-row p { font-size:12px; margin:8px 0; line-height:1.65; color:#d1c9eb }
+.jr-grid,.jr-world,.jr-footer { display:grid; gap:8px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:10px 0 }
+.jr-world {grid-template-columns:repeat(3,1fr); gap:4px}
+.jr .jr-world button { font-size:11px; padding:4px; min-height:36px }
+.jr-footer {position:sticky;bottom:-1px;z-index:3;background:#231e40;padding:8px 0 2px;margin:10px 0 0}
+.jr-footer button:only-child {grid-column:1/-1}
+.jr-b,.jr-link,.jr-local {background:#39325c;color:#f7edff;border:1px solid #685d8d;box-shadow:inset 0 -3px #18153070;border-radius:10px;font:700 13px Galmuri11,sans-serif;min-height:42px;padding:8px;width:100%;cursor:pointer}
+.jr-b em,.jr-b small {display:block;color:#c5c0e3;font:11px Galmuri11,sans-serif;margin:5px auto}
+.jr-b img,.jr-tank img,.jr-dawn img {image-rendering:pixelated}
+.jr-b:disabled {opacity:.57;cursor:default}
+.jr-b.lit,.jr-link,.jr-local {background:#21565f;border-color:#65c9c0;color:#c9fff0}
+.jr-b:active:not(:disabled){transform:translateY(2px)}
+.jr-link {margin-bottom:9px}
+
+.jr-local {width:auto;flex-shrink:0;padding:6px;min-height:36px}
+.jr-row {margin:8px 0;padding:12px;background:#16132d;border:1px solid #474162;border-radius:12px}
+.jr-row b,.jr-theme,.jr-end {color:#ffdb8c!important}
+.jr-theme{font-size:12px;margin:10px 12px}
+.jr-map,.jr-tank,.jr-dawn {position:relative;overflow:hidden;border-radius:12px;border:2px solid #746593;height:180px;background:linear-gradient(#151934,var(--land,#394976))}
+.jr-map svg {width:100%;height:100%;display:block}
+.jr-node {position:absolute;transform:translate(-50%,-50%);height:34px;width:34px;border-radius:50%;border:2px solid #cfa575;color:#ffe5a3;background:#191634;font:700 14px Galmuri11,sans-serif}
+.jr-node.here {background:#9a3653;color:white}
+.jr-node.sel {outline:2px solid #91f7dc;outline-offset:2px}
+.jr-tank {height:auto;line-height:0;border-color:#79acbe}
+.jr-tank canvas {width:100%;height:auto;image-rendering:pixelated}
+.jr-tank p {position:absolute;top:33%;width:100%;color:white;text-shadow:1px 2px #071a28}
+.jr-tank.gold{border-color:#ffd572}
+.jr .jr-stock {max-height:clamp(94px,28vh,260px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.jr-dawn{height:130px;display:grid;place-items:center;background:radial-gradient(circle,#ffeca7 0 32px,transparent 33px),linear-gradient(#272140,#a35465)}
+.jr-dawn.rise img {animation:depart112 2s ease-in forwards}
+@keyframes depart112{to{opacity:0;transform:translateY(-54px) scale(.5);filter:brightness(3)}}
+.jr-b.seal{min-height:66px}
+.jr-b.seal.lit {background:#ffcf77;color:#42182d;opacity:1;box-shadow:0 0 16px #ffbd65}
+@media(prefers-reduced-motion:reduce){.jr-dawn.rise img{animation:none}}

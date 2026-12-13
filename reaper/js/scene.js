@@ -4522,7 +4522,9 @@ const Scene = (() => {
     if (O.throne) floorB.push({ x: cx - 21, y: deskY - 33, w: 42, h: 20 });
     seats.forEach(p => floorB.push({ x: p.x - 9, y: p.y - 13, w: 18, h: 17 }));
     for (let k = 0; k < (O.brazier || 0); k++) { const bx = k % 2 ? w - 18 : 10, by = h - 18 - Math.floor(k / 2) * 40; floorB.push({ x: bx - 2, y: by - 20, w: 14, h: 22 }); }
-    return { c, seats, wallH, wallB, floorB, chairB, desk: { x: cx, y: deskY - 1 }, docs: { x: cx + dw / 2 - 6, y: deskY - 1 } };
+    const tank = { x:4, y:wallH-27, w:44, h:28 };
+    wallB.push(tank);
+    return { c, seats, wallH, wallB, floorB, chairB, tank, desk: { x: cx, y: deskY - 1 }, docs: { x: cx + dw / 2 - 6, y: deskY - 1 } };
   }
   let officeData = null;
   // 집무실: 걸어 다니기 · 앉기 · 꾸미기 편집
@@ -4574,6 +4576,7 @@ const Scene = (() => {
     S = r.width >= 700 ? 3 : 2;
     W = Math.max(80, Math.ceil(r.width / S)); H = Math.max(100, Math.ceil(r.height / S));
     cv.width = W; cv.height = H; g.imageSmoothingEnabled = false;
+    if (office && (officeData.c.width !== W || officeData.c.height !== H)) officeData=bakeOffice(officeTier,W,H);
     if (!groundC) build();
   }
   function randGround() { for (let k = 0; k < 30; k++) { const x = rnd(2 * T, MW - 2 * T), y = rnd(3 * T, MH - 2 * T); if (walkable(x, y) && tileAt(x, y) !== 4 && (!nav || navOk(x, y))) return [x, y]; } if (nav) { const p = navNear(13 * T, 15 * T, 20); if (p) return p; } return [13 * T, 15 * T]; }
@@ -5194,6 +5197,7 @@ const Scene = (() => {
       const placed = hooks.decorPlaced ? hooks.decorPlaced() : [];
       // 벽 소품
       placed.forEach((p, i) => { const d = Decor.D(p.id); if (!d.wall || (pend && pend.from === i)) return; const r = decoRect(p.id, p.gx, p.gy), im = Decor.img(p.id); if (d.glow) glow(r.x + r.w / 2, r.y + r.h / 2, 10, d.glow, 0.22 + Math.sin(time * 4 + i) * 0.05); g.drawImage(im, Math.round(r.x + (r.w - im.width) / 2), Math.round(r.y + (r.h - im.height) / 2)); if (edit) { g.strokeStyle = 'rgba(255,211,74,0.7)'; g.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); } });
+      if (!visit) Aquarium.office(g,officeData.tank);
       // 바닥 소품 (깊이 정렬)
       placed.forEach((p, i) => { const d = Decor.D(p.id); if (d.wall || (pend && pend.from === i)) return; const r = decoRect(p.id, p.gx, p.gy); list.push({ y: r.y + r.h - 1, f: () => { const im = Decor.img(p.id); if (d.glow) glow(r.x + r.w / 2, r.y + r.h - im.height / 2, 10, d.glow, 0.2 + Math.sin(time * 4 + i) * 0.05); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(r.x + 2, r.y + r.h - 2, r.w - 4, 2); g.drawImage(im, Math.round(r.x + (r.w - im.width) / 2), Math.round(r.y + r.h - im.height)); if (d.anim) d.anim(g, Math.round(r.x + (r.w - im.width) / 2), Math.round(r.y + r.h - im.height), time + i); if (edit) { g.strokeStyle = 'rgba(255,211,74,0.7)'; g.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); } } }); });
       // 남의 방: 주인이 책상 의자에 앉아 있다
@@ -5404,6 +5408,10 @@ const Scene = (() => {
   // ---------- 입력: 끌어서 둘러보기 · 탭 ----------
   let drag = null, joy = null;   // joy: 탑 이동 조이스틱 (누른 곳이 가운데)
   function officeTap(x, y) {
+    const tank=officeData.tank;
+    if (!visit && !edit && x>=tank.x && x<tank.x+tank.w && y>=tank.y && y<tank.y+tank.h) {
+      hooks.openTank(); return;
+    }
     const placed = hooks.decorPlaced ? hooks.decorPlaced() : [];
     if (edit) {
       const gx = Math.floor(x / G), gy = Math.floor(y / G);
@@ -5594,7 +5602,7 @@ const Scene = (() => {
     officeGhost(id, ignore) { ghost = id; hover = ignore != null ? { gx: -99, gy: -99, ignore } : null; },
     officeFits: (id, gx, gy, ignore) => decoFits(id, gx, gy, ignore),
     officeMe: () => (me ? { x: (me.sit ? me.sit.x : me.x) * S, y: (me.sit ? me.sit.y : me.y) * S, sit: !!me.sit } : null),
-    officeInfo: () => (officeData ? { wallH: officeData.wallH, W, H, S, desk: officeData.desk } : null),
+    officeInfo: () => (officeData ? { wallH: officeData.wallH, tank: officeData.tank, W, H, S, desk: officeData.desk } : null),
     inOffice: () => office,
     officeName: t => OFFICE[Math.max(0, Math.min(8, t))].name,
     officeThumb(t, w, h) { const tt = Math.max(0, Math.min(8, t)), o = bakeOffice(tt, w, h), x2 = o.c.getContext('2d');

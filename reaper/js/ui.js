@@ -454,7 +454,7 @@ const UI = (() => {
   function initGame() {
     Remote.boot();   // 서버 밸런스(config/balance): 기기에 기억해 둔 값 먼저
     Game.load();
-    Scene.init($('#cv'), { roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, roomThings: (k, n) => Rooms.things(k, n), roomTap: (k, t, p) => roomTap(k, t, p), patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, decorLift: () => { closePendPop(); invDim(true); }, propReady: k => !Game.mapPos().visit && Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
+    Scene.init($('#cv'), { openTank: () => journey('tank'), roomLocked: (k, need) => { if (need) toast(`${RANKS[need].name} 승진 후 열려요`, 2200); }, roomThings: (k, n) => Rooms.things(k, n), roomTap: (k, t, p) => roomTap(k, t, p), patImg, reaperDeco: () => evDeco(), trail: () => NewYear.wearing('bujeok'), collect, wraithTap, wraithGone, impTap, impHit, impKill, charm: () => { const id = Charms.eqId(); return id ? { im: Charms.mini(id), col: Charms.GCOL[Charms.C(id).g], paper: Charms.C(id).paper, gi: PET_ORDER.indexOf(Charms.C(id).g) } : null; }, weakTap, twTap, twClear, twHurt, twLoot, tick, poi, npcHot, docsCount: () => Life.docsCount(), ghostTap, decorPlaced: () => (visiting ? visiting.placed : Decor.ensure().placed).filter(p => Decor.D(p.id)), decorTap, decorPick, decorDrop, pendTap, pendMoved, decorLift: () => { closePendPop(); invDim(true); }, propReady: k => !Game.mapPos().visit && Life.propReady(k), clue: () => Story.clueActive(), moved: () => tutEv('move'), gardenReady: () => Life.alerts().garden });
     setTimeout(() => { const h = $('#drag-hint'); if (h) h.classList.add('gone'); }, 6000);
     $('#labels').innerHTML = Object.entries(POI_LABEL).map(([k, v]) => `<span class="plabel" id="lb-${k}">${v}</span>`).join('');
     Game.apply(); if (S().kind) { Decor.grantRank(S().rank); Decor.grantStory(Math.max(-1, (S().story || {}).ch - 1)); }
@@ -528,6 +528,7 @@ const UI = (() => {
 
   // ---------- 수확 / 원귀 ----------
   function collect(s, who, x, y) {
+    if (!S().kind) return;
     if (s.pat) { patCollected(x, y); return; } // 겨울 이벤트 팥 영혼
     const v = Game.collect(s.tier, who);
     if (who === 'tap') tutEv('tap');
@@ -710,7 +711,12 @@ const UI = (() => {
     b.querySelector('.dot').classList.toggle('on', EvNow().hasDot());
     if (!Scene.inOffice() && !(Scene.inArena && Scene.inArena())) { if (Scene.patCount() > e.pend) Scene.clearPat(); let k = e.pend - Scene.patCount(); while (k-- > 0) Scene.spawnPat(); } // 맵에 진짜 혼령처럼 나타남 → 저승사자가 거두거나 눌러서 거둠
     const nx = $('#wv-next'); if (nx) nx.textContent = EvNow().room() <= 0 ? (EvNow().done() ? '모두 모았어요' : '맵에 나타났어요!') : mmss(EvNow().nextIn());
-    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !document.getElementById('tut') && !parade && !$('#rgdrop')) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || $('#rgdrop')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
+    // 이벤트가 현재 행동을 가로채지 않도록 배너 대신 짧은 알림만 표시한다.
+    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() &&
+        popFree() && !Scene.inRoom() && !Scene.inOffice() && !document.querySelector('#rgdrop,.mgrp.open,#sheet.open')) {
+      introShown[E.id] = true; e.seen = true; Game.save();
+      toastAuto('이벤트 메뉴에서 ' + E.T.btn + ' 보상을 확인하세요', 2800);
+    }
   }
   function patCollected(x, y) {
     const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toastAuto(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');
@@ -904,7 +910,7 @@ const UI = (() => {
       if (L.length === 1) chips.push(['lvp', MIC('lvp'), '한정 패키지', fmtClock(Game.lvpLeft(L[0])), String(L[0])]);
       else if (L.length > 1) chips.push(['lvp', MIC('lvp'), `한정 패키지 ${L.length}개 ▾`, fmtClock(Math.min(...L.map(t => Game.lvpLeft(t)))), 'list']);
       lvpDDFill(); }
-    if (FishEv.on() && S().kind) { if (FishEv.live()) chips.unshift(['fev', '🐉', '전설 출몰 중', fevLeft(FishEv.secLeft()), 'open']); else if (FishEv.secToStart() <= 600) chips.unshift(['fev', '🐉', '곧 전설 출몰', fmtClock(FishEv.secToStart()), 'open']);
+    if (FishEv.on() && S().kind && S().tut === 'done') { if (FishEv.live()) chips.unshift(['fev', '🐉', '전설 출몰 중', fevLeft(FishEv.secLeft()), 'open']); else if (FishEv.secToStart() <= 600) chips.unshift(['fev', '🐉', '곧 전설 출몰', fmtClock(FishEv.secToStart()), 'open']);
       if (FishEv.kingLeft() > 0) chips.push(['fking', fevIc('fpass'), `낚시왕 S·SS ×${FishEv.RATE.kingMul}`, fmtDays(FishEv.kingLeft()), '오늘의 낚시왕: 24시간 동안 하루 낚시 · 전설 출몰의 S · SS 물고기 확률 1.5배']); }
     if (Game.festLeft() > 0) chips.push(['fest', festChipIc(), `입문 축제 혼 ×${BAL.festMul}`, fmtClock(Game.festLeft()), `처음 ${Math.round(BAL.festSec / 60)}분 동안 혼 수확 ${BAL.festMul}배`]);
     if (Game.boosting()) chips.push(['boost', '🧧', '2배 부적 ×2', fmtClock((S().boostUntil - Date.now()) / 1000), '수확량 · 화력 2배']);
@@ -1162,7 +1168,7 @@ const UI = (() => {
       const xb = $(`#xp-${U.id}`); if (xb) xb.style.width = (X.need ? Math.round(X.cur / X.need * 100) : 100) + '%';
       const de = $(`#de-${U.id}`), dt = U.cap && L >= U.cap && ['step', 'call', 'hand', 'luck'].includes(U.id) ? '숙련: 강화마다 혼 가치 +1%' : U.desc; if (de && de.textContent !== dt && de.dataset.k !== dt) { de.dataset.k = dt; de.textContent = dt; }
       $(`#ef-${U.id}`).textContent = maxed ? Game.eff(U.id, L) + ' (최대)' : `${Game.eff(U.id, L)} → ${Game.eff(U.id, L + n)}`;
-      $(`#co-${U.id}`).textContent = maxed ? '최대' : fmt(c);
+      $(`#co-${U.id}`).textContent = maxed ? '최대' : c === 0 ? '무료' : fmt(c);
       $(`#bl-${U.id}`).textContent = maxed ? '' : `+${n}`;
       btn.disabled = maxed; if (!maxed && c > s.souls) btn.dataset.short = 'souls'; else btn.removeAttribute('data-short');
       $(`#row-${U.id}`).classList.toggle('maxed', maxed);
@@ -1191,7 +1197,10 @@ const UI = (() => {
         const u1 = Game.ulv(id), g1 = Game.level(), UU = UPGRADES.find(x => x.id === id);
         if (g1 > g0) { float(st.width / 2, st.height * 0.42, `Lv.${g1}`, 'lvup'); toast(`🎉 ${UU.name} Lv.${u1}! 차사 레벨 ${g1}`); }
         else float(st.width / 2, st.height * 0.42, `강화 +${Game.lv(id) - L0}`, 'lvup');
-        if (id === 'minion') { render(); }
+        if (id === 'minion') {
+          render();
+          if (!L0 && !S().reborn) toast('차사님! 이제 제가 함께 혼을 거두겠습니다!', 2400);
+        }
         refresh(true);
       } else Sound.play('no');
       return;
@@ -1270,7 +1279,7 @@ const UI = (() => {
     fishScene(); const box = modal(`<h2>낚시꾼 · 삼도천 낚시<i class="fs-k"></i></h2>${fevHub()}<p>${say}</p>${fishLvBar()}
       <div class="fs-top"><span>${nt ? '🌙 밤' : '☀️ 낮'} <small>${nt ? '밤 물고기' : '낮 물고기'}가 나와요</small></span><span>오늘 <b>${left}</b>/${Fish.dayN()}번</span><span>도감 <b>${got}</b>/${Fish.LIST.length}</span></div>
       ${nm ? `<p class="fs-ms">도감 ${nm[0]}종 모으면 ${RIC('soul')}혼 ${nm[1]}시간치${nm[2] ? ` · ${RIC('jade')}${nm[2]}` : ''}${nm[3] ? ` · 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% · 소품 「혼령 어항」` : ''} <small>(${got}/${nm[0]})</small></p>` : `<p class="fs-ms">✦ 도감 완성! 혼 수확 +${Math.round(BAL.fishDexMul * 100)}% 적용 중 · 이제 월척 기록에 도전해 보게</p>`}
-      <p class="mute" style="font-size:10px">찌가 쑥 들어가면 당기고, 막대를 빛나는 칸에서 멈춰 끌어올리기!<br>높은 등급은 여러 번 · 모두 흰 줄에서 멈추면 <b style="color:var(--gold)">완벽</b> 혼 ×1.3<br>클수록 혼을 더 · 처음 잡는 물고기 옥 +${BAL.fishNew} · 가끔 보물이 걸려요</p>
+      <p class="mute" style="font-size:10px"><b>① 찌가 잠기면 당기기 → ② 빛나는 칸에서 멈추기</b><br>높은 등급은 여러 번 · 모두 흰 줄에서 멈추면 <b style="color:var(--gold)">완벽</b> 혼 ×1.3<br>클수록 혼을 더 · 처음 잡는 물고기 옥 +${BAL.fishNew} · 가끔 보물이 걸려요</p>
       <div class="acts"><button class="btn red" id="fs-go" ${left > 0 || adl > 0 ? '' : 'disabled'}>${fishAgain() || '내일 또 오게'}</button><button class="btn" id="fs-dex">물고기 도감</button><button class="btn dark" data-act="close">닫기</button></div>`);
     box.querySelector('#fs-go').onclick = fishGo;
     box.querySelector('#fs-dex').onclick = () => fishDex();
@@ -1345,6 +1354,10 @@ const UI = (() => {
   }
   function fishPlay(isAd, ev) {   // ev: 전설 출몰 (서버가 정한 결과) — 줄이 끊어지거나 놓쳐도 미끼 값은 해서 끌어올림 (완벽 보너스만 없음)
     const fish = ev ? Fish.castEv(ev) : Fish.cast(isAd); if (!fish) { ev ? evModal(true) : fishModal(); return; }
+    if (!ev && Journey.use('tonic')) {
+      fish.zone = Math.min(1, fish.zone + 0.10);
+      toast('달빛 환약 · 성공 구간 +10%p');
+    }
     Sound.play('open'); fishScene();
     const need = { C: 1, B: 2, A: 2, S: 3, SS: 3, T: 1, L: 4 }[fish.g];   // 끌어올리려면 막대를 몇 번 맞혀야 하는지
     const box = modal(`<h2>${ev ? '🐉 전설 출몰' : '삼도천 낚시'}<i class="fs-k${ev ? ' fev-k' : ''}"></i></h2><div class="fs-scene"><canvas id="fs-cv" width="160" height="84"></canvas><div class="fs-say" id="fs-say">휘익… 낚싯대를 던졌다!</div></div>
@@ -1755,12 +1768,34 @@ const UI = (() => {
   function enterRoom(k) {
     const need = Scene.roomNeed(k); if (Game.roomRank() < need) { Sound.play('no'); toast(`${RANKS[need].name} 승진 후 열려요`, 2600); return; }
     if (Scene.inRoom()) return;
+    mapDropClose();
+    const banner = $('#rbn'); if (banner) banner.remove();
     Scene.enterRoom(k); Sound.setBgm(k);
     let bar = $('#room-bar'); if (!bar) { bar = document.createElement('div'); bar.id = 'room-bar'; $('#stage').appendChild(bar); }
-    bar.innerHTML = `<button class="btn dark" id="rm-out">◀ 마을로</button><div><b>${ROOM_NAME[k]}</b><small id="rm-sub"></small></div>${k === 'hell' && Raid.on() ? '<button class="btn red" id="rm-raid">⚔️ 토벌</button>' : ''}`; roomSub = '';
+    bar.innerHTML = `<button class="btn dark" id="rm-out">◀ 마을로</button><div><button id="rm-help">${ROOM_NAME[k]}  ⓘ</button><small id="rm-sub"></small></div>${k === 'hell' && Raid.on() ? '<button class="btn red" id="rm-raid">⚔️ 토벌</button>' : ''}`; roomSub = '';
+    const local = document.createElement('button');
+    local.className = 'jr-local';
+    local.textContent = k === 'mountain' ? '약방' : '팔문';
+    local.onclick = () => journey(k === 'mountain' ? 'craft' : 'hell');
+    bar.appendChild(local);
+    bar.querySelector('#rm-help').onclick = () => {
+      const left = Rooms.left();
+      const tips = k === 'mountain'
+        ? [`약초 ${left.herb}개 남음 · 길가에 빛나는 꽃을 누르세요.`,
+           '약수터 할멈에게 약수를 받아 혼 수확을 늘려요.',
+           '폭포 아래 스님과 명상을 시작하면 끝날 때까지 산에 머물러요.']
+        : [`오늘 구출할 수 있는 혼 ${left.free}명 · 쇠사슬에 묶인 혼을 눌러요.`,
+           '붉은 원귀를 한 번 누르면 자동으로 싸워요. 더 눌러 빨리 끝낼 수 있어요.',
+           `모은 업화석 ${Rooms.stone()}개 · 지옥 상인에게서 교환해요.`];
+      modal(`<h2>${ROOM_NAME[k]}</h2>${tips.map(t => `<p class="pbox shift-report">${t}</p>`).join('')}<div class="acts"><button class="btn red" data-act="close">돌아가기</button></div>`);
+    };
     if (bar.querySelector('#rm-raid')) bar.querySelector('#rm-raid').onclick = raidModal;
     bar.classList.add('on'); $('#side').style.display = 'none'; document.body.classList.add('in-room');
-    bar.querySelector('#rm-out').onclick = exitRoom;
+    bar.querySelector('#rm-out').onclick = () => {
+      if (k !== 'mountain' || Rooms.medLeft() <= 0) return exitRoom();
+      const box = modal(`<h2>명상 중이에요</h2><p>지금 나가면 명상을 처음부터 다시 해야 해요.</p><div class="acts"><button class="btn dark" data-act="close">계속 명상</button><button class="btn red" id="leave-med">마을로</button></div>`);
+      box.querySelector('#leave-med').onclick = () => { closeModal(); exitRoom(); };
+    };
     let sg = $('#room-signs'); if (!sg) { sg = document.createElement('div'); sg.id = 'room-signs'; $('#stage').appendChild(sg); }
   }
   function exitRoom() { if (!Scene.inRoom()) return; if (Rooms.medCancel()) toast(`${MIC('med')}명상이 끊겼어요 (뒷산을 나가면 다시 해야 해요)`, 2600); Scene.roomMed(false); Scene.exitRoom(); Sound.setBgm('village'); Sound.play('open'); const bar = $('#room-bar'); if (bar) bar.classList.remove('on'); const sg = $('#room-signs'); if (sg) sg.innerHTML = ''; $('#side').style.display = ''; document.body.classList.remove('in-room'); }
@@ -1771,8 +1806,8 @@ const UI = (() => {
     // 폭포 명상 · 업보 원귀(한 번 건드리면 화력으로 계속 깎임)
     if (k === 'mountain' && Rooms.medLeft() === 0) { const j = Rooms.medDone(); Scene.roomMed(false); if (j) { Sound.play('promote'); got(`폭포 소리에 마음이 맑아졌어요.<br>옥 +${j}`, { ic: 'med', title: '명상 완료' }); } }
     if (k === 'hell' && Rooms.karmaOn()) karmaRes(Rooms.karmaHit(Game.wraithDps() * Charms.wraithMul() * dt));
-    const sub = k === 'mountain' ? [`${MIC('herb')}약초 ${L.herb}/${BAL.HERB_N}`, rk >= 4 ? `${MIC('soul')}숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `${MIC('med')}명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `${MIC('spring')}약수 ${fmtClock(Rooms.springLeft())}` : '']
-      : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, Rooms.potCd() > 0 && L.pot > 0 ? `🍲 가마솥 ${fmtClock(Rooms.potCd())} 뒤` : `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
+    const sub = k === 'mountain' ? [`${MIC('herb')}남은 약초 ${L.herb}/${BAL.HERB_N}`, rk >= 4 ? `${MIC('soul')}숨은 혼 ${L.hide}/${BAL.HIDE_N}` : '', Rooms.medLeft() >= 0 ? `${MIC('med')}명상 ${Math.ceil(Rooms.medLeft())}초` : '', Rooms.springLeft() > 0 ? `${MIC('spring')}약수 ${fmtClock(Rooms.springLeft())}` : '']
+      : [`${RIC('hstone')}업화석 ${Rooms.stone()}`, `👹 남은 원귀 ${L.karma}/${BAL.KARMA_N}`, `⛓ 구출 ${L.free}/${BAL.FREE_N}`, Rooms.potCd() > 0 && L.pot > 0 ? `🍲 가마솥 ${fmtClock(Rooms.potCd())} 뒤` : `🍲 가마솥 ${L.pot}/${BAL.POT_N}`];
     const subH = sub.filter(Boolean).map(t => `<span>${t}</span>`).join(' · ');
     if (subH !== roomSub) { roomSub = subH; const el = $('#rm-sub'); if (el) el.innerHTML = subH; }
     const sg = $('#room-signs'); if (!sg) return;
@@ -2769,7 +2804,7 @@ const UI = (() => {
     b.onclick = () => { b.onclick = null; b.disabled = true; const r = Life.rqClaim(); if (r) { Sound.play('buy'); got(`지역 의뢰 완료! 옥 +${r.jade}${r.souls > 0 ? ` · 혼 +${fmt(r.souls)}` : ''}`, { ic: 'jade', then: again, actions: Ret.on() ? [{ label: '일일 퀘스트', cls: '', fn: () => goalModal('day') }] : [] }); } else again(); };
   }
   function rdexGot(id, name) { if (Life.rdexMark(id)) { Sound.play('collect', 2); if (BAL.mapsOn) rbanner('lm', name, /:lm$/.test(id) ? '랜드마크 발견 · 지역 도감 등록' : '지역 도감 등록'); else toast(`지역 도감 등록! ${name}`, 2600); if (!mtSeen().rdex) mtRdex = Date.now(); } }
-  // ---------- 오래 즐기는 장치 (맵 대개편 · retain.js) : 지역 이름 연출 · 오늘의 목표 · 연속 출석 · 지역 업적 · 칭호 · 우두머리 원귀 · 복귀 선물 ----------
+  // ---------- 오래 즐기는 장치 (맵 대개편 · retain.js) : 지역 이름 연출 · 오늘의 목표 · 누적 출석 · 지역 업적 · 칭호 · 우두머리 원귀 · 복귀 선물 ----------
   // 지역 이름 연출: 처음 온 지역은 크게(세계 이름 + 지역 이름), 다시 오면 작게. 화면을 막지 않음(누르기 통과)
   let rbnKey = null, rbnT = 0, rbnBigEnd = 0; const rbnBoot = Date.now();
   function rbanner(kind, title, sub) {
@@ -2804,14 +2839,14 @@ const UI = (() => {
     const box = modal(draw());
     box.querySelectorAll('[data-gt]').forEach(b => b.onclick = () => { Sound.play('tap'); const k = b.dataset.gt; closeModal(); setTimeout(() => goalModal(k), 0); });
   }
-  // 일일 퀘스트: 연속 출석 한 줄 · 핵심 할 일 3개 · 보너스 상자 · 다음 목표 한 줄 · 테마 한 줄
+  // 일일 퀘스트: 누적 출석 한 줄 · 핵심 할 일 3개 · 보너스 상자 · 다음 목표 한 줄 · 테마 한 줄
   function dailyModal() {
     if (!Ret.on()) return;
     const draw = () => {
       const G = Ret.goals(), done = G.filter(g => g[2] >= g[3]).length, ready = Ret.tgReady(), got_ = Ret.tgGot();
       const ai = Ret.atInfo(), nx = ai && ai.next, wk = Ret.wkWorld();
       const ng = Ret.nextGoals().find(g => !g.done && g.k !== 'dex'), ngTxt = !ng ? '' : ng.k === 'reg' ? `${ng.name} 지역 별 ${ng.have}/${ng.need}` : ng.k === 'world' ? `${ng.name} 별 ${ng.have}/${ng.need}` : `다음 승진 ${ng.name} · Lv.${ng.have}/${ng.need}`;
-      const body = (ai ? `<p class="mute gl-p gl-at">${ai.n ? (nx ? `연속 출석 ${ai.n}일 · 다음 보상까지 ${nx.at - ai.n}일` : `연속 출석 ${ai.n}일`) : '오늘 출석하면 연속 출석이 시작돼요'}</p>` : '')
+      const body = (ai ? `<p class="mute gl-p gl-at">${ai.n ? (nx ? `누적 출석 ${ai.n}일 · 다음 보상까지 ${nx.at - ai.n}일` : `누적 출석 ${ai.n}일`) : '오늘 출석하면 누적 출석이 시작돼요'}</p>` : '')
         + G.map(g => `<div class="qrow pbox gl-row${g[2] >= g[3] ? ' ok' : ''}"><span class="gl-ck">${g[2] >= g[3] ? '<i></i>' : ''}</span><div class="info"><b>${GOAL_NAME[g[0]]}</b> <span class="mute">${Math.min(g[2], g[3])}/${g[3]}</span><div class="bar"><i style="width:${Math.min(100, g[2] / g[3] * 100)}%"></i></div></div>${g[2] < g[3] ? `<button class="btn dark" data-gg="${g[0]}">이동</button>` : ''}</div>`).join('')
         + `<div class="gl-box pbox${ready ? ' ready' : ''}${got_ ? ' got' : ''}"><img class="px" src="${toURL(Rx.chestImg(got_), 4)}" alt=""><div><b>오늘의 보너스 상자</b><small>${done}/${G.length} · ${RIC('jade')}옥 ${BAL.tgJade}${BAL.tgTk ? ` · ${RIC('tk')}소환권 ${BAL.tgTk}` : ''}${BAL.tgHrs ? ` · ${RIC('soul')}혼 ${BAL.tgHrs * 60}분치` : ''}</small></div><button class="btn ${ready ? 'red' : 'dark'}" id="gl-open" ${ready ? '' : 'disabled'}>${got_ ? '받았어요' : '상자 열기'}</button></div>`
         + (ngTxt ? `<p class="mute gl-p">다음 목표 · <b>${ngTxt}</b></p>` : '')
@@ -2941,7 +2976,7 @@ const UI = (() => {
   const popStarAll = r => got(`지역 별 ${r.n}개 획득!<br>${retRw(r)}${r.titles.length ? `<br>${r.titles.map(t => `칭호 「${t.name}」 획득!`).join('<br>')}<br><small>칭호 효과 · 혼 수입 +${Math.round(Ret.titlePct() * 100)}%</small>` : ''}`, { art: starArt(), title: '수집 보상!', then: () => { if (r.titles.length) worldDone(r.titles[r.titles.length - 1]); else goalModal('star'); } });
   const popStar = (name, r) => got(`${name} 지역 별 획득!<br>${retRw(r)}`, { art: starArt(), title: '수집 보상!', then: () => { if (r.title) worldDone(r.title); else goalModal('star'); } });
   const popNw = (name, r) => gotQ(`우두머리 ${name} 퇴치 완료!<br>${retRw(r)}<br><small>오늘 남은 우두머리 ${Ret.nwLeft()}마리</small>`, { ic: 'jade', title: '우두머리 원귀 퇴치!' });
-  const popStreak = m => gotQ(`연속 출석 ${m.n}일째 기념 보상이에요!<br>${retRw(m)}`, { ic: 'jade', title: `연속 출석 ${m.m}일 달성!` });
+  const popStreak = m => gotQ(`누적 출석 ${m.n}일째 기념 보상이에요!<br>${retRw(m)}`, { ic: 'jade', title: `누적 출석 ${m.m}일 달성!` });
   const popCb = (cb, amt) => gotQ(`${cb.days}일 만이에요! 기다리고 있었어요.<br>${retRw(cb)}${amt > 0 ? `<br><small>자리를 비운 동안 졸개들이 거둔 혼</small> <small>${fmt(amt)}</small>` : ''}<br><small>일일 퀘스트도 확인해 보세요</small>`, { art: chestArt(), title: '돌아온 걸 환영해요!', actions: [{ label: '일일 퀘스트', cls: '', fn: () => goalModal('day') }] });
   // 시험 페이지용 미리보기 (보상 없음)
   function retDemo(k) {
@@ -2958,7 +2993,7 @@ const UI = (() => {
   // 전설 출몰 중에는 낚시 항목과 닫힌 도전 버튼 아래에 '전설 출몰' 꼬리표 (백귀야행 '진행 중' 꼬리표와 같은 모양) · 끝나면 바로 사라짐
   function fishHud() {
     const b = $('#btn-fish'); if (!b) return; const on = !!BAL.fishBtn; b.style.display = on ? '' : 'none';
-    const g = $('#g-chal'), live = on && FishEv.on() && FishEv.live(), tag = live ? '전설 출몰' : ''; if (g) g.classList.toggle('live', live);
+    const g = $('#g-chal'), live = on && S().tut === 'done' && FishEv.on() && FishEv.live(), tag = live ? '전설 출몰' : ''; if (g) g.classList.toggle('live', live);
     let ct = $('#chal-t'); if (g && live && !ct) { ct = document.createElement('small'); ct.id = 'chal-t'; g.querySelector('.mg-btn').insertBefore(ct, g.querySelector('.mg-btn > .dot')); }
     if (ct && ct.textContent !== tag) ct.textContent = tag; const ft = $('#fish-t'); if (ft && ft.textContent !== tag) ft.textContent = tag;
     if (!on) return; b.querySelector('.dot').classList.toggle('on', S().tut === 'done' && (Fish.left() > 0 || live)); b.classList.toggle('active', live);
@@ -3094,18 +3129,21 @@ const UI = (() => {
   let mapOpenW = null;   // 지나온 지역 목록: 펼친 세계들 (창을 열 때마다 지금 있는 세계만 펼침)
   function mapRows() {
     const c = Game.mapCur(), at = Game.mapPos(), rows = [];
-    if (!mapOpenW) mapOpenW = { [at.w]: 1 };
+    if (!mapOpenW) mapOpenW = { [at.w]: 1, [c.w]: 1 };
     for (let w = 0; w <= c.w; w++) {   // 위에서 아래로 0환 → 지금 환, 세계 안은 첫 계급 → 마지막 계급
       const regs = REGIONS.map((_, i) => i).filter(i => Game.mapCan(w, i)); if (!regs.length) continue;
       const open = !!mapOpenW[w], hereW = at.w === w;
       rows.push(`<div class="qrow pbox mworld${open ? ' open' : ''}" data-mw="${w}"><div class="info"><b>${WORLD_NAME[w] || ''}</b> <span class="mute">${w}환</span>${hereW ? ' <span class="mute mhere">지금 여기</span>' : ''}</div><span class="mcnt">${regs.length}/${REGIONS.length}</span></div>`);
       if (!open) continue;
       regs.forEach(i => { const L = WORLDS[w][i], name = L ? L.name : REGIONS[i].name, here = at.w === w && at.i === i, home = c.w === w && c.i === i, cap = Game.walkMulAt ? Game.walkMulAt(w, i) : Game.mapCapAt(w, i);
-        rows.push(`<div class="qrow pbox mreg"><div class="info"><b>${name}</b>${home ? ' <span class="mute">내 자리</span>' : ''}<div class="mute" style="font-size:10px;margin-top:3px">${cap < 1 ? `혼 거두기 ${mapCapTxt(cap)}%` : '혼 거두기 그대로'}</div></div><button class="btn ${home ? 'jade' : 'red'}" data-mgo="${w}_${i}" ${here ? 'disabled' : ''}>${here ? '지금 여기' : home ? '돌아가기' : '이동'}</button></div>`); });
+        const dex = L && Life.rdexCount(L);
+        const progress = dex && dex[1] ? `<div class="map-progress">도감 ${dex[0]}/${dex[1]}${dex[0] === dex[1] && !Life.rdexDone(L.key) ? ' · 보상 가능' : ''}</div>` : '';
+        rows.push(`<div class="qrow pbox mreg"><div class="info"><b>${name}</b>${home ? ' <span class="mute">내 자리</span>' : ''}<div class="mute" style="font-size:10px;margin-top:3px">${cap < 1 ? `혼 거두기 ${mapCapTxt(cap)}%` : '혼 거두기 그대로'}</div>${progress}</div><button class="btn ${home ? 'jade' : 'red'}" data-mgo="${w}_${i}" ${here ? 'disabled' : ''}>${here ? '지금 여기' : home ? '돌아가기' : '이동'}</button></div>`); });
     }
-    return `<div class="ph"><h3>지나온 지역</h3></div><div class="mlist">${rows.join('')}</div><p class="note">지나온 지역에 다시 가서 지역 도감과 지역 의뢰를 할 수 있어요. 낮은 지역에서는 혼을 그 지역 계급 · 환만큼만 거둬요. 오프라인 수입은 그대로예요.</p>`;
+    return `<div class="ph"><h3>지나온 지역</h3><button class="btn dark" data-atlas>지도</button>${at.visit ? `<button class="btn jade home-fast" data-mgo="${c.w}_${c.i}">내 근무지로 복귀</button>` : ''}</div><div class="mlist">${rows.join('')}</div><p class="note">지나온 지역에 다시 가서 지역 도감과 지역 의뢰를 할 수 있어요. 낮은 지역에서는 혼을 그 지역 계급 · 환만큼만 거둬요. 오프라인 수입은 그대로예요.</p>`;
   }
   function mapGoBind(box, done) {
+    box.querySelector('[data-atlas]').onclick = () => { done(); journey('map'); };
     box.querySelectorAll('[data-mgo]').forEach(b => b.onclick = () => { const [w, i] = b.dataset.mgo.split('_').map(Number); if (!Game.mapGo(w, i)) return; Sound.play('open'); done(); render(); });
     box.querySelectorAll('[data-mw]').forEach(r => r.onclick = () => { const w = +r.dataset.mw; mapOpenW[w] = mapOpenW[w] ? 0 : 1; Sound.play('tap');
       const t = document.createElement('div'); t.innerHTML = mapRows(); const nl = t.querySelector('.mlist'), ol = box.querySelector('.mlist'); if (nl && ol) ol.replaceWith(nl); mapGoBind(box, done); });
@@ -3236,6 +3274,16 @@ const UI = (() => {
     const dd = $('#sd-dex'); if (dd) dd.classList.toggle('on', !!BAL.mapsOn && Life.rdexReady());
     if (performance.now() - lifeT > 900) { lifeT = performance.now(); const sg = lifeSignature(); if (sg !== lifeSig) renderLife($('#panel')); }
   }
+  function journey(page) {
+    if (visiting || parade || tower || tutEl || mtEl) return;
+    if (sheetOpen()) closeSheet();
+    Journey.open(page, { modal, close: closeModal, sprite: SPIC, toast, action: k => {
+      if (k === 'refresh') { render(); hud(); }
+      else if (k === 'fish') fishModal();
+      else if (k === 'tower') towerAsk();
+      else enterRoom(k);
+    } });
+  }
   function renderLife(P) {
     Life.ensure(); lifeSig = lifeSignature();
     const s = S(), segs = [['garden', '꽃밭'], ['tavern', '주막'], ['expe', '파견'], ['dex', '도감']];
@@ -3280,7 +3328,10 @@ const UI = (() => {
         <p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주).<br>처음 거두면 혼 수확 +2%, 10마리 모으면 +1% 더. 근무지마다 나오는 혼령이 달라요.</p>`
         + rsdHtml() + rdexHtml();
     }
+    if (sub === 'dex' && (!BAL.mapsOn || dexCat === 'sp')) h += '<button class="jr-link" id="soul-records">성불 명부</button>';
     P.innerHTML = h;
+    const records = P.querySelector('#soul-records');
+    if (records) records.onclick = () => journey('soul');
     lifeTick();
   }
   function brewGo(id) { const d = { brew: id }; const r = Life.brew(d.brew); if (r) { Sound.play('promote'); Life.qEvent('brew'); const R = RECIPES.find(x => x.id === d.brew); toast(typeof r === 'number' ? `${R.name}! +${fmt(r)} 혼 · 옥 +${R.instant.jade}` : `${R.name}${eul(R.name)} 마셨다! ${R.desc}`); } renderLife($('#panel')); }
@@ -3323,11 +3374,15 @@ const UI = (() => {
   }
 
   // ---------- 광고 (테스트: 3초 대기) ----------
-  function ad(onReward) {
+  function ad(onReward, onCancel) {
     if (S().noAds) { onReward(); return; }
-    if (Native.isApp()) { Native.rewardAd(onReward, (m, code) => { if (code === 'nofill' && APP.admob.fallback !== false) noAdReward(onReward); else if (m) toast(m, 2400); }); return; }
+    if (Native.isApp()) { Native.rewardAd(onReward, (m, code) => { if (code === 'nofill' && APP.admob.fallback !== false) noAdReward(onReward, onCancel); else { if (m) toast(m, 2400); if (onCancel) onCancel(); } }); return; }
     if (window.adBreak && window.H5_ADS) {
-      window.adBreak({ type: 'reward', name: 'reward', beforeReward: show => show(), adViewed: onReward, adDismissed: () => toast('끝까지 보면 보상을 받아요') });
+      let finished = false;
+      const settle = cb => { if (finished) return; finished = true; if (cb) cb(); };
+      window.adBreak({ type: 'reward', name: 'reward', beforeReward: show => show(),
+        adViewed: () => settle(onReward), adDismissed: () => { toast('끝까지 보면 보상을 받아요'); settle(onCancel); },
+        adBreakDone: () => settle(onCancel) });
       return;
     }
     let n = 3;
@@ -3336,8 +3391,8 @@ const UI = (() => {
   }
   // 보여 줄 광고가 없을 때: 5초 기다리면 보상 (광고 대신). 하루 횟수 제한은 보상 쪽에서 그대로 셈
   let noAdBusy = false;
-  function noAdReward(onReward) {
-    if (noAdBusy) return; noAdBusy = true; let n = 5;
+  function noAdReward(onReward, onCancel) {
+    if (noAdBusy) { if (onCancel) onCancel(); return; } noAdBusy = true; let n = 5;
     modal(`<div class="adbox"><p>📺 지금은 보여 드릴 광고가 없어요</p><div class="cnt" id="adcnt">${n}</div><p class="mute">잠깐만 기다리면 보상을 드릴게요</p></div>`, true);
     const iv = setInterval(() => { n--; const e = $('#adcnt'); if (e) e.textContent = n; if (n <= 0) { clearInterval(iv); noAdBusy = false; closeModal(); onReward(); } }, 1000);
   }
@@ -3659,7 +3714,7 @@ const UI = (() => {
     let kind = S().kind || 'm';
     const box = modal(`${first ? '<div class="title-logo">저승사자 키우기</div><div class="title-sub">명부를 들고 떠도는 혼을 거두어 염라대왕이 되어라</div>' : '<h2>모습 바꾸기</h2>'}
       <div class="pick"><button data-k="m"><canvas width="44" height="51"></canvas>남자 차사</button><button data-k="f"><canvas width="44" height="51"></canvas>여자 차사</button></div>
-      <input id="nm" maxlength="8" placeholder="닉네임 (2~8자)" value="${esc(S().name || '')}"><p class="mute" id="nm-msg" style="font-size:11px;min-height:15px;margin:4px 0 0">순위표·이웃 집무실에도 이 닉네임이 보여요</p>
+      <input id="nm" maxlength="8" placeholder="닉네임 (2~8자)" value="${esc(S().name || (window.__rookie ? '새차사' : ''))}"><p class="mute" id="nm-msg" style="font-size:11px;min-height:15px;margin:4px 0 0">순위표·이웃 집무실에도 이 닉네임이 보여요</p>
       <div class="acts"><button class="btn red" id="go">${first ? '저승길 나서기' : '바꾸기'}</button>${first ? '' : '<button class="btn dark" data-act="close">취소</button>'}</div>`, first);
     const sel = () => box.querySelectorAll('.pick button').forEach(b => b.classList.toggle('on', b.dataset.k === kind));
     box.querySelectorAll('.pick button').forEach(b => {
@@ -3675,7 +3730,7 @@ const UI = (() => {
       const changed = n !== S().name;
       S().kind = kind; S().name = n; S().nickSet = true; // 처음 정한 이름이 곧 닉네임 (순위·이웃 집무실 공통)
       Game.apply(); Game.save(); closeModal(); if (changed) { Board.push(true); Board.pushOffice(); }
-      if (first) { S().created = Date.now(); S().tut = 0; if (!S().reborn) S().newbie = 1; setTimeout(storyIntro, 400); }
+      if (first) { S().created = Date.now(); S().tutVersion = 2; S().tut = 0; if (!S().reborn) S().newbie = 1; setTimeout(storyIntro, 400); }
       hud();
     };
   }
@@ -3716,7 +3771,7 @@ const UI = (() => {
       <div class="set-row"><span>배경음</span><button class="btn ${s.bgm ? '' : 'dark'}" id="s-bgm">${s.bgm ? '켜짐' : '꺼짐'}</button></div>
       ${Winter.active() ? `<div class="set-row"><span style="text-align:left;align-items:flex-start">❄️ 눈 내리기<small class="set-sub">겨울 이벤트 기간(12/3~12/31)에만 보여요</small></span><button class="btn ${s.snowOff ? 'dark' : ''}" id="s-snow">${s.snowOff ? '꺼짐' : '켜짐'}</button></div>` : ''}
       ${Native.isApp() ? `<div class="set-row"><span>알림 <small class="set-sub">장부 · 파견 · 꽃 · 백귀야행 · 우편 · 아침 9시 출석 (밤 11시~아침 8시는 아침에)</small><small class="set-sub" id="s-pushst">확인하는 중…</small></span><span class="set-btns">${Board.isOwner() ? '<button class="btn dark" id="s-ptest">시험</button>' : ''}<button class="btn dark" id="s-push">…</button></span></div>` : ''}
-      ${Ret.on() ? (() => { const hrs = Game.offHours(), est = Game.incomePerSec(true) * hrs * 3600 * Game.OFFLINE_RATE, a = Game.attendState(), ai = Ret.atInfo(), nx = ai && Ret.atNext(a.can ? ai.n : ai.n); return `<div class="set-sec">자리 비우기 전에</div><div class="set-row"><span>저승 장부<small class="set-sub">자리를 비워도 최대 ${fmtTime(hrs * 3600)}까지 혼이 쌓여요 · 꽉 차면 약 ${RIC('soul')}${fmt(est)}</small></span></div><div class="set-row"><span>다음 접속 보상<small class="set-sub">${a.can ? `오늘 출석 보상 옥 ${a.reward}이 남아 있어요` : `내일 출석 보상 옥 ${ATTEND[(S().attend.streak) % 7]}`}${nx ? ` · 연속 출석 ${nx.m}일째 보상까지 ${nx.at - ai.n}일` : ''}</small></span></div>`; })() : ''}
+      ${Ret.on() ? (() => { const hrs = Game.offHours(), est = Game.incomePerSec(true) * hrs * 3600 * Game.OFFLINE_RATE, a = Game.attendState(), ai = Ret.atInfo(), nx = ai && Ret.atNext(a.can ? ai.n : ai.n); return `<div class="set-sec">자리 비우기 전에</div><div class="set-row"><span>저승 장부<small class="set-sub">자리를 비워도 최대 ${fmtTime(hrs * 3600)}까지 혼이 쌓여요 · 꽉 차면 약 ${RIC('soul')}${fmt(est)}</small></span></div><div class="set-row"><span>다음 접속 보상<small class="set-sub">${a.can ? `오늘 출석 보상 옥 ${a.reward}이 남아 있어요` : `내일 출석 보상 옥 ${ATTEND[(S().attend.streak) % 7]}`}${nx ? ` · 누적 출석 ${nx.m}일째 보상까지 ${nx.at - ai.n}일` : ''}</small></span></div>`; })() : ''}
       <div class="set-row"><span>퇴치한 원귀 / 터치 수확</span><span>${s.stats.wraith} / ${s.stats.tap}</span></div>
       ${BAL.mapsOn ? '<div class="set-row"><span>새 기능 안내</span><button class="btn dark" id="s-news">다시 보기</button></div>' : ''}
       <div class="set-sec">고객 지원</div>
@@ -3883,11 +3938,11 @@ const UI = (() => {
   }
   function attendModal() {
     const st = Game.attendState(), cur = st.can ? st.streak : S().attend.streak;
-    const box = modal(`<h2>출석부</h2><p>매일 들러 옥을 받아가세요. 7일째엔 큰 보상!</p>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0">${ATTEND.map((r, i) => `<div class="pbox" style="padding:6px 2px;font-size:10px;${i < cur ? 'opacity:.45' : ''}${st.can && i === st.streak ? ';box-shadow:0 0 0 2px var(--gold)' : ''}">${i + 1}일<br><img class="px" src="${IC('jade', 3)}" style="width:20px;margin:3px 0"><br>${r}${i < cur ? '<br>✔' : ''}</div>`).join('')}</div>
-      ${(() => { const ai = Ret.atInfo(); if (!ai) return ''; const n = st.can ? ai.n + 1 : ai.n, nx = Ret.atNext(n - (st.can ? 1 : 0)), rw = nx && Ret.atRw(nx.m); return `<div class="gl-card pbox"><b>${ai.n ? `연속 출석 ${ai.n}일째` : '오늘 출석하면 연속 출석이 시작돼요'}</b>${nx ? `<small>${nx.m}일째 보상까지 ${nx.at - ai.n}일 · ${RIC('jade')}옥 ${rw[0]}${rw[1] ? ` · ${RIC('tk')}소환권 ${rw[1]}` : ''}</small>` : ''}<small class="mute">하루 빠져도 이어져요 · 이틀 이상 빠지면 절반으로 줄어요</small></div>`; })()}
+    const box = modal(`<h2>저승 출근부</h2><p>쉬는 날이 있어도 도장은 남아요. 7번째 출근에 큰 보상!</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0">${ATTEND.map((r, i) => `<div class="pbox" style="padding:6px 2px;font-size:10px;${i < cur ? 'opacity:.45' : ''}${st.can && i === st.streak ? ';box-shadow:0 0 0 2px var(--gold)' : ''}">${i + 1}일<br><img class="px" src="${IC('jade', 3)}" style="width:20px;margin:3px 0"><br>${r}${i < cur ? '<br><b class="shift-stamp">출근</b>' : ''}</div>`).join('')}</div>
+      ${(() => { const ai = Ret.atInfo(); if (!ai) return ''; const n = st.can ? ai.n + 1 : ai.n, nx = Ret.atNext(n - (st.can ? 1 : 0)), rw = nx && Ret.atRw(nx.m); return `<div class="gl-card pbox"><b>${ai.n ? `누적 출석 ${ai.n}일째` : '오늘 출석하면 누적 출석이 시작돼요'}</b>${nx ? `<small>${nx.m}일째 보상까지 ${nx.at - ai.n}일 · ${RIC('jade')}옥 ${rw[0]}${rw[1] ? ` · ${RIC('tk')}소환권 ${rw[1]}` : ''}</small>` : ''}<small class="mute">며칠 쉬어도 출근 기록은 그대로예요</small></div>`; })()}
       <div class="acts"><button class="btn red" id="a-go" ${st.can ? '' : 'disabled'}>${st.can ? '출석하기' : '내일 또 만나요'}</button></div>`);
-    box.querySelector('#a-go').onclick = () => { const r = Game.attend(); if (r) { Sound.play('buy'); closeModal(); got(`출석 보상 옥 +${r}`, { ic: 'jade' }); const m = Ret.attended(); if (m) popStreak(m); } };
+    box.querySelector('#a-go').onclick = () => { const r = Game.attend(); if (r) { Sound.play('buy'); closeModal(); got(`<b class="shift-stamp">출근</b> 옥 +${r}`, { ic: 'jade' }); const m = Ret.attended(); if (m) popStreak(m); } };
   }
 
   // ---------- 스토리 ----------
@@ -4025,8 +4080,10 @@ const UI = (() => {
   const TUT = [
     { text: '떠도는 <b>혼령</b>을 톡 눌러 거둬 보세요!', target: 'soul', ev: 'tap' },
     { text: '모은 혼으로 <b>명부 필력</b>을 올리면 혼을 더 많이 거둬요. 눌러 보세요!', target: '[data-buy="pen"]', ev: 'buy', grant: 'souls', tab: 'grow' },
+    { text: '첫 동료를 만나세요. <b>졸개</b> 탭을 눌러요!', target: '#tabs [data-tab="minion"]', ev: 'tab:minion' },
+    { text: '첫 졸개는 <b>무료</b>예요. 고용하면 혼을 함께 거둬요!', target: '[data-buy="minion"]', ev: 'buy', tab: 'minion' },
     { text: '아래 소환 탭을 눌러 보세요. 저승사자를 돕는 영물이 있어요!', target: '#tabs [data-tab="pet"]', ev: 'tab:pet' },
-    { text: '첫 소환은 <b>무료 10회</b>! S급 1마리 확정이에요.', target: '[data-pull="ticket10"]', ev: 'pull', grant: 'ticket' },
+    { text: '첫 소환은 <b>무료 10회</b>! S급 1마리 확정이에요.', target: '[data-pull="ticket10"]', ev: 'pull', grant: 'ticket', tab: 'pet' },
     { text: '화면 위 <b>퀘스트</b>를 따라가면 옥과 소환권을 받아요. 이제 마음껏 근무하세요!', target: '#story-bar', ev: 'ok', last: true },
   ];
   // 집무실 안내 (첫 승진 뒤)
@@ -4052,11 +4109,13 @@ const UI = (() => {
     const inSheet = st.target.startsWith('[data-'); // [data-…] 대상은 아래 메뉴 안의 버튼
     if (!st.tab && !inSheet && sheetOpen()) closeSheet();
     if (st.tab && (tab !== st.tab || !sheetOpen())) goTab(st.tab);
+    if (st.target === '[data-buy="minion"]') { mult = 1; render(); }
     if (st.grant === 'souls') { const c = Game.cost('pen'); if (S().souls < c) Game.gain(c - S().souls); }
     if (st.grant === 'ticket' && !S().tickets) { S().tickets = 1; render(); }
     if (st.grant === 'docs' && !Life.docsCount()) { S().docs.last = Date.now() - 2 * 3600e3 - 1000; officeBar(); }
     if (st.target === 'soul') Scene.soulNear();
     if (!tutEl) { tutEl = document.createElement('div'); tutEl.id = 'tut'; document.body.appendChild(tutEl); }
+    tutEl.classList.toggle('first-shift', TK === 'tut');
     tutEl.innerHTML = `<div class="tut-spot"></div><div class="tut-hand">👆</div><div class="tut-box"><span class="tut-n">${TK === 'otut' ? '집무실 안내 ' : ''}${S()[TK] + 1}/${TL.length}</span><p>${I18N.on ? I18N.t(st.text.replace(/<[^>]+>/g, '')) : st.text}</p><div class="tut-acts">${st.last ? '<button class="btn red" id="tut-ok">시작하기</button>' : ''}<button class="tut-skip" id="tut-skip">안내 건너뛰기</button></div></div>`;
     tutEl.querySelector('#tut-skip').onclick = () => tutEnd();
     const ok = tutEl.querySelector('#tut-ok'); if (ok) ok.onclick = () => tutEv('ok');
@@ -4611,9 +4670,9 @@ const UI = (() => {
   function towerAsk(tab) {
     tab = tab || 'go';
     const tw = Game.towerRec(), nx = Game.towerNext(), done = !nx, rl = Game.towerRunsLeft(), al = Game.towerAdLeft(), rb5 = (S().reborn || 0) >= 5, mg = Game.mugOpen();
-    const head = `<div class="tw-ban"><img class="px" src="${TOWER_ART.banner().toDataURL()}" alt=""><b>저승탑</b></div><div class="subtabs tw-tabs">${[['go', '도전'], ['rk', '순위'], ['rw', '보상']].map(([k, n]) => `<button data-twt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    const head = `<button class="jr-theme" id="tw-week">${Journey.theme().join(' · ')}${S().journey?.talisman ? ' · 산신의 향 준비됨' : ''}</button><div class="tw-ban"><img class="px" src="${TOWER_ART.banner().toDataURL()}" alt=""><b>저승탑</b></div><div class="subtabs tw-tabs">${[['go', '도전'], ['rk', '순위'], ['rw', '보상']].map(([k, n]) => `<button data-twt="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     let body = '';
-    if (tab === 'go') body = `<p class="tw-intro"><span>원귀 처치마다 1층 상승</span> · <b style="color:var(--gold)">10층마다 보스 출현!</b><br><span>시간 초과 시 도전 종료 · 다음엔 이어서</span></p>
+    if (tab === 'go') body = `<p class="tw-intro"><span>원귀 처치마다 1층 상승</span> · <b style="color:var(--gold)">10층마다 보스 출현!</b>${nx && tw.f < Game.TOWER_MAX ? `<br>다음 도전 ${nx}층 · ${nx % 10 ? "보스까지 " + (10 - nx % 10) + "층" : "보스전"}` : ""}<br><span>시간 초과 시 도전 종료 · 다음엔 이어서</span></p>
       <div class="tw-now"><span>이번 주</span><b>${tw.f} / ${Game.TOWER_MAX}층</b>${tw.f ? `<small>걸린 시간 ${fmtTime(tw.t)}</small>` : ''}</div>${rb5 ? `<div class="tw-now mg"><span>무간지옥</span><b>${mg ? `${tw.mf} / ${Game.MUG_MAX}층` : '30층을 깨면 열림'}</b><small>5환 전용 · 순위와 별개</small></div>` : ''}
       <ul class="tw-tips"><li>저승 입구 → 삼도천 → 불지옥 · 보스 3종</li><li>일반 · 무리 · 탄 피하기 · 정예 · 보스 층</li><li>바닥을 끌어 이동 · 탄에 맞으면 -${BAL.TWX.hitPen}초</li><li>약점 부적은 ${BAL.TWX.weakX}배 피해 · 쫄따구 먼저 처치</li><li>기본 스킬 3개 · 층마다 강화 · 보스마다 새 스킬</li></ul><p class="mute">매주 월요일 0시 층 · 스킬 초기화</p>
       <div class="acts col">${done ? `<button class="btn" disabled>이번 주 ${mg ? '무간지옥 60' : '30'}층 정복!</button>` : rl > 0 ? `<button class="btn red" id="tw-go">${nx > Game.TOWER_MAX ? '무간지옥 ' : ''}${nx}층 도전하기<em>${rl}/${Game.TOWER_RUNS}</em></button>` : al > 0 ? `<button class="btn jade" id="tw-ad">광고 보고 한 판 더<em>AD</em></button>` : '<button class="btn" disabled>오늘 도전 횟수 모두 사용</button>'}
@@ -4621,6 +4680,7 @@ const UI = (() => {
     if (tab === 'rk') body = `<div class="rk-week"><span>매주 월요일 0시 순위 초기화</span></div><div id="tw-rk-list" class="rk-list"><div class="rkload">불러오는 중…</div></div><div class="acts"><button class="btn dark" id="tw-rk-all">전체 순위 보기</button><button class="btn dark" data-act="close">닫기</button></div>`;
     if (tab === 'rw') body = `<h4 class="tw-h4">보스 처치 보상 (10 · 20 · 30층)</h4><div class="tw-rws">${towerRw()}</div><h4 class="tw-h4">무간지옥 보스 (5환 · 40 · 50 · 60층)</h4><div class="tw-rws">${mugRw()}</div><p class="mute tw-rwn">처음 잡으면 소품 ${Object.values(MUG_GIFT_N).join(' · ')} · 60층은 칭호 「무간을 넘은 자」</p><h4 class="tw-h4">주간 탑 순위 보상</h4>${weekRewardTable('wt')}<p class="mute tw-rwn">매주 월요일 0시 우편 발송</p><div class="acts"><button class="btn dark" data-act="close">닫기</button></div>`;
     const box = modal(head + body);
+    box.querySelector('#tw-week').onclick = () => journey('tower');
     box.querySelectorAll('[data-twt]').forEach(b => b.onclick = () => { if (b.dataset.twt === tab) return; Sound.play('open'); towerAsk(b.dataset.twt); });
     if (tab === 'go') {
       const go = box.querySelector('#tw-go'); if (go) go.onclick = () => { if (!Game.towerStart(false)) return; closeModal(); towerBegin(); };
@@ -4640,7 +4700,7 @@ const UI = (() => {
   }
   function towerBegin() {
     if (sheetOpen()) closeSheet();
-    tower = { f: Game.towerNext(), el: 0, taps: [], cleared: 0, auto: 0, cd: {}, act: {} };
+    tower = { week: Journey.week(), incense: Journey.use('talisman'), f: Game.towerNext(), el: 0, taps: [], cleared: 0, auto: 0, cd: {}, act: {} };
     document.body.classList.add('parading', 'towering'); const bar = $('#tower-bar'); bar.classList.add('on');
     bar.innerHTML = '<b class="tw-f"></b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><span class="tw-x"></span><button id="tw-quit">포기</button>';
     bar.querySelector('#tw-quit').onclick = () => towerEnd('quit');
@@ -4654,8 +4714,8 @@ const UI = (() => {
   function twDur(id) { const D = TWK()[id], lv = twA(id) - 1; return (D.dur || 0) + lv * (BAL.TWX.durLv[id] || 0); }
   const twOn = id => tower && tower.act[id] > 0;
   const twPerk = () => (1 + 0.04 * Game.perkLv('tfire')) * (tower && tower.f > Game.TOWER_MAX ? 1 + 0.08 * Game.perkLv('abyss') : 1);   // 5환 특성: 업화의 손길(터치) · 무간의 각오(무간지옥)
-  function twTapMul() { if (tower && tower.raid) return Raid.dmgMul() * (1 + 0.04 * Game.perkLv('tfire')); return twPerk() * (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
-  function twAutoMul() { if (tower && tower.raid) return Raid.dmgMul(); return (tower && tower.f > Game.TOWER_MAX ? 1 + 0.08 * Game.perkLv('abyss') : 1) * Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
+  function twTapMul() { if (tower && tower.raid) return Raid.dmgMul() * (1 + 0.04 * Game.perkLv('tfire')); return (tower?.week === 0 ? 1.2 : 1) * (tower?.incense ? 1.15 : 1) * twPerk() * (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
+  function twAutoMul() { if (tower && tower.raid) return Raid.dmgMul(); return (tower?.week === 2 ? 1.25 : 1) * (tower?.incense ? 1.15 : 1) * (tower && tower.f > Game.TOWER_MAX ? 1 + 0.08 * Game.perkLv('abyss') : 1) * Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
   function twSetMods() { Scene.twMods({ all: tower && tower.pow ? 1 + BAL.TWX.pow : 1, boss: 1 + BAL.TWX.pBoss * twP('p_boss'), freeze: 1 + BAL.TWX.freezeDmg, chain: 1 + BAL.TWX.chainDmg }); }
   function twButtons() {
     const sk = $('#tw-skills'); sk.classList.add('on'); const own = TW_ORDER.filter(id => twA(id));
@@ -4743,7 +4803,7 @@ const UI = (() => {
     return { f, zone, type, limit, foes, imps, weakOn, mug: mug ? 1 : 0 };
   }
   function towerFloor() {
-    const c = towerCfg(tower.f); tower.el = 0; tower.limit = c.limit + (c.type !== 'dodge' ? BAL.TWX.pTime * twP('p_time') : 0); tower.type = c.type; tower.pow = 0; tower.act = {}; tower.hold = false; tower.hearts = 3; tower.loot = 0; tower.done = false;
+    const c = towerCfg(tower.f); tower.el = 0; tower.limit = c.limit + (tower.week === 1 && c.foes.length ? 3 : 0) + (c.type !== 'dodge' ? BAL.TWX.pTime * twP('p_time') : 0); tower.type = c.type; tower.pow = 0; tower.act = {}; tower.hold = false; tower.hearts = 3; tower.loot = 0; tower.done = false;
     Scene.twStage(c); twSetMods(); twBuyState();
     const zn = ['저승 입구', '삼도천', '불지옥', '무간지옥'][c.zone], boss = c.type === 'boss';
     const bn = document.createElement('div'); bn.className = 'pa-banner tw-banner' + (boss ? ' boss' : ''); bn.innerHTML = `<b>${tower.f}층 · ${boss ? twBossOf(tower.f).name : zn}</b><small>${TW_MSG_F()[c.type]}</small>`; $('#stage').appendChild(bn); setTimeout(() => bn.remove(), 1700);
@@ -4753,7 +4813,7 @@ const UI = (() => {
     if (tower && tower.raid) { raidTick(dt); return; }
     if (!tower || tower.done || tower.hold) return;
     { const inf0 = Scene.twInfo(); if (!(inf0 && inf0.freeze > 0)) tower.el += dt; }   // 시간 멈춤 동안은 제한 시간도 멈춤
-    for (const k in tower.cd) tower.cd[k] = Math.max(0, tower.cd[k] - dt);
+    for (const k in tower.cd) tower.cd[k] = Math.max(0, tower.cd[k] - dt * (tower.week === 3 ? 1.25 : 1));
     for (const k in tower.act) tower.act[k] = Math.max(0, tower.act[k] - dt);
     document.querySelectorAll('#tw-skills [data-sk]').forEach(b => { const id = b.dataset.sk, c = tower.cd[id] || 0, D = TWK()[id]; b.classList.toggle('cool', c > 0); b.classList.toggle('act', tower.act[id] > 0); b.querySelector('i').style.height = (c / twCd(id) * 100) + '%'; b.querySelector('span').textContent = tower.act[id] > 0 ? '' + tower.act[id].toFixed(1) : c > 0 ? Math.ceil(c) + '초' : D.n; });
     const t = tower.type, fight = t === 'fight' || t === 'swarm' || t === 'elite' || t === 'boss';
@@ -4800,16 +4860,46 @@ const UI = (() => {
     modal(`<h2>${why === 'top' ? (t.f > Game.TOWER_MAX ? '무간지옥 60층 정복!' : '30층 정복!') : why === 'quit' ? '도전 포기' : `${t.f}층 도전 종료`}</h2><p>이번 판 <b style="color:var(--gold)">${t.cleared}층</b> 돌파 · ${t.f > Game.TOWER_MAX ? `무간지옥 <b style="color:#d89aff">${tw.mf} / ${Game.MUG_MAX}층</b>` : `이번 주 <b style="color:var(--gold)">${tw.f} / ${Game.TOWER_MAX}층</b><br>걸린 시간 ${fmtTime(tw.t)}`}</p><div class="tw-rws">${t.f > Game.TOWER_MAX ? mugRw() : towerRw()}</div>
       <p class="mute">남은 도전 ${Game.towerRunsLeft()}/${Game.TOWER_RUNS}${Game.towerAdLeft() ? ' · 광고 1판' : ''}</p><div class="acts"><button class="btn dark" data-act="close">확인</button></div>`);
   }
+  let pendingAd = false;
   function checkOffline() {
+    if (pendingAd) return;
     if (!S().kind || $('#modal .big') && $('#modal').classList.contains('on') && $('#o-get')) return; // 이미 보상 창이 떠 있으면 또 띄우지 않음
     const o = Game.offline(); if (!o || o.amt <= 0) { if (o && o.away > 0) { const cb = Ret.cbCheck(o.away); if (cb) popCb(cb, 0); } Game.save(); return; }   // 거둔 혼이 없어도 복귀 선물은 줌
     Game.S.last = Date.now();
     { const cb = Ret.cbCheck(o.away); if (cb) popCb(cb, o.amt); }
-    const box = modal(`<h2>다녀오셨어요?</h2><p>자리를 비운 <b>${fmtTime(o.away)}</b> 동안<br>졸개들이 혼을 거뒀습니다.${o.capped ? `<br><span style="color:var(--mute);font-size:10px">(저승 장부 한도 ${fmtTime(Math.round(Game.offHours() * 3600))}까지만 쌓여요)</span>` : ''}</p>
+    showReport(o, S().offPend);
+  }
+  function showReport(o, pending) {
+    const free = S().noAds;
+    const pen = Game.lv('pen') < Game.umax('pen') ? Game.cost('pen') : 0;
+    const hint = pen && S().souls + o.amt >= pen ? '명부 필력을 올릴 수 있어요!' : '';
+    const box = modal(`<h2>야간 근무 보고서</h2><p>차사님, 돌아오셨군요!</p>
+      <div class="shift-report pbox">자리 비움 <b>${fmtTime(o.away)}</b><br>
+      ${o.secs ? '수확 시간 <b>' + fmtTime(o.secs) + '</b> · ' : ''}효율 ${Math.round(Game.OFFLINE_RATE * 100)}%
+      <br>장부 한도 ${fmtTime(Math.round(Game.offHours()*3600))}${o.capped ? ' · 한도 도달' : ''}</div>
       <div class="big"><img class="px" src="${IC('soul', 3)}">+${fmt(o.amt)}</div>
-      <div class="acts"><button class="btn dark" id="o-get">받기</button><button class="btn red" id="o-ad">광고 보고 2배<em>AD</em></button></div>`, true);
-    box.querySelector('#o-get').onclick = () => { Game.offDone(); Game.gain(o.amt); Game.save(); closeModal(); Sound.play('collect', 2); };
-    box.querySelector('#o-ad').onclick = () => { closeModal(); ad(() => { Game.S.offPaid = Date.now(); Game.offDone(); Game.gain(o.amt * 2); Game.save(); got(`보상 2배! +${fmt(o.amt * 2)}`, { ic: 'soul' }); Sound.play('promote'); }); };
+      ${hint ? '<p>'+hint+'</p>' : ''}
+      <div class="acts"><button class="btn dark" id="o-get">바로 받기</button><button class="btn red" id="o-ad">${free ? '광고 없이 2배' : '광고 보고 2배<em>AD</em>'}</button></div>`, true);
+    box.querySelector('#o-get').onclick = () => {
+      if (!Game.claimOffline(pending, false)) return;
+      closeModal(); Sound.play('collect', 2);
+    };
+    box.querySelector('#o-ad').onclick = () => {
+      if (pendingAd) return;
+      pendingAd = true; closeModal();
+      const retry = () => {
+        pendingAd = false;
+        if (S().offPend === pending) showReport(o, pending);
+      };
+      try {
+        ad(() => {
+          pendingAd = false;
+          if (Game.claimOffline(pending, true)) {
+            got(`보상 2배! +${fmt(o.amt * 2)}`, { ic: 'soul' }); Sound.play('promote');
+          }
+        }, retry);
+      } catch (e) { retry(); }
+    };
   }
   // 성장이 막혔을 때 한 번씩 도움 제안 (20분에 1회)
   // 윤회 업데이트 보상: 예전에 윤회한 사람에게 한 번 알려 줌

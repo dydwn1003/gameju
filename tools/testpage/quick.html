@@ -1,0 +1,41 @@
+<style>
+#tp,#tp-tg{display:none!important}
+#quick {width:62px;height:38px;position:fixed;z-index:99998;left:5px;top:46%;color:#ffe2a2;background:#191630e6;border:1px solid #a58860;border-radius:10px;padding:7px;font:12px sans-serif}
+#jump:not([open]){display:none}body:has(#modal.on):not(:has(#go)) #quick,body:has(#promo.on,#rgdrop,#tut,.tk-bg) #quick,body.in-room #quick,body.towering #quick,body.parading #quick{display:none}#jump{width:min(320px,92vw);padding:18px;background:#241d41;color:#fff;border:1px solid #8272ab;border-radius:18px;margin:auto;text-align:center;font:14px Galmuri11,sans-serif}
+#jump::backdrop{background:#060516b8}
+#jump button{color:white;background:#423763;border:1px solid #8377ab;border-radius:10px;min-height:42px;font:13px Galmuri11,sans-serif;padding:8px}
+#jump nav{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+#jump p{font-size:12px;line-height:1.6;color:#cfc4ee;margin:12px auto}
+#jump .wide{grid-column:1/-1;background:#a93951}
+</style>
+<button id="quick" aria-label="체험 메뉴">☰ 체험</button>
+<dialog id="jump"><b id="mode-name"></b><p id="demo-info"></p>
+<nav id="shortcuts">
+<button data-j="map">지역 이동</button><button data-j="tower">저승탑</button>
+<button data-j="mountain">저승 뒷산</button><button data-j="hell">팔열지옥</button>
+<button data-j="fish">삼도천 낚시</button><button data-j="night">8시간 방치 체험</button>
+</nav>
+<nav><button data-j="switch">모드 변경</button><button data-j="reset">이 기록 초기화</button><button class="wide" data-j="close">계속 플레이</button></nav></dialog>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id), d=$('jump');
+ $('quick').onclick=()=>{
+  $('mode-name').textContent=__tour?'5환 차사 · 자유 탐방':'신입 차사 · 이야기';
+  d.querySelector('[data-j="switch"]').textContent=__tour?'신입으로 전환':'5환으로 전환';
+  const busy=document.querySelector('#modal.on,#promo.on,#tut,.tk-bg,body.towering,body.parading,body.in-room,#menu.open')||Scene.inOffice()||!Game.S.kind;
+  $('shortcuts').style.display=__tour&&!busy?'grid':'none';
+  $('demo-info').textContent=(playStore.temporary?'저장소를 쓸 수 없어 종료 시 기록이 사라져요. ':'')+(__tour?(busy?'열린 창을 닫고 마을에서 바로가기를 사용하세요.':'물고기와 약초, 혼령은 탐방용으로 미리 지급했어요.'):'탐방 모드와 별도로 진행해요.');
+  d.showModal();
+ };
+ d.onclick=e=>{
+  const k=e.target.dataset.j;if(!k)return;
+  d.close();
+  if(k==='switch'){if(Game.S.kind)Game.save();location.hash=__tour?'story':'tour';location.reload();return}
+  if(k==='reset'&&confirm('현재 모드의 진행 기록을 지우고 처음부터 시작할까요?')){Game.save=()=>{};playStore.removeItem('jeoseung_v1');location.reload();return}
+  if(k==='night'){const s=Game.S;s.last=Date.now()-8*3600000;s.offPaid=0;s.awayAt=0;playStore.setItem('jeoseung_v1',JSON.stringify(s));Game.save=()=>{};location.reload();return}
+  if(k==='mountain'||k==='hell')UI._room(k);
+  if(k==='map')$('region').click();
+  if(k==='tower'||k==='fish')$('btn-'+k).click();
+ };
+})();
+</script>

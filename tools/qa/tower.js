@@ -8,7 +8,7 @@ const st = p => p.evaluate(() => ({ tw: document.body.classList.contains('toweri
   await closeAll(p);
   for (const uioff of [false, true]) {
     for (const rb of [0, 3, 5]) {
-      await p.evaluate(([rb, u]) => { const S = Game.S; S.reborn = rb; S.rank = 6; Game.apply(); document.body.classList.toggle('ui-off', u); }, [rb, uioff]);
+      await p.evaluate(([rb, u]) => { const S = Game.S; S.reborn = rb; S.rank = 6; Game.towerRec().runs.n = 0; Game.apply(); document.body.classList.toggle('ui-off', u); }, [rb, uioff]);
       await p.waitForTimeout(600); await closeAll(p);
       await p.evaluate(() => document.getElementById('btn-tower').click()); await p.waitForTimeout(700);
       const go = await p.evaluate(() => { const g = document.querySelector('#tw-go'); if (g) { g.click(); return true; } return false; });

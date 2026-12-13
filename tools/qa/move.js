@@ -138,8 +138,8 @@ async function sweep(p, tag, rb, rank, touch, every) {
       if (st.tk) { await talk(); continue; } if (!st.has || st.tut === 'done') break;
       if (await p.evaluate(() => !!document.querySelector('#promo.on'))) { await p.evaluate(() => { const b = [...document.querySelectorAll('#promo.on button')].find(b => /확인|OK/.test(b.textContent)); if (b) b.click(); }); await p.waitForTimeout(600); continue; }
       const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return { x: s.left + s.width / 2, y: s.top + s.height / 2 }; });
-      if (st.tut === 4) await p.click('#tut-ok'); else await p.mouse.click(r.x, r.y);
-      await p.waitForTimeout(st.tut === 3 ? 4500 : 1200);
+      if (st.tut === 6) await p.click('#tut-ok'); else await p.mouse.click(r.x, r.y);
+      await p.waitForTimeout(st.tut === 5 ? 4500 : 1200);
       await p.evaluate(() => { const sk = document.querySelector('.pull-skip,[data-act="skip"]'); if (sk) sk.click(); });
     }
     await p.waitForTimeout(2000);

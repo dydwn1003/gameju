@@ -41,9 +41,9 @@ const [FILE, OUT, LANG = 'ko', MAPS = '1'] = process.argv.slice(2);
     if (!st.has || st.tut === 'done') break;
     if (await p.evaluate(() => !!document.querySelector('#promo.on'))) { await snap('tut_promo'); await p.evaluate(() => { const b = [...document.querySelectorAll('#promo.on button')].find(b => /확인|OK|닫기|確認|确认|閉じる|关闭/.test(b.textContent)) || document.querySelector('#promo.on'); b && b.click(); }); await p.waitForTimeout(700); continue; }
     await tutChk('tut' + st.tut); await snap('tut' + (st.tut + 1));
-    if (st.tut === 4) await p.click('#tut-ok'); else { const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return [s.left + s.width / 2, s.top + s.height / 2]; }); await p.mouse.click(r[0], r[1]); }
-    await p.waitForTimeout(st.tut === 3 ? 1500 : 1200);
-    if (st.tut === 3) { await snap('tut4_pull'); await p.waitForTimeout(3000); await p.evaluate(() => { const sk = document.querySelector('.pull-skip,[data-act="skip"]'); if (sk) sk.click(); }); await p.waitForTimeout(800); await snap('tut4_result'); }
+    if (st.tut === 6) await p.click('#tut-ok'); else { const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return [s.left + s.width / 2, s.top + s.height / 2]; }); await p.mouse.click(r[0], r[1]); }
+    await p.waitForTimeout(st.tut === 5 ? 1500 : 1200);
+    if (st.tut === 5) { await snap('tut4_pull'); await p.waitForTimeout(3000); await p.evaluate(() => { const sk = document.querySelector('.pull-skip,[data-act="skip"]'); if (sk) sk.click(); }); await p.waitForTimeout(800); await snap('tut4_result'); }
   }
   log('tut', await p.evaluate(() => Game.S.tut));
   await drain('aftertut', 14); await toasts('aftertut'); await snap('field_fest');

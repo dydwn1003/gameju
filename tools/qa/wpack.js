@@ -5,6 +5,7 @@ const [FILE, MAPS = '1'] = process.argv.slice(2);
 (async () => {
   const { b, page: p, errs } = await open(FILE, { maps: +MAPS });
   const log = (...a) => console.log(...a);
+  await p.evaluate(() => { BAL.worldPackOn = 1; Game.wpCheck(); });
   await closeAll(p);
   const st = () => p.evaluate(() => ({ jade: Game.S.jade, tk: Game.S.tickets, souls: Math.round(Game.S.souls), wp: Game.wpActive(), got: (Game.S.wPack || {}).got, decor: JSON.stringify((Game.S.decor && Game.S.decor.own) || Decor.ensure().own || {}).match(/wp_\w+/g) }));
   await p.evaluate(() => { Game.S.reborn = 1; Game.S.rank = 0; Game.save(); });

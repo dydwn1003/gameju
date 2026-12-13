@@ -1,4 +1,4 @@
-// 1. 온보딩: 진짜 처음 상태(#reset)에서 캐릭터 만들기 → 이야기 → 튜토리얼 5단계 → 끝. 단계마다 막힘·가림 확인.
+// 1. 온보딩: 진짜 처음 상태(#reset)에서 캐릭터 만들기 → 이야기 → 튜토리얼 7단계 → 끝. 단계마다 막힘·가림 확인.
 // 사용: node tools/qa/onboard.js <시험 html> <출력 폴더> [maps 0|1] [lang]
 const { open, closeAll, hitTop, shot } = require('./lib');
 const [FILE, OUT, MAPS = '1', LANG = 'ko'] = process.argv.slice(2);
@@ -28,10 +28,10 @@ const [FILE, OUT, MAPS = '1', LANG = 'ko'] = process.argv.slice(2);
     const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return { x: s.left + s.width / 2, y: s.top + s.height / 2, w: s.width }; });
     const target = await p.evaluate(() => { const e = document.elementFromPoint(...(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return [s.left + s.width / 2, s.top + s.height / 2]; })()); return e ? (e.id || e.className || e.tagName) : null; });
     log('  tap at', Math.round(r.x), Math.round(r.y), 'hits', target);
-    if (st.tut === 4) { await p.click('#tut-ok'); } else await p.mouse.click(r.x, r.y);
-    await p.waitForTimeout(st.tut === 3 ? 4500 : 1200);
+    if (st.tut === 6) { await p.click('#tut-ok'); } else await p.mouse.click(r.x, r.y);
+    await p.waitForTimeout(st.tut === 5 ? 4500 : 1200);
     // 소환 연출 등 창이 뜨면 닫기
-    if (await p.evaluate(() => !!document.querySelector('#modal.on')) && await p.evaluate(() => Game.S.tut) !== 4) { await shot(p, OUT, '04_after' + st.tut); }
+    if (await p.evaluate(() => !!document.querySelector('#modal.on')) && await p.evaluate(() => Game.S.tut) !== 6) { await shot(p, OUT, '04_after' + st.tut); }
     await p.evaluate(() => { const sk = document.querySelector('.pull-skip,[data-act="skip"]'); if (sk) sk.click(); });
   }
   await p.waitForTimeout(2000); await shot(p, OUT, '05_done');

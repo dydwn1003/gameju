@@ -1,5 +1,5 @@
 // ===== 오래 즐기는 장치 (맵 대개편 · BAL.mapsOn 일 때만) =====
-// 일일 퀘스트(다 하면 보너스 상자 하루 1번) · 연속 출석 7/14/28일 보상 · 지역 업적(지역마다 별 · 계정당 1번 · 할 일 중 BAL.raNeed 개만 하면 됨) · 세계 칭호(칭호마다 혼 수입 +BAL.titleBuff, 영구)
+// 일일 퀘스트(다 하면 보너스 상자 하루 1번) · 누적 출석 7/14/28일 보상 · 지역 업적(지역마다 별 · 계정당 1번 · 할 일 중 BAL.raNeed 개만 하면 됨) · 세계 칭호(칭호마다 혼 수입 +BAL.titleBuff, 영구)
 // · 이번 주 테마 세계(지역 의뢰 · 지역 이벤트 보상 ×BAL.wkMul) · 우두머리 원귀(하루 BAL.nwDay 마리) · 복귀 선물 · 지역 첫 방문 기록
 // 기록: Game.S.ret = { tg: 상자 받은 날, at: {n 연속, d 마지막 출석일, g: {n: 1}}, seen: {지역키: 1}, nk: {지역키: 우두머리 퇴치 수}, nw: {d, n}, dw: {d, n},
 //        ach: {지역키: 1 별 보상}, tt: {세계: 1 칭호}, title: 고른 세계(-1 없음), cb: 마지막 복귀 선물 시각, rqd: {지역키: 1 지역 의뢰 끝낸 적}, wf: {세계: 1 완주 연출} }
@@ -43,24 +43,24 @@ const Ret = (() => {
   function tgClaim() { if (!tgReady()) return null; st().tg = day(); return pay(BAL.tgJade || 0, BAL.tgTk || 0, BAL.tgHrs || 0); }
   function wraithKill() { if (!on()) return; st().dw.n++; }
 
-  // ---------- 연속 출석 (출석부와 따로 셈 · 하루 빠져도 이어짐, 이틀 이상 빠지면 절반) ----------
+  // ---------- 누적 출석 (출석부와 따로 셈 · 하루 빠져도 이어짐, 지나간 날도 유지) ----------
   const AT_MS = [7, 14, 28];
   const atRw = m => (m === 28 ? [BAL.at28Jade, BAL.at28Tk, BAL.at28Hrs] : m === 14 ? [BAL.at14Jade, BAL.at14Tk, 0] : [BAL.at7Jade, BAL.at7Tk, 0]).map(v => v || 0);
   // 28일마다 한 바퀴: 7 · 14 · 28 → 35 · 42 · 56 …
   const atMile = n => { const c = n % 28; return c === 7 ? 7 : c === 14 ? 14 : c === 0 && n > 0 ? 28 : 0; };
   function atNext(n) { for (let k = n + 1; k <= n + 28; k++) if (atMile(k)) return { at: k, m: atMile(k) }; return null; }
-  // 오늘 출석한 뒤 부름: 연속 일수를 올리고, 기념일이면 보상 (출석 횟수 n 으로 한 번만)
+  // 오늘 출석한 뒤 부름: 누적 일수를 올리고, 기념일이면 보상 (출석 횟수 n 으로 한 번만)
   function attended() {
     if (!on()) return null; const r = st(), a = r.at, d = day(); if (a.d === d) return null;
-    const gap = a.d ? dayN(d) - dayN(a.d) : 1;
-    a.n = gap <= 2 ? a.n + 1 : Math.floor(a.n / 2) + 1; a.d = d;
+
+    a.n += 1; a.d = d;
     const m = atMile(a.n); if (!m || a.g[a.n]) { Game.save(); return null; }
     a.g[a.n] = 1; const [j, t, h] = atRw(m); const out = pay(j, t, h); out.m = m; out.n = a.n; return out;
   }
-  // 화면용: 지금 연속 일수(오늘 아직 안 했으면 하면 몇 일째가 되는지 포함), 끊김 여부
+  // 화면용: 지금 누적 일수(오늘 아직 안 했으면 하면 몇 일째가 되는지 포함), 끊김 여부
   function atInfo() {
     if (!on()) return null; const a = st().at, d = day(), gap = a.d ? dayN(d) - dayN(a.d) : 0;
-    const broken = gap > 2, n = a.d === d ? a.n : broken ? Math.floor(a.n / 2) : a.n;
+    const broken = false, n = a.n;
     return { n, today: a.d === d, broken, next: atNext(n), grace: gap === 2 };
   }
 

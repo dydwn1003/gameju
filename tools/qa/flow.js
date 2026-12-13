@@ -41,8 +41,8 @@ const [FILE, OUT, MAPS = '1', LANG = 'ko'] = process.argv.slice(2);
     const st = await p.evaluate(() => ({ tut: Game.S.tut, has: !!document.getElementById('tut') }));
     if (!st.has || st.tut === 'done') break;
     if (await p.evaluate(() => !!document.querySelector('#promo.on'))) { await p.evaluate(() => { const b = [...document.querySelectorAll('#promo.on button')].find(b => /확인|OK/.test(b.textContent)); b && b.click(); }); await p.waitForTimeout(600); continue; }
-    if (st.tut === 4) await p.click('#tut-ok'); else { const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return [s.left + s.width / 2, s.top + s.height / 2]; }); await p.mouse.click(r[0], r[1]); }
-    await p.waitForTimeout(st.tut === 3 ? 4500 : 1200);
+    if (st.tut === 6) await p.click('#tut-ok'); else { const r = await p.evaluate(() => { const s = document.querySelector('#tut .tut-spot').getBoundingClientRect(); return [s.left + s.width / 2, s.top + s.height / 2]; }); await p.mouse.click(r[0], r[1]); }
+    await p.waitForTimeout(st.tut === 5 ? 4500 : 1200);
     await p.evaluate(() => { const sk = document.querySelector('.pull-skip,[data-act="skip"]'); if (sk) sk.click(); });
   }
   log('tut', await p.evaluate(() => Game.S.tut));
