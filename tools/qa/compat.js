@@ -42,6 +42,7 @@ const pick = s => { const o = JSON.parse(s); return { souls: Math.round(o.souls)
     if (name === '끔') ok(st.cap === 1 || st.cap == null, '  끔이면 수입 상한 없음');
     await n.ctx.close();
   }
-  ok((JSON.parse(off['켬']) || {}).amt === (JSON.parse(off['끔']) || {}).amt, '방문 중 꺼도 오프라인 수입은 내 자리 기준 (켬/끔 같음)');
+  { const a = JSON.parse(off['켬']) || {}, c = JSON.parse(off['끔']) || {}, ra = a.amt / (a.secs || 1), rc = c.amt / (c.secs || 1);   // 자리 비운 초가 열 때마다 조금씩 달라서 초당 수입으로 비교
+    ok(Math.abs(ra - rc) <= rc * 1e-3, '방문 중 꺼도 오프라인 수입은 내 자리 기준 (켬/끔 같음)'); }
   await b.close(); console.log(bad ? `FAIL ${bad}` : 'ALL OK');
 })();

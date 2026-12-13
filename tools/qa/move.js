@@ -28,7 +28,7 @@ async function unfold(p, w) {
   if (st === 'closed') { await p.locator(`#rgdrop [data-mw="${w}"]`).click({ timeout: 4000 }); await p.waitForTimeout(40); }
   return st !== 'none';
 }
-const listAll = async p => { for (let w = 0; w < NW; w++) await unfold(p, w); return p.evaluate(() => [...document.querySelectorAll('#rgdrop [data-mgo]')].map(b => b.dataset.mgo)); };
+const listAll = async p => { for (let w = 0; w < NW; w++) await unfold(p, w); return p.evaluate(() => [...document.querySelectorAll('#rgdrop .mlist [data-mgo]')].map(b => b.dataset.mgo)); };
 // 목록에서 그 지역 버튼을 실제로 눌러 이동하고 도착 확인
 const popups = {};   // 이동 도중 저절로 뜬 창 (닫고 다시 누름 · 무엇이 떴는지 기록)
 async function goTo(p, key, touch) {
@@ -43,7 +43,7 @@ async function goTo1(p, key, touch) {
   const [w, i] = key.split('_').map(Number);
   if (!await openDrop(p, touch)) return 'no-list';
   if (!await unfold(p, w)) return 'no-world';
-  const sel = `#rgdrop [data-mgo="${key}"]`;
+  const sel = `#rgdrop .mlist [data-mgo="${key}"]`;
   const dis = await p.evaluate(sel => { const b = document.querySelector(sel); return !b ? 'none' : b.disabled ? 'disabled' : ''; }, sel);
   if (dis) return dis;
   try { if (touch) { await p.locator(sel).scrollIntoViewIfNeeded({ timeout: 3000 }); await p.locator(sel).tap({ timeout: 4000 }); } else await p.locator(sel).click({ timeout: 4000 }); } catch (e) { return 'click:' + String(e.message).split('\n')[0].slice(0, 80); }

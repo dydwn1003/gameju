@@ -4881,7 +4881,7 @@ const UI = (() => {
       ${hint ? '<p>'+hint+'</p>' : ''}
       <div class="acts"><button class="btn dark" id="o-get">바로 받기</button><button class="btn red" id="o-ad">${free ? '광고 없이 2배' : '광고 보고 2배<em>AD</em>'}</button></div>`, true);
     box.querySelector('#o-get').onclick = () => {
-      if (!Game.claimOffline(pending, false)) return;
+      if (!Game.claimOffline(pending, false)) { closeModal(); return; }   // 저장이 바뀌어 받을 것이 없으면 창만 닫음 (닫을 수 없는 창에 갇히지 않게)
       closeModal(); Sound.play('collect', 2);
     };
     box.querySelector('#o-ad').onclick = () => {
