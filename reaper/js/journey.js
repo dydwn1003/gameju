@@ -46,13 +46,13 @@ const Journey = (() => {
   const recipes = [
     ['바람 부적',3,0,'혼 수확 2배 · 5분'],
     ['달빛 환약',2,1,'낚싯줄이 안정돼 다음 일반 낚시의 성공 구간 +10%p'],
-    ['산신의 향',5,2,'다음 저승탑 도전 1회 · 첫 층부터 공격 피해 +15%']
+    ['산신의 향',5,2,'다음 저승탑 도전 1회 · 첫 층부터 공격 피해 +15% · 금주의 기운과 겹치면 높은 쪽만 · 달빛의 주에는 아껴 둬요']
   ];
   function open(page, ui) {
     const s = Game.S, a = state(), f = Fish.st(), {modal, close, sprite, action} = ui;
     const accessible = () => Game.roomRank() >= 4;
     const save = () => { Game.save(); Sound.play('buy'); };
-    const button = (key,label,off=false,kind='') => `<button class="jr-b ${kind}" data-jr="${key}" ${off?'disabled':''}>${label}</button>`;
+    const button = (key,label,off=false,kind='') => `<button class="btn ${kind==='lit'?'':'dark'} jr-b ${kind}" data-jr="${key}" ${off?'disabled':''}>${label}</button>`;
     const shell = (title, body, handle, back=null) => {
       const box = modal(`<div class="jr"><h2>${title}</h2>${body}
         <div class="jr-footer">${back ? button('back','‹ 목록'):''}${button('close','닫기')}</div></div>`);
@@ -126,7 +126,7 @@ const Journey = (() => {
       },'soul');
     }
     function tower(){
-      shell('저승탑 · 금주의 기운',`<p>매주 월요일 0시 한국 시간에 바뀌어요.<br>토벌에는 적용되지 않아요.</p>${seasons.map((_,i)=>{const [n,d]=theme((week()+i)%4);return `<div class="jr-row"><b>${i?'+'+i+'주':'이번 주'} · ${n}</b><p>${d}</p></div>`}).join('')}${button('go','탑에 도전하기',false,'lit')}`,()=>go('tower'));
+      shell('저승탑 · 금주의 기운',`<p>매주 월요일 0시 한국 시간에 바뀌어요.<br>토벌에는 적용되지 않아요.</p>${seasons.map((_,i)=>{const [n,d]=theme((week()+i)%4);return `<div class="pbox jr-row"><b>${i?'+'+i+'주':'이번 주'} · ${n}</b><p>${d}</p></div>`}).join('')}${button('go','탑에 도전하기',false,'lit')}`,()=>go('tower'));
     }
     function hell(){
       if(!accessible())return shell('팔열지옥','<p>차사장으로 승진하면 첫 관문이 열려요.</p>',()=>{});
@@ -154,7 +154,7 @@ const Journey = (() => {
       if(!accessible())return shell('뒷산 약방','<p>차사장으로 승진하면 약방이 열려요.</p>',()=>{});
       const bag=s.flowers||(s.flowers={});
       const blocked=i=>i===0?s.boostUntil>Date.now()+(BAL.BOOST_CAP_MIN-5)*60000:i===1?a.tonic:a.talisman;
-      shell('뒷산 약방',`<p>망각초 ${bag.mang||0} · 저승 연꽃 ${bag.lotus||0}</p>${recipes.map(([n,m,l,d],i)=>`<div class="jr-row"><b>${n}</b><p>${d}</p>${button(i,blocked(i)?(i?'사용 대기 중':'효과 시간 가득 참'):`망각초 ${m}${l?' · 연꽃 '+l:''} 소모해 제작`,blocked(i)||(bag.mang||0)<m||(bag.lotus||0)<l,'lit')}</div>`).join('')}${Scene.inRoom()?'':button('room','뒷산으로 채집 가기')}`,key=>{
+      shell('뒷산 약방',`<p>망각초 ${bag.mang||0} · 저승 연꽃 ${bag.lotus||0}</p>${recipes.map(([n,m,l,d],i)=>`<div class="pbox jr-row"><b>${n}</b><p>${d}</p>${button(i,blocked(i)?(i?'사용 대기 중':'효과 시간 가득 참'):`망각초 ${m}${l?' · 연꽃 '+l:''} 소모해 제작`,blocked(i)||(bag.mang||0)<m||(bag.lotus||0)<l,'lit')}</div>`).join('')}${Scene.inRoom()?'':button('room','뒷산으로 채집 가기')}`,key=>{
         if(key==='room')return go('mountain');
         const i=+key,[,m,l]=recipes[i];
         if(blocked(i)||(bag.mang||0)<m||(bag.lotus||0)<l)return;

@@ -4485,6 +4485,27 @@ const Scene = (() => {
     { name: '염라대왕의 명부전 옥좌', floor: ['#3a2418', '#2e1c12'], wall: '#2a0e0e', staff: 12, shelf: 4, screen: 3, lamp: 6, rug: 3, brazier: 4, pillar: 2, dais: 2, ledger: 1, throne: 2, fire: 1 },
   ];
   let officeLamps = [];
+  function tankSpot(w, wallH, wallB, O, t) {
+    const TW = 44, TH = 28, y = wallH - 27, fixed = wallB.slice();
+    if (O.pillar) for (let x = 6; x < w; x += Math.round(w / (2 + O.pillar * 2))) fixed.push({ x: x - 1, y: 0, w: 7, h: wallH + 4 });
+    for (let k = 0; k < (O.lamp || 0); k++) { const lx = (k % 2 ? w - 14 : 8) + (k >= 2 ? (k % 2 ? -24 : 24) : 0) + (k >= 4 ? (k % 2 ? -24 : 24) : 0); fixed.push({ x: lx - 5, y: wallH - 14, w: 12, h: 14 }); }
+    try {   // 오른쪽 버튼 열(2배 부적 · 목표 · 도전)에 가려지지 않게
+      const sd = document.getElementById('side'), cr = cv && cv.getBoundingClientRect();
+      if (w === W && sd && cr && cr.width && getComputedStyle(sd).display !== 'none') { const r = sd.getBoundingClientRect(), k = cr.width / w; if (r.width) fixed.push({ x: (r.left - cr.left) / k - 2, y: 0, w: r.width / k + 4, h: wallH + 4 }); }
+    } catch (e) {}
+    let placed = [];
+    try { if (hooks.decorPlaced && !visit) placed = hooks.decorPlaced().filter(p => Decor.D(p.id) && Decor.D(p.id).wall).map(p => decoRect(p.id, p.gx, p.gy)); } catch (e) { placed = []; }
+    const xs = []; for (let x = 4; x + TW <= w - 4; x += 2) xs.push(x);
+    const order = xs.concat().sort((a, b) => Math.min(a - 4, w - 4 - TW - a) - Math.min(b - 4, w - 4 - TW - b) || a - b);   // 양쪽 끝에서 가까운 자리부터
+    const area = (r, list) => list.reduce((s2, b) => s2 + (hit(r, b) ? (Math.min(r.x + r.w, b.x + b.w) - Math.max(r.x, b.x)) * (Math.min(r.y + r.h, b.y + b.h) - Math.max(r.y, b.y)) : 0), 0);
+    let best = null, bestScore = Infinity;
+    for (const x of order) {
+      const r = { x, y, w: TW, h: TH }, a = area(r, fixed) * 1000 + area(r, placed);
+      if (a === 0) return r;
+      if (a < bestScore) { bestScore = a; best = r; }
+    }
+    return best || { x: 4, y, w: TW, h: TH };
+  }
   function bakeOffice(t, w, h) {
     const O = OFFICE[t], c = document.createElement('canvas'); c.width = w; c.height = h; const x2 = c.getContext('2d'), rect = rectOn(x2);
     const wallH = Math.round(h * 0.3), fl = O.floor.map(hex), im = x2.createImageData(w, h), d = im.data;
@@ -4522,7 +4543,8 @@ const Scene = (() => {
     if (O.throne) floorB.push({ x: cx - 21, y: deskY - 33, w: 42, h: 20 });
     seats.forEach(p => floorB.push({ x: p.x - 9, y: p.y - 13, w: 18, h: 17 }));
     for (let k = 0; k < (O.brazier || 0); k++) { const bx = k % 2 ? w - 18 : 10, by = h - 18 - Math.floor(k / 2) * 40; floorB.push({ x: bx - 2, y: by - 20, w: 14, h: 22 }); }
-    const tank = { x:4, y:wallH-27, w:44, h:28 };
+    // 수족관: 창·책장·병풍·명부·기둥·등과 이미 걸어 둔 벽 소품을 피해 빈 벽 자리에 (왼쪽부터, 없으면 오른쪽부터 찾기)
+    const tank = tankSpot(w, wallH, wallB, O, t);
     wallB.push(tank);
     return { c, seats, wallH, wallB, floorB, chairB, tank, desk: { x: cx, y: deskY - 1 }, docs: { x: cx + dw / 2 - 6, y: deskY - 1 } };
   }
@@ -5195,9 +5217,9 @@ const Scene = (() => {
       const list = [];
       staff.forEach(m => list.push({ y: m.y, f: () => { shadow(m.x, m.y, 7); const im = m.judge ? SP.tinyReaper('m', 5, 'down', m.walk ? 'walk' : 'idle', Math.floor(m.ft * (m.walk ? 8 : 2.5))) : SP.minit(m.walk ? m.dir : 'up', m.walk ? 'walk' : 'idle', Math.floor(m.ft * (m.walk ? 8 : 2.5))); g.drawImage(im, Math.round(m.x - im.width / 2), Math.round(m.y - im.height + 1)); } }));
       const placed = hooks.decorPlaced ? hooks.decorPlaced() : [];
+      if (!visit) Aquarium.office(g,officeData.tank);   // 수족관은 벽 소품보다 먼저: 예전에 걸어 둔 소품이 가려지지 않게
       // 벽 소품
       placed.forEach((p, i) => { const d = Decor.D(p.id); if (!d.wall || (pend && pend.from === i)) return; const r = decoRect(p.id, p.gx, p.gy), im = Decor.img(p.id); if (d.glow) glow(r.x + r.w / 2, r.y + r.h / 2, 10, d.glow, 0.22 + Math.sin(time * 4 + i) * 0.05); g.drawImage(im, Math.round(r.x + (r.w - im.width) / 2), Math.round(r.y + (r.h - im.height) / 2)); if (edit) { g.strokeStyle = 'rgba(255,211,74,0.7)'; g.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); } });
-      if (!visit) Aquarium.office(g,officeData.tank);
       // 바닥 소품 (깊이 정렬)
       placed.forEach((p, i) => { const d = Decor.D(p.id); if (d.wall || (pend && pend.from === i)) return; const r = decoRect(p.id, p.gx, p.gy); list.push({ y: r.y + r.h - 1, f: () => { const im = Decor.img(p.id); if (d.glow) glow(r.x + r.w / 2, r.y + r.h - im.height / 2, 10, d.glow, 0.2 + Math.sin(time * 4 + i) * 0.05); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(r.x + 2, r.y + r.h - 2, r.w - 4, 2); g.drawImage(im, Math.round(r.x + (r.w - im.width) / 2), Math.round(r.y + r.h - im.height)); if (d.anim) d.anim(g, Math.round(r.x + (r.w - im.width) / 2), Math.round(r.y + r.h - im.height), time + i); if (edit) { g.strokeStyle = 'rgba(255,211,74,0.7)'; g.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); } } }); });
       // 남의 방: 주인이 책상 의자에 앉아 있다
@@ -5602,7 +5624,7 @@ const Scene = (() => {
     officeGhost(id, ignore) { ghost = id; hover = ignore != null ? { gx: -99, gy: -99, ignore } : null; },
     officeFits: (id, gx, gy, ignore) => decoFits(id, gx, gy, ignore),
     officeMe: () => (me ? { x: (me.sit ? me.sit.x : me.x) * S, y: (me.sit ? me.sit.y : me.y) * S, sit: !!me.sit } : null),
-    officeInfo: () => (officeData ? { wallH: officeData.wallH, tank: officeData.tank, W, H, S, desk: officeData.desk } : null),
+    officeInfo: () => (officeData ? { wallH: officeData.wallH, tank: officeData.tank, wallB: officeData.wallB, W, H, S, desk: officeData.desk } : null),
     inOffice: () => office,
     officeName: t => OFFICE[Math.max(0, Math.min(8, t))].name,
     officeThumb(t, w, h) { const tt = Math.max(0, Math.min(8, t)), o = bakeOffice(tt, w, h), x2 = o.c.getContext('2d');

@@ -2238,16 +2238,16 @@ body:has(#rgdrop) #toasts { visibility:hidden }
 .jr .jr-world button { font-size:11px; padding:4px; min-height:36px }
 .jr-footer {position:sticky;bottom:-1px;z-index:3;background:#231e40;padding:8px 0 2px;margin:10px 0 0}
 .jr-footer button:only-child {grid-column:1/-1}
-.jr-b,.jr-link,.jr-local {background:#39325c;color:#f7edff;border:1px solid #685d8d;box-shadow:inset 0 -3px #18153070;border-radius:10px;font:700 13px Galmuri11,sans-serif;min-height:42px;padding:8px;width:100%;cursor:pointer}
-.jr-b em,.jr-b small {display:block;color:#c5c0e3;font:11px Galmuri11,sans-serif;margin:5px auto}
+.jr-b,.jr-link,.jr-local {min-height:42px;padding:8px;width:100%;flex-direction:column;line-height:1.35}
+.jr-b em,.jr-b small {display:block;font-style:normal;font-size:11px;font-weight:400;background:none;padding:0;color:inherit;opacity:.8;margin:3px auto 0}
 .jr-b img,.jr-tank img,.jr-dawn img {image-rendering:pixelated}
-.jr-b:disabled {opacity:.57;cursor:default}
-.jr-b.lit,.jr-link,.jr-local {background:#21565f;border-color:#65c9c0;color:#c9fff0}
-.jr-b:active:not(:disabled){transform:translateY(2px)}
+
+
+
 .jr-link {margin-bottom:9px}
 
 .jr-local {width:auto;flex-shrink:0;padding:6px;min-height:36px}
-.jr-row {margin:8px 0;padding:12px;background:#16132d;border:1px solid #474162;border-radius:12px}
+.jr-row {margin:8px 0;padding:12px}
 .jr-row b,.jr-theme,.jr-end {color:#ffdb8c!important}
 .jr-theme{font-size:12px;margin:10px 12px}
 .jr-map,.jr-tank,.jr-dawn {position:relative;overflow:hidden;border-radius:12px;border:2px solid #746593;height:180px;background:linear-gradient(#151934,var(--land,#394976))}
@@ -2264,5 +2264,5 @@ body:has(#rgdrop) #toasts { visibility:hidden }
 .jr-dawn.rise img {animation:depart112 2s ease-in forwards}
 @keyframes depart112{to{opacity:0;transform:translateY(-54px) scale(.5);filter:brightness(3)}}
 .jr-b.seal{min-height:66px}
-.jr-b.seal.lit {background:#ffcf77;color:#42182d;opacity:1;box-shadow:0 0 16px #ffbd65}
+.jr-b.seal.lit {filter:none;opacity:1;border-color:var(--g3);background:linear-gradient(180deg,var(--g1),var(--g2));color:#3a1d00;box-shadow:0 3px 0 var(--g3),0 0 16px #ffbd65}
 @media(prefers-reduced-motion:reduce){.jr-dawn.rise img{animation:none}}

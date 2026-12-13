@@ -1774,7 +1774,7 @@ const UI = (() => {
     let bar = $('#room-bar'); if (!bar) { bar = document.createElement('div'); bar.id = 'room-bar'; $('#stage').appendChild(bar); }
     bar.innerHTML = `<button class="btn dark" id="rm-out">◀ 마을로</button><div><button id="rm-help">${ROOM_NAME[k]}  ⓘ</button><small id="rm-sub"></small></div>${k === 'hell' && Raid.on() ? '<button class="btn red" id="rm-raid">⚔️ 토벌</button>' : ''}`; roomSub = '';
     const local = document.createElement('button');
-    local.className = 'jr-local';
+    local.className = 'btn dark jr-local';
     local.textContent = k === 'mountain' ? '약방' : '팔문';
     local.onclick = () => journey(k === 'mountain' ? 'craft' : 'hell');
     bar.appendChild(local);
@@ -3328,7 +3328,7 @@ const UI = (() => {
         <p class="note">특별한 혼령은 아주 가끔 나타나요 (귀한 인연을 올리면 더 자주).<br>처음 거두면 혼 수확 +2%, 10마리 모으면 +1% 더. 근무지마다 나오는 혼령이 달라요.</p>`
         + rsdHtml() + rdexHtml();
     }
-    if (sub === 'dex' && (!BAL.mapsOn || dexCat === 'sp')) h += '<button class="jr-link" id="soul-records">성불 명부</button>';
+    if (sub === 'dex' && (!BAL.mapsOn || dexCat === 'sp')) h += '<button class="btn dark jr-link" id="soul-records">성불 명부</button>';
     P.innerHTML = h;
     const records = P.querySelector('#soul-records');
     if (records) records.onclick = () => journey('soul');
@@ -4700,7 +4700,7 @@ const UI = (() => {
   }
   function towerBegin() {
     if (sheetOpen()) closeSheet();
-    tower = { week: Journey.week(), incense: Journey.use('talisman'), f: Game.towerNext(), el: 0, taps: [], cleared: 0, auto: 0, cd: {}, act: {} };
+    const wk = Journey.week(); tower = { week: wk, incense: wk === 3 ? false : Journey.use('talisman'), f: Game.towerNext(), el: 0, taps: [], cleared: 0, auto: 0, cd: {}, act: {} };
     document.body.classList.add('parading', 'towering'); const bar = $('#tower-bar'); bar.classList.add('on');
     bar.innerHTML = '<b class="tw-f"></b><i class="tw-b"></i> · <b class="tw-l"></b><span class="tw-hp"><i></i></span><span class="tw-x"></span><button id="tw-quit">포기</button>';
     bar.querySelector('#tw-quit').onclick = () => towerEnd('quit');
@@ -4714,8 +4714,9 @@ const UI = (() => {
   function twDur(id) { const D = TWK()[id], lv = twA(id) - 1; return (D.dur || 0) + lv * (BAL.TWX.durLv[id] || 0); }
   const twOn = id => tower && tower.act[id] > 0;
   const twPerk = () => (1 + 0.04 * Game.perkLv('tfire')) * (tower && tower.f > Game.TOWER_MAX ? 1 + 0.08 * Game.perkLv('abyss') : 1);   // 5환 특성: 업화의 손길(터치) · 무간의 각오(무간지옥)
-  function twTapMul() { if (tower && tower.raid) return Raid.dmgMul() * (1 + 0.04 * Game.perkLv('tfire')); return (tower?.week === 0 ? 1.2 : 1) * (tower?.incense ? 1.15 : 1) * twPerk() * (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
-  function twAutoMul() { if (tower && tower.raid) return Raid.dmgMul(); return (tower?.week === 2 ? 1.25 : 1) * (tower?.incense ? 1.15 : 1) * (tower && tower.f > Game.TOWER_MAX ? 1 + 0.08 * Game.perkLv('abyss') : 1) * Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
+  const twBuff = wm => { const inc = tower?.incense ? 1.15 : 1; return Math.min(wm * inc, Math.max(wm, inc, BAL.twBuffCap || 1.2)); };   // 금주의 기운 × 산신의 향: 같은 피해에 겹치면 상한
+  function twTapMul() { if (tower && tower.raid) return Raid.dmgMul() * (1 + 0.04 * Game.perkLv('tfire')); return twBuff(tower?.week === 0 ? 1.2 : 1) * twPerk() * (1 + BAL.TWX.pTap * twP('p_tap')) * (twOn('shield') ? 1 + BAL.TWX.shieldTap : 1) * Charms.towerMul(); }   // 부적: 저승탑 피해
+  function twAutoMul() { if (tower && tower.raid) return Raid.dmgMul(); return twBuff(tower?.week === 2 ? 1.25 : 1) * (tower && tower.f > Game.TOWER_MAX ? 1 + 0.08 * Game.perkLv('abyss') : 1) * Charms.towerMul() * (1 + BAL.TWX.pAuto * twP('p_auto')) * (twOn('spirit') ? BAL.TWX.spiritX + BAL.TWX.spiritLv * (twA('spirit') - 1) : 1); }
   function twSetMods() { Scene.twMods({ all: tower && tower.pow ? 1 + BAL.TWX.pow : 1, boss: 1 + BAL.TWX.pBoss * twP('p_boss'), freeze: 1 + BAL.TWX.freezeDmg, chain: 1 + BAL.TWX.chainDmg }); }
   function twButtons() {
     const sk = $('#tw-skills'); sk.classList.add('on'); const own = TW_ORDER.filter(id => twA(id));
