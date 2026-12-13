@@ -2,7 +2,7 @@
 // 숨은 장소 53곳(걸어서 닿는지 · 가리지 않는지 · 실제로 걸어가 열기) · 지역 이벤트 · 특산물 · 이어지는 부탁 흐름 · 반복 수령 막힘(다시 누르기 · 지역 오가기 · 새로 켜기 · 환생)
 // 지역 이름표 드롭다운(4개 언어 · 화면 안 · 바깥 누르면 닫힘 · 숨김/백귀야행 중 안 열림) · 게시판/노인 판정 · 콘솔 오류
 // window.__TEST=1 · 서버 연결 없음 (tools/qa/lib.js) · 스크린샷에는 시험 패널이 안 나옴
-const { open, closeAll } = require('../qa/lib');
+const { open, closeAll, reload, ready } = require('../qa/lib');
 const fs = require('fs'), path = require('path');
 const file = process.argv[2], dir = process.argv[3];
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
@@ -103,7 +103,7 @@ const jade = p => p.evaluate(() => Game.S.jade);
   ok(lim.n === lim.day && lim.cap <= 5, `특산물 하루 ${lim.n}개 · 지역마다 최대 ${lim.cap}개`);
 
   // ---- 6) 새로 켜기 · 환생해도 다시 못 받음 ----
-  await p.evaluate(() => Game.save()); await p.goto(p.url().replace(/#.*$/, '') + '?r=1'); await p.waitForFunction(() => typeof Game !== 'undefined' && Game.S, null, { timeout: 30000 }); await p.waitForTimeout(1500); await p.evaluate(() => { window.__TEST = 1; BAL.mapsOn = 1; }); await closeAll(p);
+  await p.evaluate(() => Game.save()); await reload(p); await ready(p); await p.waitForTimeout(1500);   // file:// 새로고침 직후 저장이 비어 보이는 시험 도구 문제를 피하는 공용 새로고침 await p.evaluate(() => { window.__TEST = 1; BAL.mapsOn = 1; }); await closeAll(p);
   ok(await p.evaluate(() => Rx.hideFind('market') === null && Rx.chState(1).done && Rx.chGive(1) === null && Rx.chState(2).done), '새로 켜도 숨은 장소 · 완주 기록 그대로');
   ok(await p.evaluate(() => { const S = Game.S; S.reborn = 5; S.rank = RANKS.length - 1; S.souls = 1e30; try { Game.reborn(); } catch (e) {} return Rx.hideFind('market') === null && Rx.chGive(1) === null && !!Game.S.rx.h.market; }), '환생해도 기록 그대로 (다시 받기 막힘)');
 

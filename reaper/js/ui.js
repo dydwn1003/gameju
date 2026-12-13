@@ -710,7 +710,7 @@ const UI = (() => {
     b.querySelector('.dot').classList.toggle('on', EvNow().hasDot());
     if (!Scene.inOffice() && !(Scene.inArena && Scene.inArena())) { if (Scene.patCount() > e.pend) Scene.clearPat(); let k = e.pend - Scene.patCount(); while (k-- > 0) Scene.spawnPat(); } // 맵에 진짜 혼령처럼 나타남 → 저승사자가 거두거나 눌러서 거둠
     const nx = $('#wv-next'); if (nx) nx.textContent = EvNow().room() <= 0 ? (EvNow().done() ? '모두 모았어요' : '맵에 나타났어요!') : mmss(EvNow().nextIn());
-    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !document.getElementById('tut') && !parade) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
+    if (!introShown[E.id] && !e.seen && S().tut === 'done' && !newbHold() && !$('#modal').classList.contains('on') && !$('#promo').classList.contains('on') && !document.getElementById('tut') && !parade && !$('#rgdrop')) { introShown[E.id] = true; e.seen = true; Game.save(); setTimeout(() => { if ($('#modal').classList.contains('on') || $('#promo').classList.contains('on') || $('#rgdrop')) { introShown[E.id] = false; e.seen = false; return; } winterBox(); }, 600); }   // 그 사이 다른 창(도착 패키지 등)이 떴으면 덮지 않고 다음에
   }
   function patCollected(x, y) {
     const E = EvNow(), n = E.collect(); if (!n) return; const first = Life.catchSpecial(E.id === 'n27' ? SP_BOK : SP_PAT); if (first) setTimeout(() => toastAuto(`📖 도감 등록! ${E.T.soul}을 거뒀다 (혼 수확 +2%)`, 3200), 2700); Sound.play('buy'); winterHud(); if (x != null) float(x, y, `+1 ${E.T.soul}`, 't2');
@@ -3446,6 +3446,7 @@ const UI = (() => {
   function modal(html, noClose) {
     // 안내(튜토리얼)가 떠 있으면 창이 닫힐 때까지 잠깐 숨김 (안내 상자가 창의 버튼을 가리지 않게)
     if (tutEl) tutEl.classList.add('under');
+    if ($('#rgdrop')) mapDropClose();   // 지역 목록이 펼쳐진 채 다른 창이 뜨면 목록은 접음 (창 밑에 깔려 안 눌리는 목록이 남지 않게)
     { const rb = document.getElementById('rbn'); if (rb && !rb.classList.contains('over')) rb.remove(); }   // 지역 이름 연출은 창이 열리면 치움
     const m = $('#modal'), opened = performance.now(); m.innerHTML = `<div class="mbox pbox">${noClose ? '' : '<button class="m-x" aria-label="닫기">✕</button>'}${html}</div>`; m.classList.add('on');
     m.onclick = e => {
