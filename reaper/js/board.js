@@ -24,8 +24,8 @@ const Board = (() => {
     lastSent = sig; lastAt = Date.now();
     try { await db.doc('rank/' + uid).set(Object.assign(row, { at: Date.now() })); } catch (e) { lastSent = ''; }
   }
-  // 지난주 주간 순위 1~3위 (서버가 월요일에 week/champ 에 적음) → 이번 주 동안 이름 옆 칭호
-  // champFor: 이 칭호 목록이 맞는 주 번호. 주가 바뀌면 바로 비우고, 서버 마감(월요일 0시 5분) 뒤 다시 읽어요 (앱을 켜 둔 채 주가 넘어가도)
+  // 지난주 주간 순위 1~3위 (서버가 월요일 00:00 마감 때 week/champ 에 적음) → 이번 주 동안 이름 옆 칭호
+  // champFor: 이 칭호 목록이 맞는 주 번호. 주가 바뀌면 바로 비우고, 서버 마감(월요일 00:00) 뒤 1분 안에 다시 읽어요 (앱을 켜 둔 채 주가 넘어가도)
   let champ = {}, champFor = 0, champAt = 0;
   async function loadChamp() {
     const w = Game.weekRec().id; champAt = Date.now();
@@ -44,7 +44,7 @@ const Board = (() => {
     const wk = String(Game.weekRec().id), mine = by === 'wt' ? Game.towerScore() : Game.weekRec()[by === 'wc' ? 'combo' : 'wraith'];
     const q = (async () => {
       const snap = await db.collection('rank').where('wk', '==', wk).orderBy(by, 'desc').limit(100).get();
-      const rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => (+r[by] || 0) > 0);
+      const rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => (+r[by] || 0) > 0).sort((a, b) => (+b[by] || 0) - (+a[by] || 0) || (+a.at || 0) - (+b.at || 0));   // 같은 기록이면 서버 마감(weekly_close)과 같은 순서
       let my = rows.findIndex(r => r.id === uid) + 1;
       if (!my && mine > 0 && !owner) { const above = await db.collection('rank').where('wk', '==', wk).where(by, '>', mine).limit(1000).get(); my = above.size + 1; }
       let names = {}; try { names = await user.profiles(rows.map(r => r.id)); } catch (e) {}

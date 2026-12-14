@@ -1,6 +1,7 @@
 -- ===== 주간 순위 (백귀야행 최고 콤보 · 직접 잡은 원귀 수 · 원귀 탑) =====
 -- 앱 1.0.8 부터 순위 문서(rank)에 wk(주 번호) · wc(콤보) · ww(원귀) · tf(탑 층) · tt(탑 걸린 초) · wt(탑 점수 = 층×100000 − 초)를 함께 올려요.
--- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 보상은 월요일에 우편으로 (콤보 · 원귀 · 탑 순위 따로)
+-- 한 주 = 한국 시간 월요일 0시 ~ 일요일 24시. 마감 · 보상 우편은 월요일 00:00 (콤보 · 원귀 · 탑 순위 따로)
+-- ※ 마감(weekly_close) · 자동 마감 예약 · 지난주 기록 보존 · 받는 사람(계정 기준)은 docs/weekly_close_0000.sql 이 최신이에요. 이 파일을 다시 실행했다면 그 파일도 이어서 실행하세요.
 --   1위 칭호 + 옥 50 + 소환권 8 · 2위 칭호 + 옥 30 + 소환권 6 · 3위 칭호 + 옥 20 + 소환권 5
 --   1~3위는 다음 마감까지 혼 수확량(혼 1개를 거둘 때 얻는 양) +3% / +2% / +1% (앱이 week/champ 를 보고 적용 · 여러 순위면 합산)
 --   4~10위 옥 10 + 소환권 3 · 참여(이번 주 기록이 있는 사람) 옥 10 + 소환권 1
@@ -91,7 +92,7 @@ begin
 end $$;
 revoke all on function public.weekly_close(bigint) from public, anon, authenticated;
 
--- 4) 매주 월요일 0시 5분(한국 시간)에 자동 마감
+-- 4) (예전 방식) 매주 월요일 0시 5분 자동 마감 — 지금은 docs/weekly_close_0000.sql 의 월요일 00:00 마감을 써요
 --    Supabase → Database → Extensions 에서 pg_cron 을 켠 뒤 아래 두 줄을 실행
 -- create extension if not exists pg_cron;
 -- select cron.schedule('weekly-close', '5 15 * * 0', $$select public.weekly_close()$$);   -- UTC 일요일 15:05 = 한국 월요일 00:05
