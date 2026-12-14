@@ -9,10 +9,22 @@
 1. 스토어에 1.1.2 가 풀린 날 **18:00 전**에 `fishing_event_18to23.sql` 전체 실행
 2. `send-push` 다시 배포 (알림 문구 '23:00까지')
 3. 구글 금빛 미끼 3종(`fish_bait_10/33/75`) 상품 설명의 '매일 22:00~22:30' → '매일 18:00~23:00'
-4. 자동 실행 확인: `select jobname, schedule, active from cron.job where jobname like 'fish%';`
+4. 켜짐 · 자동 실행 확인:
+   ```sql
+   select data->'mapsOn' as maps_on, data->'worldPackOn' as world_pack_on, data->'starterOn' as starter_on, data->'shopTabs' as shop_tabs, data->'fishEvOn' as fish_on from docs where path = 'config/balance';
+   ```
+   ```sql
+   select jobname, schedule, active from cron.job where jobname like 'fish%';
+   ```
 5. 첫날 23:01 뒤 정산 확인: `select * from fish_settled order by day desc limit 3;`
 6. 도착 패키지 결제 확인: `select product, count(*) from iap_receipts where product like 'world_pack_%' group by product order by product;`
 7. 카페 공지 · SNS 게시
+
+문제가 생기면 (되돌리기):
+- 전부 끄기: `select set_balance('{"mapsOn": 0, "worldPackOn": 0, "starterOn": 0, "shopTabs": 0}');`
+- 도착 패키지만 끄기: `select set_balance('{"worldPackOn": 0}');`
+- 낚시 시간을 예전 22:00~22:30 으로: `select set_balance('{"fishEvStart": 1320, "fishEvLen": 30}');`
+- 낚시 시간을 다시 18:00~23:00 으로: `select set_balance('{"fishEvStart": 1080, "fishEvLen": 300}');`
 
 ## 심사 제출 전
 
