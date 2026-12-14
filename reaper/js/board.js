@@ -25,11 +25,16 @@ const Board = (() => {
     try { await db.doc('rank/' + uid).set(Object.assign(row, { at: Date.now() })); } catch (e) { lastSent = ''; }
   }
   // 지난주 주간 순위 1~3위 (서버가 월요일에 week/champ 에 적음) → 이번 주 동안 이름 옆 칭호
-  let champ = {};
+  // champFor: 이 칭호 목록이 맞는 주 번호. 주가 바뀌면 바로 비우고, 서버 마감(월요일 0시 5분) 뒤 다시 읽어요 (앱을 켜 둔 채 주가 넘어가도)
+  let champ = {}, champFor = 0, champAt = 0;
   async function loadChamp() {
-    try { const d = await db.doc('week/champ').get(); if (!d.exists) return; const c = d.data() || {}; if (String(c.wk) !== String(Game.weekRec().id - 1)) return;
-      const m = {}; ['wc', 'ww', 'wt'].forEach(k => (c[k] || []).slice(0, 3).forEach((u, i) => { (m[u] = m[u] || []).push(k + (i + 1)); })); champ = m; } catch (e) {}
+    const w = Game.weekRec().id; champAt = Date.now();
+    try { const d = await db.doc('week/champ').get(); const c = d.exists ? d.data() || {} : {};
+      if (String(c.wk) !== String(w - 1)) { if (champFor !== w) champ = {}; return; }
+      const m = {}; ['wc', 'ww', 'wt'].forEach(k => (c[k] || []).slice(0, 3).forEach((u, i) => { (m[u] = m[u] || []).push(k + (i + 1)); })); champ = m; champFor = w; } catch (e) {}
   }
+  const champCheck = () => { if (ready && champFor !== Game.weekRec().id && Date.now() - champAt > 60e3) loadChamp(); };
+  const champOf = id => { champCheck(); return champFor === Game.weekRec().id ? champ[id] || [] : []; };
   // 상위 50명 + 내 순위
   // by: 'lv' 레벨 순위(윤회 먼저) · 'pt' 플레이 시간 순위
   // 주간 순위: by 'wc' 백귀야행 최고 콤보 · 'ww' 직접 잡은 원귀 수 (이번 주 기록이 있는 사람만)
@@ -171,5 +176,5 @@ const Board = (() => {
   async function refresh() { try { await top(); } catch (e) {} }
   // 순위 구간: 1 = 1위, 2 = 2~5위, 3 = 6~10위, 0 = 그 밖
   const tierOf = p => (p === 1 ? 1 : p >= 2 && p <= 5 ? 2 : p >= 6 && p <= 10 ? 3 : 0);
-  return { init, push, top, nickTaken, isOwner: () => owner, checkOwner: isOwner, notices, postNotice, delNotice, mails, sendMail, delMail, uidsByNick, total: () => total, pushOffice, offices, office, like, note, delNote, ownerDel, block, unblockAll, blockedCount, report, modHide, myLikes, guestbook, friends, toggleFriend, officesByIds, myId: () => uid, tierOf, online: () => ready, canMail: () => !!mailDb(), place: () => place, listen: f => (onPlace = f), _set: setPlace, weekTop, champOf: id => champ[id] || [] };
+  return { init, push, top, nickTaken, isOwner: () => owner, checkOwner: isOwner, notices, postNotice, delNotice, mails, sendMail, delMail, uidsByNick, total: () => total, pushOffice, offices, office, like, note, delNote, ownerDel, block, unblockAll, blockedCount, report, modHide, myLikes, guestbook, friends, toggleFriend, officesByIds, myId: () => uid, tierOf, online: () => ready, canMail: () => !!mailDb(), place: () => place, listen: f => (onPlace = f), _set: setPlace, weekTop, champOf };
 })();
