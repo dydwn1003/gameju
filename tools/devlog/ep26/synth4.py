@@ -2,7 +2,7 @@
 import asyncio,subprocess,os,json,sys,re,time,edge_tts,wave
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'))
 from pron import say as say0
-X=[('5환','오환'),('53개','오십삼 개'),('6시부터 11시','여섯 시부터 열한 시'),('6시','여섯 시'),('11시','열한 시'),('200개','이백 개'),('10장','열 장'),('5곳','다섯 곳')]
+X=[('1.1.2','일 점 일 점 이'),('5환','오환'),('5곳','다섯 곳'),('53개','오십삼 개'),('6시부터 11시','여섯 시부터 열한 시'),('6시','여섯 시'),('11시','열한 시'),('0시','영 시'),('200개','이백 개'),('10장','열 장'),('NEW','뉴')]
 def say(t):
     for a,b in X: t=t.replace(a,b)
     return say0(t)
